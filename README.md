@@ -97,6 +97,7 @@ assetcraft scene robot-drops-arm.yaml
 assetcraft backdrop repeat .assets/swamp/hills-s1.png
 assetcraft ui button .assets/menu/button-drawing.png --name menu/button
 assetcraft loop .assets/swamp/theme-s1.mp3
+assetcraft level .assets/swamp/*.mp3
 assetcraft sfx "springy boing, then a light metal landing" --name robot/jump -d 1.5
 ```
 
@@ -247,6 +248,29 @@ Three commands finish what the models start. None of them makes anything up.
 - **`assetcraft loop`** finds two moments in a piece of music, or in rain or crickets, that
   sound alike, and joins them, so it plays round and round. It also writes a short file
   with only the join in it, for you to hear.
+
+## How loud sounds are
+
+Every sound effect, spoken line and piece of music comes out equally loud, at -23 LUFS, the
+level that European television uses. A model's own sounds can be over 30 dB apart, so
+without this, the same volume in your game would mean something else for each file.
+
+**It doesn't balance your game. You do, once, in its code:** a footstep at 0.3 and an
+explosion at 1, say. Claude can suggest the first numbers, and you change them by ear. Your
+players' sliders then work on top of that, and they get a game that already sounds right.
+
+```bash
+assetcraft level art/*.mp3                           # how loud each one is, also sounds from elsewhere
+assetcraft level .assets/robot/boing-s2.mp3 --to -30 # a quieter copy, beside it
+assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `off` leaves it as the model made it
+```
+
+- A sound effect is measured by its loudest moment, speech and music by all of it.
+- A short, sharp sound, such as a click, can clip before it's as loud as the rest. It stays a
+  little quieter then, and the command says so.
+- An MP3's copy loses no quality. Its volume changes in steps of 1.5 dB, without encoding it
+  again.
+- It never changes a file you have.
 
 ## The look it keeps
 

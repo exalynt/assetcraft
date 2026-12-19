@@ -215,6 +215,37 @@ jobs:
           out = loop.joined(tune[:, None], first, second, rate // 4)[:, 0]
           assert abs(out[0] - out[-1]) < 0.2 and 0.8 < out[-rate // 4:].std() / tune[first - rate // 4:first].std() < 1.2
           PY
+      - name: How loud a sound is
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          import numpy as np
+          sys.path.insert(0, os.environ["GITHUB_WORKSPACE"])
+          from assetcraft import level
+          for rate in (44100, 48000):
+              tone = np.sin(2 * np.pi * 997 * np.arange(20 * rate) / rate)[:, None]
+              # The standard's own example: a full tone in one of two channels is -3.01.
+              for moment in (True, False):
+                  assert abs(level.loudness(tone * [1, 0], rate, moment) + 3.01) < 0.05
+              quiet = tone * 10 ** (-23 / 20)
+              assert abs(level.loudness(quiet, rate, False) + 23) < 0.05, "one channel comes out of both speakers"
+              paused = np.concatenate([quiet, quiet * 0, quiet * 0.05])
+              assert abs(level.loudness(paused, rate, False) + 23) < 0.2, "pauses count"
+              assert level.loudness(tone * 0, rate, True) is None
+          between = np.sin(np.pi / 2 * np.arange(48000) + np.pi / 4)[:, None]  # no sample is at its peak
+          assert abs(level.peak(between)) < 0.3 and np.abs(between).max() < 0.71
+          assert level.gain_for(-30, -20, -23) == (7, False) and level.gain_for(-30, -5, -23) == (4, True)
+          # An MP3's frames: one that says how long it is, and two with sound, where each part is at 100 but for a silent one.
+          head, side = bytes([0xFF, 0xFB, 0x90, 0x00]), 0
+          for part in range(4):
+              side |= ((0 if part == 3 else 500) << 47 | 100 << 30) << 256 - 20 - 59 * (part + 1)
+          sound = (head + side.to_bytes(32, "big")).ljust(417, b"\x55")
+          song = (head + bytes(32) + b"Info").ljust(417, b"\0") + sound * 2
+          louder = level.turned(song, 3)
+          assert len(louder) == len(song) and louder[:417] == song[:417] and level.turned(louder, -3) == song
+          changed = int.from_bytes(louder[421:453], "big") - side
+          assert changed == sum(3 << 30 + 256 - 20 - 59 * (part + 1) for part in range(3))
+          PY
       - name: Accept, clean away and bring back
         run: |
           export PATH="$HOME/.local/bin:$PATH"

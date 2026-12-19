@@ -9,6 +9,8 @@ description: Make sound effects for a game for free on the user's own GPU throug
 assetcraft sfx "wooden chest creaks open, then a bright sparkle" --name chest/open -d 3 -n 3     # seeds 1 to 3
 assetcraft sfx "wooden chest creaks open slowly, then one soft chime" --name chest/open -d 3 --seed 2   # changed as they asked
 assetcraft loop .assets/swamp/rain-s1.mp3           # for rain, crickets or a motor, which the game repeats
+assetcraft level .assets/chest/*.mp3                # how loud each one is
+assetcraft level .assets/chest/open-s2.mp3 --to -30 # a quieter copy, open-s2-level.mp3
 assetcraft encode some.wav                          # to MP3
 assetcraft status                                   # is ComfyUI up?
 ```
@@ -20,6 +22,16 @@ assetcraft status                                   # is ComfyUI up?
 - For a sound that goes with an animation, `assetcraft animate sheet` prints each frame's duration, so add those before the hit to find when it should play.
 
 **Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Its `Sound:` says what this group's sounds are made of, and its `Never:` what to leave out. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
+
+## How loud it is
+
+Every sound effect, spoken line and piece of music comes out equally loud, at -23 LUFS, so the same volume in a game means the same for all of them. That isn't a balance yet: a footstep is as loud as an explosion until **the game sets the volume of each one, where it plays it**. Players' own sliders come on top of that.
+
+- **When you put one in the code, give it a volume**, such as 0.3 for a footstep and 1 for an explosion. Say it's a guess, for the user to change by ear. How loud things are in the game is theirs to decide.
+- **"Too loud" or "too quiet"** is most often about its volume in the game, so change it there. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
+- **You can't hear them, but `assetcraft level <files>` measures any sound**, also one from elsewhere. Without `--to` it changes nothing.
+- **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change the volume in the code by the difference: half for each 6 dB that the new one is louder.
+- **"Its peak would clip"** means that a very short, sharp sound, such as a click, can't be as loud as the rest, and stays a little quieter. Nothing is wrong with it. Tell the user, and give it more volume in the game.
 
 ## Files to review
 

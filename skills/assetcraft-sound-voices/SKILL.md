@@ -10,6 +10,7 @@ assetcraft voice "AUDITION TEXT, 12-20 s" --voice "warm, friendly female storyte
 assetcraft voice-profile create "Narrator" --from .assets/narrator/audition-s2.mp3
 assetcraft voice "Congratulations!" "Try again!" --profile narrator --name narrator/lines
 assetcraft voice-profile list                       # or: voice-profile delete NAME
+assetcraft level .assets/narrator/*.mp3             # how loud each one is
 assetcraft status                                   # is ComfyUI up?
 ```
 
@@ -24,6 +25,14 @@ To fix one line, make it again with another `--seed`, or change its punctuation.
 - `voice-profile create` refuses a clip it didn't make. Never clone a real person's voice unless the user confirms that person agreed in writing; only then pass `--consented`.
 
 **Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Its `Theme:`, `Sound:` and `Never:` say what its characters can sound like. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
+
+## How loud it is
+
+Every line comes out equally loud, a whisper as much as a shout, at -23 LUFS, and so does every sound effect and piece of music. **The game sets the volume of each, where it plays it.** When you put lines in the code, start them at 1, with the music lower while they're spoken, say it's a guess, and let the user change it by ear.
+
+- **"Too loud" or "too quiet"** is most often about its volume in the game, so change it there. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
+- **You can't hear them, but `assetcraft level <files>` measures any sound**, also one from elsewhere. Without `--to` it changes nothing.
+- **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change the volume in the code by the difference: half for each 6 dB that the new one is louder.
 
 ## Files to review
 

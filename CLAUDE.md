@@ -3,7 +3,7 @@
 The skills in `skills/` tell an agent when and how to make game assets. They run
 the `assetcraft` command, whose code is in `assetcraft/`:
 
-- `cli.py` sends `animate`, `effect`, `parts`, `overlay`, `scene`, `backdrop`, `ui`, `loop`, `accept`, `reopen` and `clean` to their own modules,
+- `cli.py` sends `animate`, `effect`, `parts`, `overlay`, `scene`, `backdrop`, `ui`, `loop`, `level`, `accept`, `reopen` and `clean` to their own modules,
   `install`, `update`, `remove` and `version` to `install.py`, and everything
   else to `assets.py`.
 - `assets.py` has the pictures, sounds, voices and music, the ComfyUI API, the
@@ -20,6 +20,8 @@ the `assetcraft` command, whose code is in `assetcraft/`:
 - `ui.py` makes a button's states, what stretches, and a shine, all from one finished drawing.
 - `loop.py` joins a sound's end to its start. `flac.mjs` reads the samples, since ComfyUI gives
   nothing else without loss, and WSL has no ffmpeg. It checks them against the file's own checksum.
+- `level.py` measures how loud a sound is, and sets it. It knows nothing about what a sound is for: how
+  loud each one should be is the game's to say, so add no levels for kinds of sound, and no mixing.
 - `accept.py` puts an approved asset in the game and what it's made from in the game's
   `.assetcraft/sources/`, and `reopen` brings it back from there. It tells what a file
   in `.assets/` is by `prompts.jsonl`, so whatever makes a file there logs it, with
@@ -49,6 +51,7 @@ in it goes in those skills too. No code reads it.
 - Skills are for any game, so nothing about one project goes in them.
 - A skill's name starts with `assetcraft-`, in its folder and its `name:`.
 - Keep to the standard sizes, in `SIZES` and `SCENES` in `assets.py`. Only what `ui.py` makes is any size.
+- Every sound, spoken line and piece of music is made at `LEVEL` in `assets.py`, so they're all equally loud.
 - Everything made goes to `.assets/<thing>/` through `out_dir` or
   `asset_folder`. Nothing made is committed here.
 - What's kept in `.assetcraft/` is committed in the games, for good. Keep it small, and

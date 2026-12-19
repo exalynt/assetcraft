@@ -115,6 +115,7 @@ Don't recommend what these can't do, or what isn't needed:
 - **Several movements in one animation.** Any past the first two or so get dropped. Make two items of it.
 - **Anything see-through, glowing or blurred** in a picture, an animation or an overlay. Their pixels are solid or empty. A ghost is drawn in solid pale colors, and the game can make it see-through. A glow is an effect, or the game's.
 - **Each state of a button, or a button for each word.** One drawing gives all of its states and sizes, and the game writes the words.
+- **A louder or quieter version of a sound.** All of them are made equally loud, and the game sets the volume of each.
 - **The same tune in several versions.** The model can't play one again. Tracks can share their instruments.
 - **A paid or cloud service.** All of it runs on the user's own PC.
 

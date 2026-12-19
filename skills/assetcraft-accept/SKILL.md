@@ -25,6 +25,7 @@ assetcraft clean troll                                          # what would go 
 | "Make it slower", "redder", "try another" | Nothing here. Change it with the skill that made it, under the same name. The game keeps the accepted one until they accept the new one |
 | "I like this one", "use the second" | **Accept it** |
 | "Both are good", for two versions of a sound | Accept both, the second with `--as`, such as `--as roar-low`, before deleting any |
+| "The roar is too loud" | Change its volume where the game plays it. Every sound is made equally loud, so the file stays as it is, unless they want that changed |
 | "Add a roar" | The same `.assets/<thing>/`, with the skill that makes it. Never a new folder such as `troll-2` or `troll-sounds` |
 | "Drop the tongue sound" | **Drop it** |
 | "Change the one in the game" | `reopen` it if it isn't in `.assets/`, change it, and accept it again |
@@ -76,7 +77,7 @@ What they decide about a whole group of assets, such as "nothing in the swamp sh
 | A scene | its file, its pictures, and the animations it plays | move or retime anything in it |
 | An effect | its name and options, and the sprite it's on | other colors, length or size |
 | A picture | the prompt, seed and every step to the sprite | edit it, or make it again at another size. A large original is kept on this computer only, and its prompt and seed make it again |
-| A sound, music or a spoken line | the words, seed and length, and where a loop was joined | make it again, or one like it |
+| A sound, music or a spoken line | the words, seed, length and level, and where a loop was joined | make it again, or one like it. With no `level` there, it was made as loud as the model made it: add `--level off` |
 | A button, a panel or a layer of a background | the drawing it's from, its options, and how that was drawn | other states, corners or colors |
 
 A picture and a sound come back from the game's own file. A spoken line needs its saved voice, which is only on this computer: tell the user to back up `~/.local/share/assetcraft/voices/` if the game uses one.

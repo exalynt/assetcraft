@@ -46,6 +46,9 @@ CLONE_NODE = "FB_Qwen3TTSVoiceClone"
 SIZES = (16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512)
 SCENES = ((320, 180), (427, 240), (640, 360))
 
+# How loud every sound, spoken line and piece of music is made, in LUFS. Any higher, and short sharp ones, such as a click, clip before they get there.
+LEVEL = -23.0
+
 
 def fit_size(*lengths):
     """The smallest standard size these fit in."""
@@ -215,6 +218,15 @@ def audio_seconds(p):
         with wave.open(str(p)) as w:
             return w.getnframes() / w.getframerate()
     return None
+
+
+def lufs(text):
+    """What --level and --to take: LUFS, or None for `off`."""
+    if text == "off":
+        return None
+    if not -60 <= float(text) <= -5:
+        raise argparse.ArgumentTypeError("it's from -60 to -5")
+    return float(text)
 
 
 def round16(n):
@@ -584,14 +596,23 @@ def key_out(img, color, tolerance):
 
 # ---------------------------------------------------------------- audio
 
+def made_as(args):
+    """What a model's sound is fetched as: without loss when its level is still to be set, so it's only encoded once."""
+    return args.format if args.level is None else "flac"
+
+
 def save_audio(args, d, kind, stem, files, entry):
-    for fname, blob in files:
-        ext = Path(fname).suffix.lower() or ".flac"
-        p = free_name(d, stem, ext)
-        p.write_bytes(blob)
+    from . import level
+    for _, blob in files:
+        p = free_name(d, stem, "." + args.format)
+        if args.level is None:
+            p.write_bytes(blob)
+            said = ""
+        else:
+            said = level.save(p, blob, kind, args.level)
         secs = audio_seconds(p)
-        log(d, dict(entry, kind=kind, what=re.sub(r"-s\d+$", "", stem), file=p.name, seconds=round(secs, 2) if secs else None))
-        print(p, f"{secs:.1f}s" if secs else "")
+        log(d, dict(entry, kind=kind, what=re.sub(r"-s\d+$", "", stem), file=p.name, seconds=round(secs, 2) if secs else None, level=args.level))
+        print(p, ", ".join(filter(None, (f"{secs:.1f}s" if secs else "", said))))
 
 
 def cmd_sfx(args):
@@ -611,7 +632,7 @@ def cmd_sfx(args):
                                   "latent_image": ["latent", 0], "denoise": 1.0}},
             "decode": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["sample", 0], "vae": ["ckpt", 2]}},
         }
-        audio_out(g, "out", ["decode", 0], args.format)
+        audio_out(g, "out", ["decode", 0], made_as(args))
         save_audio(args, d, "sfx", f"{args.name}-s{seed}", run(g),
                    {"text": args.text, "seed": seed, "duration": args.duration, "model": SFX_MODEL})
 
@@ -638,7 +659,7 @@ def cmd_music(args):
                                   "negative": ["neg", 0], "latent_image": ["latent", 0], "denoise": 1.0}},
             "decode": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["sample", 0], "vae": ["ckpt", 2]}},
         }
-        audio_out(g, "out", ["decode", 0], args.format)
+        audio_out(g, "out", ["decode", 0], made_as(args))
         save_audio(args, d, "music", f"{args.name}-s{seed}", run(g),
                    {"text": args.text, "lyrics": lyrics, "bpm": args.bpm, "key": args.key, "seed": seed,
                     "duration": args.duration, "model": MUSIC_MODEL})
@@ -666,7 +687,7 @@ def cmd_voice(args):
         else:
             g = {"tts": {"class_type": VOICE_NODE, "inputs": {"text": text, "instruct": args.voice, **common}}}
             entry = {"text": text, "voice": args.voice, "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-VoiceDesign"}
-        audio_out(g, "out", ["tts", 0], args.format)
+        audio_out(g, "out", ["tts", 0], made_as(args))
         save_audio(args, d, "voice", stem, run(g), entry)
 
 
@@ -769,6 +790,7 @@ def main():
                                        "  assetcraft backdrop   make a background repeat sideways, and watch its layers go by\n"
                                        "  assetcraft ui         a button's states, panels that stretch, and a shine, from one drawing\n"
                                        "  assetcraft loop       make music or ambience repeat without a gap\n"
+                                       "  assetcraft level      say how loud sounds are, or make a copy louder or quieter\n"
                                        "  assetcraft accept     put a finished one in the game, and keep what it's made from in the repository\n"
                                        "  assetcraft reopen     bring an accepted one back, to change it\n"
                                        "  assetcraft clean      clear away what's left once something is finished, here and in ComfyUI\n"
@@ -783,6 +805,8 @@ def main():
         if audio:
             sp.add_argument("--format", choices=["mp3", "flac", "opus"], default="mp3",
                             help="mp3 plays in VS Code, and is what the games ship (default)")
+            sp.add_argument("--level", type=lufs, default=LEVEL,
+                            help=f"how loud it comes out, in LUFS (default: {LEVEL:g}, the same for every sound), or off, for as loud as the model made it")
 
     sub.add_parser("status", help="is it up, GPU memory, are the models there").set_defaults(fn=cmd_status)
     sub.add_parser("unload", help="free the GPU now").set_defaults(fn=cmd_unload)
