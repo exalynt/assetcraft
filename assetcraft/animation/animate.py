@@ -1,0 +1,107 @@
+"""Makes an animation with Wan, and changes it: its timing, its effects, and the game's sheet of it."""
+import io
+import shutil
+import sys
+import time
+
+import numpy as np
+from PIL import Image
+
+from ..pictures.pixelate import on_square
+from ..shared.comfyui import run
+from ..shared.files import repo
+from .export import GREY, finish, game_sheet
+from .pixels import clean
+from .takes import WORK, home, open_take, sprite_of, takes
+from .timing import auto_plan, parse_plan
+from .wan import DRAWINGS, KEEP, KINDS, LOOK, graph, video_pixels
+
+
+def make(a):
+    again = a.cmd == "again"
+    if again:
+        old_dir, old = open_take(a.name)
+        for key in ("kind", "character", "does", "facing", "size", "frames", "seed", "strong", "pieces", "drawings"):
+            if getattr(a, key) is None:
+                setattr(a, key, old[key])
+        sprite, a.sprite = Image.open(old_dir / "sprite.png").convert("RGBA"), old["sprite"]
+    else:
+        sprite = sprite_of(a.sprite, tuple(int(v) for v in a.crop.split(",")) if a.crop else None)
+    if a.frames % 4 != 1:
+        sys.exit("--frames is 25, 29 or 33 (Wan needs 4n+1).")
+    if not 25 <= a.frames <= 33:
+        print("note: 17 frames cut the movement short and 41 made it too smooth. 25 to 33 works.")
+    sprite = on_square(sprite, a.size)
+    have = takes(a.name)
+    d = home(a.name) / str(have[-1] + 1 if have else 1)
+    shutil.rmtree(d, ignore_errors=True)  # only ever a take that failed, since it has no settings
+    (d / "raw").mkdir(parents=True)
+    intro, ending = KINDS[a.kind]
+    limit = (f"The complete movement, from start to finish, happens within this one short shot of {a.frames} frames, about "
+             f"{a.frames / 16:.1f} seconds: it starts at once, {ending}.")
+    character, does = (t.strip().rstrip(".") for t in (a.character, a.does))
+    s = {"name": a.name, "kind": a.kind, "size": a.size, "fine": video_pixels(a.size), "frames": a.frames, "seed": a.seed,
+         "strong": a.kind == "attack" if a.strong is None else a.strong, "pieces": a.pieces, "drawings": a.drawings or DRAWINGS[a.kind],
+         "prompt": f"{LOOK} {character}, facing {a.facing}. {intro} {does}. {limit} {KEEP}",
+         "sprite": a.sprite, "character": a.character, "does": a.does, "facing": a.facing, "effects": []}
+    sprite.save(d / "sprite.png")
+    flat = Image.new("RGBA", sprite.size, GREY)
+    flat.alpha_composite(sprite)
+    side = a.size * s["fine"]
+    flat.convert("RGB").resize((side, side), Image.NEAREST).save(d / "first.png")
+    start = time.time()
+    for i, (_, data) in enumerate(run(graph(s, d / "first.png"), timeout=1200)):
+        Image.open(io.BytesIO(data)).convert("RGB").save(d / "raw" / f"{i:03}.png")
+    made = time.time()
+    finish(d, s, clean(d, s))
+    print(f"Wan took {made - start:.0f} s at {side}x{side}, the rest {time.time() - made:.0f} s")
+
+
+def retime(a):
+    d, s = open_take(a.name, a.take)
+    frames = np.load(d / "drawings.npy")
+    if a.auto or a.drawings:
+        s["drawings"] = a.drawings or s["drawings"]
+        s["plan"] = auto_plan(s, frames)
+    if a.keep:
+        s["plan"] = parse_plan(a.keep, len(frames))
+    if a.drop:
+        gone = {int(f) for f in a.drop.split(",")}
+        s["plan"] = [p for p in s["plan"] if p[0] not in gone]
+        if not s["plan"]:
+            sys.exit("That drops every drawing.")
+    if a.speed:
+        s["plan"] = [[f, max(1, round(t / a.speed))] for f, t in s["plan"]]
+    finish(d, s, frames)
+
+
+def fx(a):
+    d, s = open_take(a.name)
+    if a.clear:
+        s["effects"] = []
+    if a.effect:
+        if a.at is None or not a.pos:
+            sys.exit("An effect needs --at and --pos.")
+        x, y = (int(v) for v in a.pos.split(","))
+        s["effects"].append({"effect": a.effect, "at": a.at, "pos": [x, y], "behind": a.behind, "opts": a.opts, "fps": a.fps,
+                             "start": a.start, "seconds": a.seconds, "fade": a.fade})
+    elif not a.clear:
+        sys.exit("Name an effect, or --clear.")
+    finish(d, s)
+
+
+def sheet(a):
+    """The game's file. Effects stay out of it, since the game plays them as sheets of their own."""
+    if a.output.suffix != ".webp":
+        sys.exit("-o is a .webp file.")
+    a.output.parent.mkdir(parents=True, exist_ok=True)
+    game_sheet(a.name, a.output, a.output)
+
+
+def show_all():
+    root = WORK / repo().name
+    for d in sorted(root.glob("*/*")):
+        name = f"{d.parent.name}/{d.name}"
+        if takes(name):
+            now, s = open_take(name)
+            print(f"{name}: take {now.name} of {len(takes(name))}, {s['kind']}, {s['size']}x{s['size']}, seed {s['seed']}. {s['does']}")

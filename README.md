@@ -339,6 +339,6 @@ Back up `voices/` if a game uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL` and
   before a sound effect ships. [docs/comfyui.md](docs/comfyui.md#models) has the
   license of each.
 - **pixelfx:** MIT, copyright 2026 Patch and Hugo Duprez.
-  `patches/pixelfx-transparent-glow.patch` is a change to its code, from its
+  `assetcraft/install/pixelfx-transparent-glow.patch` is a change to its code, from its
   [pull request 17](https://github.com/patch-gg/pixelfx/pull/17). A game that
   uses its effects needs its `LICENSE` and `NOTICE.md`.

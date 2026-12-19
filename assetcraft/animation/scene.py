@@ -1,0 +1,427 @@
+"""Puts sprites, animations, effects and loose parts on one timeline, and makes one animation and its sheet of them.
+
+It knows nothing about what the scene is for. Pixels are never scaled, and what's thrown turns only by quarters, so they stay whole.
+"""
+import functools
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import yaml
+from PIL import Image, ImageDraw
+
+from ..effects.effect import frames_of
+from ..effects.pixelfx import uses_sprite
+from ..shared.files import HOME, asset_folder, log_made
+from ..shared.sizes import SIZES
+from .export import SHOWN
+from .takes import TICK, open_take, sprite_of
+
+KINDS = ("sprite", "chips", "animation", "effect", "sheet")  # what a thing is: one of these, and where it comes from
+WHEN = {"at", "until", "fade", "then", "count"}
+WHERE = {"pos", "throw", "lands"}
+OWN = {"sprite": set(), "chips": {"chip"}, "animation": {"grounded"}, "effect": {"opts", "start", "seconds", "fade_out"},
+       "sheet": {"frame", "use", "ms", "loop", "origin"}}
+THROW = {"to", "high", "spin", "bounce", "pull", "flat"}
+SCENE = {"name", "things", "frames", "ms", "size", "ground", "seed"}
+MS = 2 * TICK  # a frame, unless the scene says: one of Wan's
+PULL = 1.1  # how much faster something falls with each frame of that length, in pixels a frame
+LONGEST = 400  # frames
+
+
+def only(what, given, known):
+    if not isinstance(given, dict):
+        sys.exit(f"{what} has to be settings, each with a name, such as {{{sorted(known)[0]}: ...}}.")
+    if odd := set(given) - known:
+        sys.exit(f"{what} has {', '.join(sorted(odd))}, which isn't one of {', '.join(sorted(known))}.")
+    return given
+
+
+class Track:
+    """What one thing shows: a picture and its left top corner for each frame since it came on, or nothing."""
+
+    def __init__(self, show, length=None):
+        self.show, self.length = show, length  # without a length, it stays
+        self.settled, self.hits = length, []
+
+
+class Scene:
+    def __init__(self, path, spec):
+        only("The scene", spec, SCENE)
+        self.folder, self.spec = path.parent, spec
+        self.ms, self.seed = spec.get("ms", MS), spec.get("seed", 1)
+        self.things = spec.get("things") or sys.exit("The scene has no things.")
+        for i, t in enumerate(self.things, 1):
+            kind = [k for k in KINDS if k in only(f"Thing {i}", t, set(KINDS) | WHEN | WHERE | set().union(*OWN.values()))]
+            if len(kind) != 1:
+                sys.exit(f"Thing {i} has to be one of {', '.join(KINDS)}.")
+            only(f"Thing {i}, {t[kind[0]]},", t, {kind[0]} | WHEN | WHERE | OWN[kind[0]])
+        self.stills = [self.picture(t[k]) for t in self.things for k in ("sprite", "chips") if k in t]
+        # Every position is in the pixels of the sprite's own frame, so that's what the scene is built around.
+        self.frame = self.stills[0].size if self.stills else next(
+            (f[0].size for t in self.things if "animation" in t for f in [self.take(t["animation"])[0]]), (0, 0))
+        self.ground = spec.get("ground", self.stills[0].getbbox()[3] if self.stills else self.frame[1] - self.frame[1] // 16)
+        self.layers = []  # back to front: what it's called, its first frame, the frame it's gone, and its track
+        for i, t in enumerate(self.things):
+            rng = np.random.default_rng([self.seed, i])
+            for _ in range(t.get("count", 1)):
+                self.add(t, rng)
+        ends = [at + t.settled for _, at, gone, t in self.layers if t.settled is not None and gone is None] + [g for _, _, g, _ in self.layers if g]
+        self.length = spec.get("frames") or max(ends, default=0) or sys.exit("Nothing in the scene ends, so say how many `frames` it has.")
+        if "frames" not in spec and not any(True for _ in self.drawn(self.length)):
+            self.length += 1  # when everything's gone, it ends on an empty frame, since a game may hold the last one
+        if self.length > LONGEST:
+            sys.exit(f"The scene is {self.length} frames long. {LONGEST} is the most.")
+
+    # ---------------------------------------------------------------- where the pictures come from
+
+    @functools.cache  # noqa: B019 (there's one scene to a run)
+    def picture(self, source):
+        """A picture where it lies in its own frame, so what `assetcraft parts cut` made fits together again."""
+        if "@" in source:
+            return sprite_of(source)
+        path = self.folder / source
+        if not path.is_file():
+            sys.exit(f"There's no {path}.")
+        im = Image.open(path).convert("RGBA")
+        a = np.asarray(im)
+        if ((a[..., 3] > 0) & (a[..., 3] < 255)).any():
+            sys.exit(f"Some pixels of {path} are half clear. Make each solid or empty.")
+        return im if im.getbbox() else sys.exit(f"{path} is empty.")
+
+    @functools.cache  # noqa: B019
+    def take(self, name):
+        """An animation's drawings, frame by frame of the scene, how far it is from the picture it was made from, and whether it's a loop."""
+        d, s = open_take(name)
+        drawings = np.load(d / "drawings.npy")
+        ticks = [f for f, n in s["plan"] for _ in range(n)]
+        count = max(1, round(len(ticks) * TICK / self.ms))
+        pics = [Image.fromarray(drawings[ticks[min(len(ticks) - 1, int(i * self.ms / TICK))]]) for i in range(count)]
+        # `animate make` puts its sprite in the middle. If that's a picture of this scene, the animation goes where the picture is.
+        first = Image.open(d / "sprite.png").convert("RGBA")
+        box = first.getbbox()
+        for still in self.stills:
+            own = still.getbbox()
+            if first.crop(box).tobytes() == still.crop(own).tobytes():
+                return pics, (own[0] - box[0], own[1] - box[1]), s["kind"] == "loop"
+        return pics, (0, 0), s["kind"] == "loop"
+
+    @functools.cache  # noqa: B019
+    def effect(self, name, opts, start, seconds, fade, on=None):
+        return frames_of(name, opts=opts, fps=1000 / self.ms, start=start, seconds=seconds, fade=fade, on=on)
+
+    def effect_of(self, t, on=None):
+        opts = json.dumps(t["opts"]) if t.get("opts") else None
+        return self.effect(t["effect"], opts, t.get("start", 0), t.get("seconds"), t.get("fade_out"), on)
+
+    @functools.cache  # noqa: B019
+    def sheet(self, source, w, h):
+        path = self.folder / source
+        if not path.is_file():
+            sys.exit(f"There's no {path}.")
+        im = Image.open(path).convert("RGBA")
+        if im.width % w or im.height % h:
+            sys.exit(f"{path} is {im.width}x{im.height}, which isn't whole frames of {w}x{h}.")
+        return [im.crop((x, y, x + w, y + h)) for y in range(0, im.height, h) for x in range(0, im.width, w)]
+
+    def source(self, t, pos, rng):
+        """Its pictures, all one size, the first one's left top corner, whether they start over, and whether it's gone after the last."""
+        if "animation" in t:
+            pics, (dx, dy), loop = self.take(t["animation"])
+            if t.get("grounded"):
+                low = [(p.getbbox() or (0, 0, 0, self.ground - dy))[3] for p in pics]
+                pics = [p.transform(p.size, Image.AFFINE, (1, 0, 0, 0, 1, b + dy - self.ground)) for p, b in zip(pics, low)]
+            corner, size, gone = (dx, dy), pics[0].size, False
+        elif "effect" in t:
+            pics, origin, loop = self.effect_of(t)
+            if not pos:
+                sys.exit(f"{t['effect']} needs a `pos`: where its origin goes.")
+            return pics, (pos[0] - round(origin[0]), pos[1] - round(origin[1])), loop, True
+        elif "sheet" in t:
+            if not pos or "frame" not in t:
+                sys.exit(f"{t['sheet']} needs a `pos`, and `frame`: how big one is, such as 64 or [64, 48].")
+            w, h = t["frame"] if isinstance(t["frame"], list) else (t["frame"], t["frame"])
+            pics, loop = self.sheet(t["sheet"], w, h), t.get("loop", False)
+            first, last = t.get("use", (0, len(pics) - 1))
+            pics = pics[first:last + 1] or sys.exit(f"{t['sheet']} has frames 0 to {len(pics) - 1}.")
+            each = t.get("ms", self.ms)
+            count = max(1, round(len(pics) * each / self.ms))
+            pics = [pics[min(len(pics) - 1, int(i * self.ms / each))] for i in range(count)]
+            x, y = t.get("origin", (w / 2, h / 2))
+            return pics, (round(pos[0] - x), round(pos[1] - y)), loop, True
+        else:
+            still = self.picture(t.get("sprite") or t["chips"])
+            if "chips" in t:  # a few pixels of it, from anywhere on it
+                a = np.asarray(still)
+                y, x = (int(v) for v in rng.choice(np.argwhere(a[..., 3] > 0)))
+                low, high = t.get("chip", (2, 5))
+                w, h = (int(v) for v in rng.integers(low, high + 1, 2))
+                box = (x, y, min(x + w, still.width), min(y + h, still.height))
+            else:
+                box = still.getbbox()
+            pics, corner, loop, gone = [still.crop(box)], box[:2], False, False
+            size = pics[0].size
+        if pos:
+            corner = (round(pos[0] - size[0] / 2), round(pos[1] - size[1] / 2))
+        return pics, corner, loop, gone
+
+    # ---------------------------------------------------------------- what becomes of them
+
+    def add(self, t, rng):
+        def pick(v):
+            """A number, or one between these two."""
+            if isinstance(v, list):
+                low, high = v
+                return int(rng.integers(low, high + 1)) if isinstance(low, int) and isinstance(high, int) else float(rng.uniform(low, high))
+            return v
+
+        name = Path(str(next(t[k] for k in KINDS if k in t))).name
+        at, until = pick(t.get("at", 0)), pick(t["until"]) if "until" in t else None
+        if until is not None and until <= at:
+            sys.exit(f"{name} is gone in frame {until}, before it comes on in frame {at}.")
+        if until is None and (t.get("then") or t.get("fade")):
+            sys.exit(f"{name} needs `until`: the frame it's gone, for `then` or `fade`.")
+        pics, corner, loop, gone = self.source(t, [pick(v) for v in t["pos"]] if "pos" in t else None, rng)
+        if "throw" in t:
+            how = {k: pick(v) for k, v in only(f"The throw of {name}", t["throw"], THROW).items()}
+            track = self.thrown(name, pics, corner, loop, how)
+        else:
+            def show(k):
+                return pics[k % len(pics) if loop else min(k, len(pics) - 1)], *corner
+
+            track = Track(show, None if loop or (len(pics) == 1 and not gone) else len(pics))
+        if gone and not loop and until is None:
+            until = at + len(pics)  # an effect is over when it's over
+        if t.get("fade"):
+            track.show = faded(track.show, until - at, t["fade"], int(rng.integers(1 << 30)))
+        self.layers.append((name, at, until, track))
+        for k, x in track.hits:
+            if t.get("lands") and (until is None or at + k < until):
+                self.follow(t["lands"], at + k, x, self.ground, rng)
+        if t.get("then"):
+            pic, x, y = track.show(until - at - 1) if not t.get("fade") else sys.exit(f"{name} has both `fade` and `then`. Give it one.")
+            self.follow(t["then"], until, x, y, rng, pic)
+
+    def follow(self, t, at, x, y, rng, pic=None):
+        """What comes of something: an effect or a sheet, where it is. One that draws on a sprite gets its picture."""
+        t = {"effect": t} if isinstance(t, str) else dict(t)
+        if "effect" in t and pic is not None and uses_sprite(t["effect"]):
+            only("`then`", t, {"effect", "until"} | OWN["effect"])
+            frames, origin, loop = self.effect_of(t, Sprite(pic))
+            left, top, right, bottom = pic.getbbox()
+            corner = (x + left + (right - left) // 2 - round(origin[0]), y + bottom - round(origin[1]))
+
+            def show(k):
+                return frames[k % len(frames) if loop else min(k, len(frames) - 1)], *corner
+
+            track = Track(show, None if loop else len(frames))
+            self.layers.append((Path(t["effect"]).name, at, t.get("until") or (None if loop else at + len(frames)), track))
+            return
+        if pic is not None:  # its feet, or its middle for a sheet
+            left, top, right, bottom = pic.getbbox() or (0, 0, *pic.size)
+            x, y = x + (left + right) / 2, y + (bottom if "effect" in t else (top + bottom) / 2)
+        if not {"effect", "sheet"} & set(t):
+            sys.exit("`then` and `lands` are an effect's name, or the settings of an effect or a sheet.")
+        self.add({**t, "at": at, "pos": [round(x), round(y)]}, rng)
+
+    def thrown(self, name, pics, corner, loop, how):
+        """It goes up, comes down, bounces and lies still."""
+        a = self.ms / MS  # a scene with shorter frames moves less in each
+        pull, bounce, spin = how.get("pull", PULL) * a * a, how.get("bounce", 0.38), how.get("spin", 0)
+        boxes = [b for p in pics if (b := p.getbbox())]  # what's seen of it lands, not the empty frame around it
+        box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+        x, y = corner[0] + (box[0] + box[2]) / 2, corner[1] + (box[1] + box[3]) / 2
+        pics = [p.crop(box) for p in pics]
+        size = pics[0].size
+        if pull <= 0 or not 0 <= bounce < 1:
+            sys.exit(f"The throw of {name} needs a `pull` over 0, and a `bounce` from 0 to under 1.")
+
+        def tall(quarters):
+            return size[quarters % 2 == 0]
+
+        up = math.sqrt(2 * pull * max(0, how.get("high", 0)))
+        # How long it's in the air the first time, to come down where it should.
+        air, fall, v = 0, y, -up
+        while air < LONGEST:
+            air, v = air + 1, v + pull
+            fall += v
+            if fall >= self.ground - tall(air // abs(spin) if spin else 0) / 2:
+                break
+        else:
+            sys.exit(f"{name} never lands. Give it more `pull`, or throw it less `high`.")
+        vx, vy, quarters, where, hits = (how.get("to", x) - x) / air, -up, 0, [(x, y, 0)], []
+        while len(where) < LONGEST:
+            vy += pull
+            x, y = x + vx, y + vy
+            if spin and len(where) % abs(spin) == 0:
+                quarters += 1 if spin > 0 else -1
+            floor = self.ground - tall(quarters) / 2
+            if y >= floor:
+                if vy > 3 * a or not hits:
+                    hits.append((len(where), round(x)))
+                y, vx, vy = floor, vx * 0.55, -vy * bounce
+                if -vy < 1.6 * a:
+                    if how.get("flat") and tall(quarters) > tall(quarters + 1):
+                        quarters += 1
+                    where.append((x, self.ground - tall(quarters) / 2, quarters))
+                    break
+            where.append((x, y, quarters))
+
+        def show(k):
+            x, y, quarters = where[min(k, len(where) - 1)]
+            pic = pics[k % len(pics) if loop else min(k, len(pics) - 1)]
+            pic = pic.transpose((Image.ROTATE_270, Image.ROTATE_180, Image.ROTATE_90)[quarters % 4 - 1]) if quarters % 4 else pic
+            return pic, round(x - pic.width / 2), round(y - pic.height / 2)
+
+        track = Track(show)
+        track.settled, track.hits = len(where), hits
+        return track
+
+    def drawn(self, t):
+        """What's on in one frame, back to front."""
+        for _, at, gone, track in self.layers:
+            if at <= t and (gone is None or t < gone):
+                pic, x, y = track.show(t - at)
+                if box := pic.getbbox():
+                    yield pic.crop(box), x + box[0], y + box[1]
+
+
+class Sprite:
+    """A picture for an effect to play on. Two with the same pixels are the same, so the effect is made once."""
+
+    def __init__(self, pic):
+        self.pic = pic.crop(pic.getbbox())
+        self.key = (self.pic.size, self.pic.tobytes())
+
+    def __eq__(self, other):
+        return self.key == other.key
+
+    def __hash__(self):
+        return hash(self.key)
+
+
+def faded(show, length, count, seed):
+    """It breaks up in clumps of four pixels over its last frames."""
+    def shown(k):
+        pic, x, y = show(k)
+        left = (length - k) / (count + 1)
+        if left >= 1:
+            return pic, x, y
+        a = np.asarray(pic).copy()
+        order = np.random.default_rng(seed).random((a.shape[0] // 2 + 1, a.shape[1] // 2 + 1)).repeat(2, 0).repeat(2, 1)
+        a[order[:a.shape[0], :a.shape[1]] >= left] = 0
+        return Image.fromarray(a), x, y
+    return shown
+
+
+# ---------------------------------------------------------------- what comes out
+
+def room(scene, shown):
+    """The standard square it all fits, around the middle of the sprite's frame, so a game can line the two up and flip them."""
+    boxes = [(x, y, x + p.width, y + p.height) for frame in shown for p, x, y in frame]
+    if not boxes:
+        sys.exit("There's nothing to see in the scene.")
+    left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    w, h = scene.frame
+    middle = w // 2 if w else (left + right) // 2
+    wide, tall = 2 * max(middle - left, right - middle), bottom - top
+    side = scene.spec.get("size") or next((s for s in SIZES if s >= max(wide, tall)), SIZES[-1])
+    if side not in SIZES:
+        sys.exit(f"`size` is one of {', '.join(map(str, SIZES))}.")
+    # The sprite's frame stays whole if there's room, and what's under its feet is in.
+    low = max(bottom, h) if max(bottom, h) - top <= side else bottom
+    return side, middle - side // 2, low - side, (left, top, right, bottom)
+
+
+def make(path, out=None):
+    try:
+        spec = yaml.safe_load(path.read_text())
+    except (OSError, yaml.YAMLError) as e:
+        sys.exit(f"{path}: {e}")
+    if not isinstance(spec, dict) or not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", str(spec.get("name"))):
+        sys.exit("The scene needs a `name`, <thing>/<what>, such as robot/smash.")
+    scene = Scene(path, spec)
+    shown = [list(scene.drawn(t)) for t in range(scene.length)]
+    side, left, top, reach = room(scene, shown)
+    pages, cut = [], []
+    for t, frame in enumerate(shown):
+        page = Image.new("RGBA", (side, side))
+        for pic, x, y in frame:
+            x, y = x - left, y - top
+            inside = (max(0, -x), max(0, -y), min(pic.width, side - x), min(pic.height, side - y))
+            if inside != (0, 0, *pic.size):
+                cut.append(t)
+            if inside[2] > inside[0] and inside[3] > inside[1]:
+                page.alpha_composite(pic.crop(inside), (x + inside[0], y + inside[1]))
+        pages.append(page)
+    drawings, lengths = [], []
+    for page in pages:
+        if drawings and page.tobytes() == drawings[-1].tobytes():
+            lengths[-1] += 1
+        else:
+            drawings.append(page)
+            lengths.append(1)
+
+    thing, what = spec["name"].split("/")
+    folder = out or asset_folder(thing)
+    folder.mkdir(parents=True, exist_ok=True)
+    k = max(1, SHOWN // side)
+    big = [p.resize((side * k, side * k), Image.NEAREST) for p in drawings]
+    times = [n * scene.ms for n in lengths]
+    target, sheet = folder / f"{what}.webp", folder / f"{what}-sheet.webp"
+    big[0].save(target, save_all=True, append_images=big[1:], duration=[*times[:-1], times[-1] + 600], loop=0, lossless=True, method=4)
+    cols = min(len(drawings), 2048 // side)
+    grid = Image.new("RGBA", (cols * side, math.ceil(len(drawings) / cols) * side))
+    for i, p in enumerate(drawings):
+        grid.paste(p, (i % cols * side, i // cols * side))
+    grid.save(sheet, lossless=True, method=6)
+    log_made(target, {"kind": "scene", "scene": str(path.resolve())})
+    look = HOME / "previews" / f"{thing}-{what}-frames.png"
+    look.parent.mkdir(parents=True, exist_ok=True)
+    numbered(pages, reach, (left, top)).save(look)
+
+    print(target, f"{scene.length} frames of {scene.ms} ms, {scene.length * scene.ms} ms, {target.stat().st_size // 1024} KB")
+    print(sheet, f"{len(drawings)} frames of {side}x{side}, {cols} to a row, {sheet.stat().st_size // 1024} KB")
+    print("durations:", json.dumps(times))
+    if scene.frame[0]:
+        print(f"the sprite's own {scene.frame[0]}x{scene.frame[1]} frame is at {-left},{-top} in it")
+    landed = {}
+    for name, at, gone, track in scene.layers:
+        landed.setdefault(name, []).append([at + k for k, _ in track.hits if gone is None or at + k < gone])
+    for name, each in landed.items():
+        hits = [k for one in each for k in one]
+        if hits:
+            print(name, f"lands in frames {', '.join(map(str, hits))}" if len(each) < 3 else f"lands {len(hits)} times, in frames {min(hits)} to {max(hits)}")
+    if cut:
+        print(f"CUT OFF in frames {sorted(set(cut))}: things reach from {reach[0]},{reach[1]} to {reach[2]},{reach[3]}, and the frame from {left},{top} "
+              f"to {left + side},{top + side}.")
+    if not pages[-1].getbbox():
+        print("it ends empty")
+    print("look at:", look)
+
+
+def numbered(pages, reach, corner):
+    """Every frame with its number, cut to what's used of it."""
+    box = (reach[0] - corner[0], reach[1] - corner[1], reach[2] - corner[0], reach[3] - corner[1])
+    box = (max(0, box[0]), max(0, box[1]), min(pages[0].width, box[2]), min(pages[0].height, box[3]))
+    w, h = box[2] - box[0], box[3] - box[1]
+    k = max(1, 240 // max(w, h))
+    cols = max(1, min(len(pages), 1800 // (w * k + 4)))
+    sheet = Image.new("RGB", (cols * (w * k + 4), math.ceil(len(pages) / cols) * (h * k + 16)), "white")
+    d = ImageDraw.Draw(sheet)
+    for i, p in enumerate(pages):
+        x, y = i % cols * (w * k + 4), i // cols * (h * k + 16)
+        back = Image.new("RGBA", (w, h), (90, 100, 120, 255))
+        back.alpha_composite(p.crop(box))
+        sheet.paste(back.convert("RGB").resize((w * k, h * k), Image.NEAREST), (x, y + 13))
+        d.text((x + 3, y + 1), str(i), fill="black")
+    return sheet
+
+
+def make_all(a):
+    for path in a.scene:
+        make(path, a.out)

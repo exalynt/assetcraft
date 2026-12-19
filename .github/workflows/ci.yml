@@ -218,7 +218,8 @@ jobs:
           import numpy as np
           from PIL import Image
           sys.path.insert(0, os.environ["GITHUB_WORKSPACE"])
-          from assetcraft import loop, ui
+          from assetcraft.pictures import ui
+          from assetcraft.sound import loop
           # Stretched to the size it was drawn at, it's the drawing again, and only its darkest lines stay in the lighter one.
           facts = json.loads(open("button.txt").readline().split(" ", 1)[1])
           sheet = np.asarray(Image.open(".assets/menu/button.webp").convert("RGBA"))
@@ -254,7 +255,7 @@ jobs:
           import os, sys
           import numpy as np
           sys.path.insert(0, os.environ["GITHUB_WORKSPACE"])
-          from assetcraft import level
+          from assetcraft.sound import level
           for rate in (44100, 48000):
               tone = np.sin(2 * np.pi * 997 * np.arange(20 * rate) / rate)[:, None]
               # The standard's own example: a full tone in one of two channels is -3.01.

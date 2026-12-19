@@ -1,0 +1,45 @@
+"""Sends `assetcraft <command> ...` to the file here that reads its line, which has the same name.
+
+Each of those only says what can be asked for, and calls what does the work: pictures/, animation/, effects/, sound/, game/ or install/.
+"""
+import os
+import sys
+from importlib import import_module
+
+# Help that isn't shown in a terminal, as when an agent reads it, is as wide as the help's tables are written. A terminal keeps its own width.
+if not sys.stdout.isatty():
+    os.environ.setdefault("TERMINAL_WIDTH", "160")
+
+INSTALL = ("install", "update", "remove", "check", "agents", "version")
+# The commands with a file of their own, and what the help says of each. The others are in root.py.
+OWN = {
+    "animate": "move a sprite with Wan, time it, touch it up and export it",
+    "effect": "find, preview and export pixelfx's ready-made effects",
+    "parts": "move the parts of one picture, without a GPU",
+    "overlay": "put your own art on a character, so it moves with its animations",
+    "scene": "put sprites, animations, effects and loose parts on one timeline",
+    "backdrop": "make a background repeat sideways, and watch its layers go by",
+    "ui": "a button's states, panels that stretch, and a shine, from one drawing",
+    "loop": "make music or ambience repeat without a gap",
+    "level": "say how loud sounds are, or make a copy louder or quieter",
+    "accept": "put a finished one in the game, and keep what it's made from in the repository",
+    "reopen": "bring an accepted one back, to change it",
+    "clean": "clear away what's left once something is finished, here and in ComfyUI",
+}
+
+
+def main():
+    name = sys.argv[1] if len(sys.argv) > 1 else ""
+    if name in INSTALL:  # before anything that isn't in Python's standard library, so it works even when the rest has broken
+        from .install import main
+        return main()
+    from ..install.skills import stale
+    # The skills are copies, so say when they're from another assetcraft than the one they run.
+    if name not in ("", "-h", "--help", "status") and (run := stale()):
+        print(f"assetcraft: the skills installed are from another version of assetcraft. Run: {run}", file=sys.stderr)
+    if name not in OWN:
+        from .root import main
+        return main()
+    del sys.argv[1]
+    sys.argv[0] = f"assetcraft {name}"
+    return import_module("." + {"reopen": "accept"}.get(name, name), __name__).main()
