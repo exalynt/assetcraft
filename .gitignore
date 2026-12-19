@@ -5,5 +5,5 @@ __pycache__/
 .claude/settings.local.json
 .playwright-mcp/
 
-# What the skills make, in any repository they run in
-/.assets/
+# What's made while trying it out here
+/.assetcraft/

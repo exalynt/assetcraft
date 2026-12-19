@@ -1,34 +1,36 @@
-"""What each file in .assets/ is, by prompts.jsonl, the animations and the overlays."""
+"""What each draft in .assetcraft/assets/ is, by prompts.jsonl, the animations and the overlays."""
 import json
 import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..animation import overlay
-from ..animation.takes import WORK, takes
-from ..effects.own import CODES
-from ..shared.files import repo
+from PIL import Image
 
-KINDS = ("animation", "overlay", "scene", "picture", "effect", "sfx", "music", "voice", "sound")  # sound: nothing says how it was made
+from ..animation import overlay
+from ..animation.takes import animations, takes
+from ..effects.own import CODES
+from ..shared.docs import LOGGED, TYPES_OF
+from ..shared.files import KINDS, NAME, assets, digest, draft_folder_of, repo
+from ..shared.sizes import SCENES
+
 SOUNDS = ("sfx", "music", "voice", "sound")
-LOGGED = dict.fromkeys(("image", "pixelate", "cutout", "repeat", "scroll", "ui"), "picture")  # the others are called the same in prompts.jsonl
 PICTURES = (".png", ".webp", ".jpg", ".jpeg", ".gif")
 AUDIO = (".mp3", ".opus", ".ogg", ".flac", ".wav")
-OURS = ("prompts.jsonl", "plan.md")
+LOG = "prompts.jsonl"
 NO_CODE = "That's an effect's code. Accept a preview of it, from `assetcraft effect preview`: its code is kept with it."
 
 
 @dataclass(frozen=True)
 class Item:
-    """One file in .assets/, or everything an animation, an overlay or a scene has there."""
-    thing: str
+    """One draft's file, or everything an animation, an overlay or a scene has."""
+    object: str
     kind: str
     what: str
     path: Path | None = None
 
     def __str__(self):
-        return f"{self.kind} {self.thing}/{self.what}"
+        return f"{self.kind} {self.object}/{self.what}"
 
 
 def logged(folder):
@@ -45,22 +47,41 @@ def drop_codes(folder):
             path.unlink()
 
 
-def overlays_of(thing):
-    return [p.parent.name for p in sorted((overlay.WORK / repo().name / thing).glob("*/settings.json"))]
+def stays_for_others(folder, path, log_of):
+    """Whether it's only still here because another draft is made from it: what it was for is accepted, or was thrown away."""
+    sha1 = log_of.get(path.name, {}).get("stays")
+    return bool(sha1) and digest(path) == sha1
 
 
-def moves_of(thing):
-    return [d.name for d in sorted((WORK / repo().name / thing).glob("*"))
-            if re.fullmatch(r"[a-z0-9-]+", d.name) and takes(f"{thing}/{d.name}")]
+def to_look_at(path, log_of):
+    """Whether a file only shows something to the user, and isn't a version the game could have."""
+    entry = log_of.get(path.name, {})
+    return bool(entry.get("preview") or entry.get("join") or entry.get("kind") == "scroll" or re.search(r"-choices(-\d+)?$", path.stem))
 
 
-def items(root, thing):
-    """What each file in .assets/<thing>/ is. One that can't be told, such as a scene's YAML, isn't here."""
-    folder = root / ".assets" / thing
-    log_of, moves = logged(folder), moves_of(thing)
-    worn = {f"{m}-{o}": o for m in moves for o in overlays_of(thing)} | {f"{thing}-{o}": o for o in overlays_of(thing)}
+def type_of(root, item):
+    """Which of the docs' types it is, as far as that can be told. Its doc can say better."""
+    if item.kind != "picture":
+        return TYPES_OF[item.kind][0]
+    made = logged(assets(root) / item.object).get(item.path.name, {}).get("kind")
+    if made == "ui":
+        return "ui"
+    return "backdrop" if made in ("repeat", "scroll") or Image.open(item.path).size in SCENES else "sprite"
+
+
+def overlays_of(object):
+    return [p.parent.name for p in sorted((overlay.WORK / repo().name / object).glob("*/settings.json"))]
+
+
+def items(root, object):
+    """What each of an object's drafts is. A file that can't be told, such as a scene's YAML, isn't here."""
+    folder = assets(root) / object
+    log_of, moves = logged(folder), animations(object)
+    worn = {f"{m}-{o}": o for m in moves for o in overlays_of(object)} | {f"{object}-{o}": o for o in overlays_of(object)}
     found = []
-    for path in sorted(p for p in folder.glob("*") if p.is_file() and p.name not in OURS):
+    for path in sorted(p for p in folder.glob("*") if p.is_file() and p.name != LOG):
+        if stays_for_others(folder, path, log_of):
+            continue
         base = path.stem.removesuffix("-sheet") if path.suffix == ".webp" else path.stem
         entry = log_of.get(path.name) or log_of.get(f"{base}.webp")
         if path.suffix == ".webp" and base in moves:
@@ -80,9 +101,10 @@ def items(root, thing):
             kind, what = "effect", path.stem  # the code of one of the game's own
         else:
             continue
-        found.append(Item(thing, kind, what, path))
-    # Its clip or its settings are enough, when its files were cleaned away.
-    found += [Item(thing, "animation", m) for m in moves if not any(i.kind == "animation" and i.what == m for i in found)]
+        found.append(Item(object, kind, what, path))
+    # Its clip is enough, when its files are gone. An accepted one's was made again from what's kept of it.
+    found += [Item(object, "animation", m) for m in moves if takes(f"{object}/{m}") and not (folder / "animation" / m).is_dir()
+              and not any(i.kind == "animation" and i.what == m for i in found)]
     return found
 
 
@@ -93,21 +115,27 @@ def find(root, text, kind=None):
         sys.exit(NO_CODE)
     if path.is_file():
         path = path.resolve()
-        if path.parent.parent != root / ".assets":
-            sys.exit(f"{text} isn't in .assets/<thing>/, so assetcraft didn't make it.")
-        return next((i for i in items(root, path.parent.name) if i.path == path), None) or sys.exit(f"{text} isn't something to accept.")
-    if not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", text):
-        sys.exit(f"There's no file {text}. It's one in .assets/, or a name such as troll/club.")
-    thing, what = text.split("/")
-    hits = [i for i in items(root, thing) if i.what == what and kind in (None, i.kind)]
+        if not draft_folder_of(path):
+            sys.exit(f"{text} isn't in .assetcraft/assets/<object>/, so it isn't one of the drafts.")
+        item = next((i for i in items(root, path.parent.name) if i.path == path), None) or sys.exit(f"{text} isn't something to accept.")
+        if to_look_at(path, logged(path.parent)):
+            sys.exit(f"{path.name} is only to look at. Accept the one it shows: `assetcraft show {item.object}/{item.what}` has its files.")
+        return item
+    if not NAME.fullmatch(text):
+        sys.exit(f"There's no file {text}. It's one of the drafts in .assetcraft/assets/, or a name such as troll/club.")
+    object, what = text.split("/")
+    hits = [i for i in items(root, object) if i.what == what and kind in (None, i.kind)]
     kinds = sorted({i.kind for i in hits})
     if not hits:
-        sys.exit(f"There's no {text} here. `assetcraft accept` lists what there is.")
+        if any((assets(root) / object / k / what / "source.json").is_file() for k in KINDS if kind in (None, k)):
+            sys.exit(f"{text} is accepted, and nothing new has been made of it since.")
+        sys.exit(f"There's no {text} here. `assetcraft list` has what there is.")
     if len(kinds) > 1:
         sys.exit(f"{text} is {' and '.join(kinds)}. Say which with --kind.")
     if kinds[0] in ("animation", "overlay", "scene"):
-        return Item(thing, kinds[0], what)
-    files = [i for i in hits if not re.search(r"-choices(-\d+)?$", i.path.stem) and i.path.suffix != ".js"]
+        return Item(object, kinds[0], what)
+    log_of = logged(assets(root) / object)
+    files = [i for i in hits if not to_look_at(i.path, log_of) and i.path.suffix != ".js"]
     if not files and any(i.path.suffix == ".js" for i in hits):
         sys.exit(NO_CODE)
     if len(files) != 1:

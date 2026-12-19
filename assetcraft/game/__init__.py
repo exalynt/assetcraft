@@ -1,1 +1,1 @@
-"""From .assets/ into the game, back from it, and away."""
+"""From a draft into the game, with the rest cleared away."""

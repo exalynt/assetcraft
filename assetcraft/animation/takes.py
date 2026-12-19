@@ -1,19 +1,27 @@
-"""Each clip Wan made and what was done with it, in ~/.local/share/assetcraft/takes/<repo>/<character>/<move>/<take>/."""
+"""Each clip Wan made and what was done with it, in ~/.local/share/assetcraft/takes/<repo>/<character>/<move>/<take>/.
+
+An accepted animation has none left. What's kept of it in the game's .assetcraft/ makes one again, whenever something needs it.
+"""
+import hashlib
 import json
+import math
 import re
+import shutil
 import sys
 
 import numpy as np
 from PIL import Image
 
-from ..shared.files import HOME, repo
+from ..effects.own import copy_codes, kept_in
+from ..shared.files import HOME, NAME, assets, portable, repo
 
 WORK = HOME / "takes"
+COLUMNS = 7  # of drawings, on the page that's kept
 TICK = 31  # ms: half of one of Wan's frames, and the unit of every length here
 
 
 def home(name):
-    if not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", name):
+    if not NAME.fullmatch(name):
         sys.exit("A name is <character>/<move>, such as wrecker/smash.")
     return WORK / repo().name / name
 
@@ -22,7 +30,46 @@ def takes(name):
     return sorted(int(p.name) for p in home(name).glob("[0-9]*") if (p / "settings.json").exists())
 
 
+def kept_of(name):
+    """The folder with what's kept of it, if it's accepted."""
+    object, move = name.split("/")
+    folder = assets(repo()) / object / "animation" / move
+    return folder if (folder / "settings.json").is_file() else None
+
+
+def animations(object):
+    """The names of all its animations: those being tried, and those accepted."""
+    places = [p.parent.parent for p in (WORK / repo().name / object).glob("*/*/settings.json") if p.parent.name.isdigit()]
+    places += [p.parent for p in (assets(repo()) / object / "animation").glob("*/settings.json")]
+    return sorted({p.name for p in places if re.fullmatch(r"[a-z0-9-]+", p.name)})
+
+
+def is_draft(name):
+    """Whether it's being worked on. Everything that changes an animation writes its preview."""
+    return (assets(repo()) / f"{name}.webp").is_file()
+
+
+def as_accepted(name, folder):
+    """Make the take that was accepted the current one, from what's kept of it if it isn't here."""
+    have = takes(name)
+    number = next((n for n in reversed(have) if same_take(home(name) / str(n), folder)), None)
+    if number is None:
+        s, frames = load_animation(folder)
+        number = have[-1] + 1 if have else 1
+        d = home(name) / str(number)
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+        shutil.copyfile(folder / "sprite.png", d / "sprite.png")
+        np.save(d / "drawings.npy", frames)
+        copy_codes(s["effects"], folder, d)
+        (d / "settings.json").write_text(json.dumps(s, indent=1))
+    (home(name) / "current").write_text(str(number))
+
+
 def open_take(name, number=None):
+    home(name)  # which says so when it isn't a name
+    if (folder := kept_of(name)) and not is_draft(name):
+        as_accepted(name, folder)
     have = takes(name)
     if not have:
         sys.exit(f"There's no {name} yet. `list` has what there is.")
@@ -41,6 +88,58 @@ def keep_take(d, s):
 
 def kept_order(s):
     return list(dict.fromkeys(f for f, _ in s["plan"]))
+
+
+def look_of(s, frames):
+    """The same for two animations whose sheets are the same."""
+    return hashlib.sha1(np.ascontiguousarray(frames[kept_order(s)]).tobytes()).hexdigest()
+
+
+# ---------------------------------------------------------------- what's kept of one that's accepted
+
+def packed(frames):
+    """All of the drawings on one page, which is half the size of any other way, and can be looked at."""
+    n, h, w = frames.shape[:3]
+    page = np.zeros((math.ceil(n / COLUMNS) * h, COLUMNS * w, 4), "uint8")
+    for i, f in enumerate(frames):
+        y, x = i // COLUMNS * h, i % COLUMNS * w
+        page[y:y + h, x:x + w] = f
+    return page
+
+
+def save_animation(root, name, to):
+    d, s = open_take(name)
+    frames = np.load(d / "drawings.npy")
+    s = {k: v for k, v in s.items() if k != "touching"}
+    s["sprite"] = portable(root, s["sprite"])
+    to.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(packed(frames)).save(to / "drawings.webp", lossless=True, method=6, exact=True)
+    shutil.copyfile(d / "sprite.png", to / "sprite.png")
+    copy_codes(s["effects"], d, to)
+    (to / "settings.json").write_text(json.dumps({**s, "drawn": len(frames)}, indent=1) + "\n")
+    if not (load_animation(to)[1] == frames).all():
+        sys.exit(f"The drawings of {name} didn't come back the same, so nothing was accepted.")
+
+
+def load_animation(folder):
+    s = json.loads((folder / "settings.json").read_text())
+    page = np.asarray(Image.open(folder / "drawings.webp").convert("RGBA"))
+    n, side = s.pop("drawn"), page.shape[1] // COLUMNS
+    return s, np.array([page[i // COLUMNS * side:(i // COLUMNS + 1) * side, i % COLUMNS * side:(i % COLUMNS + 1) * side] for i in range(n)])
+
+
+def same_take(d, folder):
+    """Whether this take is what's kept in that folder."""
+    root, s = repo(), json.loads((d / "settings.json").read_text())
+    s = {k: portable(root, v) if k == "sprite" else v for k, v in s.items() if k != "touching"}
+    kept, frames = load_animation(folder)
+    if s != kept or [p.read_bytes() for p in kept_in(d, s["effects"]).values()] != [p.read_bytes() for p in kept_in(folder, s["effects"]).values()]:
+        return False
+    now = np.load(d / "drawings.npy")
+    return now.shape == frames.shape and bool((now == frames).all())
+
+
+# ---------------------------------------------------------------- the sprite it starts from
 
 
 def read_sprite(path, crop):

@@ -1,6 +1,6 @@
 ---
 name: assetcraft-recommend
-description: Recommend which art and sound a game's character, object or place should have, from a description or a sprite it already has - animations, attacks, effects, damage, ways to be destroyed, sounds, voice and music, each described in full and ready to make - then make the ones the user picks with the other assetcraft skills. Also writes down the theme, look and sound that a group of assets shares, as a collection (.assetcraft/collections/). Use when the user asks what something needs, wants ideas, suggestions, recommendations or a full set of assets for it, wants a plan for its assets or to go on with one (plan.md), or wants several assets to share a style or theme. When they already said exactly what to make, use the skill that makes it.
+description: Recommend which art and sound a game's character, object or place should have, from a description or a sprite it already has - animations, attacks, effects, damage, ways to be destroyed, sounds, voice and music, each described in full and ready to make - then make the ones the user picks with the other assetcraft skills. Use when the user asks what something needs, wants ideas, suggestions, recommendations or a full set of assets for it, or wants a plan for its assets or to go on with one. When they already said exactly what to make, use the skill that makes it. To write down a theme, a look or how assets are grouped, use assetcraft-organize.
 ---
 
 # Recommending assets
@@ -8,11 +8,11 @@ description: Recommend which art and sound a game's character, object or place s
 A description or a sprite goes in, and a numbered list of described assets comes out. The user picks, and then the other assetcraft skills make them.
 
 ```text
-/assetcraft-recommend troll                          a sprite the game has, or a thing in .assets/
+/assetcraft-recommend troll                          a sprite the game has, or one of its objects
 /assetcraft-recommend a bog toad that swallows coins
 /assetcraft-recommend troll. He's slow, never runs, and needs two more attacks
 /assetcraft-recommend troll, fresh                   without how the game works now
-/assetcraft-recommend swamp                          a collection: what a whole group shares, and still needs
+/assetcraft-recommend group:swamp                    a group, or the whole collection: what all of it shares, and still needs
 ```
 
 That's how it's asked for in an agent with slash commands. In another, the user says "use assetcraft-recommend for the troll", and it's the same.
@@ -22,7 +22,7 @@ That's how it's asked for in an agent with slash commands. In another, the user 
 ## What counts most
 
 1. **What the user says.** It wins over the game, without debate. "He never flies" takes flying off the list, with everything that goes with it, such as rockets and their sound.
-2. **Facts about the art**: the size of a pixel, frame sizes, the style, the colors, which way things face, and what's already made. Always look these up and keep to them, so that what's new fits in. The same goes for the collection it belongs to, as below.
+2. **Facts about the art**: the size of a pixel, frame sizes, the style, the colors, which way things face, and what's already made. Always look these up and keep to them, so that what's new fits in. The same goes for what its collection and its groups say.
 3. **How the game works now**: how it moves, what it does, which moments have a sound. It's where ideas come from, and never a limit. A game in the making shows what's been built so far, not what's wanted.
    - Never leave an idea out because there's no code for it. Say `needs code` beside it.
    - Never call what the user asked for a mistake because the game does it differently.
@@ -30,48 +30,23 @@ That's how it's asked for in an agent with slash commands. In another, the user 
 
 With "fresh", "ignore the game" or the like, leave out the third. The second still counts, and so do the world it's set in and who plays it.
 
-## Collections
+## A whole group, or the whole game
 
-A collection is a group of assets that belong together: the swamp and what lives in it, all of the menus, the coins and gems that several games share. `.assetcraft/collections/<name>.md`, at the root of the game's repository, says what its theme is, and how it looks, moves and sounds, so that what's made next fits in. Every assetcraft skill reads it first.
-
-```markdown
-# Swamp
-Covers: the creatures, places and music of the swamp levels, `art/swamp/`
-Theme: a sleepy bog that's up to something. Funny and a little creepy, never scary.
-Look: fat, round shapes with dark outlines, 2 to 3 shades each. Match `art/swamp/toad.webp`.
-Colors: `.assetcraft/collections/swamp.png`
-Move: long, lazy waits, then one sudden snap
-Sound: mud, skin, reeds and air. Nothing metal.
-Music: slow and plucky, with bass clarinet, banjo and wood blocks, about 80 bpm
-Never: blood, neon, anything sleek
-```
-
-- **Short**: 25 lines at most, with only the lines it needs. It has what can't be seen at once in the art, and links to a style guide or a README instead of repeating it. Change a line in place, and don't add to the end. No list of what to make, which goes in a `plan.md`, and nothing that's true of one thing only.
-- **`Colors:` is what `--palette` takes**: a finished sprite in the game, hex colors, or, when no one sprite has them all, a small picture beside the file with one pixel for each color.
-- **A thing belongs to one collection**, the one whose `Covers:` fits. If two could, ask. They don't build on each other: two that have to match name the same `Colors:`.
-- **Few of them.** One does for a small game. Split it only when a part should look or sound different. In a repository with several games, each has its own, and what they share can have one too.
-- **What belongs to all of it goes under its name**: its music, its button sounds and its backdrops are `.assets/swamp/`, made with `--name swamp/music`. So don't give a collection the name of one character or object in it.
-- **The user wins**, as always. What they say about the whole group changes the collection. What they say about one thing goes in its plan.
-
-**When none fits** and there's other art like it, or more is coming, draft one from that art and its docs, sounds and code. Show it under the list, say what you guessed, and save it only once they agree. If they don't want one, write `Collection: none` in the plan, and don't offer it again. Never hold up the list for it.
-
-**Asked about a collection** rather than a thing, look at all that it covers, draft or correct its file first, and then recommend as below: what it shares, such as music, ambience, backdrops and common sounds and effects, and which things it still lacks, one line each. The list goes in `.assets/<collection>/plan.md`. Each of those things gets a list of its own when its turn comes.
-
-It's committed with the game, and `assetcraft clean` never deletes it. Don't commit it unless the user asks.
+Asked about a group or a collection rather than one object, run `assetcraft show` with it, and look at all that's in it. If there isn't one yet, or it says little, draft it first as `assetcraft-organize` says. Then recommend as below: what all of it shares, such as music, ambience, backdrops, common sounds and effects, and which objects it still lacks, one line each. What it shares belongs to an object of its own, such as `swamp`. Each of the others gets a list of its own when its turn comes.
 
 ## The steps
 
-1. **Read its collection**, if there is one, and `.assets/<thing>/plan.md`, or `.assetcraft/sources/<thing>/plan.md` if it was cleaned away. What was decided there still holds. `assetcraft accept` lists what's accepted and what's only made. If the user wants to go on with it, go to "Making them".
+1. **Run `assetcraft show <object>`.** It says what its collection, its groups and its own doc say it has to fit, and which of its assets are still to make, are drafts, or are accepted. What's written there still holds. If the user wants to go on with what's still to make, go to "Making them".
 2. **Look at the sprite** with Read, enlarged if it's small. Get its real size from the file. Note the parts it really has, and which side each is on, so that no movement uses a head or a hand it doesn't have. If it's a sheet, work out the size of a frame from the game's code, and say what each row shows. Choose the frame to start animations from: standing, whole, nothing in front of it, and not in the middle of a movement the user doesn't want. Write it down as `--crop x,y,w,h`. With no sprite yet, drawing one is item 1, and there's no crop. Take its frame size, pixel size and the way it faces from the things most like it in the game, and say which.
 3. **Look at the game**, as far as it helps:
    - its README and design notes, for what the game is, who plays it and what it has to feel like
-   - where the code uses this thing, and the list of moments that play an animation or a sound
+   - where the code uses this object, and the list of moments that play an animation or a sound
    - one or two things like it, for what they have and how big they are
    - the effects and sounds it already has, which may only need using. `assetcraft effect list <word>` makes nothing, so run it now and name real ones
-   - `.assets/`, for what's been made and the name to use. With no plan there, say in one short line above the list what's made, as theirs to keep or make again. None of it goes in the list, so the numbers are all for something new
+   - `assetcraft list`, for what's been made and the names to use. Say in one short line above the list what's made already, as theirs to keep or make again. None of it goes in the list, so the numbers are all for something new
 4. **Recommend**, as below. Ask a question first only if the answer would change most of the list. Otherwise choose, and say what you took for granted.
 5. **Stop, and let the user pick.**
-6. **Write the plan**, then make them.
+6. **Write down what they picked**, then make them.
 
 ## What to think of
 
@@ -83,7 +58,7 @@ Go through what applies, and leave out what doesn't. Aim for about 12 items, and
 | An object | still, being used or opened, being hit, breaking, empty or used up, being picked up |
 | A place | the background, what moves in it, weather, ambience, music, things to stand in it |
 | A title screen or a menu | a backdrop, in layers if it moves, the title, one button and one panel for all of it, a shine on the main one, music, sounds for hover, press and back, how it goes over into the game |
-| A collection | music for each kind of moment (title, playing, danger, shop, a win, a loss), ambience, backdrops, sounds and effects that all of it uses, what's missing from it |
+| A whole group or game | music for each kind of moment (title, playing, danger, shop, a win, a loss), ambience, backdrops, sounds and effects that all of it uses, what's missing from it |
 
 - **Start from who it is.** A slow, heavy brute and a nervous thief don't get the same walk, hits or sounds. At least one idea should fit nothing else in the game.
 - **Think of each moment whole.** An attack is a movement, perhaps an effect, and a sound. Number them apart, so each can be picked, and say which belong together.
@@ -107,7 +82,7 @@ Write what the skill that makes it needs, so it can go straight into the command
 | Spoken lines | `assetcraft-sound-voices` | the voice, and the words |
 | Music | `assetcraft-sound-music` | where it plays, the style, the instruments, the mood, its tempo, its length, and whether it loops |
 
-What's in the game already and needs changing, rather than making, comes back with `assetcraft reopen`: see `assetcraft-accept`.
+What's in the game already and needs changing, rather than making, is changed from how it was accepted: see `assetcraft-accept`.
 
 Don't recommend what these can't do, or what isn't needed:
 
@@ -152,36 +127,37 @@ WORTH ADDING
 
 End by asking which to make, with an example of an answer: "all of Needed, and 5, but no tongue sound". Don't ask again about what they've already said. Where the game does it differently now, say so in one line, as settled: "He flies in now. That's off the list, and his arrival needs code."
 
-## The plan
+## Writing it down
 
-Once they've picked, write `.assets/<thing>/plan.md`, for this session or a later one. It has to make sense to someone who hasn't seen the conversation.
+Once they've picked, write it in the object's doc, as `assetcraft-organize` describes, for this session or a later one. It has to make sense to someone who hasn't seen the conversation. If it has none, start `.assetcraft/objects/<id>.md`.
 
 ```markdown
-# Bog toad
+---
+assetcraft: object
+id: toad
+name: Bog toad
+description: A fat, patient toad who sits still until coins come near.
+groups: [group:swamp]
+look: A fat green bog toad with gold eyes, a pale belly and short webbed feet.
+sound: Wet, slow and heavy, all mud, skin and air. Never cute, no words.
+never: He never jumps. No sound for sitting still.
+assets:
+  - id: grab
+    type: animation
+    description: 96x96, an attack. He leans back and holds it, then his long pink tongue shoots straight out to the right and snaps back.
+  - id: grab-hit
+    type: sfx
+    description: 1 s. A wet, stretchy slap, a quick slurp back, then one fat gulp.
+    with: object:toad#grab
+---
 
-Collection: swamp
-Start: `art/toad.webp`, `--crop 0,0,64,64`, faces right
-Looks: a fat green bog toad with gold eyes, a pale belly and short webbed feet
-Sounds: wet, slow and heavy, all mud, skin and air. Never cute, no words.
-
-## Decisions
-- He never jumps.
-- No sound for sitting still.
-
-## To make
-- [ ] 1. **grab** (attack, 96x96): He leans back and holds it, then ...
-- [ ] 2. **grab-hit** (sound, 1 s), with 1: A wet, stretchy slap, ...
-- [x] 3. **sit** (loop, 96x96): ... Approved: take 2.
-
-## Not now
-- 5. Coin belly (overlay, 3 stages): His belly shows ...
+Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 ```
 
-- **Looks** is the `--character` for every animation, in the same words each time.
-- **Decisions** has everything the user ruled in or out, in their words, so that it isn't suggested again. Add to it as they say more.
-- Tick an item once it's accepted, not when it's made. Keep the descriptions as they change them.
-- What they drop goes under Decisions, and off the list.
-- `assetcraft clean <thing>` deletes it with the rest. Once something of the thing is accepted, a copy stays in `.assetcraft/sources/<thing>/plan.md`. If something in it is still to be made, say so before cleaning.
+- **`look`** is the `--character` for every animation, in the same words each time.
+- **`never`** has what the user ruled out for good, in their words, so it isn't suggested again. What they say about the whole game or a whole level goes in its collection or its group.
+- **`assets`** has what they picked, in the order to make it. Give each a name of its own. Leave out what they didn't pick, and any `status`: assetcraft writes that. Change a description when they change their mind, and take out what they drop.
+- Run `assetcraft validate` after it. `assetcraft list --status "to make"` has what's left.
 
 ## Making them
 

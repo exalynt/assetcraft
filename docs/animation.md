@@ -19,7 +19,7 @@ whoever changes it.
 4. **Time.** About 12 drawings are kept of an attack, with the wind-up and the
    hit held for about 280 ms each. A loop keeps 8, from the stretch that closes
    on itself best.
-5. **Write.** The moving preview and the sheet go to `.assets/`. The frames and
+5. **Write.** The moving preview and the sheet go to `.assetcraft/assets/`. The frames and
    settings are kept, so `retime`, `touchup` and `fx` need no new clip.
 
 ## Overlays
@@ -66,14 +66,14 @@ with the same limits on what it can read and write.
 
 ## Effects of the game's own
 
-One is a file of code in `.assets/<thing>/<what>.js`, and not in pixelfx's folder, so
+One is a file of code, `.assetcraft/assets/<object>/<effect>.js`, and not in pixelfx's folder, so
 a new pixelfx can replace the old one, and the code is kept with the game.
 
 - **Run in a copy.** pixelfx's tools only run what's in their own `src/fx`, and an
   effect imports `../../core/index.js` from there. So `pixelfx.py` copies `src` and
   `tools` to a temporary folder, with the effect in it, under `game/`.
-- **What's made with one keeps its code:** a preview in `.assets/<thing>/.code/`, an
-  animation in its take, and what's accepted in `.assetcraft/sources/`. Otherwise
+- **What's made with one keeps its code:** a preview in `.code/` beside it, an
+  animation in its take, and what's accepted with the rest that's kept of it. Otherwise
   changing the code would change what was already picked. A scene reads the file, as
   it does its pictures, and has to be made again before it's accepted.
 - **Its limits.** The code can come from any repository. Node's permissions keep it

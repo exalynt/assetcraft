@@ -30,8 +30,8 @@ never changed, set `PIXELFX_DIR` to its folder. An older assetcraft had it in
 `~/pixelfx`. That one isn't used anymore, and isn't deleted either, since something
 else of yours may use it.
 
-Nothing goes in your projects. What the skills make there, in `.assets/` and
-`.assetcraft/`, is the same as before.
+Nothing goes in your projects. What the skills make there is in `.assetcraft/`, as
+[format.md](format.md) says.
 
 assetcraft changes only its own: the skill folders it installed, which it makes
 match the command exactly, and its lock. If a folder with one of its names is

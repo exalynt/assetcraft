@@ -7,11 +7,12 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 from ..effects.effect import frames_of
-from ..effects.own import kept_in
-from ..shared.files import HOME, asset_folder, repo
+from ..effects.own import found, kept_in
+from ..shared.docs import working_on
+from ..shared.files import HOME, asset_folder, assets, repo
 from ..shared.sizes import fit_size
 from .pixels import AROUND, brightness
-from .takes import TICK, keep_take, kept_order, open_take
+from .takes import TICK, keep_take, kept_order, look_of, open_take
 from .timing import auto_plan, changed, moment
 
 GREY = (198, 200, 204)  # behind the sprite in what Wan sees
@@ -120,6 +121,7 @@ def finish(d, s, frames=None):
     laid_out = write_sheet(s, frames, sheet)
     frame_page(d, s, frames)
     keep_take(d, s)
+    working_on(repo(), *s["name"].split("/"), "animation")
 
     kept = [frames[f] for f, _ in s["plan"]]
     tall = [int(np.ptp(np.nonzero(f[..., 3].any(1))[0])) + 1 if f[..., 3].any() else 0 for f in kept]
@@ -138,10 +140,11 @@ def finish(d, s, frames=None):
         print(f"CUT OFF at the edge in frames {cut}: skip them with --drop, or make it again at a bigger --size.")
     print("look at:", d / "frames.png")
     for name, code in kept_in(d, s["effects"]).items():
-        if (now := repo() / ".assets" / name).is_file() and now.read_bytes() != code.read_bytes():
+        if (now := found(name)) and now.read_bytes() != code.read_bytes():
             print(f"note: {name} has changed since it was put on this. To have it as it is now: assetcraft animate fx {s['name']} --clear, and add it again")
-    character = s["name"].split("/")[0]
-    if any((HOME / "overlays" / repo().name / character).glob("*/settings.json")):
+    character, move = s["name"].split("/")
+    places = [*(HOME / "overlays" / repo().name / character).glob("*/made.json"), *(assets(repo()) / character / "overlay").glob("*/made.json")]
+    if any(json.loads(p.read_text()).get(move) != look_of(s, frames) for p in places):
         print(f"its overlays are for the animation as it was: run `assetcraft overlay {character}` again")
 
 

@@ -32,8 +32,8 @@ def two(text):
 
 app = command.app(__doc__)
 Input = Annotated[Path, typer.Argument(help="a finished drawing, from pixelate", show_default=False)]
-Name = Annotated[str, typer.Option("--name", help="<thing>/<what>, such as menu/button")]
-Out = Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")]
+Name = Annotated[str, typer.Option("--name", help="<object>/<asset>, such as menu/button")]
+Out = Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assetcraft/assets/<object>)")]
 Corners = Annotated[str | None, typer.Option("--corners", parser=command.parser(four), metavar="L,R,T,B",
                                                 help="how many pixels of each side never stretch (default: it finds them)")]
 

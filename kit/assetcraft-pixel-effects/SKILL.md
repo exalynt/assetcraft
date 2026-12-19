@@ -15,15 +15,15 @@ assetcraft effect preview fire/torch --name shop/torch --opts '{"palette": ["#0d
 assetcraft effect sheet pickups/coin-spin -o path/to/art/effects/coin-spin.webp --fps 12
 assetcraft effect preview impacts/ground-slam --name robot/slam --seconds 0.7 --fade 0.8    # cut short, without stopping dead
 assetcraft effect list --on                                                              # the 37 that draw on a character
-assetcraft effect preview status/frozen --on .assets/robot/robot.png --name robot/frozen # played on the game's own sprite
+assetcraft effect preview status/frozen --on .assetcraft/assets/robot/robot.png --name robot/frozen # played on the game's own sprite
 ```
 
-**Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Choose effects that suit its `Theme:` and `Never:`, and take their `palette` from its `Colors:`. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole game, its level or other groups, and the object itself say about how things look, move and sound. Choose effects that suit its `theme` and `never`, and take their `palette` from its `colors`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## Choosing one
 
 1. Look first at what the game has: its `stage/effects.ts` or `game/effects.ts`, and `art/effects/`. Its own blast or spark may only need a color.
-2. Preview two or three, over the game's art with `--bg` when there's a picture of it. Read the `-frames.png` it prints yourself, then give the user links to the moving `.webp` files, which play in a VS Code tab. They go to `.assets/<thing>/`, for `--name <thing>/<what>`, with everything else made for that character, object or place: look in `.assets/` first and use the name that's there.
+2. Preview two or three, over the game's art with `--bg` when there's a picture of it. Read the `-frames.png` it prints yourself, then give the user links to the moving `.webp` files, which play in a VS Code tab. They go to `.assetcraft/assets/<object>/`, for `--name <object>/<asset>`, with everything else made for that character, object or place: run `assetcraft list` first and use the name that's there.
 3. Let the user pick before it goes in the game. Then accept that one, as below, which makes its sheet.
 
 What to watch for:
@@ -50,11 +50,11 @@ With `--on`, an effect recolors, outlines, covers or breaks up the sprite it's g
 
 ## When they like it, or it's finished
 
-`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the game and keeps what it's made from, so it can be changed later, and `assetcraft clean` clears away what's left. Use that skill when the user likes a version, wants one dropped, or says the thing is done. Never copy a file into the game yourself, or delete versions by hand.
+`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the game, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the game yourself, or delete versions by hand.
 
 ## A sheet, which is the usual way
 
-The games load `.webp` sheets by the size of a frame, and `sheet` makes one and prints `w`, `h`, `frames`, how long it lasts and its origin, for `load.spritesheet`, `anims.create` and `setOrigin`. `assetcraft accept .assets/<thing>/<what>.webp --to <game's file>` makes the same sheet from a preview they picked, prints the same, and keeps its settings, so it can be made again. Use `sheet` by itself only for an effect with no preview.
+The games load `.webp` sheets by the size of a frame, and `sheet` makes one and prints `w`, `h`, `frames`, how long it lasts and its origin, for `load.spritesheet`, `anims.create` and `setOrigin`. `assetcraft accept .assetcraft/assets/<object>/<asset>.webp --to <game's file>` makes the same sheet from a preview they picked, prints the same, and keeps its settings, so it can be made again. Use `sheet` by itself only for an effect with no preview.
 
 Keep it small: the games' own blasts are 2 to 22 KB. `--fps 12` suits the art, and glow takes the most room (one blast was 205 KB with it and 67 KB without). Past about 150 KB, cut it down or run it live.
 
@@ -63,17 +63,17 @@ Keep it small: the games' own blasts are 2 to 22 KB. `--fps 12` suits the art, a
 Weather and other full-screen loops make sheets of over 1 MB, but their code is about 18 KB zipped, most of it shared by every effect. `live/` here has what's needed:
 
 1. From pixelfx's folder, which `assetcraft effect where` prints, copy `src/core` to `ui/src/games/kit/pixelfx/core`, with its `LICENSE` and `NOTICE.md` beside `core`, and `live/index.d.ts` into `core`.
-2. Copy the effect to `kit/pixelfx/fx/<category>/`, or one of the game's own to `kit/pixelfx/fx/<thing>/`, with its category's `_lib.js` if it imports it, and `live/effect.d.ts` beside it as `<name>.d.ts`.
+2. Copy the effect to `kit/pixelfx/fx/<category>/`, or one of the game's own to `kit/pixelfx/fx/<object>/`, with its category's `_lib.js` if it imports it, and `live/effect.d.ts` beside it as `<name>.d.ts`.
 3. Copy `live/LiveEffect.ts` to `kit/`. In the scene: `new LiveEffect(this, rain, x, y, { seed: 4 })`, then `update(delta)` each step until it returns false, then `destroy()`.
 
 It compiles with the app's TypeScript and Vite, and was run against a stand-in scene, but hasn't been in a real game yet. Drawing the rain took about 4 ms a frame on the user's PC, so a school laptop may struggle: collect `delta` and update about 15 times a second, which also suits the art.
 
 ## Making a new one
 
-When nothing fits, also not with other colors, write one. It's the game's own, like everything in `.assets/`: a file of code, `.assets/<thing>/<what>.js`.
+When nothing fits, also not with other colors, write one. It's the game's own, like everything in `.assetcraft/assets/`: a file of code, `.assetcraft/assets/<object>/<effect>.js`.
 
 ```bash
-assetcraft effect new slime/burst                              # .assets/slime/burst.js, from a template. --loop for one that goes on
+assetcraft effect new slime/burst                              # .assetcraft/assets/slime/burst.js, from a template. --loop for one that goes on
 assetcraft effect preview slime/burst.js --name slime/burst    # look, fix the worst thing, and look again
 assetcraft effect where impacts/hit-spark                      # the code of one of pixelfx's, to learn from or start with
 assetcraft effect where                                        # pixelfx's folder: docs/AUTHORING.md in it says how to write one
@@ -83,7 +83,7 @@ assetcraft effect where                                        # pixelfx's folde
 - **Where AUTHORING.md runs pixelfx's tools** or writes to `src/fx/`, use these commands instead. Never change anything in pixelfx's folder.
 - **It's one file, and imports only from pixelfx**, as from `src/fx/<category>/`: `"../../core/index.js"`, or another effect's, such as `"../fire/_lib.js"`. In a copy of one of pixelfx's, change `"./_lib.js"` to that.
 - **Each preview keeps the code it was made with**, so the one they pick is the one they get, even after more changes. So does an animation: after changing the code, put it on again, with `animate fx <name> --clear <effect>.js` and the same `--at` and `--pos`.
-- **Accepting it keeps its code in git**, so `reopen` brings it back on any computer. For another game, copy the `.js` to `.assets/<thing>/` there.
+- **Accepting it keeps its code in git**, so it works on any computer, by the same name. To change it, `assetcraft effect new slime/burst` puts the accepted code back among the drafts. For another game, copy the `.js` to `.assetcraft/assets/<object>/` there.
 - If it's adapted from one of pixelfx's, leave the credit at the top of the file.
 
 ## pixelfx itself

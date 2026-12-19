@@ -88,8 +88,8 @@ jobs:
           cd "$RUNNER_TEMP/game"
           assetcraft effect sheet impacts/blunt-hit -o blunt-hit.webp --fps 12
           assetcraft effect preview impacts/blunt-hit --name robot/dust --fps 12
-          test -s .assets/robot/dust.webp
-          test -z "$(git status --porcelain -- .assets)"
+          test -s .assetcraft/assets/robot/dust.webp
+          test -z "$(git status --porcelain -- .assetcraft/assets)"
       - name: Play an effect on a sprite, fade one out, and take a part off
         run: |
           export PATH="$HOME/.local/bin:$PATH"
@@ -149,11 +149,11 @@ jobs:
           import json
           from PIL import Image
           for what, left in (("badge", 24), ("hat", 24)):
-              sheet = Image.open(f".assets/robot/slide-{what}-sheet.webp").convert("RGBA")
+              sheet = Image.open(f".assetcraft/assets/robot/slide-{what}-sheet.webp").convert("RGBA")
               for i in range(6):
                   at = sheet.crop((i * 64, 0, i * 64 + 64, 64)).getbbox()[0]
                   assert abs(at - left - 2 * i) <= 1, (what, i, at)
-          path = json.load(open(".assets/robot/robot-spark.json"))["slide"]
+          path = json.load(open(".assetcraft/assets/robot/robot-spark.json"))["slide"]
           assert all(p["seen"] and abs(p["x"] - 33 - 2 * i) <= 1 for i, p in enumerate(path)), path
           PY
       - name: Touch up without Aseprite
@@ -184,7 +184,7 @@ jobs:
           no assetcraft animate touchup painted/wave --done
           fix 'i.putpixel((2, 2), (0, 0, 0, 0)); i.putpixel((64 + 30, 40), (255, 0, 0, 255))'
           assetcraft animate touchup painted/wave --done | grep 'frame 2: 1 pixels'
-          python3 -c "from PIL import Image; i = Image.open('.assets/painted/wave-sheet.webp').convert('RGBA'); assert i.getpixel((64 + 30, 40)) == (255, 0, 0, 255)"
+          python3 -c "from PIL import Image; i = Image.open('.assetcraft/assets/painted/wave-sheet.webp').convert('RGBA'); assert i.getpixel((64 + 30, 40)) == (255, 0, 0, 255)"
           assetcraft animate touchup painted/wave --png > /dev/null
           fix 'i = i.resize((384, 128))'
           no assetcraft animate touchup painted/wave --done
@@ -192,7 +192,7 @@ jobs:
           python3 -c 'import json, sys; p = sys.argv[1] + "/settings.json"; s = json.load(open(p)); s["touching"] = [0, 2, 3]; json.dump(s, open(p, "w"))' "$take"
           no assetcraft animate touchup painted/wave --done 2> "$RUNNER_TEMP/gone.txt"
           grep -q 'run it with --png' "$RUNNER_TEMP/gone.txt"
-          rm -r ~/.local/share/assetcraft/takes/game/painted .assets/painted
+          rm -r ~/.local/share/assetcraft/takes/game/painted .assetcraft/assets/painted
       - name: Put a scene together
         run: |
           export PATH="$HOME/.local/bin:$PATH"
@@ -206,9 +206,9 @@ jobs:
             - {chips: robot.png, count: 5, at: [4, 8], until: 20, throw: {to: [0, 64], high: [4, 20]}}
           YAML
           assetcraft scene scene.yaml | tee scene.txt
-          cp .assets/robot/drops-arm-sheet.webp first.webp
+          cp .assetcraft/assets/robot/drops-arm-sheet.webp first.webp
           assetcraft scene scene.yaml > /dev/null
-          cmp first.webp .assets/robot/drops-arm-sheet.webp
+          cmp first.webp .assetcraft/assets/robot/drops-arm-sheet.webp
           grep -q '^robot-arm.png lands in frames' scene.txt
           grep -q '^it ends empty' scene.txt
           ! grep 'CUT OFF' scene.txt
@@ -240,7 +240,7 @@ jobs:
           assetcraft effect new slime/burst
           no assetcraft effect new slime/burst
           assetcraft effect list burst | grep "own: slime/burst.js"
-          code=.assets/slime/burst.js
+          code=.assetcraft/assets/slime/burst.js
           assetcraft effect preview slime/burst.js --name slime/burst --fps 12
           # One that's wrong says where, and leaves nothing.
           cp $code good.js
@@ -250,10 +250,10 @@ jobs:
           cp good.js $code
           # It can't see the user's variables, or read other files.
           { echo 'import { readFileSync } from "node:fs"; let seen = Object.keys(process.env).length; try { readFileSync("/etc/hostname"); seen = "a file"; } catch {}'
-            echo 'throw new Error("it saw " + seen);'; cat good.js; } > .assets/slime/spy.js
+            echo 'throw new Error("it saw " + seen);'; cat good.js; } > .assetcraft/assets/slime/spy.js
           no assetcraft effect preview slime/spy.js --name slime/spy 2> spy.txt
           grep 'it saw 0' spy.txt
-          rm .assets/slime/spy.js
+          rm .assetcraft/assets/slime/spy.js
           python3 - <<'PY'
           import json, pathlib
           import numpy as np
@@ -269,36 +269,61 @@ jobs:
                                                           "sprite": "slime.png", "plan": [[i, 3] for i in range(6)]}))
           PY
           assetcraft animate fx slime/hop slime/burst.js --at 2 --pos 32,60
-          echo '{name: slime/drops, things: [{sprite: ../../slime.png, until: 12, throw: {to: 40, high: 8}, lands: slime/burst.js}]}' > .assets/slime/drops.yaml
-          assetcraft scene .assets/slime/drops.yaml
-          everything() {
-            assetcraft accept slime/hop "$@" ${1:+art/hop.webp}
-            assetcraft accept slime/drops "$@" ${1:+art/drops.webp}
-            assetcraft accept .assets/slime/burst.webp "$@" ${1:+art/burst.webp}
-          }
+          echo '{name: slime/drops, things: [{sprite: ../../../slime.png, until: 12, throw: {to: 40, high: 8}, lands: slime/burst.js}]}' > .assetcraft/assets/slime/drops.yaml
+          assetcraft scene .assetcraft/assets/slime/drops.yaml
           # Changed after it was picked: the one that was picked is what's accepted.
           assetcraft effect sheet slime/burst.js -o picked.webp --fps 12
-          cp .assets/slime/hop.webp hop.webp
+          cp .assetcraft/assets/slime/hop.webp hop.webp
           sed -i 's/burst(14/burst(40/' $code
           no assetcraft accept slime/drops --to art/drops.webp
-          assetcraft scene .assets/slime/drops.yaml > /dev/null
-          everything --to
+          assetcraft scene .assetcraft/assets/slime/drops.yaml > /dev/null
+          assetcraft accept slime/hop --to art/hop.webp
+          assetcraft accept slime/drops --to art/drops.webp
+          assetcraft accept .assetcraft/assets/slime/burst.webp --to art/burst.webp
           cmp art/burst.webp picked.webp
+          # The code was changed after that, which is the start of another, so it's still there. Thrown away, the accepted one is used.
+          assetcraft list | grep -E 'burst +effect +accepted'
+          test -e $code
           assetcraft effect sheet slime/burst.js -o changed.webp --fps 12
           no cmp -s changed.webp picked.webp
-          assetcraft accept | grep 'not yet.*effect burst' && exit 1  # the scene has this code, so it isn't lost
           assetcraft animate retime slime/hop --speed 1 | grep 'note: slime/burst.js has changed'
-          cmp .assets/slime/hop.webp hop.webp
-          no grep -rF -e "$HOME" -e "$RUNNER_TEMP" .assetcraft
+          cmp .assetcraft/assets/slime/hop.webp hop.webp
+          no grep -rF -e "$HOME" -e "$RUNNER_TEMP" .assetcraft/assets/slime/{animation,scene,effect}
+          assetcraft clean slime --yes
+          test -z "$(find .assetcraft/assets/slime -maxdepth 1 -type f)" && test ! -e "$home/takes/own/slime"
+          assetcraft effect list burst | grep "own: slime/burst.js"
+          assetcraft effect sheet slime/burst.js -o again.webp --fps 12
+          cmp again.webp picked.webp
           git add -A
           git commit -qm accepted
-          assetcraft clean slime --takes --yes
-          test ! -e .assets/slime && test ! -e "$home/takes/own/slime"
-          assetcraft reopen slime
-          cmp .assets/slime/hop.webp hop.webp
-          everything
+          # Each can be changed again, from nothing but what git has.
+          assetcraft animate retime slime/hop --speed 1
+          cmp .assetcraft/assets/slime/hop.webp hop.webp
+          assetcraft accept slime/hop
+          assetcraft scene slime/drops
+          assetcraft accept slime/drops
+          assetcraft effect new slime/burst | grep 'as it was accepted'
+          assetcraft effect preview slime/burst.js --name slime/burst --fps 12
+          assetcraft accept slime/burst
+          test ! -e $code
+          test -z "$(git status --porcelain -- art .assetcraft)"
+          # Under another name, with a draft of each, it's all still the same.
+          git commit -qm again --allow-empty
+          assetcraft animate retime slime/hop --speed 1 > /dev/null
+          assetcraft scene slime/drops > /dev/null
+          assetcraft effect new slime/burst > /dev/null
+          assetcraft effect preview slime/burst.js --name slime/burst --fps 12 > /dev/null
+          assetcraft rename object:slime object:blob
+          no grep -rE 'slime/' .assetcraft --include=*.json --include=*.jsonl --include=*.yaml
+          assetcraft animate retime blob/hop --speed 1
+          cmp .assetcraft/assets/blob/hop.webp hop.webp
+          assetcraft accept blob/hop
+          assetcraft scene blob/drops
+          assetcraft accept blob/drops
+          assetcraft accept blob/burst
           test -z "$(git status --porcelain -- art)"
-          assetcraft clean slime --takes --yes > /dev/null
+          test -z "$(find .assetcraft/assets/blob -maxdepth 1 -type f)" && test ! -e .assetcraft/assets/slime
+          assetcraft effect list burst | grep "own: blob/burst.js"
           everything_in "$home/pixelfx" | cmp - "$RUNNER_TEMP/pixelfx.txt"
       - name: Buttons, panels, layers and loops
         run: |
@@ -322,6 +347,8 @@ jobs:
           assetcraft ui button button.png --name menu/whole --whole
           assetcraft ui panel button.png --name menu/panel
           assetcraft ui shine button.png --name menu/shine --size 90x30
+          if assetcraft accept .assetcraft/assets/menu/shine.webp --to art/shine.webp; then echo "it's only to look at"; exit 1; fi
+          assetcraft list | grep -E 'shine +ui +draft +being worked on'
           assetcraft backdrop repeat hills.png -o repeat.png
           assetcraft pixelate repeat.png -o far.png -w 320
           assetcraft pixelate repeat.png -o near.png -w 320 --transparent auto
@@ -335,7 +362,7 @@ jobs:
           from assetcraft.sound import loop
           # Stretched to the size it was drawn at, it's the drawing again, and only its darkest lines stay in the lighter one.
           facts = json.loads(open("button.txt").readline().split(" ", 1)[1])
-          sheet = np.asarray(Image.open(".assets/menu/button.webp").convert("RGBA"))
+          sheet = np.asarray(Image.open(".assetcraft/assets/menu/button.webp").convert("RGBA"))
           w, h = facts["w"], facts["h"]
           assert sheet.shape == (h, w * 4, 4), sheet.shape
           normal, hover, pressed, disabled = (sheet[:, i * w:i * w + w] for i in range(4))
@@ -393,7 +420,7 @@ jobs:
           changed = int.from_bytes(louder[421:453], "big") - side
           assert changed == sum(3 << 30 + 256 - 20 - 59 * (part + 1) for part in range(3))
           PY
-      - name: Accept, clean away and bring back
+      - name: Accept, and change what's accepted
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           git init -q "$RUNNER_TEMP/kept"
@@ -408,7 +435,7 @@ jobs:
           import json, pathlib
           import numpy as np
           from PIL import Image
-          folder = pathlib.Path(".assets/robot")
+          folder = pathlib.Path(".assetcraft/assets/robot")
           folder.mkdir(parents=True)
           robot = Image.new("RGBA", (64, 64))
           for color, box in (((20, 20, 30), (16, 24, 40, 60)), ((190, 120, 60), (18, 26, 38, 58)), ((240, 240, 90), (21, 30, 25, 34))):
@@ -428,64 +455,225 @@ jobs:
               (folder / f"slide-s{seed}.mp3").write_bytes(b"sound %d" % seed)
               made.append({"kind": "sfx", "what": "slide", "file": f"slide-s{seed}.mp3", "text": "whoosh", "seed": seed})
           (folder / "prompts.jsonl").write_text("".join(json.dumps(e) + "\n" for e in made))
-          (folder / "plan.md").write_text("- never jumps\n")
           Image.new("RGBA", (8, 6), (200, 30, 30, 255)).save("hat.png")
           PY
-          assetcraft pixelate .assets/robot/idea-s1.png -o .assets/robot/robot.png --size 64 --transparent auto
+          assetcraft pixelate .assetcraft/assets/robot/idea-s1.png -o .assetcraft/assets/robot/robot.png --size 64 --transparent auto
           assetcraft animate retime robot/slide --take 2
           assetcraft overlay robot/hat --attach hat.png --at 28,26
           assetcraft effect preview spawn/dissolve-burn --on robot/slide@0 --name robot/burn --fps 12
-          echo '{name: robot/drops, things: [{animation: robot/slide}, {sprite: robot.png, throw: {to: 60, high: 10}, lands: impacts/blunt-hit}]}' > .assets/robot/drops.yaml
-          assetcraft scene .assets/robot/drops.yaml
+          echo '{name: robot/drops, things: [{animation: robot/slide}, {sprite: robot.png, throw: {to: 60, high: 10}, lands: impacts/blunt-hit}]}' > .assetcraft/assets/robot/drops.yaml
+          assetcraft scene .assetcraft/assets/robot/drops.yaml
           no assetcraft accept robot/slide --to art/slide.webp       # an animation and a sound have that name
           no assetcraft accept robot/slide --kind sfx --to art/slide.mp3  # two versions
-          no assetcraft accept .assets/robot/slide-s2.mp3 --to ../slide.mp3
-          everything() {
-            assetcraft accept robot/slide --kind animation "$@" ${1:+art/slide.webp}
-            assetcraft accept robot/drops "$@" ${1:+art/drops.webp}
-            assetcraft accept robot/hat "$@" ${1:+art/hat.webp}
-            assetcraft accept .assets/robot/burn.webp "$@" ${1:+art/burn.webp}
-            assetcraft accept .assets/robot/robot.png "$@" ${1:+art/robot.webp}
-            assetcraft accept .assets/robot/slide-s2.mp3 "$@" ${1:+art/slide.mp3}
-          }
-          everything --to
-          test -e .assets/robot/slide-s1.mp3 && test -d "$home/takes/kept/robot/slide/1"
-          assetcraft accept .assets/robot/slide-s2.mp3 --yes
-          test ! -e .assets/robot/slide-s1.mp3 && test -e .assets/robot/slide-s2.mp3
+          no assetcraft accept .assetcraft/assets/robot/slide-s2.mp3 --to ../slide.mp3
+          # The one that's picked goes in the game, and its other versions go. What another draft is made from stays until that's done.
+          assets=.assetcraft/assets/robot
+          assetcraft accept $assets/robot.png --to art/robot.webp | tee "$RUNNER_TEMP/robot.txt"
+          grep 'still here.*robot/robot.png' "$RUNNER_TEMP/robot.txt"
+          test ! -e $assets/idea-s1.png && test -e "$home/originals/kept/robot/robot/idea-s1.png"
+          assetcraft list | grep -E '^  robot +sprite +accepted +art/robot.webp$'
+          grep -A2 'id: robot$' .assetcraft/objects/robot.md | grep 'status: accepted'
+          assetcraft accept robot/slide --kind animation --to art/slide.webp
+          test ! -e $assets/slide.webp && test ! -e "$home/takes/kept/robot/slide"
+          test -e $assets/robot.png
+          assetcraft accept robot/drops --to art/drops.webp
+          test ! -e $assets/robot.png
+          assetcraft accept robot/hat --to art/hat.webp
+          assetcraft accept $assets/burn.webp --to art/burn.webp
+          assetcraft accept $assets/slide-s2.mp3 --as slide-sound --to art/slide.mp3
+          test -e $assets/slide-s1.mp3 && test ! -e $assets/slide-s2.mp3
+          echo mine > art/mine.mp3
+          no assetcraft accept $assets/slide-s1.mp3 --as mine --to art/mine.mp3
+          grep -q mine art/mine.mp3
+          assetcraft clean robot/slide --yes
+          test -z "$(find .assetcraft/assets -maxdepth 2 -type f)"
+          test "$(assetcraft list | grep -c accepted)" = 6
           no grep -rF -e "$HOME" -e "$RUNNER_TEMP" .assetcraft
           test "$(du -sb .assetcraft | cut -f1)" -lt 200000
-          echo mine > art/mine.mp3
-          no assetcraft accept .assets/robot/slide-s2.mp3 --as mine --to art/mine.mp3
-          grep -q mine art/mine.mp3
           git add -A
           git commit -qm accepted
-          # As on another computer: nothing but what git has.
-          assetcraft clean robot --takes --yes
-          test ! -e .assets/robot && test ! -e "$home/takes/kept/robot" && test ! -e "$home/originals/kept/robot"
-          assetcraft reopen robot
-          grep -q 'never jumps' .assets/robot/plan.md
-          grep -q 'a robot' .assets/robot/prompts.jsonl
-          everything
-          test -z "$(git status --porcelain -- art)"
-          assetcraft animate retime robot/slide --drop 2
-          assetcraft accept | grep 'slide.*Changed here since'
-          assetcraft clean robot/slide --kind sfx --yes
-          test ! -e .assets/robot/slide-s2.mp3 && test -e .assets/robot/slide.webp && test -e art/slide.mp3
+          # As on another computer: nothing but what git has. Each is a draft again once it's worked on, and nothing else is.
+          export PIXELFX_DIR="$home/pixelfx" ASSETCRAFT_HOME="$RUNNER_TEMP/another-computer"
+          assetcraft show robot/robot | grep 'a robot'
+          test -z "$(git status --porcelain)"
+          assetcraft animate retime robot/slide --speed 1
+          assetcraft list --status draft | grep -E '^  slide +animation +draft +art/slide.webp. being worked on'
+          test "$(assetcraft list --status accepted | grep -c accepted)" = 5
+          grep -A2 'id: slide$' .assetcraft/objects/robot.md | grep 'status: draft'
+          assetcraft overlay robot | grep 'no overlays to make again'
+          # Thrown away, it's the accepted one again, and accepted as it is, it's the same one.
+          assetcraft clean robot/slide --yes
+          test -z "$(git status --porcelain)"
+          assetcraft animate retime robot/slide --speed 1
+          assetcraft accept robot/slide
+          assetcraft scene robot/drops
+          test -e $assets/drops/robot.png && test -z "$(git status --porcelain -- $assets)"
+          assetcraft accept robot/drops
+          assetcraft overlay robot/hat --at 28,26
+          assetcraft accept robot/hat
+          test -z "$(git status --porcelain)"
+          # Really changed, it's another, and the overlay on it has to be made again.
+          assetcraft animate retime robot/slide --drop 2 | grep 'its overlays are for the animation as it was'
+          assetcraft accept robot/slide
+          assetcraft overlay robot
+          assetcraft accept robot/hat
+          test "$(git status --porcelain -- art | wc -l)" = 2
+      - name: The docs say what the game has
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          git init -q "$RUNNER_TEMP/bog"
+          cd "$RUNNER_TEMP/bog"
+          no() { if "$@"; then echo "it should have refused: $*"; exit 1; fi; }
+          assetcraft init "Bog and Ember"
+          no assetcraft validate  # it has no description yet
+          sed -i 's/^description:$/description: A sleepy bog that is up to something./; s/^# never:/never:/' .assetcraft/collections/bog-and-ember.md
+          assetcraft validate
+          # Where a doc is and what its file is called say nothing.
+          mkdir -p .assetcraft/any/where art
+          cat > .assetcraft/any/where/1.md <<'MD'
+          ---
+          assetcraft: group
+          id: swamp
+          name: The swamp
+          kind: level
+          description: Murky greens.
+          colors: ['#203010', '#80a040']
+          ---
+          MD
+          cat > .assetcraft/toad.md <<'MD'
+          ---
+          assetcraft: object
+          id: toad
+          name: Bog toad  # he's fat
+          description: A fat toad that blocks the path.
+          groups: [group:swamp]
+          look: a fat green toad with gold eyes
+          assets:
+            - id: idle
+              type: animation
+            # the one everybody hears
+            - {id: croak, type: sfx, with: 'object:toad#idle'}
+          ---
+          He never jumps. See object:toad#croak.
+          MD
+          echo '# Notes' > .assetcraft/notes.md
+          assetcraft validate | grep "note: .assetcraft/notes.md: isn't one of the docs"
+          assetcraft show toad > toad.txt
+          for said in 'A sleepy bog' 'never:.*blood.*collection:bog-and-ember' "palette '#203010,#80a040'" 'gold eyes' 'croak +sfx +to make' 'He never jumps'; do
+            grep -E -e "$said" toad.txt
+          done
+          # What's made and accepted is written in the doc, and nothing else in it changes.
+          cp .assetcraft/toad.md before.md
+          mkdir -p .assetcraft/assets/toad
+          python3 - <<'PY'
+          import os, sys
+          from pathlib import Path
+          sys.path.insert(0, os.environ["GITHUB_WORKSPACE"])
+          from assetcraft.shared.files import log
+          folder = Path(".assetcraft/assets/toad")
+          for seed in (1, 2):
+              (folder / f"croak-s{seed}.mp3").write_bytes(b"croak %d" % seed)
+              log(folder, {"kind": "sfx", "what": "croak", "file": f"croak-s{seed}.mp3", "text": "a croak", "seed": seed})
+          PY
+          (diff before.md .assetcraft/toad.md || true) | grep '^> .*status: draft'
+          assetcraft list --group swamp --type sfx | grep -E 'croak +sfx +draft +2 versions'
+          assetcraft accept .assetcraft/assets/toad/croak-s2.mp3 --to art/toad/croak.mp3
+          test "$(diff before.md .assetcraft/toad.md | grep -c '^>')" = 1
+          grep 'croak 2' art/toad/croak.mp3
+          test "$(assetcraft list --json | python3 -c 'import json, sys; print([a["status"] for a in json.load(sys.stdin)["objects"][0]["assets"]])')" = "['to make', 'accepted']"
+          assetcraft rename object:toad object:bog-toad
+          assetcraft rename group:swamp group:the-swamp
+          assetcraft validate
+          grep 'See object:bog-toad#croak' .assetcraft/bog-toad.md
+          grep "with: 'object:bog-toad#idle'" .assetcraft/bog-toad.md
+          grep '"art/toad/croak.mp3"' .assetcraft/assets/bog-toad/sfx/croak/source.json  # the game's own path is the game's to change
+          assetcraft show bog-toad/croak | grep 'a croak'
+          no assetcraft rename object:toad object:frog
+          # Each of these is found.
+          doc=.assetcraft/bog-toad.md
+          wrong() { cp $doc keep.md; sed -i "$1" $doc; no assetcraft validate > wrong.txt; cat wrong.txt; grep -E -e "$2" wrong.txt; mv keep.md $doc; }
+          wrong 's/group:the-swamp/group:castle/' 'group:castle, which there.s no doc for'
+          wrong 's/type: animation/type: cartoon/' '#idle needs a `type`'
+          wrong 's/#idle/#hop/' 'no entry for'
+          wrong 's/^look:/looks:/' '`looks` isn.t a field'
+          wrong 's/type: animation/type: animation\n    status: accepted/' 'says it.s accepted, and nothing was'
+          wrong 's/^name:.*/name: [/' "isn't YAML"
+          cp $doc .assetcraft/copy.md
+          no assetcraft validate > wrong.txt
+          grep 'is .* already' wrong.txt
+          rm .assetcraft/copy.md
+          assetcraft validate
+      - name: The examples of the format are right
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          python3 - <<'PY'
+          import os, re, subprocess, tempfile
+          from pathlib import Path
+          for file in ("docs/format.md", "README.md", "kit/assetcraft-organize/SKILL.md", "kit/assetcraft-recommend/SKILL.md"):
+              examples = re.findall(r"```markdown\n(---\n.*?)```", Path(os.environ["GITHUB_WORKSPACE"], file).read_text(), re.S)
+              assert examples, file
+              game = Path(tempfile.mkdtemp())
+              subprocess.run(["git", "init", "-q", game], check=True)
+              (game / "art").mkdir()
+              (game / "art" / "palette.png").touch()
+              docs = game / ".assetcraft"
+              docs.mkdir()
+              for i, text in enumerate(examples):
+                  (docs / f"{i}.md").write_text(re.sub(r" +status: .*\n", "", text))
+              # What an example names and doesn't show.
+              text, others = "".join(examples), {"swamp": "level", "enemies": "role"}
+              for id, kind in others.items():
+                  if f"group:{id}" in text and f"\nid: {id}\n" not in text:
+                      (docs / f"{id}.md").write_text(f"---\nassetcraft: group\nid: {id}\nname: {id}\nkind: {kind}\ndescription: more\n---\n")
+              r = subprocess.run(["assetcraft", "validate"], cwd=game, capture_output=True, text=True)
+              print(file, len(examples), r.stdout, r.stderr)
+              assert r.returncode == 0, file
+          PY
+      - name: Move what an older assetcraft left
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          git init -q "$RUNNER_TEMP/older"
+          cd "$RUNNER_TEMP/older"
+          mkdir -p .assets/crate .assetcraft/sources/crate/sfx/break .assetcraft/collections art
+          echo broken > art/break.mp3
+          echo '{"name": "crate/break", "kind": "sfx", "accepted": "2026-01-01", "to": "art/break.mp3", "from": "break", "game": {"art/break.mp3": ""}, "file": "break-s1.mp3"}' \
+            > .assetcraft/sources/crate/sfx/break/source.json
+          echo '- no nails' > .assetcraft/sources/crate/plan.md
+          printf '# Yard\nCovers: the yard\n' > .assetcraft/collections/yard.md
+          python3 - <<'PY'
+          import json
+          from PIL import Image
+          crate = Image.new("RGBA", (32, 32))
+          crate.paste((150, 100, 50, 255), (6, 10, 26, 30))
+          crate.save("art/crate.png")
+          crate.save(".assets/crate/crate.png")
+          open(".assets/crate/prompts.jsonl", "w").write(json.dumps({"kind": "pixelate", "what": "crate", "file": "crate.png", "from": [".assets/crate/idea-s1.png"]}) + "\n")
+          PY
+          echo '{name: crate/fall, things: [{sprite: ../../art/crate.png, until: 9, throw: {}}, {sprite: crate.png, until: 9}]}' > .assets/crate/fall.yaml
+          assetcraft init Sheds | tee init.txt
+          grep 'plan.md' init.txt && grep 'no frontmatter: .assetcraft/collections/yard.md' init.txt
+          test ! -e .assets && test ! -e .assetcraft/sources
+          assetcraft scene crate/fall
+          assetcraft list | grep -E 'break +sfx +accepted +art/break.mp3'
+          grep '".assetcraft/assets/crate/idea-s1.png"' .assetcraft/assets/crate/prompts.jsonl
       - name: Clean up, here and in a stand-in for ComfyUI
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           cd "$RUNNER_TEMP/game"
           takes=~/.local/share/assetcraft/takes/game/robot
-          mkdir -p art .assets/shop
-          cp .assets/robot/slide-hat-sheet.webp art/hat.webp
-          echo theme > .assets/shop/theme.mp3
-          assetcraft clean robot > "$RUNNER_TEMP/clean.txt"
-          grep -F 'slide-hat-sheet.webp (the game has it: art/hat.webp)' "$RUNNER_TEMP/clean.txt"
-          test -s .assets/robot/slide-hat-sheet.webp
+          mkdir -p art .assetcraft/assets/shop
+          echo theme > .assetcraft/assets/shop/theme.mp3
+          assetcraft clean robot/hat
+          test -s .assetcraft/assets/robot/slide-hat-sheet.webp
+          assetcraft clean robot/hat --yes
+          test ! -e .assetcraft/assets/robot/slide-hat-sheet.webp && test -s .assetcraft/assets/robot/slide-badge-sheet.webp && test -d "$takes"
+          ln -s "$PWD/robot.png" .assetcraft/assets/robot/linked.png
+          ln -s "$PWD/art" .assetcraft/assets/robot/linked
+          echo art > art/stays.txt
+          assetcraft clean robot | grep 'never accepted, so gone for good:.*overlay badge'
           assetcraft clean robot --yes
-          test ! -e .assets/robot && test -d "$takes" && test -s art/hat.webp && test -s .assets/shop/theme.mp3
-          assetcraft clean robot --takes --yes
-          test ! -e "$takes" && test ! -e ~/.local/share/assetcraft/overlays/game/robot && test -s .assets/shop/theme.mp3
+          test ! -e .assetcraft/assets/robot && test ! -e "$takes" && test ! -e ~/.local/share/assetcraft/overlays/game/robot
+          test -s .assetcraft/assets/shop/theme.mp3 && test -s robot.png && test -s art/stays.txt
           python3 - <<'PY'
           import json, os, subprocess, threading
           from http.server import BaseHTTPRequestHandler, HTTPServer

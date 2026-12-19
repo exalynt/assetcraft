@@ -11,24 +11,26 @@ credits to buy: the models run locally in
 ```text
 "Make a robot bad guy with a walk, an attack and sounds"
 
-.assets/robot/
-  robot.png          the sprite, 128x128 on transparency
-  walk.webp          the animation, to watch
-  walk-sheet.webp    its sprite sheet, as a game loads it
+.assetcraft/assets/robot/
+  robot.png           the sprite, 128x128 on transparency
+  walk.webp           the animation, to watch
+  walk-sheet.webp     its sprite sheet, as a game loads it
   smash.webp
   smash-sheet.webp
-  smash-s1.mp3
+  smash-sound-s1.mp3  two versions of a sound, to choose from
+  smash-sound-s2.mp3
 ```
 
-Everything made for one character, place or object goes in one folder of the
-repository you're working in, `.assets/<thing>/`, which git ignores. What you
-accept goes into the game, and can still be changed later.
+Try as many versions as you like. Those are drafts, and git ignores them. Say which
+one is good, and it goes into the game while the rest are deleted. You can go on
+changing it whenever you want.
 
 ## What you get
 
 | Skill                         | What it makes                                                             | With                                      |
 | ----------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
 | `assetcraft-recommend`        | A list of what something could have, described and ready to make          | Your agent, from your words, its sprite and the game |
+| `assetcraft-organize`         | Nothing: it writes down your game's look and sound, and what's in it     | no GPU                                    |
 | `assetcraft-pixel-generation` | Characters, items, icons and backgrounds, also in layers that scroll, as true pixels at standard sizes | FLUX.2 klein and a pixel-art LoRA         |
 | `assetcraft-pixel-animation`  | Attacks, walks, jumps and turns from one sprite, in 30 to 60 seconds      | Wan 2.2 and a pixel-animation LoRA        |
 | `assetcraft-pixel-ui`         | Buttons with all their states, panels that stretch, and a shine for a title | FLUX.2 klein for the drawing, and code for the rest |
@@ -36,7 +38,7 @@ accept goes into the game, and can still be changed later.
 | `assetcraft-sound-effects`    | Hits, doors, coins, machines and ambience                                 | Stable Audio 3                            |
 | `assetcraft-sound-voices`     | Characters who keep the same voice in every line                          | Qwen3-TTS                                 |
 | `assetcraft-sound-music`      | Themes, background music that loops, and jingles                          | ACE-Step 1.5                              |
-| `assetcraft-accept`           | Nothing: it puts what you like in the game, brings it back to change, and cleans up | no GPU |
+| `assetcraft-accept`           | Nothing: it puts what you like in the game, and clears the rest away      | no GPU                                    |
 
 The skills say when and how to make each thing, and run one command,
 `assetcraft`, which you can also run yourself.
@@ -77,6 +79,13 @@ work without it.
 touched up in it, by you, or by your agent through its MCP server. Without it, your
 agent fixes them in a PNG. [docs/aseprite.md](docs/aseprite.md) has how to set it up.
 
+### From a version before 0.3.0
+
+Drafts used to be in `.assets/`, and what accepted assets are made from in
+`.assetcraft/sources/`. Run `assetcraft init` in each game, and it moves both. It also
+names the collection files and plans it found, for your agent to write as docs.
+`assetcraft reopen` is gone: work on an accepted asset again, and it's a draft.
+
 ### From a clone, before 0.2.0
 
 assetcraft used to link the skills and the command to a clone. Run
@@ -108,27 +117,28 @@ Ask your agent for what you want, in the game's repository:
 - "Put this hat on the wrecker, in all of its animations."
 - "Give him a gruff voice and three greetings."
 - "Make a title screen: drifting layers, a start button, and slow music that loops."
+- "Everything in the swamp should look murky, and nothing is metal."
 - "I like the second one, use that." Or, a month later: "Make his smash faster."
 
 Or run the command. Each has its own `--help`:
 
 ```bash
 assetcraft image "pixel art sprite, a small blue robot, plain flat green background, no text" --name robot/idea
-assetcraft pixelate .assets/robot/idea-s1.png -o .assets/robot/robot.png --size 128 --tall 80 --transparent model
-assetcraft animate make .assets/robot/robot.png --name robot/jump --kind action \
+assetcraft pixelate .assetcraft/assets/robot/idea-s1.png -o .assetcraft/assets/robot/robot.png --size 128 --tall 80 --transparent model
+assetcraft animate make .assetcraft/assets/robot/robot.png --name robot/jump --kind action \
   --character "A small blue robot with two arms and short metal legs" \
   --does "It crouches down low, jumps straight up high into the air, then lands back on its feet"
 assetcraft animate fx robot/jump impacts/blunt-hit --at 18 --pos 64,120
 assetcraft overlay robot/hat --attach hat.png --at 64,30
-assetcraft effect preview status/frozen --on .assets/robot/robot.png --name robot/frozen
+assetcraft effect preview status/frozen --on .assetcraft/assets/robot/robot.png --name robot/frozen
 assetcraft effect new robot/sparks                                  # one of the game's own, when none of the 244 fits
 assetcraft parts cut robot.yaml --only arm
 assetcraft scene robot-drops-arm.yaml
-assetcraft backdrop repeat .assets/swamp/hills-s1.png
-assetcraft ui button .assets/menu/button-drawing.png --name menu/button
-assetcraft loop .assets/swamp/theme-s1.mp3
-assetcraft level .assets/swamp/*.mp3
-assetcraft sfx "springy boing, then a light metal landing" --name robot/jump -d 1.5
+assetcraft backdrop repeat .assetcraft/assets/swamp/hills-s1.png
+assetcraft ui button .assetcraft/assets/menu/button-drawing.png --name menu/button
+assetcraft loop .assetcraft/assets/swamp/theme-s1.mp3
+assetcraft level .assetcraft/assets/swamp/*.mp3
+assetcraft sfx "springy boing, then a light metal landing" --name robot/jump-sound -d 1.5
 ```
 
 ## Not sure what it needs?
@@ -147,28 +157,51 @@ sounds and so on, each described in full. Nothing is made until you pick.
 
 What you say comes first. What the game does now is only a source of ideas, so a game
 that isn't finished doesn't hold it back, and `fresh` leaves that out altogether. It
-always matches the size and style of the art you have. Your picks and decisions are kept
-in `.assets/<thing>/plan.md`, so a later session can go on from there.
+always matches the size and style of the art you have. Your picks are written in the
+object's doc, as below, so a later session can go on from there.
 
-## Collections
+## What your game has
 
-A collection is a group of assets that should look, feel and sound like they belong
-together: a swamp and everything in it, the menus, the coins that all your games share.
-One short file says what they have in common, and your agent reads it before making
-anything that belongs to it.
+Short Markdown files in `.assetcraft/` say what your game's art and sound are, and your
+agent reads them before it makes anything:
 
-```text
-.assetcraft/collections/
-  swamp.md      what it covers, its theme, look, movement, sound and music, and what to avoid
-  swamp.png     its colors, if no one sprite has them all
+- **A collection** is the whole game: its theme, look, colors, movement, sound and music,
+  and what to stay away from.
+- **A group** is any part of it you think in: a level, a scene, enemies, power-ups. It can
+  add to what the collection says.
+- **An object** is one character, place or screen, with its **assets**: what each is, and
+  whether it's still to be made, a draft, or accepted.
+
+```markdown
+---
+assetcraft: object
+id: toad
+name: Bog toad
+description: A fat toad that blocks the path until it's fed.
+groups: [group:swamp, group:enemies]
+look: A fat green bog toad with gold eyes, a pale belly and short webbed feet.
+assets:
+  - id: idle
+    type: animation
+    status: accepted
+  - id: croak
+    type: sfx
+    description: Low and wet, half a second.
+---
 ```
 
-Type `/assetcraft-recommend` with the collection's name, or with "the swamp should all
-match". Your agent drafts the file from the art you have, and saves it once you agree. It
-also lists what the whole group could use, such as music, backdrops and common sounds.
-You can edit the file yourself. **Commit it** with your art.
+```bash
+assetcraft init "Bog and Ember"     # start the collection, for you or your agent to fill in
+assetcraft list                     # every object and its assets. --collection, --group, --type and --status narrow it down
+assetcraft show toad                # the toad, with all it has to fit
+assetcraft validate                 # what's wrong in the files, such as a name that nothing has
+assetcraft rename object:toad object:bog-toad
+```
 
-A small game needs only one. A repository with several games can have one or more for each.
+Tell your agent "the swamp should all be murky", and it writes that down where it belongs.
+You can edit the files yourself too, and keep them in any folders you like: what counts is
+in the file, not where it is. [docs/format.md](docs/format.md) has every field. **Commit
+them** with your art.
 
 ## Overlays
 
@@ -203,19 +236,30 @@ What it can't do:
 
 ## Accept it, and change it later
 
-Try as many versions as you like: they all stay in `.assets/`, and the game doesn't
-change. When you like one, say so, or run:
+Try as many versions as you like: the game doesn't change. When one is good enough, say
+so, or run:
 
 ```bash
-assetcraft accept                                              # what's accepted, and what isn't yet
-assetcraft accept robot/jump --to art/robot-jump.webp          # into the game. --yes also deletes what you didn't pick
-assetcraft accept .assets/robot/boing-s2.mp3 --to art/boing.mp3  # the second version of a sound
-assetcraft reopen robot/jump                                   # bring it back, to change it and accept it again
+assetcraft accept robot/jump --to art/robot-jump.webp                           # into the game
+assetcraft accept .assetcraft/assets/robot/boing-s2.mp3 --to art/boing.mp3      # the second version of a sound
 ```
 
-Accepting also keeps what it's made from in `.assetcraft/sources/`. **Commit that
-folder** with your art. The game doesn't load it, and with it an asset can be changed
-after everything else is cleaned away, or on another computer.
+**The other versions are deleted at once**, so there's only what you settled on. To change
+it later, just ask, or run any command on it again: the new one starts from the accepted
+one and is a draft, and the game keeps what it has until you accept another. Don't like
+where it's going? Throw the draft away, and you have the accepted one back:
+
+```bash
+assetcraft animate retime robot/jump --speed 1.25   # a draft again
+assetcraft accept robot/jump                        # this one, then
+assetcraft clean robot/jump --yes                   # or not
+```
+
+**assetcraft keeps no older versions. Git does.** If you may want to go back to an accepted
+version, commit it before you accept another: your art and `.assetcraft/`.
+
+What an accepted asset is made from stays in `.assetcraft/assets/`, in a folder that git
+keeps. The game doesn't load it. With it, the asset can be changed on any computer.
 
 | Accepted               | What's kept                                          | Size                     |
 | ---------------------- | ---------------------------------------------------- | ------------------------ |
@@ -224,29 +268,22 @@ after everything else is cleaned away, or on another computer.
 | A picture, an effect or a sound | How it was made: the words, the seed and the options | about 1 KB      |
 | An effect of the game's own | Its code too                                    | about 10 KB              |
 
-Git keeps every version you commit, so only accepted ones go there, and it asks before
-keeping more than 1 MB. The large picture that a sprite was made from stays on your
-computer, in `~/.local/share/assetcraft/originals/`. Without it, its prompt and seed
-make it again.
+It asks before keeping more than 1 MB. The large picture that a sprite was made from stays
+on your computer, in `~/.local/share/assetcraft/originals/`. Without it, its prompt and
+seed make it again.
 
-## Clean up
-
-Every version of everything stays until you clear it away, and ComfyUI keeps its
-own copies of what it was sent and what it made. When something is finished and in
-the game, tell your agent, or run:
+### Throw drafts away
 
 ```bash
-assetcraft clean                    # what's left here, and in ComfyUI
-assetcraft clean robot              # what would go, and which files the game has a copy of
-assetcraft clean robot --yes        # delete .assets/robot/
-assetcraft clean robot/jump --yes   # or only one thing in it
-assetcraft clean robot --takes --yes  # and its clips, overlays and large pictures
+assetcraft clean                    # the drafts there are, and what's left in ComfyUI
+assetcraft clean robot/jump         # what would go
+assetcraft clean robot/jump --yes   # delete it
+assetcraft clean robot --yes        # all of the robot's drafts
 assetcraft clean --comfyui --yes    # take assetcraft's files off ComfyUI's lists, for every repository
 ```
 
-Nothing is deleted without `--yes`. What's accepted can be brought back with
-`assetcraft reopen`. The rest can't, since git ignores `.assets/`, so it names what
-isn't accepted first. Saved voices, the models and what you made in ComfyUI yourself stay.
+What was never accepted is gone for good then, since git ignores drafts, so it names that
+first. What's accepted, saved voices, the models and what you made in ComfyUI yourself stay.
 
 ## Scenes
 
@@ -293,7 +330,7 @@ players' sliders then work on top of that, and they get a game that already soun
 
 ```bash
 assetcraft level art/*.mp3                           # how loud each one is, also sounds from elsewhere
-assetcraft level .assets/robot/boing-s2.mp3 --to -30 # a quieter copy, beside it
+assetcraft level .assetcraft/assets/robot/boing-s2.mp3 --to -30 # a quieter copy, beside it
 assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `off` leaves it as the model made it
 ```
 
@@ -320,9 +357,9 @@ assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `of
 
 | What                                      | Where                                          |
 | ----------------------------------------- | ---------------------------------------------- |
-| What you asked for                        | `.assets/<thing>/` in the repository you're in |
-| What accepted assets are made from        | `.assetcraft/sources/<thing>/`, which you commit |
-| What a group of assets has in common      | `.assetcraft/collections/<name>.md`, which you commit |
+| What your game has, and how it should look | Markdown in `.assetcraft/`, which you commit  |
+| Drafts                                    | `.assetcraft/assets/<object>/`, which git ignores |
+| What accepted assets are made from        | `.assetcraft/assets/<object>/<kind>/<asset>/`, which you commit |
 | Saved voices                              | `~/.local/share/assetcraft/voices/`            |
 | Each clip, to change an animation later   | `~/.local/share/assetcraft/takes/`             |
 | Each overlay, to make it again            | `~/.local/share/assetcraft/overlays/`          |

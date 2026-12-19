@@ -17,8 +17,8 @@ def lufs(text):
     return float(text)
 
 
-Name = Annotated[str, typer.Option("--name", help="<thing>/<what>, such as robot/smash")]
-Out = Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")]
+Name = Annotated[str, typer.Option("--name", help="<object>/<asset>, such as robot/smash")]
+Out = Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assetcraft/assets/<object>)")]
 N = Annotated[int, typer.Option("-n", help="how many to make")]
 Seed = Annotated[int, typer.Option("--seed", help="first seed; the rest count up")]
 Format = Annotated[Literal["mp3", "flac", "opus"], typer.Option("--format", help="mp3 plays in VS Code, and is what the games ship (default)")]

@@ -1,6 +1,6 @@
 """Sends `assetcraft <command> ...` to the file here that reads its line, which has the same name.
 
-Each of those only says what can be asked for, and calls what does the work: pictures/, animation/, effects/, sound/, game/ or install/.
+Each of those only says what can be asked for, and calls what does the work: pictures/, animation/, effects/, sound/, game/, project/ or install/.
 """
 import os
 import sys
@@ -22,9 +22,8 @@ OWN = {
     "ui": "a button's states, panels that stretch, and a shine, from one drawing",
     "loop": "make music or ambience repeat without a gap",
     "level": "say how loud sounds are, or make a copy louder or quieter",
-    "accept": "put a finished one in the game, and keep what it's made from in the repository",
-    "reopen": "bring an accepted one back, to change it",
-    "clean": "clear away what's left once something is finished, here and in ComfyUI",
+    "accept": "put a finished one in the game, and clear its other versions away",
+    "clean": "throw drafts away, and clear what ComfyUI keeps",
 }
 
 
@@ -42,4 +41,4 @@ def main():
         return main()
     del sys.argv[1]
     sys.argv[0] = f"assetcraft {name}"
-    return import_module("." + {"reopen": "accept"}.get(name, name), __name__).main()
+    return import_module(f".{name}", __name__).main()

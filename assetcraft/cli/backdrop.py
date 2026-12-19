@@ -1,6 +1,6 @@
 """Backgrounds in layers that scroll past at different speeds, and start over without a seam.
 
-  assetcraft backdrop repeat .assets/swamp/hills-s2.png      hills-s2-repeat.png, whose right edge runs on into its left. The cut is in its middle
+  assetcraft backdrop repeat .assetcraft/assets/swamp/hills-s2.png      hills-s2-repeat.png, whose right edge runs on into its left. The cut is in its middle
   assetcraft backdrop scroll sky.png:0.1 hills.png:0.4 reeds.png:1 --name swamp/parallax     watch finished layers go by, the farthest first
 
 `repeat` takes the large picture, before pixelate. Draw it a fifth wider than it has to be, such as 2304x1088 for 1920x1088: it keeps the stretch
@@ -32,8 +32,8 @@ def scroll(
     layers: Annotated[list[str], typer.Argument(metavar="LAYER:SPEED[:DOWN]", show_default=False,
                                                 help="from far to near, such as hills.png:0.4. 1 moves with the "
                                                      "ground. DOWN is how many pixels lower it stands")],
-    name: Annotated[str, typer.Option("--name", help="<thing>/<what>, such as swamp/parallax")],
-    out: Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")] = None,
+    name: Annotated[str, typer.Option("--name", help="<object>/<asset>, such as swamp/parallax")],
+    out: Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assetcraft/assets/<object>)")] = None,
     seconds: Annotated[float, typer.Option("--seconds")] = 6,
     fps: Annotated[int, typer.Option("--fps")] = 15,
     step: Annotated[int, typer.Option("--step", help="pixels that speed 1 moves in each frame")] = 8,

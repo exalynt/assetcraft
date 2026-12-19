@@ -10,15 +10,15 @@ FLUX draws one button or panel. Everything after that is code: its states, how i
 ```bash
 # Run it in the game's repository.
 assetcraft image "pixel art game user interface, one wide empty wooden button with rounded corners and a thick dark outline, light edge on top, dark edge at the bottom, blank smooth face, front view, centered, plain flat green background, no text" --name menu/button-idea -W 1280 -H 640 -n 3
-assetcraft pixelate .assets/menu/button-idea-s3.png -o .assets/menu/button-drawing.png --size 128 --tall 32 --transparent auto     # --tall is how tall the button is in the game
-assetcraft ui button .assets/menu/button-drawing.png --name menu/button      # a sheet with four states, and button-preview.png
-assetcraft ui button .assets/menu/gear-drawing.png --name menu/gear --whole  # its own size and shape: a round or an icon button
-assetcraft ui panel .assets/menu/panel-drawing.png --name menu/panel         # a panel, a dialog box, a bar's frame, a slot
-assetcraft ui shine .assets/menu/button-drawing.png --name menu/start-shine --size 140x32      # light runs over it, then rests
-assetcraft accept .assets/menu/button.webp --to art/ui/button.webp           # only once it's approved: see assetcraft-accept
+assetcraft pixelate .assetcraft/assets/menu/button-idea-s3.png -o .assetcraft/assets/menu/button-drawing.png --size 128 --tall 32 --transparent auto     # --tall is how tall the button is in the game
+assetcraft ui button .assetcraft/assets/menu/button-drawing.png --name menu/button      # a sheet with four states, and button-preview.png
+assetcraft ui button .assetcraft/assets/menu/gear-drawing.png --name menu/gear --whole  # its own size and shape: a round or an icon button
+assetcraft ui panel .assetcraft/assets/menu/panel-drawing.png --name menu/panel         # a panel, a dialog box, a bar's frame, a slot
+assetcraft ui shine .assetcraft/assets/menu/button-drawing.png --name menu/start-shine --size 140x32      # light runs over it, then rests
+assetcraft accept .assetcraft/assets/menu/button.webp --to art/ui/button.webp           # only once it's approved: see assetcraft-accept
 ```
 
-**Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Put its `Theme:` and `Look:` in the prompt, give `pixelate` its `Colors:` as `--palette`, and keep to its `Never:`. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole game, its level or other groups, and the object itself say about how things look, move and sound. Put its `theme` and `look` in the prompt, give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## The steps
 

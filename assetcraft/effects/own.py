@@ -1,7 +1,8 @@
-"""The game's own effects: one file each, .assets/<thing>/<what>.js, written as pixelfx's are.
+"""The game's own effects: one file each, <object>/<effect>.js in the drafts, written as pixelfx's are.
 
-One is named <thing>/<what>.js wherever an effect is. The ending tells it from pixelfx's, such as fire/campfire.
-What's made with one keeps a copy of its code, so changing the code later doesn't change what was made.
+One is named <object>/<effect>.js wherever an effect is. The ending tells it from pixelfx's, such as fire/campfire.
+What's made with one keeps a copy of its code, so changing the code later doesn't change what was made. Once it's accepted, its code
+is with what's kept of it, and is used from there.
 """
 import hashlib
 import re
@@ -11,34 +12,42 @@ import sys
 from pathlib import Path
 
 from ..install.pixelfx import PIXELFX
-from ..shared.files import asset_folder, repo
+from ..shared.files import assets, draft_folder_of, repo
 
 NAME = re.compile(r"[a-z0-9-]+/[a-z0-9-]+\.js")
-CODES = ".code"  # in .assets/<thing>/. No scene can have a folder called that
+CODES = ".code"  # in the object's drafts. No scene can have a folder called that
 
 
 def is_own(effect):
     return effect.endswith(".js")
 
 
+def found(name):
+    """The file with the code of the game's own effect that's called this: the one being worked on, or the one that's accepted."""
+    object, file = name.split("/")
+    folder = assets(repo()) / object
+    return next((p for p in (folder / file, *sorted((folder / "effect").glob(f"*/{file}"))) if p.is_file()), None)
+
+
 def named(text):
     """An effect by its name, also when its file was given by a path."""
-    if not is_own(text) or NAME.fullmatch(text) and (repo() / ".assets" / text).is_file():
+    if not is_own(text) or NAME.fullmatch(text) and found(text):
         return text
     path = Path(text).resolve()
     if path.is_file() and path.is_relative_to(fx := PIXELFX.resolve() / "src" / "fx"):
         return path.relative_to(fx).with_suffix("").as_posix()
-    if path.is_file() and path.parent.parent == repo() / ".assets" and NAME.fullmatch(name := f"{path.parent.name}/{path.name}"):
+    if path.is_file() and draft_folder_of(path) and NAME.fullmatch(name := f"{path.parent.name}/{path.name}"):
         return name
-    sys.exit(f"There's no effect {text}. One of the game's own is .assets/<thing>/<what>.js, in lower case, and is called <thing>/<what>.js. "
-             "To start one: assetcraft effect new <thing>/<what>")
+    sys.exit(f"There's no effect {text}. One of the game's own is called <object>/<effect>.js, in lower case, as its file in the drafts is. "
+             "To start one: assetcraft effect new <object>/<effect>")
 
 
 def code_of(effect, beside=None):
     """The file with its code. A scene names one as it does its pictures too: by where it is from the scene's own folder."""
     if beside and (beside / effect).is_file():
         return beside / effect
-    return repo() / ".assets" / named(effect)
+    name = named(effect)
+    return found(name) if NAME.fullmatch(name) else Path(effect)
 
 
 def kept_in(folder, effects):
@@ -61,21 +70,13 @@ def snapshot(folder, code):
     return place.as_posix()
 
 
-def put_back(effect, code):
-    """Its code in .assets/ again, beside what has its name there now if that's something else. Returns what it's called."""
-    thing, file = effect.split("/")
-    folder, blob = asset_folder(thing), code.read_bytes()
-    stem, n, path = Path(file).stem, 2, folder / file
-    while path.exists() and path.read_bytes() != blob:
-        path, n = folder / f"{stem}-{n}.js", n + 1
-    if not path.exists():
-        path.write_bytes(blob)
-        print("its code:", path)
-    return f"{thing}/{path.name}"
-
-
 def own_effects():
     """All of this game's, and nothing outside a game."""
     r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    made = Path(r.stdout.strip()) / ".assets"
-    return {} if r.returncode else {name: p for p in sorted(made.glob("*/*.js")) if NAME.fullmatch(name := f"{p.parent.name}/{p.name}")}
+    if r.returncode:
+        return {}
+    root = Path(r.stdout.strip())
+    # The ones being worked on last, since those are used when there are both.
+    codes = [(f"{p.parents[2].name}/{p.name}", p) for p in sorted(assets(root).glob("*/effect/*/*.js"), reverse=True)]
+    codes += [(f"{p.parent.name}/{p.name}", p) for p in assets(root).glob("*/*.js")]
+    return dict(sorted((name, p) for name, p in dict(codes).items() if NAME.fullmatch(name)))

@@ -10,33 +10,37 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   and nothing outside it imports it. A file's docstring is what `--help` says. `__init__.py` sends each command to
   its file, and before that says when the skills installed are from another version. `root.py` is the help of them all.
 - `shared/` is what the others use: the ComfyUI API and the models' names, the palette code, the standard
-  sizes, and where files go. It imports none of them.
+  sizes, where files go in `files.py`, and the game's docs in `docs.py`. It imports none of them.
 - `pictures/` has FLUX in `image.py`, `cutout.py` and `pixelate.py`, and what's made from one picture.
   `parts.py` moves its parts, or takes them off it. `backdrop.py` makes a large one repeat sideways, and shows
   layers going by. `ui.py` makes a button's states, what stretches, and a shine, all from one finished drawing.
 - `animation/` is Wan. Read `docs/animation.md` before changing it. `animate.py` has what the commands do, with
   the request in `wan.py`, the true pixels in `pixels.py`, the timing in `timing.py`, what comes out in
-  `export.py`, and fixing it by hand in `touchup.py`. `takes.py` knows where each clip is, and what was done with it.
+  `export.py`, and fixing it by hand in `touchup.py`. `takes.py` knows where each clip is, and what was done with it,
+  and makes a take again from what's kept of an accepted one, whenever something opens it.
   - `overlay.py` follows the body through an animation, so any art can go along. It
     has no art of its own, and knows nothing about what it's for.
   - `scene.py` puts sprites, animations, effects and loose parts on one timeline. It
     places, throws and plays them, and knows nothing about what a scene is for. Keep
     it to that: a movement belongs in `animate.py`, and a look in an effect.
 - `effects/` runs pixelfx, in `pixelfx.py`, with `on_sprite.mjs` for an effect on a sprite. `effect.py` finds, shows and exports them.
-  `own.py` is for those a game has of its own, in `.assets/<thing>/<what>.js`. What's made with one keeps a copy of its code.
+  `own.py` is for those a game has of its own, `<object>/<effect>.js` among the drafts, or with what's accepted. What's made with one keeps a copy of its code.
 - `sound/` makes sounds and music in `generate.py`, and lines and saved voices in `voices.py`.
   - `samples.py` reads and writes a sound's samples. ComfyUI only hands
     over FLAC, from its temp folder, and the MP3 or Opus is made here, with PyAV, as ComfyUI would.
   - `loop.py` joins a sound's end to its start.
   - `level.py` measures how loud a sound is, and sets it. It knows nothing about what a sound is for: how
     loud each one should be is the game's to say, so add no levels for kinds of sound, and no mixing.
-- `game/` puts an approved asset in the game in `accept.py`, with what it's made from in the game's
-  `.assetcraft/sources/`, and `reopen.py` brings it back from there. `sources.py` reads and writes that folder. `made.py`
-  tells what a file in `.assets/` is by `prompts.jsonl`, so whatever makes a file there logs it, with
-  `log` or `log_made`. A new kind of asset, or a new setting that something is made
-  from, has to survive accept, clean, reopen and accept without the game's file changing.
-  - `clean.py` deletes what's left of a finished thing, here and in ComfyUI. It knows
+- `game/` takes a draft into the game in `accept.py`, and keeps what it's made from in
+  `.assetcraft/assets/<object>/<kind>/<asset>/`, which `sources.py` reads and writes. `made.py` tells what a draft is by
+  `prompts.jsonl`, so whatever makes a file there logs it, with `log` or `log_made`, and that also writes `status: draft`
+  in its doc. A new kind of asset, or a new setting that something is made from, has to survive being accepted, worked
+  on from nothing but what git has, and accepted again without the game's file changing.
+  - `clean.py` deletes drafts, for `accept` too, but for those that another draft is made from. It knows
     ComfyUI's files by the names `upload_hashed` gives them, and by `JOB`, so change those together.
+- `project/` is what a game has: `assets.py` puts the docs and the files together, for `show.py`, `validate.py` and
+  whatever else shows them. `rename.py` changes an ID everywhere, so whatever newly writes one down goes there too, and
+  `init.py` sets a game up, and moves what an older assetcraft left.
 - `install/` copies the skills to each agent's folder in the user's home directory, from `TARGETS` in
   `targets.py`, and keeps a lock of what it copied. It works like forge's installer, but for the
   user, not for a repository. A new agent that reads one of its folders is a row there, and one
@@ -47,9 +51,12 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 `kit/assetcraft-recommend` has no code. It says what to make, and the other skills
 say how, so a new skill or command, or a new limit, goes in its tables too.
 
-It also says what a collection is, the game's `.assetcraft/collections/<name>.md`. Each
-skill that makes something reads that first, and names the lines it uses, so a new line
-in it goes in those skills too. No code reads it.
+`docs/format.md` is the format of a game's docs: collections, groups, objects and their assets.
+`shared/docs.py` reads it and `project/validate.py` checks it, and `kit/assetcraft-organize` teaches it, so
+change all of them together. As in docqet, a doc is found by its frontmatter and named by `<type>:<id>`, and
+where its file is says nothing. People and agents write the docs. assetcraft only writes an asset's `status`, its
+entry when it's accepted without one, and an ID that's renamed, and leaves the rest of the file as it was. What can be
+worked out from the files isn't a field. A group's `kind` is the user's own word, and no code knows one.
 
 ## Rules
 
@@ -76,12 +83,13 @@ in it goes in those skills too. No code reads it.
 - A skill's name starts with `assetcraft-`, in its folder and its `name:`.
 - Keep to the standard sizes, in `SIZES` and `SCENES` in `shared/sizes.py`. Only what `ui.py` makes is any size.
 - Every sound, spoken line and piece of music is made at `LEVEL` in `sound/audio.py`, so they're all equally loud.
-- Everything made goes to `.assets/<thing>/` through `out_dir` or
+- Everything made goes to `.assetcraft/assets/<object>/` through `out_dir` or
   `asset_folder`. Nothing made is committed here.
-- What's kept in `.assetcraft/` is committed in the games, for good. Keep it small, and
+- What's kept in `.assetcraft/` is committed in the games, for good, all but the drafts. Keep it small, and
   never write a path or anything else of this computer in it.
-- `clean` deletes nothing without `--yes`, and only what assetcraft made. Saved
-  voices always stay.
+- An asset is a draft or accepted, and nothing else is tracked: no versions, no history, no reasons. Git has those.
+- `clean` deletes nothing without `--yes`. `accept` is a yes for the other versions of that asset, and only those.
+  Both only delete what assetcraft made. Saved voices always stay.
 - A new model needs a license that allows commercial use, and its source and
   license in `docs/comfyui.md`. Ask before a large download.
 - pixelfx stays at the commit in `install/pixelfx.py`, with the patch beside it. Read what changed before moving it. It's

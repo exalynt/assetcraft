@@ -1,6 +1,6 @@
 [project]
 name = "assetcraft"
-version = "0.2.0"
+version = "0.3.0"
 description = "Pixel art, animations, effects and sounds for games, made on your own GPU"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"

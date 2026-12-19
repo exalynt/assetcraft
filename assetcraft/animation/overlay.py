@@ -10,11 +10,12 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-from ..shared.files import HOME, asset_folder, repo
+from ..shared.docs import working_on
+from ..shared.files import HOME, asset_folder, assets, repo
 from ..shared.sizes import fit_size
 from .export import GREY
 from .pixels import AROUND
-from .takes import TICK, home, kept_order, open_take, takes
+from .takes import TICK, animations, kept_order, look_of, open_take
 
 WORK = HOME / "overlays"
 SURE = 10  # how much better the longer way round has to look. At 0 a fast blow lost marks, and at 20 an arm did
@@ -285,11 +286,9 @@ def in_place(size, to):
 def moves_of(character):
     """Each animation as it is now, those made from the character's own picture first."""
     found = []
-    for d in sorted(home(f"{character}/x").parent.glob("*")):
-        name = f"{character}/{d.name}"
-        if re.fullmatch(r"[a-z0-9-]+", d.name) and takes(name):
-            take, s = open_take(name)
-            found.append((name, s, np.load(take / "drawings.npy"), np.asarray(Image.open(take / "sprite.png").convert("RGBA"))))
+    for move in animations(character):
+        take, s = open_take(name := f"{character}/{move}")
+        found.append((name, s, np.load(take / "drawings.npy"), np.asarray(Image.open(take / "sprite.png").convert("RGBA"))))
     return sorted(found, key=lambda m: "@" in m[1]["sprite"])
 
 
@@ -432,6 +431,44 @@ def make(character, what, o, moves, done):
         path.write_text(json.dumps({name.split("/")[1]: [{"x": to[0], "y": to[1], "turn": d, "seen": seen} for to, d, seen in paths[name]]
                                     for name, *_ in moves}))
         print(path, "where it is in each frame, from the frame's top left, and how many degrees it has turned, clockwise")
+    (work / "made.json").write_text(json.dumps(looks(moves), indent=1) + "\n")
+    working_on(repo(), character, what, "overlay")
+
+
+def looks(moves):
+    """What each animation's sheet looks like, to tell later whether an overlay was made for it as it is."""
+    return {name.split("/")[1]: look_of(s, frames) for name, s, frames, _ in moves}
+
+
+# ---------------------------------------------------------------- those that are made already
+
+def files_of(character, what):
+    """What one overlay has in the drafts, whichever animations there are now, and the folder it's made again from."""
+    folder, work = assets(repo()) / character, WORK / repo().name / character / what
+    moves = set(animations(character)) | (set(json.loads((work / "made.json").read_text())) if (work / "made.json").is_file() else set())
+    names = [f"{move}-{what}{end}" for move in sorted(moves) for end in (".webp", "-sheet.webp")] + [f"{character}-{what}.json"]
+    return [p for p in (*(folder / name for name in names), work) if p.exists()]
+
+
+def back_to_drafts(character, what):
+    """The settings and the art of one that's accepted, to change it or make it again."""
+    work, kept = WORK / repo().name / character / what, assets(repo()) / character / "overlay" / what
+    if (work / "settings.json").exists() or not (kept / "settings.json").is_file():
+        return
+    o = json.loads((kept / "settings.json").read_text())
+    work.mkdir(parents=True, exist_ok=True)
+    for art in o["art"]:
+        shutil.copyfile(kept / art, work / art)
+    (work / "settings.json").write_text(json.dumps({**o, "art": [str(work / art) for art in o["art"]]}, indent=1))
+    if o["art"]:
+        print(f"{character}/{what} is being worked on again. Its art, to change:", ", ".join(str(work / art) for art in o["art"]))
+
+
+def out_of_date(character, moves):
+    """The accepted overlays that were made for other animations than there are now."""
+    folder = assets(repo()) / character / "overlay"
+    return [p.parent.name for p in sorted(folder.glob("*/settings.json"))
+            if not (made := p.with_name("made.json")).is_file() or json.loads(made.read_text()) != looks(moves)]
 
 
 def grip_of(item, first, at):
@@ -499,25 +536,26 @@ def overlay_all(a):
     if a.remove:
         if not what or not (work / what / "settings.json").exists():
             sys.exit(f"There's no overlay {a.what}.")
-        for path in [*(asset_folder(character) / f"{name.split('/')[1]}-{what}{end}" for name, *_ in moves for end in (".webp", "-sheet.webp")),
-                     asset_folder(character) / f"{character}-{what}.json"]:
-            path.unlink(missing_ok=True)
-        shutil.rmtree(work / what)
+        for path in files_of(character, what):
+            shutil.rmtree(path) if path.is_dir() else path.unlink()
         return print(f"removed {a.what}")
     if not moves:
         sys.exit(f"{character} has no animations made here. `assetcraft animate list` has what there is. A still picture needs none: draw on top of it.")
     first = moves[0][3]
     if what:
+        back_to_drafts(character, what)
         wanted = {what: settings(work / what / "settings.json", a)}
     else:
         if any(getattr(a, k) for k in (*KINDS, "at", "grip")) or a.behind is not None or a.upright is not None:
             sys.exit(f"Give the overlay a name, such as {character}/hat.")
+        for old in out_of_date(character, moves):
+            back_to_drafts(character, old)
         wanted = {d.parent.name: json.loads(d.read_text()) for d in sorted(work.glob("*/settings.json"))}
     work.mkdir(parents=True, exist_ok=True)
     Image.fromarray(first).save(work / "start.png")
     print("start.png, to draw on or to read positions off:", work / "start.png")
     if not wanted:
-        return print(f"{character} has no overlays yet")
+        return print(f"{character} has no overlays to make again")
     done = origins(moves)
     for name, o in wanted.items():
         make(character, name, o, moves, done)

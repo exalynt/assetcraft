@@ -5,7 +5,7 @@ It knows nothing about what the scene is for. Pixels are never scaled, and what'
 import functools
 import json
 import math
-import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw
 from ..effects.effect import frames_of
 from ..effects.own import code_of, is_own
 from ..effects.pixelfx import uses_sprite
-from ..shared.files import HOME, asset_folder, log_made
+from ..shared.files import HOME, NAME, asset_folder, assets, digest, log_made, repo
 from ..shared.sizes import SIZES
 from .export import SHOWN
 from .takes import TICK, open_take, sprite_of
@@ -346,8 +346,8 @@ def make(path, out=None):
         spec = yaml.safe_load(path.read_text())
     except (OSError, yaml.YAMLError) as e:
         sys.exit(f"{path}: {e}")
-    if not isinstance(spec, dict) or not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", str(spec.get("name"))):
-        sys.exit("The scene needs a `name`, <thing>/<what>, such as robot/smash.")
+    if not isinstance(spec, dict) or not NAME.fullmatch(str(spec.get("name"))):
+        sys.exit("The scene needs a `name`, <object>/<asset>, such as robot/smash.")
     scene = Scene(path, spec)
     shown = [list(scene.drawn(t)) for t in range(scene.length)]
     side, left, top, reach = room(scene, shown)
@@ -370,8 +370,8 @@ def make(path, out=None):
             drawings.append(page)
             lengths.append(1)
 
-    thing, what = spec["name"].split("/")
-    folder = out or asset_folder(thing)
+    object, what = spec["name"].split("/")
+    folder = out or asset_folder(object)
     folder.mkdir(parents=True, exist_ok=True)
     k = max(1, SHOWN // side)
     big = [p.resize((side * k, side * k), Image.NEAREST) for p in drawings]
@@ -383,8 +383,8 @@ def make(path, out=None):
     for i, p in enumerate(drawings):
         grid.paste(p, (i % cols * side, i // cols * side))
     grid.save(sheet, lossless=True, method=6)
-    log_made(target, {"kind": "scene", "scene": str(path.resolve())})
-    look = HOME / "previews" / f"{thing}-{what}-frames.png"
+    log_made(target, {"kind": "scene", "scene": str(path.resolve()), "parts": parts_of(path, spec)})
+    look = HOME / "previews" / f"{object}-{what}-frames.png"
     look.parent.mkdir(parents=True, exist_ok=True)
     numbered(pages, reach, (left, top)).save(look)
 
@@ -426,6 +426,45 @@ def numbered(pages, reach, corner):
     return sheet
 
 
+# ---------------------------------------------------------------- its file
+
+def scene_pictures(spec):
+    """Each place in a scene that names a picture, or the code of an effect of the game's own: the settings it's in, and the key."""
+    todo = [*spec.get("things", [])]
+    while todo:
+        t = todo.pop()
+        yield from ((t, key) for key in ("sprite", "chips", "sheet") if key in t)
+        yield from ((t, key) for key in ("effect", "then", "lands") if isinstance(t.get(key), str) and is_own(t[key]))
+        todo += [t[key] for key in ("then", "lands") if isinstance(t.get(key), dict)]
+
+
+def parts_of(path, spec):
+    """The scene's file and the effects' code, as they were when it was made: changed since, it's another scene."""
+    codes = {t[key] for t, key in scene_pictures(spec) if is_own(t[key])}
+    return {"scene": digest(path), **{code: digest(code_of(code, path.parent)) for code in sorted(codes)}}
+
+
+def back_to_drafts(name):
+    """The file of a scene by its name: the one being worked on, or the accepted one, with its pictures beside it."""
+    object, what = name.split("/")
+    folder = assets(repo()) / object
+    kept = folder / "scene" / what
+    path = folder / f"{what}.yaml"
+    if path.is_file():
+        return path
+    if not (kept / f"{what}.yaml").is_file():
+        sys.exit(f"There's no scene {name}. `assetcraft list` has what there is.")
+    folder = asset_folder(object)
+    files = [p.relative_to(kept) for p in kept.rglob("*") if p.is_file() and p.name != "source.json"]
+    if taken := [f for f in files if (folder / f).exists() and (folder / f).read_bytes() != (kept / f).read_bytes()]:
+        sys.exit(f"{', '.join(str(folder / f) for f in taken)} would be written over. Move it away first.")
+    for f in files:
+        (folder / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(kept / f, folder / f)
+    print("the scene's file, to change:", path)
+    return path
+
+
 def make_all(a):
     for path in a.scene:
-        make(path, a.out)
+        make(back_to_drafts(str(path)) if NAME.fullmatch(str(path)) and not path.is_file() else path, a.out)

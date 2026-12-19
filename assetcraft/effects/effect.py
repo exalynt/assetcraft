@@ -8,9 +8,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from ..shared.files import HOME, asset_folder, free_name, log, out_dir
+from ..shared.files import HOME, NAME, asset_folder, draft_folder_of, free_name, log, out_dir
 from ..shared.sizes import SCENES, fit_size
-from .own import code_of, is_own, named, own_effects, snapshot
+from .own import code_of, found, is_own, named, own_effects, snapshot
 from .pixelfx import node, play, play_on, template, there, uses_sprite
 
 STILLS = HOME / "previews"  # for the agent to look at
@@ -41,7 +41,7 @@ def ending(frames, end, count, loop):
 def frames_of(effect, *, code=None, opts=None, fps=15, start=0, seconds=None, fade=None, on=None):
     """The effect's frames on transparency, cut to the part and the size that's asked for, and where its origin is.
 
-    `code` is the file of one of the game's own, when it isn't the one in .assets/ as it is now.
+    `code` is the file of one of the game's own, when it isn't the one in the drafts as it is now.
     """
     if fade and not seconds:
         sys.exit("--fade is for an effect that's cut short, so it needs --seconds: when the fade starts.")
@@ -89,16 +89,17 @@ def where(effect=None):
 
 
 def new(name, loop=False):
-    """Start an effect of the game's own, from pixelfx's template."""
-    if not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", name):
-        sys.exit("A new effect is <thing>/<what>, such as slime/burst. Use the same <thing> for everything that belongs to it.")
-    thing, what = name.split("/")
-    code = template(thing, what, loop)
-    path = asset_folder(thing) / f"{what}.js"
-    if path.exists():
-        sys.exit(f"{path} is there already.")
+    """Start an effect of the game's own, from pixelfx's template, or from the one that's accepted under that name."""
+    if not NAME.fullmatch(name):
+        sys.exit("A new effect is <object>/<effect>, such as slime/burst. Use the same <object> for everything that belongs to it.")
+    object, what = name.split("/")
+    before = found(f"{name}.js")
+    if before and draft_folder_of(before):
+        sys.exit(f"{before} is there already.")
+    code = before.read_text() if before else template(object, what, loop)
+    path = asset_folder(object) / f"{what}.js"
     path.write_text(code)
-    print(path)
+    print(path, "as it was accepted, to change" if before else "")
     print("how to write one:", there() / "docs" / "AUTHORING.md")
     print(f"to see it: assetcraft effect preview {name}.js --name {name}")
 

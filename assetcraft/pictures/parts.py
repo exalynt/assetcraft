@@ -11,7 +11,7 @@ import yaml
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-from ..shared.files import HOME
+from ..shared.files import HOME, log_made
 from ..shared.palette import nearest, pick_palette
 
 FINE = 8  # parts are moved on a grid this much finer than the sprite's, then each pixel takes what most of it has
@@ -468,6 +468,7 @@ def cut_off(args):
             continue
         im = Image.fromarray(piece)
         im.save(out / f"{stem}-{name}.png")
+        log_made(out / f"{stem}-{name}.png", {"kind": "cut", "from": [str(args.rig.parent / spec["image"])]})
         left, top, right, bottom = im.getbbox()
         bits = np.sort(np.bincount(ndimage.label(piece[..., 3], AROUND)[0].ravel())[1:])[::-1]
         apart = f", in {len(bits)} bits of {', '.join(map(str, bits[:6]))} pixels" if len(bits) > 1 else ""

@@ -1,8 +1,12 @@
-"""Where files go: <repo>/.assets/<thing>/ with its log of what was made, and what's kept on this computer.
+"""Where files go: in the game's .assetcraft/assets/<object>/, and what's kept on this computer.
+
+Every version that's being tried is right in that folder, with the log of how each was made, and git ignores those. What an accepted
+asset is made from is in <kind>/<asset>/ there, and git keeps that.
 
 Only Python's standard library, since installing uses it too.
 """
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -14,38 +18,61 @@ from pathlib import Path
 HOME = Path(os.environ.get("ASSETCRAFT_HOME", Path.home() / ".local" / "share" / "assetcraft"))
 
 
+NAME = re.compile(r"[a-z0-9-]+/[a-z0-9-]+")  # <object>/<asset>
+KINDS = ("animation", "overlay", "scene", "picture", "effect", "sfx", "music", "voice", "sound")  # sound: nothing says how it was made
+IGNORE = "\n".join(["# What's being tried. The folders have what accepted assets are made from, for git to keep.", "/assets/*/*",
+                    *(f"!/assets/*/{kind}/" for kind in KINDS)]) + "\n"
+
+
 def repo():
     r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
     return Path(r.stdout.strip()) if r.returncode == 0 else sys.exit("Run this in the game's repository.")
 
 
-def asset_folder(thing):
-    """<repo>/.assets/<thing>: everything made for one character, place or object, whichever skill makes it. Git ignores it."""
-    try:
-        root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True,
-                                            stderr=subprocess.DEVNULL).strip())
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        sys.exit("Run this in the game's repository.")
-    if subprocess.run(["git", "-C", str(root), "check-ignore", "-q", ".assets/x"]).returncode:
-        exclude = Path(subprocess.check_output(["git", "-C", str(root), "rev-parse", "--git-path", "info/exclude"],
-                                               text=True).strip())
-        exclude = exclude if exclude.is_absolute() else root / exclude
-        exclude.parent.mkdir(parents=True, exist_ok=True)
-        with exclude.open("a") as f:
-            f.write("/.assets/\n")
-        print(f"note: added /.assets/ to {exclude} so git ignores it")
-    d = root / ".assets" / thing
+def assets(root):
+    return root / ".assetcraft" / "assets"
+
+
+def older(root):
+    """The folders from an assetcraft before 0.3, which `assetcraft init` moves."""
+    return [d for d in (root / ".assets", root / ".assetcraft" / "sources") if d.is_dir()]
+
+
+def ignore_drafts(root):
+    """Have git leave the drafts out, for everyone who has the repository."""
+    if subprocess.run(["git", "-C", str(root), "check-ignore", "-q", str(assets(root) / "x" / "x")]).returncode:
+        path = root / ".assetcraft" / ".gitignore"
+        path.parent.mkdir(exist_ok=True)
+        before = path.read_text() if path.exists() else ""
+        path.write_text(before + ("\n" if before and not before.endswith("\n") else "") + IGNORE)
+        print(f"note: {path.relative_to(root)} has git leave out what's being tried. Commit it with the game")
+
+
+def asset_folder(object):
+    """Every version that's being tried for one character, place or other object, whichever skill makes it. Git ignores it."""
+    root = repo()
+    ignore_drafts(root)
+    if old := older(root):
+        print(f"note: {' and '.join(str(d.relative_to(root)) for d in old)} is from an older assetcraft, and isn't read anymore. "
+              "`assetcraft init` moves what's in it", file=sys.stderr)
+    d = assets(root) / object
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
+def draft_folder_of(path):
+    """The object's folder, if this file is one of the drafts."""
+    d = path.resolve().parent
+    return d if d.parts[-3:-1] == (".assetcraft", "assets") else None
+
+
 def out_dir(name, out=None):
-    """The folder for --name <thing>/<what>, or the one that's asked for instead, and <what>, which its files are called."""
-    if not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", name):
-        sys.exit("--name is <thing>/<what>, such as robot/smash. Use the same <thing> for everything that belongs to it.")
-    thing, what = name.split("/")
+    """The folder for --name <object>/<asset>, or the one that's asked for instead, and <asset>, which its files are called."""
+    if not NAME.fullmatch(name):
+        sys.exit("--name is <object>/<asset>, such as robot/smash. Use the same <object> for everything that belongs to it.")
+    object, what = name.split("/")
     if not out:
-        return asset_folder(thing), what
+        return asset_folder(object), what
     d = Path(out)
     d.mkdir(parents=True, exist_ok=True)
     return d, what
@@ -64,11 +91,14 @@ def log(d, entry):
     entry["time"] = datetime.datetime.now().isoformat(timespec="seconds")
     with (d / "prompts.jsonl").open("a") as f:
         f.write(json.dumps(entry) + "\n")
+    if d.resolve().parts[-3:-1] == (".assetcraft", "assets"):
+        from .docs import working_on  # which reads YAML, and installing can't count on that
+        working_on(d.resolve().parents[2], d.name, entry["what"], entry["kind"])
 
 
 def log_made(path, entry):
-    """The same for a file whose place the user chose, if it's one of those in .assets/."""
-    if path.resolve().parent.parent.name == ".assets":
+    """The same for a file whose place the user chose, if it's one of the drafts."""
+    if draft_folder_of(path):
         log(path.parent, {"what": path.stem, **entry, "file": path.name})
 
 
@@ -82,6 +112,18 @@ def generated_entry(clip, kinds=("sfx", "music", "voice")):
         if e.get("file") == clip.name and e.get("kind") in kinds:
             return e
     return None
+
+
+def portable(root, text):
+    """A path as it's written in the repository: from its root, and never with the folders of this computer."""
+    path = Path(text)
+    if not path.is_absolute():
+        return text
+    return str(path.relative_to(root)) if path.is_relative_to(root) else path.name
+
+
+def digest(path):
+    return hashlib.sha1(path.read_bytes()).hexdigest()
 
 
 def size(paths):

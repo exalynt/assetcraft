@@ -4,7 +4,7 @@
   --attach    something that sits on one spot and can stick out, such as a hat, a flag or a backpack
   --point     no art, only where one spot is in every frame, for the game to put something of its own there
 
-Every pixel of the body is followed through each animation, and the art goes along. <repo>/.assets/<character>/ gets
+Every pixel of the body is followed through each animation, and the art goes along. <repo>/.assetcraft/assets/<character>/ gets
 <move>-<overlay>-sheet.webp, a layer with the same frames as the animation's own sheet, for the game to draw on top,
 and <move>-<overlay>.webp, to see it moving. The animations themselves don't change.
 """

@@ -11,10 +11,10 @@ from ..effects.effect import frames_of
 from ..effects.own import code_of, is_own, kept_in, named
 from ..pictures.pixelate import on_square
 from ..shared.comfyui import run
-from ..shared.files import repo
+from ..shared.files import assets, repo
 from .export import GREY, finish, game_sheet
 from .pixels import clean
-from .takes import WORK, home, open_take, sprite_of, takes
+from .takes import WORK, animations, home, is_draft, kept_of, open_take, sprite_of, takes
 from .timing import auto_plan, parse_plan
 from .wan import DRAWINGS, KEEP, KINDS, LOOK, graph, video_pixels
 
@@ -111,9 +111,8 @@ def sheet(a):
 
 
 def show_all():
-    root = WORK / repo().name
-    for d in sorted(root.glob("*/*")):
-        name = f"{d.parent.name}/{d.name}"
-        if takes(name):
-            now, s = open_take(name)
-            print(f"{name}: take {now.name} of {len(takes(name))}, {s['kind']}, {s['size']}x{s['size']}, seed {s['seed']}. {s['does']}")
+    places = (WORK / repo().name, assets(repo()))
+    for name in sorted({f"{d.name}/{move}" for place in places for d in place.glob("*") for move in animations(d.name)}):
+        now, s = open_take(name)
+        state = f"take {now.name} of {len(takes(name))}" if is_draft(name) or not kept_of(name) else "accepted"
+        print(f"{name}: {state}, {s['kind']}, {s['size']}x{s['size']}, seed {s.get('seed')}. {s.get('does')}")

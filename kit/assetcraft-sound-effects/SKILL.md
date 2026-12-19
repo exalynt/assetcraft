@@ -8,9 +8,9 @@ description: Make sound effects for a game for free on the user's own GPU throug
 ```bash
 assetcraft sfx "wooden chest creaks open, then a bright sparkle" --name chest/open -d 3 -n 3     # seeds 1 to 3
 assetcraft sfx "wooden chest creaks open slowly, then one soft chime" --name chest/open -d 3 --seed 2   # changed as they asked
-assetcraft loop .assets/swamp/rain-s1.mp3           # for rain, crickets or a motor, which the game repeats
-assetcraft level .assets/chest/*.mp3                # how loud each one is
-assetcraft level .assets/chest/open-s2.mp3 --to -30 # a quieter copy, open-s2-level.mp3
+assetcraft loop .assetcraft/assets/swamp/rain-s1.mp3           # for rain, crickets or a motor, which the game repeats
+assetcraft level .assetcraft/assets/chest/*.mp3                # how loud each one is
+assetcraft level .assetcraft/assets/chest/open-s2.mp3 --to -30 # a quieter copy, open-s2-level.mp3
 assetcraft encode some.wav                          # to MP3
 assetcraft status                                   # is ComfyUI up?
 ```
@@ -21,7 +21,7 @@ assetcraft status                                   # is ComfyUI up?
 - **Ambience that goes on** is made 20 to 60 s long, and then `assetcraft loop` joins its end to its start: rain, wind, crickets, a motor. It also writes `-loop-join.mp3`, the join with 5 s on each side, for the user to hear. Say `continuous, steady` in the words, since one loud frog each time round is soon noticed.
 - For a sound that goes with an animation, `assetcraft animate sheet` prints each frame's duration, so add those before the hit to find when it should play.
 
-**Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Its `Sound:` says what this group's sounds are made of, and its `Never:` what to leave out. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole game, its level or other groups, and the object itself say about how things look, move and sound. Its `sound` says what its sounds are made of, and its `never` what to leave out. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## How loud it is
 
@@ -35,14 +35,14 @@ Every sound effect, spoken line and piece of music comes out equally loud, at -2
 
 ## Files to review
 
-- **Everything for one thing goes in one folder.** All the pixel and sound skills take `--name <thing>/<what>` and write to `.assets/<thing>/` in the repository, which git ignores. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assets/robot/`. Before making anything, look at what's in `.assets/`, and use the name that's there. A place, such as a shop, is a thing too: its background, music and ambience go together.
+- **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/assets/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/assets/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those still to be made. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
 - Each one is an **MP3**, which VS Code plays in a tab, and is what the games ship. Always give the user a markdown link to every file, relative to the workspace, with what's different about each. You can't hear them, so the user judges, and never say how one sounds.
 - `prompts.jsonl` beside them has what made each. The same words, seed and length make it again.
 - Change it as they say and make it again with the same `--name`: a new file never replaces an old one. When they've picked, accept that one, as below.
 
 ## When they like it, or it's finished
 
-`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the game and keeps what it's made from, so it can be changed later, and `assetcraft clean` clears away what's left. Use that skill when the user likes a version, wants one dropped, or says the thing is done. Never copy a file into the game yourself, or delete versions by hand.
+`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the game, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the game yourself, or delete versions by hand.
 
 ## ComfyUI
 

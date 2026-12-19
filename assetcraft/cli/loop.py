@@ -1,7 +1,7 @@
 """Makes music or ambience play round and round without a gap or a jump.
 
-  assetcraft loop .assets/swamp/battle-s1.mp3            battle-s1-loop.mp3, and battle-s1-loop-join.mp3 to hear where it starts again
-  assetcraft loop .assets/swamp/battle-s1.mp3 --pick 2   the next best place, when the first can be heard
+  assetcraft loop .assetcraft/assets/swamp/battle-s1.mp3            battle-s1-loop.mp3, and battle-s1-loop-join.mp3 to hear where it starts again
+  assetcraft loop .assetcraft/assets/swamp/battle-s1.mp3 --pick 2   the next best place, when the first can be heard
 
 It looks for two moments that sound alike, and keeps what's between them. Just before the second, it fades into what came before the first, so
 the end runs into the start as it did in the whole piece.

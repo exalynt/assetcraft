@@ -112,10 +112,10 @@ def play(effect, fps, opts, code=None):
     return frames, info["meta"]["pixelfx"]["pivot"], info["meta"]["pixelfx"]["loop"]
 
 
-def template(thing, what, loop):
+def template(object, what, loop):
     """The code pixelfx starts a new effect with."""
     with tempfile.TemporaryDirectory() as tmp:
         pixelfx = copied(Path(tmp) / "pixelfx")
         folder = pixelfx / "src" / "fx" / OWN
         node("new.mjs", f"{OWN}/{what}", *(["--loop"] if loop else []), write=folder, pixelfx=pixelfx)
-        return (folder / f"{what}.js").read_text().replace(f'tags: ["{OWN}"]', f'tags: ["{thing}"]')
+        return (folder / f"{what}.js").read_text().replace(f'tags: ["{OWN}"]', f'tags: ["{object}"]')
