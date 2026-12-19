@@ -119,6 +119,23 @@ What it can't do:
 - **Keep up by itself.** There's one sheet for each animation, for that version of
   it. After a change, run `assetcraft overlay robot` again.
 
+## Clean up
+
+Every version of everything stays until you clear it away, and ComfyUI keeps its
+own copies of what it was sent and what it made. When something is finished and in
+the game, tell Claude, or run:
+
+```bash
+assetcraft clean                    # what's left here, and in ComfyUI
+assetcraft clean robot              # what would go, and which files the game has a copy of
+assetcraft clean robot --yes        # delete .assets/robot/
+assetcraft clean robot --takes --yes  # and its clips and overlays, once its animations are final
+assetcraft clean --comfyui --yes    # delete ComfyUI's copies, for every repository
+```
+
+Nothing is deleted without `--yes`, and it can't be undone, since git ignores
+`.assets/`. Saved voices, the models and what you made in ComfyUI yourself stay.
+
 ## The look it keeps
 
 - **Standard sizes.** Sprites and effects are squares of 16, 24, 32, 48, 64,

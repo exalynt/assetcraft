@@ -102,6 +102,22 @@ assetcraft overlay troll                                            # makes them
 - It works on movements from `make`, not on those from `assetcraft parts` or on other sprite sheets.
 - Each overlay is one more sheet for each movement, and goes with one version of it. After `again`, `retime` or `touchup`, run `assetcraft overlay <character>`.
 
+## When it's finished
+
+Once the picks are in the game and the user says it's done, clear away the rest. Offer it then, and not while they're still choosing.
+
+```bash
+assetcraft clean                    # what's left of everything made here, and in ComfyUI
+assetcraft clean robot              # what would go: all of .assets/robot/. It marks the files the game has a copy of
+assetcraft clean robot --yes        # delete it
+assetcraft clean --comfyui --yes    # delete the copies ComfyUI keeps of what was sent and made, for every repository
+```
+
+- **Run it without `--yes` first**, tell the user what would go and which files the game doesn't have, and add `--yes` only once they agree. Git has none of it, so it can't be undone.
+- `.assets/<thing>/` goes whole, whichever skill made what's in it. Copy anything still wanted into the game first, and the line of `prompts.jsonl` that made it if they may want it again.
+- Saved voices, the models and what others made in ComfyUI always stay.
+- `--takes` also deletes the character's clips and overlays, which `retime`, `touchup`, `fx`, `sheet` and `overlay` work from. Use it only when the user says that its animations are final.
+
 ## Touching up in Aseprite
 
 `touchup` writes the kept drawings to `touchup.aseprite`, one frame for each, and prints its Windows path and which of Wan's frames each one is. Fix it with the `aseprite` MCP, giving it that path, or ask the user to open it. Then `touchup --done` takes it back. It stops if the size or the number of frames changed, or if any pixel is half clear, and lists colors the sprite didn't have.
@@ -119,7 +135,6 @@ It stays a layer of its own. Both sheets leave it out, and `sheet` prints when a
 
 ## When Wan can't do it
 
-- **PixelLab** (`animate_image_pixminimax` at 132x132, then 2 pixels off each side, up to 28 frames) got a reaching claw right when Wan struggled. It costs credits, so ask first.
 - **`assetcraft parts`**, below, for a character that must not change by a single pixel, such as standing and breathing. Its walk is stiff.
 - Tried and dropped, so don't suggest them: 3D models turned into pixel art (Blender, SpriteKiln), and separate drawings for the side view.
 

@@ -77,5 +77,4 @@ Tried, and left out:
 3D models rendered as pixel art (Blender, SpriteKiln), because it didn't look
 like pixel art. Cutting a picture into parts on joints, which is still here as
 `assetcraft parts`, moves too stiffly for most things. FLUX can't keep a
-character the same from one pose to the next. PixelLab does well, but costs
-credits.
+character the same from one pose to the next.

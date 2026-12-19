@@ -93,6 +93,76 @@ jobs:
           path = json.load(open(".assets/robot/robot-spark.json"))["slide"]
           assert all(p["seen"] and abs(p["x"] - 33 - 2 * i) <= 1 for i, p in enumerate(path)), path
           PY
+      - name: Clean up, here and in a stand-in for ComfyUI
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          cd "$RUNNER_TEMP/game"
+          takes=~/.local/share/assetcraft/takes/game/robot
+          mkdir -p art .assets/shop
+          cp .assets/robot/slide-hat-sheet.webp art/hat.webp
+          echo theme > .assets/shop/theme.mp3
+          assetcraft clean robot > "$RUNNER_TEMP/clean.txt"
+          grep -F 'slide-hat-sheet.webp (the game has it: art/hat.webp)' "$RUNNER_TEMP/clean.txt"
+          test -s .assets/robot/slide-hat-sheet.webp
+          assetcraft clean robot --yes
+          test ! -e .assets/robot && test -d "$takes" && test -s art/hat.webp && test -s .assets/shop/theme.mp3
+          assetcraft clean robot --takes --yes
+          test ! -e "$takes" && test ! -e ~/.local/share/assetcraft/overlays/game/robot && test -s .assets/shop/theme.mp3
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess, tempfile, threading
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+          root = pathlib.Path(tempfile.mkdtemp())
+          # The path, the job that made it, and whether it's ours.
+          made = [("input/ref-0123456789ab.png", None, True), ("input/ref-0123456789ab.png", None, True), ("input/holiday.png", None, False),
+                  ("output/assetcraft/audio_00001.mp3", "a", True), ("output/mine/audio_00001.mp3", "b", False),
+                  ("temp/one.png", "a", True), ("temp/two.png", "b", False)]
+          records, busy = {}, [1]
+          history = {"a": {"prompt": [0, "a", {}, {"client_id": "assetcraft-1"}]}, "b": {"prompt": [1, "b", {}, {"client_id": "2"}]}}
+          for i, (name, job, _) in enumerate(made):
+              path = root / name
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_text("x")
+              records[str(i)] = {"id": str(i), "name": path.name, "loader_path": name.split("/", 1)[1], "size": 1, "job_id": job,
+                                 "tags": [name.split("/")[0]], "metadata": {"file_path": str(path)}}
+
+          class ComfyUI(BaseHTTPRequestHandler):
+              def answer(self, body):
+                  self.send_response(200)
+                  self.end_headers()
+                  self.wfile.write(json.dumps(body).encode())
+              def do_GET(self):
+                  path, _, query = self.path.partition("?")
+                  if path == "/queue":
+                      return self.answer({"queue_running": busy, "queue_pending": []})
+                  if path == "/history":
+                      return self.answer(history)
+                  asked = dict(q.split("=") for q in query.split("&"))
+                  rows = [r for r in records.values() if asked["tags_all"] in r["tags"]]
+                  at = int(asked.get("after", 0))  # one to a page
+                  self.answer({"assets": rows[at:at + 1], **({"next_cursor": str(at + 1)} if at + 1 < len(rows) else {})})
+              def do_POST(self):
+                  for job in json.loads(self.rfile.read(int(self.headers["Content-Length"])))["delete"]:
+                      del history[job]
+                  self.answer({})
+              def do_DELETE(self):
+                  del records[self.path.rsplit("/", 1)[1]]
+                  self.answer({})
+              def log_message(self, *args):
+                  pass
+
+          server = HTTPServer(("127.0.0.1", 0), ComfyUI)
+          threading.Thread(target=server.serve_forever, daemon=True).start()
+          env = {**os.environ, "COMFYUI_URL": f"http://127.0.0.1:{server.server_port}"}
+          clean = lambda *args: subprocess.run(["assetcraft", "clean", "--comfyui", *args], env=env).returncode
+          there = lambda: {name for name, *_ in made if (root / name).exists()}
+          everything = there()
+          assert clean() == 0 and there() == everything and len(records) == len(made)
+          assert clean("--yes") != 0 and there() == everything, "it deleted while ComfyUI was busy"
+          busy.clear()
+          assert clean("--yes") == 0
+          assert there() == {name for name, _, ours in made if not ours}, there()
+          assert len(records) == 3 and list(history) == ["b"], (records, history)
+          PY
       - name: Remove it
         run: |
           ~/.local/bin/assetcraft remove

@@ -1,4 +1,4 @@
-"""Sends `assetcraft animate|effect|parts|overlay ...` to its own module, installing to install.py, and everything else to assets.py."""
+"""Sends `assetcraft animate|effect|parts|overlay|clean ...` to its own module, installing to install.py, and everything else to assets.py."""
 import sys
 
 
@@ -15,6 +15,8 @@ def main():
         from . import parts as module
     elif group == "overlay":
         from . import overlay as module
+    elif group == "clean":
+        from . import clean as module
     else:
         from . import assets
         return assets.main()

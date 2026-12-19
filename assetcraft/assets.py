@@ -23,6 +23,7 @@ BASE = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188")
 # What's kept between runs: saved voices, each clip Wan made, and pages of frames for an agent to look at.
 HOME = Path(os.environ.get("ASSETCRAFT_HOME", Path.home() / ".local" / "share" / "assetcraft"))
 VOICES = HOME / "voices"
+JOB = "assetcraft-"  # starts the client id of each job, so `clean` knows which of ComfyUI's are ours
 
 FLUX_MODEL = "flux-2-klein-4b-fp8.safetensors"
 FLUX_TEXT = "qwen_3_4b.safetensors"
@@ -53,9 +54,9 @@ def fit_size(*lengths):
 
 # ---------------------------------------------------------------- ComfyUI API
 
-def call(path, body=None, timeout=60, raw=None, content_type=None):
+def call(path, body=None, timeout=60, raw=None, content_type=None, method=None):
     data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
-    req = urllib.request.Request(BASE + path, data=data, method="POST" if data is not None else "GET")
+    req = urllib.request.Request(BASE + path, data=data, method=method or ("POST" if data is not None else "GET"))
     if data is not None:
         req.add_header("Content-Type", content_type or "application/json")
     try:
@@ -91,7 +92,7 @@ def upload_hashed(path, prefix):
 
 def run(graph, timeout=1800):
     """Queue a workflow (API format), wait for it, and return the bytes of every file it output."""
-    res = json.loads(call("/prompt", {"prompt": graph, "client_id": str(uuid.uuid4())}))
+    res = json.loads(call("/prompt", {"prompt": graph, "client_id": JOB + str(uuid.uuid4())}))
     if res.get("node_errors"):
         sys.exit(f"ComfyUI refused the workflow: {json.dumps(res['node_errors'])[:2000]}")
     pid = res["prompt_id"]
@@ -740,6 +741,7 @@ def main():
                                        "  assetcraft effect     find, preview and export pixelfx's ready-made effects\n"
                                        "  assetcraft parts      move the parts of one picture, without a GPU\n"
                                        "  assetcraft overlay    put your own art on a character, so it moves with its animations\n"
+                                       "  assetcraft clean      clear away what's left once something is finished, here and in ComfyUI\n"
                                        "  assetcraft install    put the command and the skills on this machine; also update, remove and version")
     sub = p.add_subparsers(dest="cmd", required=True)
 

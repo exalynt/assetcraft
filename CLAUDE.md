@@ -3,7 +3,7 @@
 The skills in `skills/` tell an agent when and how to make game assets. They run
 the `assetcraft` command, whose code is in `assetcraft/`:
 
-- `cli.py` sends `animate`, `effect`, `parts` and `overlay` to their own modules,
+- `cli.py` sends `animate`, `effect`, `parts`, `overlay` and `clean` to their own modules,
   `install`, `update`, `remove` and `version` to `install.py`, and everything
   else to `assets.py`.
 - `assets.py` has the pictures, sounds, voices and music, the ComfyUI API, the
@@ -12,6 +12,9 @@ the `assetcraft` command, whose code is in `assetcraft/`:
 - `effect.py` runs pixelfx, and `parts.py` moves the parts of one picture.
 - `overlay.py` follows the body through an animation, so any art can go along. It
   has no art of its own, and knows nothing about what it's for.
+- `clean.py` deletes what's left of a finished thing, here and in ComfyUI. It knows
+  ComfyUI's files by the names `upload_hashed` and `audio_out` give them, and by
+  `JOB`, so change those together.
 - `install.py` uses only Python's standard library, since it runs before the rest
   is there.
 
@@ -21,11 +24,15 @@ the `assetcraft` command, whose code is in `assetcraft/`:
   is live in every project at once**. Leave it working.
 - A skill and the command change together. Never write a path to this repository
   or to a script in a skill: only `assetcraft ...`. `docs/` is the exception.
+- Everything runs on the user's own PC, in ComfyUI and pixelfx. Never add or
+  suggest a paid or cloud service.
 - Skills are for any game, so nothing about one project goes in them.
 - A skill's name starts with `assetcraft-`, in its folder and its `name:`.
 - Keep to the standard sizes, in `SIZES` and `SCENES` in `assets.py`.
 - Everything made goes to `.assets/<thing>/` through `out_dir` or
   `asset_folder`. Nothing made is committed here.
+- `clean` deletes nothing without `--yes`, and only what assetcraft made. Saved
+  voices always stay.
 - A new model needs a license that allows commercial use, and its source and
   license in `docs/comfyui.md`. Ask before a large download.
 - pixelfx stays at the commit in `install.py`. Read what changed before moving it.

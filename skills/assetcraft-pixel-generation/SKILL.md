@@ -1,6 +1,6 @@
 ---
 name: assetcraft-pixel-generation
-description: Make still pixel art for free on the user's own GPU through ComfyUI (FLUX.2 klein with a pixel-art LoRA) - characters, sprites, items, icons, backgrounds, concept art and image edits - and turn any picture into true pixels at a standard size, on transparency. Use for any new picture or sprite, a character's starting pose before it's animated, a change to a picture, or cutting out a background, and before spending PixelLab or ElevenLabs credits. To make a character move, use assetcraft-pixel-animation. For explosions, sparks, smoke and magic, use assetcraft-pixel-effects.
+description: Make still pixel art for free on the user's own GPU through ComfyUI (FLUX.2 klein with a pixel-art LoRA) - characters, sprites, items, icons, backgrounds, concept art and image edits - and turn any picture into true pixels at a standard size, on transparency. Use for any new picture or sprite, a character's starting pose before it's animated, a change to a picture, or cutting out a background. To make a character move, use assetcraft-pixel-animation. For explosions, sparks, smoke and magic, use assetcraft-pixel-effects.
 ---
 
 # Pixel-art pictures with ComfyUI
@@ -38,6 +38,21 @@ assetcraft unload                                   # free the GPU now
 - Look at pictures yourself with Read, then show them to the user as markdown links relative to the workspace, which VS Code opens in a tab. For several, link the choices first.
 - Copy only the picks into the project's own art folders, using its conventions, and delete the versions the user turned down. Leave the rest of the thing's folder alone. Ask first if it isn't clear what was picked.
 
+## When it's finished
+
+Once the picks are in the game and the user says it's done, clear away the rest. Offer it then, and not while they're still choosing.
+
+```bash
+assetcraft clean                    # what's left of everything made here, and in ComfyUI
+assetcraft clean robot              # what would go: all of .assets/robot/. It marks the files the game has a copy of
+assetcraft clean robot --yes        # delete it
+assetcraft clean --comfyui --yes    # delete the copies ComfyUI keeps of what was sent and made, for every repository
+```
+
+- **Run it without `--yes` first**, tell the user what would go and which files the game doesn't have, and add `--yes` only once they agree. Git has none of it, so it can't be undone.
+- `.assets/<thing>/` goes whole, whichever skill made what's in it. Copy anything still wanted into the game first, and the line of `prompts.jsonl` that made it if they may want it again.
+- Saved voices, the models and what others made in ComfyUI always stay.
+
 ## Images
 
 - FLUX.2 klein 4B distilled (fp8): 4 steps, no negative prompts. The pixel-art LoRA is on at 1.0 by default (`--lora 0` turns it off; 0.8-1.2 is useful). Start sprite prompts with `pixel art sprite,` and describe in plain sentences: subject, where it sits, which way it faces, materials, light. Say `no text`.
@@ -58,5 +73,3 @@ assetcraft unload                                   # free the GPU now
 ## Licenses
 
 FLUX.2 klein 4B and the limbic pixel-art LoRA are Apache 2.0. BiRefNet is MIT. Before adding a model, check that its license allows commercial use, and ask before large downloads.
-
-PixelLab costs credits, so ask before using it. It's for what the user has picked and this can't do, such as one character from eight directions.

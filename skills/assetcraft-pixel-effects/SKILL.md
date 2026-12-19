@@ -1,6 +1,6 @@
 ---
 name: assetcraft-pixel-effects
-description: Add animated pixel-art effects to a game from pixelfx's 244 ready-made ones - explosions, sparks, hits, fire, smoke, magic, coins, chests, pickups, confetti, level-ups, weather, portals, shields, status effects and screen transitions. Finds them, previews them over the game's own art, recolors them, and exports them as .webp sheets for Phaser or runs them live. Use when a game needs an effect, or a hit, a reward or a win should feel better, before drawing one from scratch or spending PixelLab credits. For characters, objects and backgrounds, use assetcraft-pixel-generation, and to make a character move, or add an effect to its animation, assetcraft-pixel-animation.
+description: Add animated pixel-art effects to a game from pixelfx's 244 ready-made ones - explosions, sparks, hits, fire, smoke, magic, coins, chests, pickups, confetti, level-ups, weather, portals, shields, status effects and screen transitions. Finds them, previews them over the game's own art, recolors them, and exports them as .webp sheets for Phaser or runs them live. Use when a game needs an effect, or a hit, a reward or a win should feel better, before drawing one from scratch. For characters, objects and backgrounds, use assetcraft-pixel-generation, and to make a character move, or add an effect to its animation, assetcraft-pixel-animation.
 ---
 
 # Pixel-art effects with pixelfx
@@ -34,6 +34,21 @@ What to watch for:
 ## On a character's animation
 
 When the user asks for an effect on an animation made with `assetcraft-pixel-animation`, add it there with `assetcraft animate fx`, so it starts on the right frame and they see both in one file. Choose it yourself from `list` and a `preview` in the scratchpad (`-o`), and show only the animation.
+
+## When it's finished
+
+Once the picks are in the game and the user says it's done, clear away the rest. Offer it then, and not while they're still choosing.
+
+```bash
+assetcraft clean                    # what's left of everything made here, and in ComfyUI
+assetcraft clean robot              # what would go: all of .assets/robot/. It marks the files the game has a copy of
+assetcraft clean robot --yes        # delete it
+assetcraft clean --comfyui --yes    # delete the copies ComfyUI keeps of what was sent and made, for every repository
+```
+
+- **Run it without `--yes` first**, tell the user what would go and which files the game doesn't have, and add `--yes` only once they agree. Git has none of it, so it can't be undone.
+- `.assets/<thing>/` goes whole, whichever skill made what's in it. Copy anything still wanted into the game first, and the line of `prompts.jsonl` that made it if they may want it again.
+- Saved voices, the models and what others made in ComfyUI always stay.
 
 ## A sheet, which is the usual way
 
