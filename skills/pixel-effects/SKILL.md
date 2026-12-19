@@ -59,7 +59,7 @@ When nothing fits, follow `~/pixelfx/docs/AUTHORING.md`: `node tools/new.mjs <ca
 
 It's a fixed one, at commit 5294518 (2026-11-13), with one change: the fix from its pull request 17, without which sheets have dark glows. `assetcraft` runs it in a Node that can only read that folder and write to a temporary one.
 
-- assetcraft's `install.sh` gets it: that commit, with `patches/pixelfx-transparent-glow.patch`, which is pull request 17.
+- `assetcraft install` gets it: that commit, with `patches/pixelfx-transparent-glow.patch`, which is pull request 17.
 - Update it only when the user asks. Read what changed first, since it's code that will run here and in the games.
 - Don't install its Claude plugin or follow its own skill: that one clones the latest code, and offers to publish the game on Patch.
 

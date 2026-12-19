@@ -19,7 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pipx run ruff==0.17.8 check .
-      - run: shellcheck install.sh
 
   # Installs it as a person would, then uses what works without a GPU.
   install:
@@ -34,7 +33,7 @@ jobs:
         with:
           node-version: 24
       - run: pip install numpy pillow pyyaml scipy
-      - run: ./install.sh
+      - run: ./bin/assetcraft install
       - name: Every command the skills name is there
         run: |
           export PATH="$HOME/.local/bin:$PATH"
@@ -42,6 +41,13 @@ jobs:
             echo "$command"
             $command --help >/dev/null
           done
+      - name: Installing again changes nothing
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          assetcraft version
+          assetcraft install > "$RUNNER_TEMP/again.txt"
+          cat "$RUNNER_TEMP/again.txt"
+          ! grep -E '^(added|updated|removed|kept) ' "$RUNNER_TEMP/again.txt"
       - name: Make an effect's sheet and preview
         run: |
           export PATH="$HOME/.local/bin:$PATH"
@@ -53,6 +59,6 @@ jobs:
           test -z "$(git status --porcelain -- .assets)"
       - name: Remove it
         run: |
-          ./install.sh --remove
+          ~/.local/bin/assetcraft remove
           test -z "$(ls ~/.claude/skills)"
           test ! -e ~/.local/bin/assetcraft

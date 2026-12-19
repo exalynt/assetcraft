@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The assetcraft command. install.sh links it onto your PATH."""
+"""The assetcraft command. `bin/assetcraft install` links it onto your PATH."""
 import sys
 from pathlib import Path
 

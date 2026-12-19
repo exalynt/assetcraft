@@ -738,7 +738,8 @@ def main():
                                 epilog="More, each with its own --help:\n"
                                        "  assetcraft animate    move a sprite with Wan, time it, touch it up and export it\n"
                                        "  assetcraft effect     find, preview and export pixelfx's ready-made effects\n"
-                                       "  assetcraft parts      move the parts of one picture, without a GPU")
+                                       "  assetcraft parts      move the parts of one picture, without a GPU\n"
+                                       "  assetcraft install    put the command and the skills on this machine; also update, remove and version")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def outputs(sp, audio=False):

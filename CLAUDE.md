@@ -3,16 +3,19 @@
 The skills in `skills/` tell an agent when and how to make game assets. They run
 the `assetcraft` command, whose code is in `assetcraft/`:
 
-- `cli.py` sends `animate`, `effect` and `parts` to their own modules, and
-  everything else to `assets.py`.
+- `cli.py` sends `animate`, `effect` and `parts` to their own modules,
+  `install`, `update`, `remove` and `version` to `install.py`, and everything
+  else to `assets.py`.
 - `assets.py` has the pictures, sounds, voices and music, the ComfyUI API, the
   palette code, the standard sizes, and where files go. The others use it.
 - `animate.py` is Wan. Read `docs/animation.md` before changing it.
 - `effect.py` runs pixelfx, and `parts.py` moves the parts of one picture.
+- `install.py` uses only Python's standard library, since it runs before the rest
+  is there.
 
 ## Rules
 
-- `install.sh` links the skills and the command to this folder, so **an edit here
+- `assetcraft install` links the skills and the command to this folder, so **an edit here
   is live in every project at once**. Leave it working.
 - A skill and the command change together. Never write a path to this repository
   or to a script in a skill: only `assetcraft ...`. `docs/` is the exception.
@@ -22,13 +25,12 @@ the `assetcraft` command, whose code is in `assetcraft/`:
   `asset_folder`. Nothing made is committed here.
 - A new model needs a license that allows commercial use, and its source and
   license in `docs/comfyui.md`. Ask before a large download.
-- pixelfx stays at the commit in `install.sh`. Read what changed before moving it.
+- pixelfx stays at the commit in `install.py`. Read what changed before moving it.
 
 ## Checking a change
 
 ```bash
 pipx run ruff==0.17.8 check .
-shellcheck install.sh
 ```
 
 CI also installs it and makes an effect. Nothing in CI has a GPU, so for a change

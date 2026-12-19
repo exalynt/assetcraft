@@ -44,13 +44,19 @@ Desktop running on Windows.
 ```bash
 git clone https://github.com/exalynt/assetcraft
 cd assetcraft
-./install.sh
+./bin/assetcraft install
 ```
 
 That links the command into `~/.local/bin` and the skills into
 `~/.claude/skills`, and gets a fixed copy of pixelfx in `~/pixelfx`. The links
-point at your clone, so don't move it, and `git pull` is how to update.
-`./install.sh --remove` takes them away.
+point at your clone, so if you move it, run that again from its new place.
+
+| Command              | Does                                                                   |
+| -------------------- | ---------------------------------------------------------------------- |
+| `assetcraft install` | Makes the links and gets pixelfx. Run it again at any time.            |
+| `assetcraft update`  | Pulls the latest into your clone, then installs it.                    |
+| `assetcraft remove`  | Takes the links away. What you made, saved voices and pixelfx stay.    |
+| `assetcraft version` | The version, with the commit your clone is at.                         |
 
 Then [set up ComfyUI](docs/comfyui.md), which is about 67 GB of models, and
 check it with `assetcraft status`. The effects work without it.

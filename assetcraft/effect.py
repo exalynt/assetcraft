@@ -6,7 +6,6 @@ one, with no other programs.
 import argparse
 import json
 import math
-import os
 import shlex
 import subprocess
 import sys
@@ -16,14 +15,14 @@ from pathlib import Path
 from PIL import Image
 
 from .assets import HOME, SCENES, SIZES, fit_size, free_name, log, out_dir
+from .install import PIXELFX
 
 STILLS = HOME / "previews"  # for the agent to look at
-PIXELFX = Path(os.environ.get("PIXELFX_DIR", Path.home() / "pixelfx"))
 
 
 def node(tool, *args, write=None):
     if not (PIXELFX / "tools").is_dir():
-        sys.exit(f"pixelfx isn't in {PIXELFX}. assetcraft's install.sh gets it.")
+        sys.exit(f"pixelfx isn't in {PIXELFX}. To get it, run: assetcraft install")
     allow = [f"--allow-fs-read={PIXELFX}"]
     if write:
         allow += [f"--allow-fs-read={write}", f"--allow-fs-write={write}"]

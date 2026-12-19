@@ -1,9 +1,12 @@
-"""Sends `assetcraft animate|effect|parts ...` to its own module, and everything else to assets.py."""
+"""Sends `assetcraft animate|effect|parts ...` to its own module, installing to install.py, and everything else to assets.py."""
 import sys
 
 
 def main():
     group = sys.argv[1] if len(sys.argv) > 1 else ""
+    if group in ("install", "update", "remove", "version"):
+        from . import install
+        return install.main()
     if group == "animate":
         from . import animate as module
     elif group == "effect":
