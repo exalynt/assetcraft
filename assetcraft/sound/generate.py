@@ -2,22 +2,20 @@
 import re
 from pathlib import Path
 
-from ..shared.comfyui import MUSIC_MODEL, SFX_MODEL, SFX_TEXT, run, upload_hashed
+from ..shared.comfyui import MUSIC_MODEL, SFX_MODEL, SFX_TEXT, run
 from ..shared.files import free_name, generated_entry, log, log_made, out_dir
 from .audio import audio_out, audio_seconds
 
 
-def made_as(args):
-    """What a model's sound is fetched as: without loss when its level is still to be set, so it's only encoded once."""
-    return args.format if args.level is None else "flac"
-
-
 def save_audio(args, d, kind, stem, files, entry):
-    from . import level  # here, since it loads scipy, which --help and status do without
+    from . import level, samples  # here, since they load scipy and av, which --help and status do without
     for _, blob in files:
         p = free_name(d, stem, "." + args.format)
         if args.level is None:
-            p.write_bytes(blob)
+            if args.format == "flac":
+                p.write_bytes(blob)
+            else:
+                samples.write(p, *samples.read_made(blob))
             said = ""
         else:
             said = level.save(p, blob, kind, args.level)
@@ -43,7 +41,7 @@ def make_sfx(args):
                                   "latent_image": ["latent", 0], "denoise": 1.0}},
             "decode": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["sample", 0], "vae": ["ckpt", 2]}},
         }
-        audio_out(g, "out", ["decode", 0], made_as(args))
+        audio_out(g, "out", ["decode", 0])
         save_audio(args, d, "sfx", f"{args.name}-s{seed}", run(g),
                    {"text": args.text, "seed": seed, "duration": args.duration, "model": SFX_MODEL})
 
@@ -70,20 +68,17 @@ def make_music(args):
                                   "negative": ["neg", 0], "latent_image": ["latent", 0], "denoise": 1.0}},
             "decode": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["sample", 0], "vae": ["ckpt", 2]}},
         }
-        audio_out(g, "out", ["decode", 0], made_as(args))
+        audio_out(g, "out", ["decode", 0])
         save_audio(args, d, "music", f"{args.name}-s{seed}", run(g),
                    {"text": args.text, "lyrics": lyrics, "bpm": args.bpm, "key": args.key, "seed": seed,
                     "duration": args.duration, "model": MUSIC_MODEL})
 
 
 def encode_file(args):
-    """Re-encode an audio file through ComfyUI (WSL has no ffmpeg)."""
+    from . import samples
     src = Path(args.input)
-    g = {"in": {"class_type": "LoadAudio", "inputs": {"audio": upload_hashed(src, "encode")}}}
-    audio_out(g, "out", ["in", 0], args.format)
-    (_, blob), = run(g)
     dest = Path(args.output) if args.output else src.with_suffix("." + args.format)
-    dest.write_bytes(blob)
+    samples.write(dest, *samples.read(src), args.format)
     if made := generated_entry(src):
         log_made(dest, {**made, "what": dest.stem})
     print(dest)

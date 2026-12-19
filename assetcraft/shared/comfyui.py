@@ -45,18 +45,19 @@ def call(path, body=None, timeout=60, raw=None, content_type=None, method=None):
 
 
 def upload(path, name):
-    """Put a local file in ComfyUI's input folder under name; returns the name to load it by."""
+    """Put a local file in ComfyUI's temp folder, which it empties when it starts, under name; returns the name to load it by."""
     boundary = "----assets" + os.urandom(8).hex()
     blob = Path(path).read_bytes()
     parts = [
         f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="{name}"\r\n'
         f"Content-Type: application/octet-stream\r\n\r\n".encode() + blob + b"\r\n",
         f'--{boundary}\r\nContent-Disposition: form-data; name="overwrite"\r\n\r\ntrue\r\n'.encode(),
+        f'--{boundary}\r\nContent-Disposition: form-data; name="type"\r\n\r\ntemp\r\n'.encode(),
         f"--{boundary}--\r\n".encode(),
     ]
     res = json.loads(call("/upload/image", raw=b"".join(parts),
                           content_type=f"multipart/form-data; boundary={boundary}"))
-    return f"{res['subfolder']}/{res['name']}" if res.get("subfolder") else res["name"]
+    return f"{res['name']} [temp]"
 
 
 def upload_hashed(path, prefix):

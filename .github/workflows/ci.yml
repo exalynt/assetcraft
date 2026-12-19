@@ -374,21 +374,18 @@ jobs:
           assetcraft clean robot --takes --yes
           test ! -e "$takes" && test ! -e ~/.local/share/assetcraft/overlays/game/robot && test -s .assets/shop/theme.mp3
           python3 - <<'PY'
-          import json, os, pathlib, subprocess, tempfile, threading
+          import json, os, subprocess, threading
           from http.server import BaseHTTPRequestHandler, HTTPServer
-          root = pathlib.Path(tempfile.mkdtemp())
-          # The path, the job that made it, and whether it's ours.
-          made = [("input/ref-0123456789ab.png", None, True), ("input/ref-0123456789ab.png", None, True), ("input/holiday.png", None, False),
-                  ("output/assetcraft/audio_00001.mp3", "a", True), ("output/mine/audio_00001.mp3", "b", False),
-                  ("temp/one.png", "a", True), ("temp/two.png", "b", False)]
+          # The path, the job that made it, and whether it goes. What's in input and output is from an older assetcraft, or someone else's.
+          made = [("temp/ref-0123456789ab.png", None, True), ("temp/ref-0123456789ab.png", None, True), ("temp/one.png", "a", True),
+                  ("temp/two.png", "b", False), ("temp/holiday.png", None, False), ("input/cut-0123456789ab.png", None, False),
+                  ("input/holiday.png", None, False), ("output/assetcraft/audio_00001.mp3", "a", False), ("output/mine/audio_00001.mp3", "b", False)]
           records, busy = {}, [1]
           history = {"a": {"prompt": [0, "a", {}, {"client_id": "assetcraft-1"}]}, "b": {"prompt": [1, "b", {}, {"client_id": "2"}]}}
           for i, (name, job, _) in enumerate(made):
-              path = root / name
-              path.parent.mkdir(parents=True, exist_ok=True)
-              path.write_text("x")
-              records[str(i)] = {"id": str(i), "name": path.name, "loader_path": name.split("/", 1)[1], "size": 1, "job_id": job,
-                                 "tags": [name.split("/")[0]], "metadata": {"file_path": str(path)}}
+              # Its files are on another computer, so nothing here can reach them.
+              records[str(i)] = {"id": str(i), "name": name.rsplit("/", 1)[1], "loader_path": name.split("/", 1)[1], "size": 1, "job_id": job,
+                                 "tags": [name.split("/")[0], *(["input", "uploaded"] if name.startswith("temp/ref") else [])], "metadata": {"file_path": "Q:\\ComfyUI\\" + name.replace("/", "\\")}}
 
           class ComfyUI(BaseHTTPRequestHandler):
               def answer(self, body):
@@ -418,15 +415,17 @@ jobs:
           server = HTTPServer(("127.0.0.1", 0), ComfyUI)
           threading.Thread(target=server.serve_forever, daemon=True).start()
           env = {**os.environ, "COMFYUI_URL": f"http://127.0.0.1:{server.server_port}"}
-          clean = lambda *args: subprocess.run(["assetcraft", "clean", "--comfyui", *args], env=env).returncode
-          there = lambda: {name for name, *_ in made if (root / name).exists()}
-          everything = there()
-          assert clean() == 0 and there() == everything and len(records) == len(made)
-          assert clean("--yes") != 0 and there() == everything, "it deleted while ComfyUI was busy"
+          def clean(*args):
+              r = subprocess.run(["assetcraft", "clean", "--comfyui", *args], env=env, capture_output=True, text=True)
+              print(r.stdout, r.stderr)
+              return r
+          said = clean()
+          assert said.returncode == 0 and len(records) == len(made) and len(history) == 2
+          assert "2 temporary files of assetcraft's" in said.stdout and "2 files from an older assetcraft" in said.stdout
+          assert clean("--yes").returncode != 0 and len(records) == len(made), "it deleted while ComfyUI was busy"
           busy.clear()
-          assert clean("--yes") == 0
-          assert there() == {name for name, _, ours in made if not ours}, there()
-          assert len(records) == 3 and list(history) == ["b"], (records, history)
+          assert clean("--yes").returncode == 0
+          assert set(records) == {str(i) for i, (_, _, goes) in enumerate(made) if not goes} and list(history) == ["b"], (records, history)
           PY
       - name: Remove it
         run: |

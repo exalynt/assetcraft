@@ -16,14 +16,9 @@ def lufs(text):
     return float(text)
 
 
-def audio_out(graph, node_id, audio_ref, fmt):
-    """Add the node that hands back audio: MP3 or Opus, or lossless FLAC."""
-    if fmt == "flac":
-        graph[node_id] = {"class_type": "PreviewAudio", "inputs": {"audio": audio_ref}}
-    else:
-        fmt_inputs = {"format": fmt, "format.quality": "V0" if fmt == "mp3" else "128k"}
-        graph[node_id] = {"class_type": "SaveAudioAdvanced",
-                          "inputs": {"audio": audio_ref, "filename_prefix": "assetcraft/audio", **fmt_inputs}}
+def audio_out(graph, node_id, audio_ref):
+    """Add the node that hands back audio, as FLAC. `samples` makes an MP3 or Opus of it, since ComfyUI would keep those for good."""
+    graph[node_id] = {"class_type": "PreviewAudio", "inputs": {"audio": audio_ref}}
 
 
 def audio_seconds(p):

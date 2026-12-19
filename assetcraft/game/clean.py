@@ -1,14 +1,12 @@
 """Deletes what's left of a finished thing, here and in ComfyUI, and only what assetcraft made."""
 import datetime
 import filecmp
-import functools
 import json
 import re
 import shutil
 import subprocess
 import sys
 import urllib.parse
-from pathlib import Path, PureWindowsPath
 
 from ..shared.comfyui import JOB, call
 from ..shared.files import HOME, repo, size
@@ -16,7 +14,7 @@ from .made import items
 from .sources import save_plan, waiting
 
 KEPT = ("takes", "overlays", "originals")
-# The names `upload_hashed` gives. Anything else in ComfyUI's input folder is someone else's.
+# The names `upload_hashed` gives. `encode` is from an older assetcraft.
 SENT = re.compile(r"(ref|cut|motion|voice|encode)-[0-9a-f]{12}\.\w+")
 
 
@@ -104,21 +102,6 @@ def clean_one(root, name, kind, takes, yes):
 
 # ---------------------------------------------------------------- what ComfyUI keeps
 
-@functools.cache
-def local_folder(folder):
-    """A folder as ComfyUI names it, as it's reached from here: from WSL, C:\\ is /mnt/c."""
-    if PureWindowsPath(folder).drive:
-        folder = subprocess.run(["wslpath", "-u", folder], capture_output=True, text=True, check=True).stdout.strip()
-    if not Path(folder).is_dir():
-        sys.exit(f"ComfyUI's folder {folder} can't be reached from here, so nothing more was deleted.")
-    return Path(folder)
-
-
-def local_path(name):
-    path = PureWindowsPath(name)
-    return local_folder(str(path.parent)) / path.name if path.drive else local_folder(str(Path(name).parent)) / Path(name).name
-
-
 def comfy_records(kind):
     """Every file ComfyUI knows of in its input, output or temp folder. A file sent twice has two records."""
     records, after = [], ""
@@ -131,52 +114,37 @@ def comfy_records(kind):
 
 
 def comfy_leftovers():
-    """What assetcraft left in ComfyUI: its jobs, the records of its files by path, and how many files are others'."""
+    """What assetcraft left in ComfyUI: its jobs, the records of its files, how many are others', and how many an older assetcraft put to stay."""
     jobs = {job for job, entry in json.loads(call("/history")).items() if str(entry["prompt"][3].get("client_id", "")).startswith(JOB)}
-    ours, others = {}, set()
-    for kind, mine in (("input", lambda r: SENT.fullmatch(r["name"])),
-                       ("output", lambda r: r.get("loader_path", "").startswith("assetcraft/")),
-                       ("temp", lambda r: r.get("job_id") in jobs)):
-        for record in comfy_records(kind):
-            path = (record.get("metadata") or {}).get("file_path")
-            if path and mine(record):
-                ours.setdefault(path, []).append(record)
-            else:
-                others.add(path or record["id"])
-    return jobs, ours, len(others)
+    temp = comfy_records("temp")
+    ours = [r for r in temp if SENT.fullmatch(r["name"]) or r.get("job_id") in jobs]
+    old = {r["name"] for r in comfy_records("input") if SENT.fullmatch(r["name"]) and "temp" not in r["tags"]}  # what's sent to temp has both tags
+    old |= {r["loader_path"] for r in comfy_records("output") if r.get("loader_path", "").startswith("assetcraft/")}
+    return jobs, ours, len(temp) - len(ours), len(old)
 
 
-def comfy_summary(jobs, ours, others):
-    total = sum(records[0].get("size") or 0 for records in ours.values())
-    return (f"ComfyUI: {len(ours)} copies of assetcraft's files, {total / 1e6:.1f} MB, and {len(jobs)} of its jobs in the history"
-            + (f". {others} other files stay" if others else ""))
+def comfy_summary(jobs, ours, others, old):
+    total = sum({r["name"]: r.get("size") or 0 for r in ours}.values())  # a file sent twice has two records
+    return (f"ComfyUI: {len({r['name'] for r in ours})} temporary files of assetcraft's, {total / 1e6:.1f} MB, and {len(jobs)} of its jobs in the history"
+            + (f". {others} other temporary files stay" if others else "")
+            + (f"\n  {old} files from an older assetcraft are in its input and output/assetcraft folders. Delete those there" if old else ""))
 
 
 def clean_comfyui(yes):
+    """Only by its API, since it can be on any computer. The files are in its temp folder, which it empties itself."""
     if yes:
         queue = json.loads(call("/queue"))
         if queue.get("queue_running") or queue.get("queue_pending"):
             sys.exit("ComfyUI is still making something, which may need these files. Run this again when it's done.")
-    jobs, ours, others = comfy_leftovers()
-    print(comfy_summary(jobs, ours, others))
-    folders = {}
-    for path in ours:
-        folder = str(PureWindowsPath(path).parent if PureWindowsPath(path).drive else Path(path).parent)
-        folders[folder] = folders.get(folder, 0) + 1
-    for folder, count in folders.items():
-        print(f"  {count} in {folder}")
-    if others:
-        print("  Restarting ComfyUI empties its temp folder and its history, whoever made what's in them.")
+    jobs, ours, others, old = comfy_leftovers()
+    print(comfy_summary(jobs, ours, others, old))
     if not yes:
         return
-    paths = {path: local_path(path) for path in ours}  # all of them first, so that a folder out of reach stops it before anything goes
-    for path, records in ours.items():
-        paths[path].unlink(missing_ok=True)
-        for record in records:
-            call(f"/api/assets/{record['id']}", method="DELETE")
+    for record in ours:
+        call(f"/api/assets/{record['id']}", method="DELETE")
     if jobs:
         call("/history", {"delete": sorted(jobs)})
-    print("deleted them from ComfyUI")
+    print("took them off ComfyUI's lists. The files themselves go when it next starts")
 
 
 # ---------------------------------------------------------------- everything there is

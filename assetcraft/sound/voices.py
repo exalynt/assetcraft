@@ -8,7 +8,7 @@ from pathlib import Path
 from ..shared.comfyui import CLONE_NODE, VOICE_NODE, run, upload_hashed
 from ..shared.files import HOME, generated_entry, out_dir
 from .audio import audio_out, audio_seconds
-from .generate import made_as, save_audio
+from .generate import save_audio
 
 VOICES = HOME / "voices"
 
@@ -35,7 +35,7 @@ def make_voice(args):
         else:
             g = {"tts": {"class_type": VOICE_NODE, "inputs": {"text": text, "instruct": args.voice, **common}}}
             entry = {"text": text, "voice": args.voice, "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-VoiceDesign"}
-        audio_out(g, "out", ["tts", 0], made_as(args))
+        audio_out(g, "out", ["tts", 0])
         save_audio(args, d, "voice", stem, run(g), entry)
 
 

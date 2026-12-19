@@ -238,7 +238,7 @@ assetcraft clean robot              # what would go, and which files the game ha
 assetcraft clean robot --yes        # delete .assets/robot/
 assetcraft clean robot/jump --yes   # or only one thing in it
 assetcraft clean robot --takes --yes  # and its clips, overlays and large pictures
-assetcraft clean --comfyui --yes    # delete ComfyUI's copies, for every repository
+assetcraft clean --comfyui --yes    # take assetcraft's files off ComfyUI's lists, for every repository
 ```
 
 Nothing is deleted without `--yes`. What's accepted can be brought back with

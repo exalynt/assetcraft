@@ -24,8 +24,8 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
     it to that: a movement belongs in `animate.py`, and a look in an effect.
 - `effects/` runs pixelfx, in `pixelfx.py`, with `on_sprite.mjs` for an effect on a sprite. `effect.py` finds, shows and exports them.
 - `sound/` makes sounds and music in `generate.py`, and lines and saved voices in `voices.py`.
-  - `samples.py` reads and writes a sound's samples. `flac.mjs` does the reading, since ComfyUI gives
-    nothing else without loss, and WSL has no ffmpeg. It checks them against the file's own checksum.
+  - `samples.py` reads and writes a sound's samples. ComfyUI only hands
+    over FLAC, from its temp folder, and the MP3 or Opus is made here, with PyAV, as ComfyUI would.
   - `loop.py` joins a sound's end to its start.
   - `level.py` measures how loud a sound is, and sets it. It knows nothing about what a sound is for: how
     loud each one should be is the game's to say, so add no levels for kinds of sound, and no mixing.
@@ -35,8 +35,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   `log` or `log_made`. A new kind of asset, or a new setting that something is made
   from, has to survive accept, clean, reopen and accept without the game's file changing.
   - `clean.py` deletes what's left of a finished thing, here and in ComfyUI. It knows
-    ComfyUI's files by the names `upload_hashed` and `audio_out` give them, and by
-    `JOB`, so change those together.
+    ComfyUI's files by the names `upload_hashed` gives them, and by `JOB`, so change those together.
 - `install/` copies the skills to each agent's folder in the user's home directory, from `TARGETS` in
   `targets.py`, and keeps a lock of what it copied. It works like forge's installer, but for the
   user, not for a repository. A new agent that reads one of its folders is a row there, and one
@@ -53,6 +52,8 @@ in it goes in those skills too. No code reads it.
 
 ## Rules
 
+- ComfyUI can be on any computer, so only its API is used, at `COMFYUI_URL`. Never read, write or delete a file of its
+  own by a path. All that's sent and made goes in its temp folder, which it empties itself: no `SaveImage` or `SaveAudio`.
 - The skills are installed as copies, never links. With `uv tool install --editable .`, the code
   here is live in every project at once, but a skill is live only after `assetcraft update`. Leave
   both working.

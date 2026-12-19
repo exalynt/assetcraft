@@ -65,10 +65,10 @@ moving to a newer one.
 - **Progress:** the Logs panel in ComfyUI's window, Ctrl+`.
 - **Memory:** models stay loaded until something else needs the room.
   `assetcraft unload` frees the GPU now, for a game or another program.
-- **Disk:** ComfyUI keeps a copy of each picture it's sent in its `input` folder and
-  each sound in `output/assetcraft`. The pictures it makes are in `temp`, which it
-  empties when it starts. `assetcraft clean --comfyui` lists assetcraft's, and with
-  `--yes` deletes them.
+- **Disk:** everything `assetcraft` sends ComfyUI, and gets back, is in ComfyUI's `temp`
+  folder, which it empties when it starts and stops. `assetcraft clean --comfyui` lists
+  assetcraft's, and with `--yes` takes them and their jobs off ComfyUI's lists. Versions
+  before this one left files in `input` and `output/assetcraft`, to delete there by hand.
 - **Updates:** ComfyUI Desktop updates itself. Make one of each kind of asset
   afterwards to check that nothing broke. The voice pack is the likeliest to,
   since it depends on the `transformers` version.

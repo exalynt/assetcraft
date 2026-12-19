@@ -1,14 +1,12 @@
 """Measures how loud a sound is, in LUFS, and sets it."""
 import sys
-import tempfile
-from pathlib import Path
 
 import numpy as np
 from scipy import signal
 
 from ..shared.files import free_name, generated_entry, log_made
 from .audio import SOUNDS
-from .samples import read, write
+from .samples import read, read_made, write
 
 PEAK = -1.0  # dB that no peak goes over, since an MP3's come out a little higher than they went in
 MOMENT = 0.4  # seconds that loudness is measured over
@@ -128,10 +126,7 @@ def by_moment(kind, seconds):
 
 def save(path, flac, kind, to):
     """Writes the FLAC of what a model made, at this loudness, and returns what to say of it."""
-    with tempfile.TemporaryDirectory() as tmp:
-        raw = Path(tmp) / "made.flac"
-        raw.write_bytes(flac)
-        sound, rate = read(raw)
+    sound, rate = read_made(flac)
     loud = loudness(sound, rate, by_moment(kind, len(sound) / rate))
     if loud is None:
         gain, said = 0, "silent"
