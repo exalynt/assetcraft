@@ -3,7 +3,7 @@
 The skills in `skills/` tell an agent when and how to make game assets. They run
 the `assetcraft` command, whose code is in `assetcraft/`:
 
-- `cli.py` sends `animate`, `effect`, `parts`, `overlay` and `clean` to their own modules,
+- `cli.py` sends `animate`, `effect`, `parts`, `overlay`, `scene` and `clean` to their own modules,
   `install`, `update`, `remove` and `version` to `install.py`, and everything
   else to `assets.py`.
 - `assets.py` has the pictures, sounds, voices and music, the ComfyUI API, the
@@ -13,6 +13,9 @@ the `assetcraft` command, whose code is in `assetcraft/`:
   `parts.py` moves the parts of one picture, or takes them off it.
 - `overlay.py` follows the body through an animation, so any art can go along. It
   has no art of its own, and knows nothing about what it's for.
+- `scene.py` puts sprites, animations, effects and loose parts on one timeline. It
+  places, throws and plays them, and knows nothing about what a scene is for. Keep
+  it to that: a movement belongs in `animate.py`, and a look in an effect.
 - `clean.py` deletes what's left of a finished thing, here and in ComfyUI. It knows
   ComfyUI's files by the names `upload_hashed` and `audio_out` give them, and by
   `JOB`, so change those together.

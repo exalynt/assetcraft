@@ -64,6 +64,19 @@ with the same limits on what it can read and write.
 - **Never scaled.** Making the effect bigger would give it other pixels than the
   sprite's. So what an effect draws at a fixed size stays small on a big sprite.
 
+## Scenes
+
+`assetcraft scene` has one coordinate system, the pixels of the sprite's own frame,
+so what `parts cut` made lies where it was with no positions to give.
+
+- **An animation goes back where its picture was.** `animate make` puts a sprite in
+  the middle of its frame, and a sprite without an arm has another middle. If the
+  take's first picture is in the scene, the animation is moved to lie over it.
+- **Only quarter turns.** Any other angle makes new pixels at this size.
+- **What a throw says** is where it lands and how high it goes, not its speed. Those
+  can be read off a picture.
+- **Frames are 62 ms**, one of Wan's, and falling is the same for any other length.
+
 ## What was learned
 
 - **640x640, not 768x768.** At 768 square the character flashed dark and bright,

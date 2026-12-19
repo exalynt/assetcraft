@@ -45,7 +45,7 @@ def play_on(effect, args):
     from .animate import sprite_of  # which uses this module
     if not uses_sprite(effect):
         sys.exit(f"{effect} doesn't draw on a character. `assetcraft effect list --on` has those that do, and `assetcraft animate fx` adds any other.")
-    sprite = sprite_of(args.on)
+    sprite = sprite_of(args.on) if isinstance(args.on, str) else args.on.pic  # a scene has the picture itself
     a = np.asarray(sprite.crop(sprite.getbbox())).astype("uint32")
     h, w = a.shape[:2]
     colors = np.where(a[..., 3] > 0, 255 << 24 | a[..., 2] << 16 | a[..., 1] << 8 | a[..., 0], 0)

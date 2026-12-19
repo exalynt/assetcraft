@@ -123,6 +123,37 @@ jobs:
           path = json.load(open(".assets/robot/robot-spark.json"))["slide"]
           assert all(p["seen"] and abs(p["x"] - 33 - 2 * i) <= 1 for i, p in enumerate(path)), path
           PY
+      - name: Put a scene together
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          cd "$RUNNER_TEMP/game"
+          cat > scene.yaml <<'YAML'
+          name: robot/drops-arm
+          things:
+            - {sprite: robot-rest.png, until: 30, then: {effect: spawn/dissolve-burn, opts: {light: 0}}}
+            - {sprite: robot-arm.png, until: 4}
+            - {sprite: robot-arm.png, at: 4, until: 34, fade: 6, throw: {to: 70, high: 10, spin: 3}, lands: impacts/blunt-hit}
+            - {chips: robot.png, count: 5, at: [4, 8], until: 20, throw: {to: [0, 64], high: [4, 20]}}
+          YAML
+          assetcraft scene scene.yaml | tee scene.txt
+          cp .assets/robot/drops-arm-sheet.webp first.webp
+          assetcraft scene scene.yaml > /dev/null
+          cmp first.webp .assets/robot/drops-arm-sheet.webp
+          grep -q '^robot-arm.png lands in frames' scene.txt
+          grep -q '^it ends empty' scene.txt
+          ! grep 'CUT OFF' scene.txt
+          python3 - <<'PY'
+          import re
+          import numpy as np
+          from PIL import Image
+          text = open("scene.txt").read()
+          side = int(re.search(r"frames of (\d+)x", text)[1])
+          x, y = map(int, re.search(r"frame is at (-?\d+),(-?\d+)", text).groups())
+          first = np.asarray(Image.open("first.webp").convert("RGBA").crop((0, 0, side, side)).crop((x, y, x + 64, y + 64)))
+          robot = np.asarray(Image.open("robot.png").convert("RGBA"))
+          solid = robot[..., 3] > 0  # a clear pixel can have any color
+          assert ((first[..., 3] > 0) == solid).all() and (first[solid] == robot[solid]).all(), "the cut parts don't make the sprite again"
+          PY
       - name: Clean up, here and in a stand-in for ComfyUI
         run: |
           export PATH="$HOME/.local/bin:$PATH"

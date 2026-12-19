@@ -87,6 +87,7 @@ assetcraft animate fx robot/jump impacts/blunt-hit --at 18 --pos 64,120
 assetcraft overlay robot/hat --attach hat.png --at 64,30
 assetcraft effect preview status/frozen --on .assets/robot/robot.png --name robot/frozen
 assetcraft parts cut robot.yaml --only arm
+assetcraft scene robot-drops-arm.yaml
 assetcraft sfx "springy boing, then a light metal landing" --name robot/jump -d 1.5
 ```
 
@@ -137,6 +138,26 @@ assetcraft clean --comfyui --yes    # delete ComfyUI's copies, for every reposit
 
 Nothing is deleted without `--yes`, and it can't be undone, since git ignores
 `.assets/`. Saved voices, the models and what you made in ComfyUI yourself stay.
+
+## Scenes
+
+A scene puts several things on one timeline, and makes one animation and one sheet
+of them: sprites, animations, effects, a game's own sheets, and loose parts that
+are thrown, bounce and lie still. It's a short file that says what's in it, from
+back to front, and from which frame to which. It uses no GPU, and takes a second or
+two. What it shows doesn't matter: coins from a chest, a dropped hat, a crate that
+breaks, a robot that falls apart.
+
+```yaml
+name: chest/spill
+frames: 45
+things:
+  - {sprite: chest.png}
+  - {sheet: coin.webp, frame: 16, loop: true, count: 9, at: [2, 14], pos: [[26, 38], 24], throw: {to: [-30, 94], high: [12, 34]}}
+```
+
+It places, throws and plays, and nothing else. For a body that moves, make an
+animation first and put that in. The skill has every setting.
 
 ## The look it keeps
 
