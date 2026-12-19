@@ -17,15 +17,17 @@ from importlib import metadata
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-KIT = Path(__file__).resolve().parent
-SKILLS = KIT / "skills"
+PACKAGE = Path(__file__).resolve().parent
+ROOT = PACKAGE.parent  # the clone, when it runs from one
+# In the package once it's built, and beside it in a clone. The package's own comes first, since anything can be beside an installed one.
+SKILLS = next((p for p in (PACKAGE / "kit", ROOT / "kit") if p.is_dir()), PACKAGE / "kit")
 REPOSITORY = "https://github.com/exalynt/assetcraft"
 HOME = Path(os.environ.get("ASSETCRAFT_HOME", Path.home() / ".local" / "share" / "assetcraft"))
 LOCK = HOME / "install.json"
 PIXELFX = Path(os.environ.get("PIXELFX_DIR") or Path.home() / "pixelfx")
 # A fixed commit, since it's other people's code that runs here and goes into games.
 PIXELFX_COMMIT = "5294518ce7c72e48b6100a744596e0acf57f2826"
-PIXELFX_PATCH = KIT / "patches" / "pixelfx-transparent-glow.patch"
+PIXELFX_PATCH = PACKAGE / "patches" / "pixelfx-transparent-glow.patch"
 
 
 # ---------------------------------------------------------------- agents
@@ -169,7 +171,7 @@ def source_folder():
     info = installed_from()
     if info.get("dir_info", {}).get("editable"):
         return Path(unquote(urlparse(info["url"]).path))
-    return None if info else KIT.parent
+    return None if info else ROOT
 
 
 def git(folder, *args):
@@ -193,7 +195,7 @@ def version():
     try:
         number = metadata.version("assetcraft")
     except metadata.PackageNotFoundError:
-        number = tomllib.loads((KIT.parent / "pyproject.toml").read_text())["project"]["version"]
+        number = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
     folder = source_folder()
     if folder and (folder / ".git").exists():
         at = git(folder, "describe", "--always", "--exclude=*", "--dirty=.dirty")

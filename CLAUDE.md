@@ -1,7 +1,7 @@
 # Working on assetcraft
 
-The skills in `assetcraft/skills/` tell an agent when and how to make game assets. They run
-the `assetcraft` command, whose code is in `assetcraft/`, and they're in the package with it:
+The skills in `kit/` tell an agent when and how to make game assets. They run the `assetcraft`
+command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the package with it:
 
 - `cli.py` sends `animate`, `effect`, `parts`, `overlay`, `scene`, `backdrop`, `ui`, `loop`, `level`, `accept`, `reopen` and `clean` to their own modules,
   `install`, `update`, `remove`, `check`, `agents` and `version` to `install.py`, and everything
@@ -40,7 +40,7 @@ the `assetcraft` command, whose code is in `assetcraft/`, and they're in the pac
   that reads somewhere else is a new target, in `docs/agents.md` too. It uses only Python's
   standard library, so that `assetcraft install` works even when the rest has broken.
 
-`assetcraft/skills/assetcraft-recommend` has no code. It says what to make, and the other skills
+`kit/assetcraft-recommend` has no code. It says what to make, and the other skills
 say how, so a new skill or command, or a new limit, goes in its tables too.
 
 It also says what a collection is, the game's `.assetcraft/collections/<name>.md`. Each

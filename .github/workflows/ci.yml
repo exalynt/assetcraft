@@ -40,7 +40,7 @@ jobs:
       - name: Every command the skills name is there
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          grep -ohE '^assetcraft (animate |effect |voice-profile |backdrop |ui )?[a-z-]+' assetcraft/skills/*/SKILL.md | sort -u | while read -r command; do
+          grep -ohE '^assetcraft (animate |effect |voice-profile |backdrop |ui )?[a-z-]+' kit/*/SKILL.md | sort -u | while read -r command; do
             echo "$command"
             $command --help >/dev/null
           done
@@ -57,7 +57,7 @@ jobs:
           no() { if "$@"; then echo "it should have refused: $*"; exit 1; fi; }
           for folder in ~/.claude/skills ~/.agents/skills; do
             test -f "$folder/assetcraft-accept/SKILL.md" && test ! -L "$folder/assetcraft-accept"
-            diff -r assetcraft/skills/assetcraft-accept "$folder/assetcraft-accept"
+            diff -r kit/assetcraft-accept "$folder/assetcraft-accept"
           done
           assetcraft check
           echo "changed" >> ~/.agents/skills/assetcraft-accept/SKILL.md
