@@ -1,0 +1,36 @@
+# Working on assetcraft
+
+The skills in `skills/` tell an agent when and how to make game assets. They run
+the `assetcraft` command, whose code is in `assetcraft/`:
+
+- `cli.py` sends `animate`, `effect` and `parts` to their own modules, and
+  everything else to `assets.py`.
+- `assets.py` has the pictures, sounds, voices and music, the ComfyUI API, the
+  palette code, the standard sizes, and where files go. The others use it.
+- `animate.py` is Wan. Read `docs/animation.md` before changing it.
+- `effect.py` runs pixelfx, and `parts.py` moves the parts of one picture.
+
+## Rules
+
+- `install.sh` links the skills and the command to this folder, so **an edit here
+  is live in every project at once**. Leave it working.
+- A skill and the command change together. Never write a path to this repository
+  or to a script in a skill: only `assetcraft ...`. `docs/` is the exception.
+- Skills are for any game, so nothing about one project goes in them.
+- Keep to the standard sizes, in `SIZES` and `SCENES` in `assets.py`.
+- Everything made goes to `.assets/<thing>/` through `out_dir` or
+  `asset_folder`. Nothing made is committed here.
+- A new model needs a license that allows commercial use, and its source and
+  license in `docs/comfyui.md`. Ask before a large download.
+- pixelfx stays at the commit in `install.sh`. Read what changed before moving it.
+
+## Checking a change
+
+```bash
+pipx run ruff==0.17.8 check .
+shellcheck install.sh
+```
+
+CI also installs it and makes an effect. Nothing in CI has a GPU, so for a change
+to a picture, animation or sound, make one for real in a scratch repository, one
+job at a time, and look at what comes out.

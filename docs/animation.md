@@ -1,0 +1,50 @@
+# How the animation works
+
+`assetcraft animate make` turns one sprite into an animation. The
+`pixel-animation` skill says how to use it. This says what it does, and why, for
+whoever changes it.
+
+## From a sprite to a sheet
+
+1. **Place.** The sprite goes pixel for pixel on a flat grey square of a
+   standard size, with its feet a sixteenth above the bottom. Each of its pixels
+   becomes a block, such as 5x5, so Wan sees a picture about 640 wide.
+2. **Animate.** Wan 2.2 makes one clip of 25 to 33 frames. The prompt tells it to
+   finish the whole movement within them. For an attack or a wave, the sprite is
+   also given as the last frame, so it ends where it began.
+3. **Back to pixels.** The grey is removed, and each block becomes one pixel: the
+   color most of it has, out of at most 40 from the sprite. Then stray pieces
+   go, such as the shadow Wan draws under a jump, and pale pixels on the outline
+   take the darkest color beside them.
+4. **Time.** About 12 drawings are kept of an attack, with the wind-up and the
+   hit held for about 280 ms each. A loop keeps 8, from the stretch that closes
+   on itself best.
+5. **Write.** The moving preview and the sheet go to `.assets/`. The frames and
+   settings are kept, so `retime`, `touchup` and `fx` need no new clip.
+
+## What was learned
+
+- **640x640, not 768x768.** At 768 square the character flashed dark and bright,
+  with every prompt tried, and it took half as long again.
+- **25 to 33 frames.** In 17 an attack never reached the ground. At 41 and over it
+  was too smooth.
+- **Attacks leave out the speed LoRA on the high-noise model**, which decides the
+  movement, and use 8 steps and cfg 3.5 there. With it, movement is small and
+  soft. Walks and waves are fine with it, at 4 steps.
+- **The negative prompt does nothing at cfg 1**, so what matters has to be in the
+  prompt itself.
+- **One picture for every view.** A side view drawn separately has other
+  proportions. Let Wan turn the character, then start the next animation from a
+  frame of that one, such as `goblin/turn@24`.
+- **Small lamps need care.** A pale edge can be nearest to a lamp's green, so a
+  color that's rare in the sprite is only used where Wan drew it.
+- **Don't name flames or smoke**, even to say there are none on something that
+  flies by rocket. Wan draws what it reads.
+
+## What was tried and dropped
+
+3D models rendered as pixel art (Blender, SpriteKiln), because it didn't look
+like pixel art. Cutting a picture into parts on joints, which is still here as
+`assetcraft parts`, moves too stiffly for most things. FLUX can't keep a
+character the same from one pose to the next. PixelLab does well, but costs
+credits.

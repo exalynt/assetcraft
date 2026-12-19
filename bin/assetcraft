@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""The assetcraft command. install.sh links it onto your PATH."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from assetcraft.cli import main  # noqa: E402
+
+main()

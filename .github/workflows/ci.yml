@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run ruff==0.17.8 check .
+      - run: shellcheck install.sh
+
+  # Installs it as a person would, then uses what works without a GPU.
+  install:
+    name: Install and use
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pip install numpy pillow pyyaml scipy
+      - run: ./install.sh
+      - name: Every command the skills name is there
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          grep -ohE '^assetcraft (animate |effect |voice-profile )?[a-z-]+' skills/*/SKILL.md | sort -u | while read -r command; do
+            echo "$command"
+            $command --help >/dev/null
+          done
+      - name: Make an effect's sheet and preview
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          git init -q "$RUNNER_TEMP/game"
+          cd "$RUNNER_TEMP/game"
+          assetcraft effect sheet impacts/blunt-hit -o blunt-hit.webp --fps 12
+          assetcraft effect preview impacts/blunt-hit --name robot/dust --fps 12
+          test -s .assets/robot/dust.webp
+          test -z "$(git status --porcelain -- .assets)"
+      - name: Remove it
+        run: |
+          ./install.sh --remove
+          test -z "$(ls ~/.claude/skills)"
+          test ! -e ~/.local/bin/assetcraft

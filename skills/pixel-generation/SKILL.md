@@ -1,0 +1,60 @@
+---
+name: pixel-generation
+description: Make still pixel art for free on the user's own GPU through ComfyUI (FLUX.2 klein with a pixel-art LoRA) - characters, sprites, items, icons, backgrounds, concept art and image edits - and turn any picture into true pixels at a standard size, on transparency. Use for any new picture or sprite, a character's starting pose before it's animated, a change to a picture, or cutting out a background, and before spending PixelLab or ElevenLabs credits. To make a character move, use pixel-animation. For explosions, sparks, smoke and magic, use pixel-effects.
+---
+
+# Pixel-art pictures with ComfyUI
+
+This is the first of three skills: **pixel-generation** draws the still picture, **pixel-animation** makes it move, and **pixel-effects** adds explosions, dust and the like. For what they sound like, there are **sound-effects**, **sound-voices** and **sound-music**.
+
+It all runs on the user's own GPU, and only while the ComfyUI Desktop window is open on Windows. If `status` can't reach it, ask the user to open it. `docs/comfyui.md` in the assetcraft repository has its setup and models. If another program, such as LM Studio, has a model on the GPU, ask before making anything (this needs about 12 GB); `unload` frees it.
+
+```bash
+assetcraft status                                   # up? GPU memory, models present
+assetcraft image "PROMPT" --name chest/closed -n 4         # seeds 1-4, 1024x1024, plus a contact sheet
+assetcraft image "PROMPT" --name shop/room -W 1920 -H 1088 --lora 0.8
+assetcraft image "Change X to Y. Keep the rest the same" --name chest/blue --ref .assets/chest/closed-s3.png
+assetcraft image "Make the potion purple. Keep the rest the same" --name potion/purple --ref in.png --keep-box 150,170,220,260
+assetcraft pixelate .assets/troll/idea-s3.png -o .assets/troll/troll.png --size 128 --tall 96 --transparent model   # a sprite 96 tall, in a 128x128 frame
+assetcraft pixelate .assets/chest/key-s1.png -o .assets/chest/key.png --size 64 --transparent model --palette .assets/chest/chest.png   # in the chest's colors
+assetcraft pixelate .assets/shop/room-s2.png -o .assets/shop/room.png -w 640  # a whole scene
+assetcraft cutout portrait.png -o portrait-cut.png  # only the background goes, at full size
+assetcraft unload                                   # free the GPU now
+```
+
+## Standard sizes
+
+**Everything finished is a standard pixel-art size.** The user asked for this, and to keep the pixel-art look.
+
+- Sprites: a square of 16, 24, 32, 48, 64, 96, 128, 192, 256, 384 or 512. `--size` puts the sprite in one, pixel for pixel, standing in the middle a sixteenth above the bottom, where every frame of its animations will stand.
+- Scenes: 320x180, 427x240 or 640x360, which `-w` makes from a picture of about 16:9.
+- One pixel size in a whole game: every sprite, background and effect is shown enlarged by the same whole number. Choose `--tall` from how tall the character is beside the others in the game, and then the frame that leaves room for its movements. Look at the sizes the game already uses first.
+- Never scale or turn a finished sprite, and never leave pixels half clear. For another size, run `pixelate` again on the big picture.
+
+## Where things go
+
+- **Everything for one thing goes in one folder.** All the pixel and sound skills take `--name <thing>/<what>` and write to `.assets/<thing>/` in the repository, which git ignores. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assets/robot/`. Before making anything, look at what's in `.assets/`, and use the name that's there. A place, such as a shop, is a thing too: its background, music and ambience go together.
+- Pictures are `<what>-s<seed>.png`, and several at once also get `<what>-choices.png`, with all of them side by side. `pixelate` and `cutout` write where `-o` says, so give them the same folder. `prompts.jsonl` there has what made each: the prompt, seed and size make the same output again.
+- Look at pictures yourself with Read, then show them to the user as markdown links relative to the workspace, which VS Code opens in a tab. For several, link the choices first.
+- Copy only the picks into the project's own art folders, using its conventions, and delete the versions the user turned down. Leave the rest of the thing's folder alone. Ask first if it isn't clear what was picked.
+
+## Images
+
+- FLUX.2 klein 4B distilled (fp8): 4 steps, no negative prompts. The pixel-art LoRA is on at 1.0 by default (`--lora 0` turns it off; 0.8-1.2 is useful). Start sprite prompts with `pixel art sprite,` and describe in plain sentences: subject, where it sits, which way it faces, materials, light. Say `no text`.
+- For sprites, ask for a `plain flat green background` and then `pixelate --transparent model`, since FLUX can't make transparency. `model` is BiRefNet, which finds the subject whatever is behind it. If it cuts off something thin or held, try `auto`, which removes the corners' color, and raise `--tolerance` if some is left.
+- Raw output only looks like pixel art. Run `pixelate` before judging it or using it. 640x360 scenes scale evenly to 1280 and 1920 screens.
+- **Things that belong together:** give all of a character's frames to one `pixelate`, so they share a palette, and match later sprites to a finished one with `--palette <its file>`.
+- Sizes are rounded to multiples of 16. About 2-4 s an image once loaded; the first after a while takes 15-25 s to load.
+- **Tweaking a picture:** start from it with `--ref` rather than describing it again. Several `--ref`s are "image 1", "image 2" in the prompt; each is scaled to about 1 megapixel for the model. A reference edit redraws everything slightly, so to change one thing add `--keep-box x,y,w,h` (or `--keep-mask`, white where it may change): only pixels inside that changed by more than `--threshold` (default 40) are taken from the edit. Leave room around the change. Between rounds, go back to the original every few rounds, since small losses build up.
+- It can't keep a character identical across poses: in a test, a dwarf kept his look but changed size and dropped what he held. So draw a character **once**, and let `pixel-animation` make every movement from that picture, turns included.
+
+## A character that will be animated
+
+- Ask for the whole body, standing, arms a little away from the body and legs apart, with nothing cut off, on a plain flat green background, facing the way it'll face in the game. A separately drawn side view comes out with other proportions (it made a goblin "short and fat"), so never draw one to go with a front view.
+- Make the big picture, let the user pick, and only then `pixelate --size`. If the game already has the character, use its own sprite and don't draw it again.
+
+## Licenses
+
+FLUX.2 klein 4B and the limbic pixel-art LoRA are Apache 2.0. BiRefNet is MIT. Before adding a model, check that its license allows commercial use, and ask before large downloads.
+
+PixelLab costs credits, so ask before using it. It's for what the user has picked and this can't do, such as one character from eight directions.

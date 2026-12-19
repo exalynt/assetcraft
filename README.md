@@ -1,0 +1,110 @@
+# assetcraft
+
+Pixel art, animations, effects and sounds for games, made on your own GPU by
+asking [Claude Code](https://claude.com/claude-code) for them. There are no
+credits to buy: the models run locally in
+[ComfyUI](https://github.com/comfyanonymous/ComfyUI).
+
+```text
+"Make a robot bad guy with a walk, an attack and sounds"
+
+.assets/robot/
+  robot.png          the sprite, 128x128 on transparency
+  walk.webp          the animation, to watch
+  walk-sheet.webp    its sprite sheet, as a game loads it
+  smash.webp
+  smash-sheet.webp
+  smash-s1.mp3
+```
+
+Everything made for one character, place or object goes in one folder of the
+repository you're working in, `.assets/<thing>/`, which git ignores. What you
+pick is copied into the game.
+
+## What you get
+
+| Skill              | What it makes                                                             | With                                      |
+| ------------------ | ------------------------------------------------------------------------- | ----------------------------------------- |
+| `pixel-generation` | Characters, items, icons and backgrounds, as true pixels at standard sizes | FLUX.2 klein and a pixel-art LoRA         |
+| `pixel-animation`  | Attacks, walks, jumps and turns from one sprite, in 30 to 60 seconds      | Wan 2.2 and a pixel-animation LoRA        |
+| `pixel-effects`    | Explosions, sparks, dust, magic and weather                               | [pixelfx](https://github.com/patch-gg/pixelfx), no GPU |
+| `sound-effects`    | Hits, doors, coins, machines and ambience                                 | Stable Audio 3                            |
+| `sound-voices`     | Characters who keep the same voice in every line                          | Qwen3-TTS                                 |
+| `sound-music`      | Themes and background music                                               | ACE-Step 1.5                              |
+
+The skills say when and how to make each thing, and run one command,
+`assetcraft`, which you can also run yourself.
+
+## Install
+
+You need Claude Code, Python 3.11 or newer with numpy, pillow, scipy and
+pyyaml, and Node.js 24 for the effects. It's built for WSL, with ComfyUI
+Desktop running on Windows.
+
+```bash
+git clone https://github.com/exalynt/assetcraft
+cd assetcraft
+./install.sh
+```
+
+That links the command into `~/.local/bin` and the skills into
+`~/.claude/skills`, and gets a fixed copy of pixelfx in `~/pixelfx`. The links
+point at your clone, so don't move it, and `git pull` is how to update.
+`./install.sh --remove` takes them away.
+
+Then [set up ComfyUI](docs/comfyui.md), which is about 67 GB of models, and
+check it with `assetcraft status`. The effects work without it.
+
+Two more are optional: [Aseprite](https://www.aseprite.org/) for touching up
+animations, and [its MCP server](https://github.com/diivi/aseprite-mcp), so
+Claude can do it.
+
+## Use
+
+Ask Claude Code for what you want, in the game's repository:
+
+- "Draw a troll shopkeeper, 96 pixels tall."
+- "Animate the wrecker smashing its ball on the ground."
+- "Make the hit slower, and add dust when it lands."
+- "Give him a gruff voice and three greetings."
+
+Or run the command. Each has its own `--help`:
+
+```bash
+assetcraft image "pixel art sprite, a small blue robot, plain flat green background, no text" --name robot/idea
+assetcraft pixelate .assets/robot/idea-s1.png -o .assets/robot/robot.png --size 128 --tall 80 --transparent model
+assetcraft animate make .assets/robot/robot.png --name robot/jump --kind action \
+  --character "A small blue robot with two arms and short metal legs" \
+  --does "It crouches down low, jumps straight up high into the air, then lands back on its feet"
+assetcraft animate fx robot/jump impacts/blunt-hit --at 18 --pos 64,120
+assetcraft sfx "springy boing, then a light metal landing" --name robot/jump -d 1.5
+```
+
+## The look it keeps
+
+- **Standard sizes.** Sprites and effects are squares of 16, 24, 32, 48, 64,
+  96, 128, 192, 256, 384 or 512 pixels. Scenes are 320x180, 427x240 or 640x360.
+- **True pixels.** Every pixel is solid or empty, in the sprite's own colors.
+  Finished sprites are never scaled or turned. Effects are the exception: some
+  have a soft glow, which `--opts '{"light": 0}'` takes off.
+- **Snappy movement.** Few drawings, with long holds on the wind-up and the hit.
+
+[How the animation works](docs/animation.md) says how, and what was tried first.
+
+## Where things are
+
+| What                                      | Where                                          |
+| ----------------------------------------- | ---------------------------------------------- |
+| What you asked for                        | `.assets/<thing>/` in the repository you're in |
+| Saved voices                              | `~/.local/share/assetcraft/voices/`            |
+| Each clip, to change an animation later   | `~/.local/share/assetcraft/takes/`             |
+
+Back up `voices/` if a game uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL` and
+`PIXELFX_DIR` change where it keeps its files, finds ComfyUI and finds pixelfx.
+
+## Licenses
+
+Every model allows commercial use, but Stable Audio 3 only under USD 1M annual
+revenue, and Stability may require registering for it. Check that before a
+sound effect ships. [docs/comfyui.md](docs/comfyui.md#models) has the license of
+each. pixelfx is MIT.
