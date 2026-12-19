@@ -10,7 +10,7 @@ import urllib.parse
 
 from ..shared.comfyui import JOB, call
 from ..shared.files import HOME, repo, size
-from .made import items
+from .made import drop_codes, items
 from .sources import save_plan, waiting
 
 KEPT = ("takes", "overlays", "originals")
@@ -95,6 +95,7 @@ def clean_one(root, name, kind, takes, yes):
     if yes:
         for path in gone:
             path.unlink()
+        drop_codes(root / ".assets" / thing)
         if takes and kinds == ["animation"]:
             shutil.rmtree(clips)
         print(f"deleted {name}")

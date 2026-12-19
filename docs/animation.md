@@ -64,6 +64,22 @@ with the same limits on what it can read and write.
 - **Never scaled.** Making the effect bigger would give it other pixels than the
   sprite's. So what an effect draws at a fixed size stays small on a big sprite.
 
+## Effects of the game's own
+
+One is a file of code in `.assets/<thing>/<what>.js`, and not in pixelfx's folder, so
+a new pixelfx can replace the old one, and the code is kept with the game.
+
+- **Run in a copy.** pixelfx's tools only run what's in their own `src/fx`, and an
+  effect imports `../../core/index.js` from there. So `pixelfx.py` copies `src` and
+  `tools` to a temporary folder, with the effect in it, under `game/`.
+- **What's made with one keeps its code:** a preview in `.assets/<thing>/.code/`, an
+  animation in its take, and what's accepted in `.assetcraft/sources/`. Otherwise
+  changing the code would change what was already picked. A scene reads the file, as
+  it does its pictures, and has to be made again before it's accepted.
+- **Its limits.** The code can come from any repository. Node's permissions keep it
+  from other files and programs, and the user's variables are taken out first. Node
+  24 can't keep it off the network (25 can, checked in its docs and not here).
+
 ## Scenes
 
 `assetcraft scene` has one coordinate system, the pixels of the sprite's own frame,

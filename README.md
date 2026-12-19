@@ -56,8 +56,8 @@ assetcraft install --agent claude --agent codex            # or for the agents y
 
 That puts the command on your `PATH`, and a copy of each skill where your agents
 read them, in your home directory, so every project has them. It also gets a fixed
-copy of pixelfx in `~/pixelfx`. [docs/agents.md](docs/agents.md) has each agent and
-exactly what's written where.
+copy of pixelfx in `~/.local/share/assetcraft/pixelfx`. [docs/agents.md](docs/agents.md)
+has each agent and exactly what's written where.
 
 | Command               | Does                                                                        |
 | --------------------- | --------------------------------------------------------------------------- |
@@ -121,6 +121,7 @@ assetcraft animate make .assets/robot/robot.png --name robot/jump --kind action 
 assetcraft animate fx robot/jump impacts/blunt-hit --at 18 --pos 64,120
 assetcraft overlay robot/hat --attach hat.png --at 64,30
 assetcraft effect preview status/frozen --on .assets/robot/robot.png --name robot/frozen
+assetcraft effect new robot/sparks                                  # one of the game's own, when none of the 244 fits
 assetcraft parts cut robot.yaml --only arm
 assetcraft scene robot-drops-arm.yaml
 assetcraft backdrop repeat .assets/swamp/hills-s1.png
@@ -221,6 +222,7 @@ after everything else is cleaned away, or on another computer.
 | An animation           | Every drawing, also those it doesn't use, its sprite and settings | about 50 KB at 128x128 |
 | An overlay or a scene  | Its settings and its art                             | a few KB                 |
 | A picture, an effect or a sound | How it was made: the words, the seed and the options | about 1 KB      |
+| An effect of the game's own | Its code too                                    | about 10 KB              |
 
 Git keeps every version you commit, so only accepted ones go there, and it asks before
 keeping more than 1 MB. The large picture that a sprite was made from stays on your

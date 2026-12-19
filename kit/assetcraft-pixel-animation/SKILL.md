@@ -130,7 +130,7 @@ With the MCP, `view_sprite`, `read_rows` and `render_onion_skin` are for looking
 
 ## Effects, when asked
 
-Choose one with `assetcraft-pixel-effects` (`assetcraft effect list dust`). `--at` is the number in `frames.png` of the frame it starts on, usually the hit. `--pos` is where its origin goes, in the sprite's own pixels. `--behind` puts it behind the character, `--seconds` cuts it short, `--fade` then thins it out over that many more seconds instead of stopping it dead, and `--opts '{"light": 0}'` takes off the soft glow. If it goes past the sprite's frame, the preview gets a bigger standard square, and the character doesn't change.
+Choose one with `assetcraft-pixel-effects` (`assetcraft effect list dust`), or write one with it when none fits. `--at` is the number in `frames.png` of the frame it starts on, usually the hit. `--pos` is where its origin goes, in the sprite's own pixels. `--behind` puts it behind the character, `--seconds` cuts it short, `--fade` then thins it out over that many more seconds instead of stopping it dead, and `--opts '{"light": 0}'` takes off the soft glow. If it goes past the sprite's frame, the preview gets a bigger standard square, and the character doesn't change.
 
 It stays a layer of its own. Both sheets leave it out, and `sheet` prints when and where it plays, and `assetcraft effect sheet` makes the game's file for it.
 
@@ -219,7 +219,7 @@ things:                                   # back to front: what's later is in fr
 
 - `sprite`: a finished picture, or a frame such as `goblin/turn@24`.
 - `animation`: one made with `animate make`, with the timing it has. It holds its last drawing. `grounded: true` keeps its lowest pixel on the floor, for a fall that drifts, and not for a jump.
-- `effect`: one of pixelfx's, with `opts`, `start`, `seconds` and `fade_out` (`--fade`, in seconds). Its `pos` is its origin.
+- `effect`: one of pixelfx's, or the game's own, such as `slime/burst.js`, with `opts`, `start`, `seconds` and `fade_out` (`--fade`, in seconds). Its `pos` is its origin.
 - `sheet`: a sprite sheet, with `frame: 32` or `[w, h]`, and `use: [0, 7]` for some of its frames, `ms` for each one's length, `loop: true`, and `origin`, the pixel that goes at `pos` (default: its middle).
 - `chips`: a few pixels from anywhere on a picture. `chip: [2, 5]` is how big.
 

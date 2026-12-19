@@ -8,15 +8,32 @@ import sys
 import tempfile
 from pathlib import Path
 
+import yaml
 from PIL import Image
 
 from ..animation import overlay
 from ..animation.export import game_sheet
 from ..animation.takes import WORK, home, open_take, sprite_of, takes
 from ..effects.effect import write_sheet
+from ..effects.own import code_of, is_own
 from ..shared.files import HOME, repo, size
-from .made import KINDS, SOUNDS, find, items, logged, moves_of
-from .sources import Keeper, changed_since, digest, home_of, originals, portable, records, same_take, save_animation, save_plan, save_scene, sources, waiting
+from .made import KINDS, SOUNDS, drop_codes, find, items, logged, moves_of
+from .sources import (
+    Keeper,
+    changed_since,
+    digest,
+    home_of,
+    originals,
+    portable,
+    records,
+    same_take,
+    save_animation,
+    save_plan,
+    save_scene,
+    scene_pictures,
+    sources,
+    waiting,
+)
 
 MOST = 1_000_000  # bytes of sources for one asset, without --big
 
@@ -76,8 +93,9 @@ def stage(root, item, to, a, here, large, made, before):
         file, sheet = Path(entry["scene"]), folder / f"{item.what}-sheet.webp"
         if not file.is_file() or not sheet.is_file():
             sys.exit(f"{file if sheet.is_file() else sheet} is gone, so {item} can't be accepted.")
-        if file.stat().st_mtime > sheet.stat().st_mtime:
-            sys.exit(f"{file.name} has changed since its sheet was made. Run `assetcraft scene {portable(root, str(file))}`, and look at it again.")
+        codes = [code_of(t[key], file.parent) for t, key in scene_pictures(yaml.safe_load(file.read_text())) if is_own(t[key])]
+        if changed := [p for p in (file, *codes) if p.stat().st_mtime > sheet.stat().st_mtime]:
+            sys.exit(f"{changed[0].name} has changed since its sheet was made. Run `assetcraft scene {portable(root, str(file))}`, and look at it again.")
         return {"animations": save_scene(root, item, file, here)}, {game_path(root, to, [".webp"]): sheet}
 
     keeper = Keeper(root, folder, here, large)
@@ -93,8 +111,16 @@ def stage(root, item, to, a, here, large, made, before):
             # With a clear edge, or a square one would look like a picture whose background is still there.
             sprite.crop((-1, -1, sprite.width + 1, sprite.height + 1)).save(here / "sprite.png")
             how["on"], keeper.files = str(here / "sprite.png"), {"sprite.png": {"sha1": digest(here / "sprite.png")}}
-        write_sheet(entry["effect"], made / path.name, path.relative_to(root), size=side, **how)
-        step = {k: v for k, v in entry.items() if k != "time"} | {"on": "sprite.png" if how["on"] else None}
+        own = {}
+        if is_own(entry["effect"]):
+            if not (code := folder / entry["code"]).is_file():
+                sys.exit(f"The code {item.path.name} was made with is gone. Preview it again, and accept that one.")
+            own = {"code": Path(entry["effect"]).name}
+            here.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(code, here / own["code"])
+            keeper.files = {**keeper.files, own["code"]: {"sha1": digest(code)}}
+        write_sheet(entry["effect"], made / path.name, path.relative_to(root), code=here / own["code"] if own else None, size=side, **how)
+        step = {k: v for k, v in entry.items() if k != "time"} | {"on": "sprite.png" if how["on"] else None} | own
         return {"file": item.path.name, "size": side, "recipe": [step], "files": keeper.files}, {path: made / path.name}
 
     steps = keeper.recipe(item.path.name)
@@ -200,7 +226,7 @@ def turned_down(root, item, record, yes):
         # A sprite's other versions are those of the large picture it was made from. What it only looked at is something else.
         drawn = {f for step in record.get("recipe", []) if step["kind"] in ("pixelate", "cutout") for f in step["from"]}
         same = {(item.kind, item.what)} | {(i.kind, i.what) for i in all_of if i.path.name in drawn}
-        gone = [i.path for i in all_of if (i.kind, i.what) in same and i.path.name not in used]
+        gone = [i.path for i in all_of if (i.kind, i.what) in same and i.path.name not in used and i.path.suffix != ".js"]
         lines = [f"{p.relative_to(root)}, {size([p])}" for p in gone]
     else:
         return
@@ -211,6 +237,7 @@ def turned_down(root, item, record, yes):
         return print("Run it again with --yes to delete these.")
     for path in gone:
         shutil.rmtree(path) if path.is_dir() else path.unlink()
+    drop_codes(root / ".assets" / item.thing)
     print("deleted them")
 
 

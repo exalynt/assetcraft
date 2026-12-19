@@ -7,6 +7,8 @@ import time
 import numpy as np
 from PIL import Image
 
+from ..effects.effect import frames_of
+from ..effects.own import code_of, is_own, kept_in, named
 from ..pictures.pixelate import on_square
 from ..shared.comfyui import run
 from ..shared.files import repo
@@ -83,11 +85,21 @@ def fx(a):
         if a.at is None or not a.pos:
             sys.exit("An effect needs --at and --pos.")
         x, y = (int(v) for v in a.pos.split(","))
-        s["effects"].append({"effect": a.effect, "at": a.at, "pos": [x, y], "behind": a.behind, "opts": a.opts, "fps": a.fps,
+        effect = named(a.effect)
+        if is_own(effect):  # the take gets a copy of its code, and only once it has run
+            code, kept = code_of(effect), d / "effects" / effect
+            frames_of(effect, code=code, opts=a.opts, fps=a.fps, start=a.start, seconds=a.seconds, fade=a.fade)
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(code, kept)
+        s["effects"].append({"effect": effect, "at": a.at, "pos": [x, y], "behind": a.behind, "opts": a.opts, "fps": a.fps,
                              "start": a.start, "seconds": a.seconds, "fade": a.fade})
     elif not a.clear:
         sys.exit("Name an effect, or --clear.")
     finish(d, s)
+    used = kept_in(d, s["effects"]).values()
+    for code in (d / "effects").rglob("*.js"):
+        if code not in used:
+            code.unlink()
 
 
 def sheet(a):

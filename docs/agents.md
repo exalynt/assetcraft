@@ -22,7 +22,13 @@ targets. `assetcraft agents` lists every name.
 | ------------------------------------------- | ------------------------------------------------------------------------ |
 | `<target>/assetcraft-<name>/`               | A copy of each skill, the same as the one in the command                 |
 | `~/.local/share/assetcraft/install.json`    | The lock: the version that wrote it, each target's folder and its skills |
-| `~/pixelfx`                                 | pixelfx, at the commit assetcraft uses, with its patch                   |
+| `~/.local/share/assetcraft/pixelfx/`        | pixelfx, at the commit assetcraft uses, with its patch                   |
+
+pixelfx is assetcraft's own copy, so a new version of assetcraft can replace it.
+It only does that if nothing in it was changed. To use another copy, which is then
+never changed, set `PIXELFX_DIR` to its folder. An older assetcraft had it in
+`~/pixelfx`. That one isn't used anymore, and isn't deleted either, since something
+else of yours may use it.
 
 Nothing goes in your projects. What the skills make there, in `.assets/` and
 `.assetcraft/`, is the same as before.

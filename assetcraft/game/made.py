@@ -7,6 +7,7 @@ from pathlib import Path
 
 from ..animation import overlay
 from ..animation.takes import WORK, takes
+from ..effects.own import CODES
 from ..shared.files import repo
 
 KINDS = ("animation", "overlay", "scene", "picture", "effect", "sfx", "music", "voice", "sound")  # sound: nothing says how it was made
@@ -15,6 +16,7 @@ LOGGED = dict.fromkeys(("image", "pixelate", "cutout", "repeat", "scroll", "ui")
 PICTURES = (".png", ".webp", ".jpg", ".jpeg", ".gif")
 AUDIO = (".mp3", ".opus", ".ogg", ".flac", ".wav")
 OURS = ("prompts.jsonl", "plan.md")
+NO_CODE = "That's an effect's code. Accept a preview of it, from `assetcraft effect preview`: its code is kept with it."
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,14 @@ def logged(folder):
     """What prompts.jsonl says of each file, the last time it was made."""
     path = folder / "prompts.jsonl"
     return {e["file"]: e for line in path.read_text().splitlines() if line.strip() and "file" in (e := json.loads(line))} if path.exists() else {}
+
+
+def drop_codes(folder):
+    """Delete the copies of effects' code that were kept for previews that are gone."""
+    used = {e.get("code") for name, e in logged(folder).items() if (folder / name).exists()}
+    for path in (folder / CODES).glob("*.js"):
+        if path.relative_to(folder).as_posix() not in used:
+            path.unlink()
 
 
 def overlays_of(thing):
@@ -66,6 +76,8 @@ def items(root, thing):
             kind, what = "picture", base if (folder / f"{base}.webp").exists() else re.sub(r"-choices(-\d+)?$", "", path.stem)
         elif path.suffix.lower() in AUDIO:
             kind, what = "sound", path.stem
+        elif path.suffix == ".js" and "export const meta" in path.read_text():
+            kind, what = "effect", path.stem  # the code of one of the game's own
         else:
             continue
         found.append(Item(thing, kind, what, path))
@@ -77,6 +89,8 @@ def items(root, thing):
 def find(root, text, kind=None):
     """The one asset that's meant, by its name or by one of its files."""
     path = Path(text)
+    if path.suffix == ".js":
+        sys.exit(NO_CODE)
     if path.is_file():
         path = path.resolve()
         if path.parent.parent != root / ".assets":
@@ -93,7 +107,9 @@ def find(root, text, kind=None):
         sys.exit(f"{text} is {' and '.join(kinds)}. Say which with --kind.")
     if kinds[0] in ("animation", "overlay", "scene"):
         return Item(thing, kinds[0], what)
-    files = [i for i in hits if not re.search(r"-choices(-\d+)?$", i.path.stem)]
+    files = [i for i in hits if not re.search(r"-choices(-\d+)?$", i.path.stem) and i.path.suffix != ".js"]
+    if not files and any(i.path.suffix == ".js" for i in hits):
+        sys.exit(NO_CODE)
     if len(files) != 1:
         sys.exit(f"There are {len(files)} versions of {text}. Name the one that's accepted:\n  " + "\n  ".join(str(i.path.relative_to(root)) for i in files))
     return files[0]

@@ -1,6 +1,6 @@
 ---
 name: assetcraft-pixel-effects
-description: Add animated pixel-art effects to a game from pixelfx's 244 ready-made ones - explosions, sparks, hits, fire, smoke, magic, coins, chests, pickups, confetti, level-ups, weather, portals, shields, status effects and screen transitions. Finds them, previews them over the game's own art, recolors them, and exports them as .webp sheets for Phaser or runs them live. Use when a game needs an effect, or a hit, a reward or a win should feel better, before drawing one from scratch. For characters, objects and backgrounds, use assetcraft-pixel-generation, and to make a character move, or add an effect to its animation, assetcraft-pixel-animation.
+description: Add animated pixel-art effects to a game from pixelfx's 244 ready-made ones - explosions, sparks, hits, fire, smoke, magic, coins, chests, pickups, confetti, level-ups, weather, portals, shields, status effects and screen transitions. Finds them, previews them over the game's own art, recolors them, and exports them as .webp sheets for Phaser or runs them live. Use when a game needs an effect, or a hit, a reward or a win should feel better, before drawing one from scratch, or write a new one in code when none fits. For characters, objects and backgrounds, use assetcraft-pixel-generation, and to make a character move, or add an effect to its animation, assetcraft-pixel-animation.
 ---
 
 # Pixel-art effects with pixelfx
@@ -32,7 +32,7 @@ What to watch for:
 - **Pixel size.** Export at 1x and let the game scale it by the same amount as its other art. Never scale an effect by a fraction.
 - **Length.** Many last 3 to 7 seconds. Cut them with `--start` and `--seconds`, so the player isn't kept waiting. A cut while there's still dust in the air stops dead, so add `--fade`: full speed up to `--seconds`, then the rest hurried through in that many more, getting thinner. It also gives a loop an end.
 - **Bright scenes.** Glow is made for dark ones. On light wood or sky it looks washed out, and `--opts '{"light": 0}'` is often better.
-- **Colors.** `palette` runs from dark to bright, but the fire and smoke of some effects keep their own colors, so look at the preview. An effect's other options are in `options` at the top of `~/pixelfx/src/fx/<id>.js`.
+- **Colors.** `palette` runs from dark to bright, but the fire and smoke of some effects keep their own colors, so look at the preview. An effect's other options are in `options` at the top of its code, whose file `assetcraft effect where <id>` prints.
 - **Extras drawn in.** Some have a counter, text or a floor shadow that the game may already have, such as `ui/coin-collect`.
 - **Children and motion.** Avoid full-screen flashes and strobing, and no blood or gore. Anyone who asks for less motion gets a still frame or nothing, the way the game already does it.
 
@@ -62,22 +62,36 @@ Keep it small: the games' own blasts are 2 to 22 KB. `--fps 12` suits the art, a
 
 Weather and other full-screen loops make sheets of over 1 MB, but their code is about 18 KB zipped, most of it shared by every effect. `live/` here has what's needed:
 
-1. Copy `~/pixelfx/src/core` to `ui/src/games/kit/pixelfx/core`, with `LICENSE` and `NOTICE.md` from `~/pixelfx` beside `core`, and `live/index.d.ts` into `core`.
-2. Copy the effect to `kit/pixelfx/fx/<category>/`, with its category's `_lib.js` if it imports it, and `live/effect.d.ts` beside it as `<name>.d.ts`.
+1. From pixelfx's folder, which `assetcraft effect where` prints, copy `src/core` to `ui/src/games/kit/pixelfx/core`, with its `LICENSE` and `NOTICE.md` beside `core`, and `live/index.d.ts` into `core`.
+2. Copy the effect to `kit/pixelfx/fx/<category>/`, or one of the game's own to `kit/pixelfx/fx/<thing>/`, with its category's `_lib.js` if it imports it, and `live/effect.d.ts` beside it as `<name>.d.ts`.
 3. Copy `live/LiveEffect.ts` to `kit/`. In the scene: `new LiveEffect(this, rain, x, y, { seed: 4 })`, then `update(delta)` each step until it returns false, then `destroy()`.
 
 It compiles with the app's TypeScript and Vite, and was run against a stand-in scene, but hasn't been in a real game yet. Drawing the rain took about 4 ms a frame on the user's PC, so a school laptop may struggle: collect `delta` and update about 15 times a second, which also suits the art.
 
 ## Making a new one
 
-When nothing fits, follow `~/pixelfx/docs/AUTHORING.md`: `node tools/new.mjs <category>/<name>` in `~/pixelfx`, then preview, fix the worst thing and look again. Save the finished `.js` with the game's art too, since `~/pixelfx` isn't backed up.
+When nothing fits, also not with other colors, write one. It's the game's own, like everything in `.assets/`: a file of code, `.assets/<thing>/<what>.js`.
 
-## The copy in ~/pixelfx
+```bash
+assetcraft effect new slime/burst                              # .assets/slime/burst.js, from a template. --loop for one that goes on
+assetcraft effect preview slime/burst.js --name slime/burst    # look, fix the worst thing, and look again
+assetcraft effect where impacts/hit-spark                      # the code of one of pixelfx's, to learn from or start with
+assetcraft effect where                                        # pixelfx's folder: docs/AUTHORING.md in it says how to write one
+```
 
-It's a fixed one, at commit 5294518 (2026-11-13), with one change: the fix from its pull request 17, without which sheets have dark glows. `assetcraft` runs it in a Node that can only read that folder and write to a temporary one.
+- **`slime/burst.js` is its name wherever an effect goes:** `preview`, `sheet`, `--on`, `assetcraft animate fx` and a scene. The `.js` is what makes it the game's own.
+- **Where AUTHORING.md runs pixelfx's tools** or writes to `src/fx/`, use these commands instead. Never change anything in pixelfx's folder.
+- **It's one file, and imports only from pixelfx**, as from `src/fx/<category>/`: `"../../core/index.js"`, or another effect's, such as `"../fire/_lib.js"`. In a copy of one of pixelfx's, change `"./_lib.js"` to that.
+- **Each preview keeps the code it was made with**, so the one they pick is the one they get, even after more changes. So does an animation: after changing the code, put it on again, with `animate fx <name> --clear <effect>.js` and the same `--at` and `--pos`.
+- **Accepting it keeps its code in git**, so `reopen` brings it back on any computer. For another game, copy the `.js` to `.assets/<thing>/` there.
+- If it's adapted from one of pixelfx's, leave the credit at the top of the file.
 
-- `assetcraft install` gets it: that commit, with pull request 17 as a patch.
+## pixelfx itself
+
+`assetcraft install` gets it: a fixed copy, at commit 5294518 (2026-11-13), with one change: the fix from its pull request 17, without which sheets have dark glows. `assetcraft effect where` prints its folder. With `PIXELFX_DIR`, the user can have another copy used, which assetcraft never changes.
+
 - Update it only when the user asks. Read what changed first, since it's code that will run here and in the games.
 - Don't install its own plugin for agents or follow its own skill: that one clones the latest code, and offers to publish the game on Patch.
+- The effects run in a Node that can read only pixelfx and the effect, and write only to a temporary folder. It can still reach the network, so look at the code of an effect that came from someone else before running it.
 
 The code and the effects are MIT licensed, so they can ship in the games. Copied code has to keep `LICENSE` and `NOTICE.md`.

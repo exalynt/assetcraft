@@ -1,15 +1,17 @@
-"""Finds, shows and exports pixelfx's effects, each as frames on transparency."""
+"""Finds, shows and exports effects, pixelfx's and the game's own, each as frames on transparency."""
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-from ..shared.files import HOME, free_name, log, out_dir
+from ..shared.files import HOME, asset_folder, free_name, log, out_dir
 from ..shared.sizes import SCENES, fit_size
-from .pixelfx import node, play, play_on, uses_sprite
+from .own import code_of, is_own, named, own_effects, snapshot
+from .pixelfx import node, play, play_on, template, there, uses_sprite
 
 STILLS = HOME / "previews"  # for the agent to look at
 
@@ -36,11 +38,16 @@ def ending(frames, end, count, loop):
     return out
 
 
-def frames_of(effect, *, opts=None, fps=15, start=0, seconds=None, fade=None, on=None):
-    """The effect's frames on transparency, cut to the part and the size that's asked for, and where its origin is."""
+def frames_of(effect, *, code=None, opts=None, fps=15, start=0, seconds=None, fade=None, on=None):
+    """The effect's frames on transparency, cut to the part and the size that's asked for, and where its origin is.
+
+    `code` is the file of one of the game's own, when it isn't the one in .assets/ as it is now.
+    """
     if fade and not seconds:
         sys.exit("--fade is for an effect that's cut short, so it needs --seconds: when the fade starts.")
-    frames, pivot, loop = play_on(effect, on, fps, opts) if on else play(effect, fps, opts)
+    if is_own(effect) and not code:
+        code = code_of(effect)
+    frames, pivot, loop = play_on(effect, on, fps, opts, code) if on else play(effect, fps, opts, code)
     whole = frames
     if not loop:
         while len(whole) > 1 and not whole[-1].getchannel("A").getbbox():
@@ -67,6 +74,33 @@ def find(words, on=False):
         lines = [line for line in found.splitlines() if line.strip() and uses_sprite(line.split()[0])]
         found = "\n".join([*lines, "", f"{len(lines)} effects that draw on the character", ""])
     print(found, end="")
+    for name, code in own_effects().items():
+        about = " ".join([name, *re.findall(r"(?m)^\s*(?:name|desc|tags):.*", code.read_text())]).lower()
+        if all(w.lower() in about for w in words) and (not on or uses_sprite(name, code)):
+            print("this game's own:", name)
+
+
+def where(effect=None):
+    """The folder pixelfx is in, or the file with an effect's code."""
+    if not effect:
+        return print(there())
+    code = code_of(effect) if is_own(effect) else there() / "src" / "fx" / f"{effect}.js"
+    print(code if code.is_file() else sys.exit(f"There's no effect {effect}. `assetcraft effect list` has them."))
+
+
+def new(name, loop=False):
+    """Start an effect of the game's own, from pixelfx's template."""
+    if not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", name):
+        sys.exit("A new effect is <thing>/<what>, such as slime/burst. Use the same <thing> for everything that belongs to it.")
+    thing, what = name.split("/")
+    code = template(thing, what, loop)
+    path = asset_folder(thing) / f"{what}.js"
+    if path.exists():
+        sys.exit(f"{path} is there already.")
+    path.write_text(code)
+    print(path)
+    print("how to write one:", there() / "docs" / "AUTHORING.md")
+    print(f"to see it: assetcraft effect preview {name}.js --name {name}")
 
 
 def make_previews(effects, name, *, out=None, bg="#16141f", scale=3, **how):
@@ -75,8 +109,9 @@ def make_previews(effects, name, *, out=None, bg="#16141f", scale=3, **how):
         sys.exit("--scale is 1 or more.")
     d, name = out_dir(name, out)
     STILLS.mkdir(parents=True, exist_ok=True)
-    for effect in effects:
+    for effect in map(named, effects):
         frames, pivot, loop = frames_of(effect, **how)
+        own = {"code": snapshot(d, code_of(effect))} if is_own(effect) else {}
         w, h = frames[0].size
         if Path(bg).is_file():
             # Over a picture of the game, at the picture's own size, with the effect in its middle.
@@ -90,7 +125,7 @@ def make_previews(effects, name, *, out=None, bg="#16141f", scale=3, **how):
             big = Image.new("RGBA", back.size)
             big.paste(f.resize((w * scale, h * scale), Image.NEAREST), at)
             shown.append(Image.alpha_composite(back, big).convert("RGB"))
-        stem = name + (f"-{effect.split('/')[-1]}" if len(effects) > 1 else "")
+        stem = name + (f"-{Path(effect).stem}" if len(effects) > 1 else "")
         moving = free_name(d, stem, ".webp")
         still = STILLS / f"{d.name}-{moving.stem}-frames.png"
         shown[0].save(moving, save_all=True, append_images=shown[1:], duration=round(1000 / how["fps"]), loop=0, lossless=True)
@@ -101,14 +136,14 @@ def make_previews(effects, name, *, out=None, bg="#16141f", scale=3, **how):
         for i, f in enumerate(picks):
             contact.paste(f.resize((tw, th), Image.NEAREST), (i % 4 * (tw + 4), i // 4 * (th + 4)))
         contact.save(still)
-        log(d, {"kind": "effect", "what": name, "file": moving.name, "effect": effect, **how})
+        log(d, {"kind": "effect", "what": name, "file": moving.name, "effect": effect, **own, **how})
         print(moving, f"{len(frames)} frames of {w}x{h},", "a loop" if loop else "plays once")
         print(still)
 
 
-def write_sheet(effect, path, shown, *, size=None, max_width=2048, **how):
+def write_sheet(effect, path, shown, *, code=None, size=None, max_width=2048, **how):
     """The game's sheet, at `path`. `shown` is where it's going to be, to print."""
-    frames, pivot, loop = frames_of(effect, **how)
+    frames, pivot, loop = frames_of(effect, code=code, **how)
     w, h = frames[0].size
     if size or (w, h) not in SCENES:
         size = size or fit_size(w, h)

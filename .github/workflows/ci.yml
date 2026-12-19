@@ -224,6 +224,82 @@ jobs:
           solid = robot[..., 3] > 0  # a clear pixel can have any color
           assert ((first[..., 3] > 0) == solid).all() and (first[solid] == robot[solid]).all(), "the cut parts don't make the sprite again"
           PY
+      - name: An effect of the game's own
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          git init -q "$RUNNER_TEMP/own"
+          cd "$RUNNER_TEMP/own"
+          git config user.email ci@example.com
+          git config user.name ci
+          home=~/.local/share/assetcraft
+          no() { if "$@"; then echo "it should have refused: $*"; exit 1; fi; }
+          everything_in() { (cd "$1" && find . -type f -not -path './.git/*' -print0 | sort -z | xargs -0 sha1sum); }
+          test "$(assetcraft effect where)" = "$home/pixelfx"
+          grep -q 'export const meta' "$(assetcraft effect where fire/torch)"
+          everything_in "$home/pixelfx" > "$RUNNER_TEMP/pixelfx.txt"
+          assetcraft effect new slime/burst
+          no assetcraft effect new slime/burst
+          assetcraft effect list burst | grep "own: slime/burst.js"
+          code=.assets/slime/burst.js
+          assetcraft effect preview slime/burst.js --name slime/burst --fps 12
+          # One that's wrong says where, and leaves nothing.
+          cp $code good.js
+          echo 'nothing here works;' >> $code
+          no assetcraft effect preview slime/burst.js --name slime/burst 2> wrong.txt
+          grep -F "$code:" wrong.txt
+          cp good.js $code
+          # It can't see the user's variables, or read other files.
+          { echo 'import { readFileSync } from "node:fs"; let seen = Object.keys(process.env).length; try { readFileSync("/etc/hostname"); seen = "a file"; } catch {}'
+            echo 'throw new Error("it saw " + seen);'; cat good.js; } > .assets/slime/spy.js
+          no assetcraft effect preview slime/spy.js --name slime/spy 2> spy.txt
+          grep 'it saw 0' spy.txt
+          rm .assets/slime/spy.js
+          python3 - <<'PY'
+          import json, pathlib
+          import numpy as np
+          from PIL import Image
+          take = pathlib.Path.home() / ".local/share/assetcraft/takes/own/slime/hop/1"
+          take.mkdir(parents=True)
+          slime = Image.new("RGBA", (64, 64))
+          slime.paste((90, 200, 80, 255), (20, 40, 44, 60))
+          slime.save("slime.png")
+          slime.save(take / "sprite.png")
+          np.save(take / "drawings.npy", np.array([np.roll(np.asarray(slime), -i, 0) for i in range(6)]))
+          (take / "settings.json").write_text(json.dumps({"name": "slime/hop", "kind": "change", "size": 64, "drawings": 6, "effects": [],
+                                                          "sprite": "slime.png", "plan": [[i, 3] for i in range(6)]}))
+          PY
+          assetcraft animate fx slime/hop slime/burst.js --at 2 --pos 32,60
+          echo '{name: slime/drops, things: [{sprite: ../../slime.png, until: 12, throw: {to: 40, high: 8}, lands: slime/burst.js}]}' > .assets/slime/drops.yaml
+          assetcraft scene .assets/slime/drops.yaml
+          everything() {
+            assetcraft accept slime/hop "$@" ${1:+art/hop.webp}
+            assetcraft accept slime/drops "$@" ${1:+art/drops.webp}
+            assetcraft accept .assets/slime/burst.webp "$@" ${1:+art/burst.webp}
+          }
+          # Changed after it was picked: the one that was picked is what's accepted.
+          assetcraft effect sheet slime/burst.js -o picked.webp --fps 12
+          cp .assets/slime/hop.webp hop.webp
+          sed -i 's/burst(14/burst(40/' $code
+          no assetcraft accept slime/drops --to art/drops.webp
+          assetcraft scene .assets/slime/drops.yaml > /dev/null
+          everything --to
+          cmp art/burst.webp picked.webp
+          assetcraft effect sheet slime/burst.js -o changed.webp --fps 12
+          no cmp -s changed.webp picked.webp
+          assetcraft accept | grep 'not yet.*effect burst' && exit 1  # the scene has this code, so it isn't lost
+          assetcraft animate retime slime/hop --speed 1 | grep 'note: slime/burst.js has changed'
+          cmp .assets/slime/hop.webp hop.webp
+          no grep -rF -e "$HOME" -e "$RUNNER_TEMP" .assetcraft
+          git add -A
+          git commit -qm accepted
+          assetcraft clean slime --takes --yes
+          test ! -e .assets/slime && test ! -e "$home/takes/own/slime"
+          assetcraft reopen slime
+          cmp .assets/slime/hop.webp hop.webp
+          everything
+          test -z "$(git status --porcelain -- art)"
+          assetcraft clean slime --takes --yes > /dev/null
+          everything_in "$home/pixelfx" | cmp - "$RUNNER_TEMP/pixelfx.txt"
       - name: Buttons, panels, layers and loops
         run: |
           export PATH="$HOME/.local/bin:$PATH"

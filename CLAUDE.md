@@ -23,6 +23,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
     places, throws and plays them, and knows nothing about what a scene is for. Keep
     it to that: a movement belongs in `animate.py`, and a look in an effect.
 - `effects/` runs pixelfx, in `pixelfx.py`, with `on_sprite.mjs` for an effect on a sprite. `effect.py` finds, shows and exports them.
+  `own.py` is for those a game has of its own, in `.assets/<thing>/<what>.js`. What's made with one keeps a copy of its code.
 - `sound/` makes sounds and music in `generate.py`, and lines and saved voices in `voices.py`.
   - `samples.py` reads and writes a sound's samples. ComfyUI only hands
     over FLAC, from its temp folder, and the MP3 or Opus is made here, with PyAV, as ComfyUI would.
@@ -83,7 +84,9 @@ in it goes in those skills too. No code reads it.
   voices always stay.
 - A new model needs a license that allows commercial use, and its source and
   license in `docs/comfyui.md`. Ask before a large download.
-- pixelfx stays at the commit in `install/pixelfx.py`, with the patch beside it. Read what changed before moving it.
+- pixelfx stays at the commit in `install/pixelfx.py`, with the patch beside it. Read what changed before moving it. It's
+  in assetcraft's own folder, which is replaced only if nothing in it changed, and `PIXELFX_DIR` names another, which is never
+  changed. Never write to either: a game's own effects run in a temporary copy.
 
 ## Checking a change
 

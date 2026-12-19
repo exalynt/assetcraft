@@ -15,6 +15,7 @@ from ..animation import overlay, scene
 from ..animation.export import finish
 from ..animation.takes import home, takes
 from ..effects.effect import make_previews
+from ..effects.own import copy_codes, kept_in, put_back
 from ..shared.files import asset_folder, free_name, log, repo
 from .made import KINDS, PICTURES, Item, logged
 from .sources import digest, home_of, load_animation, originals, records, same_take, save_scene
@@ -52,7 +53,7 @@ def as_it_was(root, folder, thing, path):
         return now == then
 
 
-def put_back(folder, name, blob):
+def put_file(folder, name, blob):
     """Into .assets/, beside whatever has the same name there."""
     path = folder / name
     if not path.exists() or not same_file(path, blob):
@@ -78,6 +79,10 @@ def reopen(root, folder, record):
             d.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(folder / "sprite.png", d / "sprite.png")
             np.save(d / "drawings.npy", frames)
+            copy_codes(s["effects"], folder, d)
+        for effect, code in kept_in(folder, s["effects"]).items():
+            if not (root / ".assets" / effect).exists():
+                put_back(effect, code)
         return finish(d, s, frames)
 
     if kind == "overlay":
@@ -123,10 +128,18 @@ def reopen(root, folder, record):
     if kind == "effect":
         e, on = steps[0], str(folder / "sprite.png") if steps[0].get("on") else None
         same = ("effect", "opts", "fps", "start", "seconds", "fade")
+        effect = e["effect"]
+        if e.get("code"):  # it can have another name here, if the code under its own has changed
+            effect, same = put_back(effect, folder / e["code"]), same[1:]
+
+        def code(place, entry):
+            return digest(place / entry["code"]) if entry.get("code") else None
+
         for name, made in logged(to).items():
-            if made.get("what") == what and (to / name).exists() and all(made.get(k) == e.get(k) for k in same):
+            if (made.get("what") == what and (to / name).exists() and all(made.get(k) == e.get(k) for k in same)
+                    and made["kind"] == "effect" and code(to, made) == code(folder, e)):
                 return print(to / name, "is here already")
-        return make_previews([e["effect"]], record["name"], **{k: e.get(k) for k in ("opts", "fps", "start", "seconds", "fade")}, on=on)
+        return make_previews([effect], record["name"], **{k: e.get(k) for k in ("opts", "fps", "start", "seconds", "fade")}, on=on)
 
     blobs = {}
     for name in record.get("files", {}):
@@ -141,7 +154,7 @@ def reopen(root, folder, record):
     if digest(root / game) != sha1:
         print(f"note: {game} has changed since it was accepted")
     blobs[record["file"]] = as_made(root / game, Path(record["file"]).suffix)
-    placed = {name: put_back(to, name, blob) for name, blob in blobs.items()}
+    placed = {name: put_file(to, name, blob) for name, blob in blobs.items()}
     known = logged(to)
     for e in reversed(steps):
         e = copy.deepcopy(e)

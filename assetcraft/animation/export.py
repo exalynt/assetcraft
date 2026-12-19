@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 from ..effects.effect import frames_of
+from ..effects.own import kept_in
 from ..shared.files import HOME, asset_folder, repo
 from ..shared.sizes import fit_size
 from .pixels import AROUND, brightness
@@ -17,18 +18,19 @@ GREY = (198, 200, 204)  # behind the sprite in what Wan sees
 SHOWN = 512  # the preview is enlarged by a whole number, to about this
 
 
-def effect_frames(e):
-    return frames_of(e["effect"], opts=e["opts"], fps=e["fps"], start=e["start"], seconds=e["seconds"], fade=e.get("fade"))
+def effect_frames(d, e):
+    code = kept_in(d, [e]).get(e["effect"])  # as it was when it was put on this
+    return frames_of(e["effect"], code=code, opts=e["opts"], fps=e["fps"], start=e["start"], seconds=e["seconds"], fade=e.get("fade"))
 
 
-def compose(s, frames):
+def compose(d, s, frames):
     """Every tick of the animation, with its effects."""
     size, loop = s["size"], s["kind"] == "loop"
     body = [Image.fromarray(frames[f]) for f, ticks in s["plan"] for _ in range(ticks)]
     total = len(body)
     layers = []
     for e in s["effects"]:
-        pics, origin, endless = effect_frames(e)
+        pics, origin, endless = effect_frames(d, e)
         each = 1000 / e["fps"] / TICK
         start, length = moment(s["plan"], e["at"]), math.ceil(len(pics) * each)
         corner = (e["pos"][0] - round(origin[0]), e["pos"][1] - round(origin[1]))
@@ -98,7 +100,7 @@ def finish(d, s, frames=None):
         frames = np.load(d / "drawings.npy")
     if not s.get("plan"):
         s["plan"] = auto_plan(s, frames)
-    shown = compose(s, frames)
+    shown = compose(d, s, frames)
     k = max(1, SHOWN // s["size"])
     pics, lengths = [], []
     for im in shown:
@@ -135,6 +137,9 @@ def finish(d, s, frames=None):
     if cut:
         print(f"CUT OFF at the edge in frames {cut}: skip them with --drop, or make it again at a bigger --size.")
     print("look at:", d / "frames.png")
+    for name, code in kept_in(d, s["effects"]).items():
+        if (now := repo() / ".assets" / name).is_file() and now.read_bytes() != code.read_bytes():
+            print(f"note: {name} has changed since it was put on this. To have it as it is now: assetcraft animate fx {s['name']} --clear, and add it again")
     character = s["name"].split("/")[0]
     if any((HOME / "overlays" / repo().name / character).glob("*/settings.json")):
         print(f"its overlays are for the animation as it was: run `assetcraft overlay {character}` again")

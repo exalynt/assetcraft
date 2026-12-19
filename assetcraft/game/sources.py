@@ -13,6 +13,7 @@ import yaml
 from PIL import Image
 
 from ..animation.takes import open_take, sprite_of, takes
+from ..effects.own import code_of, copy_codes, is_own, kept_in
 from ..shared.files import HOME
 from .made import items, logged
 
@@ -52,9 +53,12 @@ def waiting(root, thing):
     """What's made and not accepted, by kind and name, with its files."""
     taken = {(r["kind"], r["name"].split("/")[1]) for _, r in records(root, thing)} | {(r["kind"], r.get("from")) for _, r in records(root, thing)}
     used = {f for _, r in records(root, thing) for f in r.get("files", {})}
-    left = {}
+    left, codes = {}, {digest(p) for p in sources(root).rglob("*.js")}
     for i in items(root, thing):
-        if (i.kind, i.what) not in taken and not (i.path and i.path.name in used):
+        if i.path and i.path.suffix == ".js":  # an effect's code is kept with whatever was accepted that uses it
+            if digest(i.path) not in codes:
+                left.setdefault((i.kind, i.what), []).append(i.path)
+        elif (i.kind, i.what) not in taken and not (i.path and i.path.name in used):
             left.setdefault((i.kind, i.what), []).append(i.path)
     # The versions that a picked one was drawn beside aren't waiting for anything.
     beside = {i.what for i in items(root, thing) if i.path and i.path.name in used and i.kind == "picture"}
@@ -81,6 +85,7 @@ def save_animation(root, name, to):
     to.mkdir(parents=True, exist_ok=True)
     Image.fromarray(packed(frames)).save(to / "drawings.webp", lossless=True, method=6, exact=True)
     shutil.copyfile(d / "sprite.png", to / "sprite.png")
+    copy_codes(s["effects"], d, to)
     (to / "settings.json").write_text(json.dumps({**s, "drawn": len(frames)}, indent=1) + "\n")
     if not (load_animation(to)[1] == frames).all():
         sys.exit(f"The drawings of {name} didn't come back the same, so nothing was accepted.")
@@ -99,7 +104,8 @@ def same_take(root, name, number, folder):
     kept, frames = load_animation(folder)
     now = np.load(d / "drawings.npy")
     s = {k: portable(root, v) if k == "sprite" else v for k, v in s.items() if k != "touching"}
-    return s == kept and now.shape == frames.shape and bool((now == frames).all())
+    codes = [[p.read_bytes() for p in kept_in(f, s.get("effects", [])).values()] for f in (d, folder)] if s == kept else []
+    return s == kept and codes[0] == codes[1] and now.shape == frames.shape and bool((now == frames).all())
 
 
 def changed_since(root, folder, record):
@@ -175,11 +181,12 @@ class Keeper:
 
 
 def scene_pictures(spec):
-    """Each place in a scene that names a picture: the settings it's in, and the key."""
+    """Each place in a scene that names a picture, or the code of an effect of the game's own: the settings it's in, and the key."""
     todo = [*spec.get("things", [])]
     while todo:
         t = todo.pop()
         yield from ((t, key) for key in ("sprite", "chips", "sheet") if key in t)
+        yield from ((t, key) for key in ("effect", "then", "lands") if isinstance(t.get(key), str) and is_own(t[key]))
         todo += [t[key] for key in ("then", "lands") if isinstance(t.get(key), dict)]
 
 
@@ -210,7 +217,7 @@ def save_scene(root, item, path, here):
                 blob = None
                 new = re.sub(r"[/@]", "-", old) + ".png"
             else:
-                blob, new = (path.parent / old).read_bytes(), Path(old).name
+                blob, new = (code_of(old, path.parent) if is_own(old) else path.parent / old).read_bytes(), Path(old).name
             n = 2
             while (pictures / new).exists() and (pictures / new).read_bytes() != blob:
                 new, n = f"{Path(new).stem}-{n}{Path(new).suffix}", n + 1

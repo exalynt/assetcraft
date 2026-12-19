@@ -98,7 +98,7 @@ Write what the skill that makes it needs, so it can go straight into the command
 | --- | --- | --- |
 | A picture | `assetcraft-pixel-generation` | what it looks like, its pose, which way it faces, how tall, the frame size |
 | An animation | `assetcraft-pixel-animation` | one movement, from start to end: getting ready, doing it, and back. Where each thing goes, no fire, smoke or steam, which are effects, what must stay in every frame, its kind (`attack`, `action`, `change`, `loop`), the frame size: the smallest standard square with room for the widest swing (32, 48, 64, 96, 128, 192 or 256) |
-| An effect | `assetcraft-pixel-effects` | what it looks like, on which moment, where, in front or behind, how it ends, and the closest one in `assetcraft effect list <word>` |
+| An effect | `assetcraft-pixel-effects` | what it looks like, on which moment, where, in front or behind, how it ends, and the closest one in `assetcraft effect list <word>`, or that it's a new one, written in code, when none comes near |
 | A background in layers | `assetcraft-pixel-generation`, with `assetcraft backdrop` | each layer from far to near: what's in it, how high it reaches, how fast it goes by |
 | A button, a panel, a title's shine | `assetcraft-pixel-ui` | what it's made of, its outline, where the light comes from, how tall it is. Its states come by themselves |
 | Something worn, dirt, damage | `assetcraft overlay` | what it looks like, where it sits, how many stages |

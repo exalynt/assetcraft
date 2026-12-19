@@ -44,6 +44,7 @@ Liking one thing accepts that one, and not the rest. If it isn't clear which ver
 - It refuses to write over a file that git doesn't have as it is now. Don't delete that file to get past it: ask.
 - If the sources are over 1 MB, it stops, since git keeps them for good. Tell the user the size, and add `--big` only if they agree.
 - Accept an animation before the overlays and scenes that use it.
+- An effect's code in `.assetcraft/` is JavaScript. If the game's linter complains about it, have it skip that folder.
 - Don't commit unless the user asks. `.assetcraft/` goes in the same commit as the art, so say so.
 
 ## The plan
@@ -75,7 +76,7 @@ What they decide about a whole group of assets, such as "nothing in the swamp sh
 | An animation | every cleaned drawing, its starting sprite, its settings | `retime`, `touchup`, `fx` and `again` all work |
 | An overlay | its art and settings | change the art, or put it on new animations |
 | A scene | its file, its pictures, and the animations it plays | move or retime anything in it |
-| An effect | its name and options, and the sprite it's on | other colors, length or size |
+| An effect | its name and options, and the sprite it's on. The game's own: its code too | other colors, length or size. The game's own: anything |
 | A picture | the prompt, seed and every step to the sprite | edit it, or make it again at another size. A large original is kept on this computer only, and its prompt and seed make it again |
 | A sound, music or a spoken line | the words, seed, length and level, and where a loop was joined | make it again, or one like it. With no `level` there, it was made as loud as the model made it: add `--level off` |
 | A button, a panel or a layer of a background | the drawing it's from, its options, and how that was drawn | other states, corners or colors |

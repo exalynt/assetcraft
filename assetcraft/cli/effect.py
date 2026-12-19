@@ -1,7 +1,8 @@
-"""Find pixelfx's pixel-art effects, look at them, and export them as sheets for a game.
+"""Find pixelfx's pixel-art effects, write new ones, look at them, and export them as sheets for a game.
 
-pixelfx is a fixed copy in ~/pixelfx. Its code runs in a Node that can only read that folder and write to a temporary
-one, with no other programs.
+pixelfx is a fixed copy, in the folder that `where` prints. An effect of the game's own is .assets/<thing>/<what>.js, which `new`
+starts, and <thing>/<what>.js is its name wherever an effect goes. Their code runs in a Node that can only read those and write to a
+temporary folder, with no other programs.
 """
 import shlex
 import sys
@@ -10,7 +11,7 @@ from typing import Annotated
 
 import typer
 
-from ..effects.effect import find, make_previews, write_sheet
+from ..effects.effect import find, make_previews, new, where, write_sheet
 from ..shared.sizes import SIZES
 from . import command
 
@@ -32,9 +33,22 @@ def list_command(
     find(words or [], on)
 
 
+@app.command("where", help="the folder pixelfx is in, or the file with an effect's code, with its options at the top")
+def where_command(effect: Annotated[str | None, typer.Argument(help="such as pickups/coin-spin", show_default=False)] = None):
+    where(effect)
+
+
+@app.command("new", help="start an effect of the game's own, in .assets/<thing>/<what>.js")
+def new_command(
+    name: Annotated[str, typer.Argument(help="<thing>/<what>, such as slime/burst", show_default=False)],
+    loop: Annotated[bool, typer.Option("--loop", help="one that goes on, without a seam")] = False,
+):
+    new(name, loop)
+
+
 @app.command("preview", help="a moving .webp and a sheet of stills, to look at and choose from")
 def preview(
-    effect: Annotated[list[str], typer.Argument(help="such as pickups/coin-spin", show_default=False)],
+    effect: Annotated[list[str], typer.Argument(help="such as pickups/coin-spin, or slime/burst.js for the game's own", show_default=False)],
     name: Annotated[str, typer.Option("--name", help="<thing>/<what>, such as robot/dust")],
     out: Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")] = None,
     bg: Annotated[str, typer.Option("--bg", help="a color, or a picture of the game to show it over")] = "#16141f",

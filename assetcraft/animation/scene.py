@@ -14,6 +14,7 @@ import yaml
 from PIL import Image, ImageDraw
 
 from ..effects.effect import frames_of
+from ..effects.own import code_of, is_own
 from ..effects.pixelfx import uses_sprite
 from ..shared.files import HOME, asset_folder, log_made
 from ..shared.sizes import SIZES
@@ -109,9 +110,12 @@ class Scene:
                 return pics, (own[0] - box[0], own[1] - box[1]), s["kind"] == "loop"
         return pics, (0, 0), s["kind"] == "loop"
 
+    def code(self, name):
+        return code_of(name, self.folder) if is_own(name) else None
+
     @functools.cache  # noqa: B019
     def effect(self, name, opts, start, seconds, fade, on=None):
-        return frames_of(name, opts=opts, fps=1000 / self.ms, start=start, seconds=seconds, fade=fade, on=on)
+        return frames_of(name, code=self.code(name), opts=opts, fps=1000 / self.ms, start=start, seconds=seconds, fade=fade, on=on)
 
     def effect_of(self, t, on=None):
         opts = json.dumps(t["opts"]) if t.get("opts") else None
@@ -208,7 +212,7 @@ class Scene:
     def follow(self, t, at, x, y, rng, pic=None):
         """What comes of something: an effect or a sheet, where it is. One that draws on a sprite gets its picture."""
         t = {"effect": t} if isinstance(t, str) else dict(t)
-        if "effect" in t and pic is not None and uses_sprite(t["effect"]):
+        if "effect" in t and pic is not None and uses_sprite(t["effect"], self.code(t["effect"])):
             only("`then`", t, {"effect", "until"} | OWN["effect"])
             frames, origin, loop = self.effect_of(t, Sprite(pic))
             left, top, right, bottom = pic.getbbox()
