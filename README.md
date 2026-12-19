@@ -1,4 +1,6 @@
-# assetcraft
+<h1 align="center">
+  <img src="docs/logo/assetcraft-logo.svg" alt="assetcraft" width="560">
+</h1>
 
 Pixel art, animations, effects and sounds for games, made on your own GPU by
 asking your coding agent for them: Claude Code, Codex, Cursor, or another that
