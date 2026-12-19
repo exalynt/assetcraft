@@ -1,5 +1,6 @@
-"""The API of the local ComfyUI (see docs/comfyui.md), and the models it has to have."""
+"""Where the user's ComfyUI is, its API (see docs/comfyui.md), and the models it has to have."""
 import hashlib
+import http.client
 import json
 import os
 import sys
@@ -10,7 +11,46 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-BASE = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188")
+from .files import HOME
+
+HERE = "http://127.0.0.1:8188"  # this computer, at ComfyUI's own port: where it is unless the user says otherwise
+SETTINGS = HOME / "settings.json"
+
+
+def as_url(text):
+    """The address as the user gives it, such as gpu-computer or 192.168.1.50:8188, as a URL."""
+    bare, text = "://" not in text, text.strip()
+    wrong = ValueError(f"{text} isn't an address, such as http://192.168.1.50:8188")
+    try:
+        url = urllib.parse.urlsplit(f"http://{text}" if bare else text)
+        port = ":8188" if bare and url.port is None else ""
+    except ValueError:  # its port isn't a number, for one
+        raise wrong from None
+    if url.scheme not in ("http", "https") or not url.hostname or url.query or url.fragment:
+        raise wrong
+    return f"{url.scheme}://{url.netloc}{port}{url.path.rstrip('/')}"
+
+
+def settings():
+    try:
+        found = json.loads(SETTINGS.read_text())
+    except (OSError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def address():
+    """Where ComfyUI is, and what says so."""
+    for url, who in ((os.environ.get("COMFYUI_URL"), "COMFYUI_URL"), (settings().get("comfyui"), "assetcraft connect")):
+        if url:
+            try:
+                return as_url(url), who
+            except ValueError:
+                return url, who  # `call` says what's wrong with it
+    return HERE, None
+
+
+BASE, SAID_BY = address()
 JOB = "assetcraft-"  # starts the client id of each job, so `clean` knows which of ComfyUI's are ours
 FLUX_MODEL = "flux-2-klein-4b-fp8.safetensors"
 FLUX_TEXT = "qwen_3_4b.safetensors"
@@ -29,19 +69,21 @@ VOICE_NODE = "FB_Qwen3TTSVoiceDesign"
 CLONE_NODE = "FB_Qwen3TTSVoiceClone"
 
 
-def call(path, body=None, timeout=60, raw=None, content_type=None, method=None):
+def call(path, body=None, timeout=60, raw=None, content_type=None, method=None, base=BASE):
     data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
-    req = urllib.request.Request(BASE + path, data=data, method=method or ("POST" if data is not None else "GET"))
-    if data is not None:
-        req.add_header("Content-Type", content_type or "application/json")
     try:
+        req = urllib.request.Request(base + path, data=data, method=method or ("POST" if data is not None else "GET"))
+        if data is not None:
+            req.add_header("Content-Type", content_type or "application/json")
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.read()
     except urllib.error.HTTPError as e:
         detail = e.read()[:2000].decode(errors="replace")
         sys.exit(f"ComfyUI answered {e.code} on {path}: {detail}")
-    except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
-        sys.exit(f"ComfyUI isn't reachable at {BASE} ({e}). Open ComfyUI Desktop on Windows and wait for it to load.")
+    except (OSError, ValueError, http.client.HTTPException) as e:
+        where = "this computer" if base == HERE else f"from {SAID_BY}" if base == BASE and SAID_BY else "the address given"
+        other = "change COMFYUI_URL" if SAID_BY == "COMFYUI_URL" else "say where with: assetcraft connect <address>"
+        sys.exit(f"ComfyUI isn't reachable at {base}, {where} ({e}). Start it and wait for it to load. If it's somewhere else, {other}")
 
 
 def upload(path, name):
@@ -96,6 +138,30 @@ def run(graph, timeout=1800):
     if not files:
         sys.exit("ComfyUI finished but returned no file.")
     return files
+
+
+def version(base=BASE):
+    try:
+        return json.loads(call("/system_stats", timeout=10, base=base))["system"]["comfyui_version"]
+    except (ValueError, KeyError, TypeError):
+        sys.exit(f"Something answers at {base}, but it isn't ComfyUI.")
+
+
+def connect(a):
+    """Remember where ComfyUI is, once it has answered there, or say where it's looked for."""
+    if a.address or a.here:
+        url = HERE if a.here else a.address
+        # This computer is what it goes by without being told, so that's never saved, and it needn't be running yet.
+        found = None if a.here else version(url)
+        kept = {k: v for k, v in settings().items() if k != "comfyui"} | ({} if url == HERE else {"comfyui": url})
+        SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+        SETTINGS.write_text(json.dumps(kept, indent=2) + "\n")
+        print(f"ComfyUI {found} answers at {url}, and that's where it's looked for from now on" if found else f"ComfyUI is looked for at {url}, this computer")
+        if SAID_BY == "COMFYUI_URL":
+            print(f"note: COMFYUI_URL is set to {BASE}, and goes before this. Unset it to use {url}")
+        return
+    print(f"ComfyUI is looked for at {BASE}, " + (f"from {SAID_BY}" if SAID_BY else "this computer"), flush=True)
+    print(f"ComfyUI {version()} answers there")
 
 
 def unload():

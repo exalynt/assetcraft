@@ -130,7 +130,7 @@ It stays a layer of its own. Both sheets leave it out, and `sheet` prints when a
 - **`assetcraft parts`**, below, for a character that must not change by a single pixel, such as standing and breathing. Its walk is stiff.
 - Tried and dropped, so don't suggest them: 3D models turned into pixel art (Blender, SpriteKiln), and separate drawings for the side view.
 
-Wan 2.2, its speed LoRAs and the pixel-animate LoRA are Apache 2.0. The models and where they came from are in `docs/comfyui.md` in the assetcraft repository, and `docs/animation.md` says why it all works as it does. The ComfyUI Desktop window has to be open on Windows: if it can't be reached, ask the user to open it. Wan needs nearly all of the GPU, so if another program, such as LM Studio, has a model loaded, ask first. `assetcraft unload` frees it.
+Wan 2.2, its speed LoRAs and the pixel-animate LoRA are Apache 2.0. The models and where they came from are in `docs/comfyui.md` in the assetcraft repository, and `docs/animation.md` says why it all works as it does. It runs in the user's ComfyUI, on this computer unless `assetcraft connect` says where else: if it can't be reached, ask the user to start it, or where it is. Wan needs nearly all of the GPU, so if another program, such as LM Studio, has a model loaded, ask first. `assetcraft unload` frees it.
 
 ## assetcraft parts: moving the parts of one picture
 

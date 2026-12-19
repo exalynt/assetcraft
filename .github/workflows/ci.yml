@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: 24
       # For the tests' own Python below. assetcraft gets its own from uv.
-      - run: pip install numpy pillow pyyaml scipy "typer>=0.29,<0.30"
+      - run: pip install "av>=17.1,<19" numpy pillow pyyaml scipy "typer>=0.29,<0.30"
       - uses: astral-sh/setup-uv@v7
       - run: uv tool install --python 3.11 .
       - run: ~/.local/bin/assetcraft install --agent claude --agent codex
@@ -426,6 +426,52 @@ jobs:
           busy.clear()
           assert clean("--yes").returncode == 0
           assert set(records) == {str(i) for i, (_, _, goes) in enumerate(made) if not goes} and list(history) == ["b"], (records, history)
+          PY
+      - name: Say where ComfyUI is
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          python3 - <<'PY'
+          import json, os, subprocess, tempfile, threading
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+          from pathlib import Path
+
+          def serve(body):
+              class Server(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(body)
+                  def log_message(self, *args):
+                      pass
+              server = HTTPServer(("127.0.0.1", 0), Server)
+              threading.Thread(target=server.serve_forever, daemon=True).start()
+              return f"127.0.0.1:{server.server_port}"
+
+          comfyui, other = serve(json.dumps({"system": {"comfyui_version": "1.2.3"}}).encode()), serve(b"hello")
+          home = Path(tempfile.mkdtemp())
+          saved = home / "settings.json"
+          env = {k: v for k, v in os.environ.items() if k != "COMFYUI_URL"} | {"ASSETCRAFT_HOME": str(home)}
+          def connect(*args, **more):
+              r = subprocess.run(["assetcraft", "connect", *args], env=env | more, capture_output=True, text=True)
+              print(args, more, r.returncode, r.stdout, r.stderr)
+              return r.returncode, r.stdout + r.stderr
+
+          assert "at http://127.0.0.1:8188, this computer" in connect()[1]
+          code, said = connect(comfyui)  # without http://
+          assert code == 0 and "ComfyUI 1.2.3 answers" in said and json.loads(saved.read_text()) == {"comfyui": f"http://{comfyui}"}
+          assert connect() == (0, f"ComfyUI is looked for at http://{comfyui}, from assetcraft connect\nComfyUI 1.2.3 answers there\n")
+          # What isn't ComfyUI, or an address, or there at all, isn't saved.
+          for wrong in (other, "ftp://somewhere", "host:port", "127.0.0.1:9"):
+              code, said = connect(wrong)
+              assert code != 0 and "Traceback" not in said and json.loads(saved.read_text()) == {"comfyui": f"http://{comfyui}"}, wrong
+          code, said = connect(COMFYUI_URL=other)
+          assert code != 0 and f"at http://{other}, from COMFYUI_URL" in said and "isn't ComfyUI" in said
+          code, said = connect(COMFYUI_URL="http://host:port")
+          assert code != 0 and "Traceback" not in said and "change COMFYUI_URL" in said
+          assert connect("--here")[0] == 0 and json.loads(saved.read_text()) == {}
+          assert "this computer" in connect()[1]
+          saved.write_text("not json")
+          assert "this computer" in connect()[1]
           PY
       - name: Remove it
         run: |

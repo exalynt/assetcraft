@@ -119,7 +119,7 @@ Don't recommend what these can't do, or what isn't needed:
 - **Each state of a button, or a button for each word.** One drawing gives all of its states and sizes, and the game writes the words.
 - **A louder or quieter version of a sound.** All of them are made equally loud, and the game sets the volume of each.
 - **The same tune in several versions.** The model can't play one again. Tracks can share their instruments.
-- **A paid or cloud service.** All of it runs on the user's own PC.
+- **A paid or cloud service.** All of it runs on the user's own computers.
 
 ## The list
 

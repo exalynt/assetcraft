@@ -1,12 +1,39 @@
 # ComfyUI
 
-The models run in [ComfyUI Desktop](https://www.comfy.org/download) on Windows,
-and `assetcraft` asks it for things over its API at <http://127.0.0.1:8188>. It
-only works while its window is open. It has no password, and only this PC can
-reach it. WSL reaches it at the same address with
+The models run in [ComfyUI](https://www.comfy.org/download), and `assetcraft` asks it
+for things over its API. It only works while ComfyUI is running. `assetcraft` looks
+for it in the first of these that's there:
+
+1. `COMFYUI_URL`, for one run or one shell.
+2. The address that `assetcraft connect` saved.
+3. This computer, at <http://127.0.0.1:8188>, ComfyUI's own default.
+
+The paths below are those of ComfyUI Desktop on Windows, where it was set up, on an
+RTX 5080 with 16 GB, which Wan needs nearly all of. From WSL, ComfyUI on the same
+computer's Windows is at the default address with
 [mirrored networking](https://learn.microsoft.com/windows/wsl/networking#mirrored-mode-networking).
 
-It was set up on an RTX 5080 with 16 GB, which Wan needs nearly all of.
+## On another computer
+
+The models and the voice nodes go on the computer with ComfyUI. `assetcraft` and
+pixelfx, which needs no GPU, stay on yours.
+
+1. Start ComfyUI with `--listen 0.0.0.0 --port 8188`, so that other computers can
+   reach it. In ComfyUI Desktop, that's **Startup arguments** on the build's page.
+2. Let port 8188 through that computer's firewall, for your own network only.
+3. On yours, say where it is. It's saved once ComfyUI answers there:
+
+```bash
+assetcraft connect 192.168.1.50:8188
+assetcraft connect          # where it's looked for, and whether it answers
+assetcraft connect --here   # back to this computer
+```
+
+ComfyUI has no password, so anyone who reaches that port can use it. Never open it
+to the internet. Over Tailscale or another VPN, `--listen` can have only that
+address, with `127.0.0.1` for the computer itself: `--listen 127.0.0.1,100.64.0.5`.
+With SSH, it needn't listen to others at all, and there's nothing to say here:
+`ssh -N -L 8188:127.0.0.1:8188 you@gpu-computer`.
 
 ## Models
 
@@ -46,7 +73,7 @@ for one, doesn't.
 
 Voices use a community node pack,
 [flybirdxx/ComfyUI-Qwen-TTS](https://github.com/flybirdxx/ComfyUI-Qwen-TTS),
-at commit 6f6faee. It's code that runs on your PC, so read what changed before
+at commit 6f6faee. It's code that runs on ComfyUI's computer, so read what changed before
 moving to a newer one.
 
 1. Clone it into `custom_nodes`, in
@@ -72,5 +99,5 @@ moving to a newer one.
 - **Updates:** ComfyUI Desktop updates itself. Make one of each kind of asset
   afterwards to check that nothing broke. The voice pack is the likeliest to,
   since it depends on the `transformers` version.
-- **Restart** from its menu, or:
+- **Restart** from its menu, or, at its own address:
   `curl -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8188/v2/manager/reboot`

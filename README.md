@@ -45,8 +45,8 @@ The skills say when and how to make each thing, and run one command,
 
 You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/) or pipx, Node.js 24
 for the effects, and a coding agent that loads skills: Claude Code, Codex, Cursor,
-Gemini CLI, GitHub Copilot CLI or Windsurf. It's built for WSL, with ComfyUI
-Desktop running on Windows.
+Gemini CLI, GitHub Copilot CLI or Windsurf. ComfyUI can be on the same computer, or
+on [another one of yours](docs/comfyui.md#on-another-computer) with a better GPU.
 
 ```bash
 uv tool install git+https://github.com/exalynt/assetcraft   # or: pipx install git+https://github.com/exalynt/assetcraft
@@ -69,8 +69,9 @@ exactly what's written where.
 | `assetcraft version`  | The version, with its commit. `--check` compares it with the latest.        |
 
 Each takes `--json`, but `version`. Then [set up ComfyUI](docs/comfyui.md), which is
-about 67 GB of models, and check it with `assetcraft status`. The effects work
-without it.
+about 67 GB of models, and check it with `assetcraft status`. It's looked for on this
+computer, unless you say where else with `assetcraft connect <address>`. The effects
+work without it.
 
 Two more are optional: [Aseprite](https://www.aseprite.org/) for touching up
 animations, and [its MCP server](https://github.com/diivi/aseprite-mcp), so
@@ -326,6 +327,7 @@ assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `of
 | Large pictures that sprites were made from | `~/.local/share/assetcraft/originals/`        |
 | The skills, for each agent                | Its own folder, as [docs/agents.md](docs/agents.md) says |
 | What was installed where                  | `~/.local/share/assetcraft/install.json`       |
+| Where ComfyUI is, if not on this computer | `~/.local/share/assetcraft/settings.json`      |
 
 Back up `voices/` if a game uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL` and
 `PIXELFX_DIR` change where it keeps its files, finds ComfyUI and finds pixelfx.

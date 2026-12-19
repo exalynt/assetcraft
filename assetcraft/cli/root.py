@@ -1,4 +1,4 @@
-"""Pictures, sounds, voices and music from the local ComfyUI (see docs/comfyui.md).
+"""Pictures, sounds, voices and music from your ComfyUI (see docs/comfyui.md).
 
 What's made goes to <repo>/.assets/<thing>/ for --name <thing>/<what>, with
 every request logged to prompts.jsonl beside them.

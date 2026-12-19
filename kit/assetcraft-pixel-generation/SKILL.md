@@ -9,7 +9,7 @@ This is the first of three skills: **assetcraft-pixel-generation** draws the sti
 
 **Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Put its `Theme:` and `Look:` in the prompt, give `pixelate` its `Colors:` as `--palette`, and keep to its `Never:`. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
 
-It all runs on the user's own GPU, and only while the ComfyUI Desktop window is open on Windows. If `status` can't reach it, ask the user to open it. `docs/comfyui.md` in the assetcraft repository has its setup and models. If another program, such as LM Studio, has a model on the GPU, ask before making anything (this needs about 12 GB); `unload` frees it.
+It all runs on the user's own GPU, in their ComfyUI, on this computer unless `assetcraft connect` says where else. If `status` can't reach it, ask the user to start it, or where it is. `docs/comfyui.md` in the assetcraft repository has its setup and models. If another program, such as LM Studio, has a model on the GPU, ask before making anything (this needs about 12 GB); `unload` frees it.
 
 ```bash
 assetcraft status                                   # up? GPU memory, models present

@@ -46,7 +46,7 @@ Every sound effect, spoken line and piece of music comes out equally loud, at -2
 
 ## ComfyUI
 
-It runs on the user's own GPU, and only while the ComfyUI Desktop window is open on Windows. If `status` can't reach it, ask the user to open it. `docs/comfyui.md` in the assetcraft repository has its setup and models. If another program, such as LM Studio, has a model on the GPU, ask before making anything; `assetcraft unload` frees it.
+It runs on the user's own GPU, in their ComfyUI, on this computer unless `assetcraft connect` says where else. If `status` can't reach it, ask the user to start it, or where it is. `docs/comfyui.md` in the assetcraft repository has its setup and models. If another program, such as LM Studio, has a model on the GPU, ask before making anything; `assetcraft unload` frees it.
 
 ## License
 

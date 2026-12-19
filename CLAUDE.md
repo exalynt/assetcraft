@@ -52,7 +52,8 @@ in it goes in those skills too. No code reads it.
 
 ## Rules
 
-- ComfyUI can be on any computer, so only its API is used, at `COMFYUI_URL`. Never read, write or delete a file of its
+- ComfyUI can be on any computer, so only its API is used, at `BASE` in `shared/comfyui.py`: `COMFYUI_URL`,
+  or what `assetcraft connect` saved, or else this computer. Never say it's in one place or on one system. Never read, write or delete a file of its
   own by a path. All that's sent and made goes in its temp folder, which it empties itself: no `SaveImage` or `SaveAudio`.
 - The skills are installed as copies, never links. With `uv tool install --editable .`, the code
   here is live in every project at once, but a skill is live only after `assetcraft update`. Leave
@@ -65,7 +66,7 @@ in it goes in those skills too. No code reads it.
   `command.start`, since Typer's options take one each.
 - A skill and the command change together, and ship together. Never write a path to this
   repository or to a script in a skill: only `assetcraft ...`. `docs/` is the exception.
-- Everything runs on the user's own PC, in ComfyUI and pixelfx. Never add or
+- Everything runs on the user's own computers, in ComfyUI and pixelfx. Never add or
   suggest a paid or cloud service.
 - Skills are for any game, so nothing about one project goes in them.
 - A skill's name starts with `assetcraft-`, in its folder and its `name:`.
