@@ -3,13 +3,15 @@
 The skills in `skills/` tell an agent when and how to make game assets. They run
 the `assetcraft` command, whose code is in `assetcraft/`:
 
-- `cli.py` sends `animate`, `effect` and `parts` to their own modules,
+- `cli.py` sends `animate`, `effect`, `parts` and `overlay` to their own modules,
   `install`, `update`, `remove` and `version` to `install.py`, and everything
   else to `assets.py`.
 - `assets.py` has the pictures, sounds, voices and music, the ComfyUI API, the
   palette code, the standard sizes, and where files go. The others use it.
 - `animate.py` is Wan. Read `docs/animation.md` before changing it.
 - `effect.py` runs pixelfx, and `parts.py` moves the parts of one picture.
+- `overlay.py` follows the body through an animation, so any art can go along. It
+  has no art of its own, and knows nothing about what it's for.
 - `install.py` uses only Python's standard library, since it runs before the rest
   is there.
 

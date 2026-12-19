@@ -417,6 +417,9 @@ def finish(d, s, frames=None):
     if cut:
         print(f"CUT OFF at the edge in frames {cut}: skip them with --drop, or make it again at a bigger --size.")
     print("look at:", d / "frames.png")
+    character = s["name"].split("/")[0]
+    if any((assets.HOME / "overlays" / repo().name / character).glob("*/settings.json")):
+        print(f"its overlays are for the animation as it was: run `assetcraft overlay {character}` again")
 
 
 def cmd_make(a):

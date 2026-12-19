@@ -22,6 +22,37 @@ whoever changes it.
 5. **Write.** The moving preview and the sheet go to `.assets/`. The frames and
    settings are kept, so `retime`, `touchup` and `fx` need no new clip.
 
+## Overlays
+
+`assetcraft overlay` finds, for each pixel of each drawing, where it was in the
+starting picture, and gives it the art that's there.
+
+- **One drawing to the next.** It compares small patches, at a small size first.
+  Wan's every frame is used, not only the kept ones, since less moves between them.
+- **The unsure go along with the sure.** In one flat color, or along a straight
+  edge, every place looks the same. Without this, only about half of a plain
+  sprite was followed, though a detailed one was followed well.
+- **Then against the starting picture**, or small errors add up. Each pixel also
+  tries its neighbors' answer and the starting pose, which finds parts that were
+  hidden and came back.
+- **From both ends.** An attack ends in its starting pose, so it's followed
+  backwards too. A blow can cross half the frame in one drawing, which can't be
+  followed, but the way back up is slow.
+- **What's attached** takes the turn and the move that best fit the pixels around
+  its spot. On a body turned up to 30 degrees in known steps, the spot was never
+  more than a pixel off. It turns in steps of 7.5 degrees, or it shivered.
+- **`TORN`** is when many pixels next to each other came from far apart. The limit
+  comes from one character, so look at the pages as well.
+
+Tried, and left out:
+
+- **Taking parts away.** What was behind an arm was never drawn. Filling it in from
+  the starting sprite worked until the body twisted.
+- **Coloring the parts before Wan**, so each pixel says which part it is. It's
+  followed much better through a twist, and 25 colors did better than 40, which
+  blurred into each other. But every animation has to be made again, and the
+  sprite's own colors put back.
+
 ## What was learned
 
 - **640x640, not 768x768.** At 768 square the character flashed dark and bright,

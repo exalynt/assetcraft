@@ -1,6 +1,6 @@
 ---
 name: assetcraft-pixel-animation
-description: Animate a pixel-art character or object from one sprite with Wan 2.2 in ComfyUI, free on the user's own GPU - attacks, walks, flying, turns, waves, jumps, hits, deaths - then clean it to true pixels at a standard frame size, time it, touch it up in Aseprite, and export the game's sheet. Use whenever the user wants a sprite to move, wants a change to an animation, or wants an animated character that doesn't exist yet (assetcraft-pixel-generation draws its starting pose first). For explosions, dust and magic on their own, use assetcraft-pixel-effects.
+description: Animate a pixel-art character or object from one sprite with Wan 2.2 in ComfyUI, free on the user's own GPU - attacks, walks, flying, turns, waves, jumps, hits, deaths - then clean it to true pixels at a standard frame size, time it, touch it up in Aseprite, put other art on it that moves along, and export the game's sheet. Use whenever the user wants a sprite to move, wants a change to an animation, wants something added to an animated character that moves with it (clothes, gear, marks, damage), or wants an animated character that doesn't exist yet (assetcraft-pixel-generation draws its starting pose first). For explosions, dust and magic on their own, use assetcraft-pixel-effects.
 ---
 
 # Animating pixel art with Wan
@@ -18,13 +18,14 @@ assetcraft animate touchup troll/club                       # out to an Aseprite
 assetcraft animate fx troll/club impacts/blunt-hit --at 13 --pos 26,116      # only when the user asks. --clear takes it off
 assetcraft animate sheet troll/club -o ui/src/games/<id>/art/troll-club.webp  # only once it's approved
 assetcraft animate list
+assetcraft overlay troll/hat --attach hat.png --at 63,45     # only when the user asks: art that moves with all of its animations, without a GPU
 ```
 
 ## What the user wants
 
 - **One clip for each animation asked for, then change it as they say.** Never a batch of seeds to choose from: they want quick rounds, not a long wait. Asked for three movements, make them one after another and show each as it's done.
 - **Two files for each, and nothing else**: the animation, `.assets/<character>/<move>.webp`, and its sprite sheet, `<move>-sheet.webp`, with every drawing in order at 1x. Only that movement is in them: no background, no scene, no comparison side by side, no movements joined together. The script writes both, and a new version replaces them. The character's picture, sounds and voice are in the same folder, so use the name that's already in `.assets/`, and put nothing there the user didn't ask for. What it works with is in `~/.local/share/assetcraft/takes/<repo>/`, for you to read and not to show.
-- **Effects only when they ask.**
+- **Effects and overlays only when they ask.** An overlay adds two files for each movement, as below.
 - **Snappy rather than smooth**, with few drawings and long holds. Wan's own timing is too smooth for pixel art.
 - **Standard sizes and a true pixel look**, as below.
 
@@ -60,6 +61,46 @@ assetcraft animate list
 - The sprite goes in pixel for pixel, and stands on the same line in every frame. Nothing is ever scaled or turned afterwards. Every pixel is solid or empty, in one of the sprite's own colors, 40 at most.
 - Wan works on about 640x640. At 768x768 the character flashed dark and bright. At 256 a pixel is only 2 of the video's, which hasn't been tried, so expect more to clean up.
 - One pixel size in a game: check the sizes of its other art first.
+
+## Facing both ways
+
+Make every movement facing the same way, and let the game mirror it for the other. Never run `make` again for the other side: it takes as long, and the character comes out different. Nearly every engine can flip a sprite as it draws it, at no cost and with no more files, and that covers the still picture and all of its animations. In Phaser 4, for example, it's `sprite.setFlipX(true)`. Check how the game's own engine does it.
+
+- Flip each frame in its place, around its middle. Flipping a whole sheet also reverses the order of its frames.
+- An effect is a sheet of its own, so flip it too, around its origin. Its `x` in the character's frame becomes the frame's width minus `x`.
+- Flipping the picture often leaves the rest where it was: an off-center hitbox, or the point a shot comes from. Check those in the game, and mirror them as well.
+- Lettering reads backward, what's in one hand moves to the other, and light from one side comes from the other. Most games accept the last two. Tell the user if the character has lettering, or anything else that has to stay on its side.
+
+## Overlays: art that moves with the character
+
+`assetcraft overlay` takes any art, drawn once for the starting sprite, and makes it move with the body through all of the character's animations. It needs no GPU, and takes a few seconds for each. The game draws the result on top, so the animations don't change. What it's for is up to the user: clothes, gear, dirt, damage, team colors. Never make another version of a character with `make` for something an overlay can do.
+
+```bash
+assetcraft overlay troll                                            # where its start.png is, to draw over
+assetcraft overlay troll/vest --paint vest.png                      # flat on the body
+assetcraft overlay troll/mud --paint mud-1.png mud-2.png mud-3.png  # versions of it, in one sheet
+assetcraft overlay troll/hat --attach hat.png --at 63,45            # sits on one spot, and can stick out
+assetcraft overlay troll/flag --attach flag.png --at 92,50 --grip 2,44 --behind
+assetcraft overlay troll/torch --point 78,50                        # no art: where that spot is in each frame
+assetcraft overlay troll                                            # makes them all again, after an animation changes
+```
+
+- **`--paint`** is for what lies flat on the body. Draw it on a copy of `start.png`, or on an empty picture of the same size, so it can also come from the user or from Aseprite. Shade it as the sprite is shaded there.
+- **`--attach`** is for what sticks out. `--at` is the spot of `start.png` it sits on, and `--grip` the pixel of the item that goes there: the middle of its bottom, unless you say. An item drawn in place over `start.png` needs no `--grip`. `--behind` puts it behind the character, and `--upright` keeps it from tilting. Choose a spot that moves as the item should: a flag on a shoulder leans when the arm swings.
+- **`--point`** is for what the game makes itself, such as particles, a light or a held item. It writes `<character>-<overlay>.json`, with `x`, `y`, `turn` in degrees clockwise, and `seen`, for every frame of every movement.
+- Keep to the sprite's pixel size, with every pixel solid or empty.
+- **Look at the page of each movement**, at the path it prints, and above all at frames it calls `TORN` or `OUT OF SIGHT`. Then show the user the moving previews, `<move>-<overlay>.webp`.
+- In the game, draw `<move>-<overlay>-sheet.webp` on top of the character, at the same place, flip and frame. Versions are one under the other, and it prints how to count them. An item that sticks out gets bigger frames with the character's in the middle, so line both up by their middles. In Phaser 4, for example, it's a second sprite whose frame is set from the first one's.
+
+**What it can't do.** Tell the user before making one that runs into these:
+
+- It only adds. Missing parts, holes to see through and a ragged outline need an animation of their own.
+- It only knows what the starting sprite shows. Where the body twists or an arm covers it, painted art tears or lands on the wrong part. Dirt and scratches hide that, while clothes, stripes and lettering don't. What's attached can slip to another part there too, and it doesn't always warn. For such a movement, leave the overlay out, or make the movement again with less of a twist.
+- Painted art stays inside the outline, and keeps its own shading as the body turns.
+- What's attached is one stiff, flat piece: it doesn't bend, swing or show another side. Lines one pixel wide break up as it turns.
+- It's in front of the whole body or behind all of it, so an arm can't pass between.
+- It works on movements from `make`, not on those from `assetcraft parts` or on other sprite sheets.
+- Each overlay is one more sheet for each movement, and goes with one version of it. After `again`, `retime` or `touchup`, run `assetcraft overlay <character>`.
 
 ## Touching up in Aseprite
 

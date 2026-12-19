@@ -51,6 +51,8 @@ assetcraft unload                                   # free the GPU now
 ## A character that will be animated
 
 - Ask for the whole body, standing, arms a little away from the body and legs apart, with nothing cut off, on a plain flat green background, facing the way it'll face in the game. A separately drawn side view comes out with other proportions, often shorter and wider, so never draw one to go with a front view.
+- If it has to face both left and right, draw it facing one way, and the game flips it for the other. Leave out lettering, which would read backward.
+- Don't draw it again with other clothes, gear, dirt or damage. `assetcraft overlay` puts such art on all of its animations: see `assetcraft-pixel-animation`.
 - Make the big picture, let the user pick, and only then `pixelate --size`. If the game already has the character, use its own sprite and don't draw it again.
 
 ## Licenses

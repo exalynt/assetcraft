@@ -72,6 +72,7 @@ Ask Claude Code for what you want, in the game's repository:
 - "Draw a troll shopkeeper, 96 pixels tall."
 - "Animate the wrecker smashing its ball on the ground."
 - "Make the hit slower, and add dust when it lands."
+- "Put this hat on the wrecker, in all of its animations."
 - "Give him a gruff voice and three greetings."
 
 Or run the command. Each has its own `--help`:
@@ -83,8 +84,40 @@ assetcraft animate make .assets/robot/robot.png --name robot/jump --kind action 
   --character "A small blue robot with two arms and short metal legs" \
   --does "It crouches down low, jumps straight up high into the air, then lands back on its feet"
 assetcraft animate fx robot/jump impacts/blunt-hit --at 18 --pos 64,120
+assetcraft overlay robot/hat --attach hat.png --at 64,30
 assetcraft sfx "springy boing, then a light metal landing" --name robot/jump -d 1.5
 ```
+
+## Overlays
+
+An overlay is your own art on a character, as a layer the game draws on top of
+its animations. Draw it once, on the starting sprite, and `assetcraft overlay`
+makes it move with the body in every animation. It uses no GPU, and the
+animations don't change. What it is doesn't matter: clothes, gear, dirt, damage,
+team colors.
+
+```bash
+assetcraft overlay robot                                  # where its start.png is, to draw over
+assetcraft overlay robot/vest --paint vest.png            # flat on the body
+assetcraft overlay robot/hat --attach hat.png --at 64,30  # sits on one spot, and can stick out
+assetcraft overlay robot/spark --point 78,50              # no art: where that spot is in each frame, as JSON
+```
+
+What it can't do:
+
+- **Take anything away.** A layer only adds, so a missing arm needs an animation of
+  its own.
+- **Show a side the starting sprite doesn't.** Where the body twists or is covered,
+  what's painted on it can tear. It names those frames. Clothes and lettering show
+  it far more than dirt or scratches. What's attached can slip there too, without
+  a warning, so look at every frame of a twist.
+- **Bend or swing what's attached.** It moves and turns as one stiff, flat piece.
+- **Pass an arm in front of it.** What's attached is in front of the whole body, or
+  with `--behind`, behind all of it.
+- **Use half-clear pixels.** Add a glow or a fade in the game.
+- **Follow other sprite sheets.** It works on what `assetcraft animate make` made.
+- **Keep up by itself.** There's one sheet for each animation, for that version of
+  it. After a change, run `assetcraft overlay robot` again.
 
 ## The look it keeps
 
@@ -104,6 +137,7 @@ assetcraft sfx "springy boing, then a light metal landing" --name robot/jump -d 
 | What you asked for                        | `.assets/<thing>/` in the repository you're in |
 | Saved voices                              | `~/.local/share/assetcraft/voices/`            |
 | Each clip, to change an animation later   | `~/.local/share/assetcraft/takes/`             |
+| Each overlay, to make it again            | `~/.local/share/assetcraft/overlays/`          |
 
 Back up `voices/` if a game uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL` and
 `PIXELFX_DIR` change where it keeps its files, finds ComfyUI and finds pixelfx.

@@ -57,6 +57,42 @@ jobs:
           assetcraft effect preview impacts/blunt-hit --name robot/dust --fps 12
           test -s .assets/robot/dust.webp
           test -z "$(git status --porcelain -- .assets)"
+      - name: Put overlays on an animation
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          cd "$RUNNER_TEMP/game"
+          # There's no GPU to animate with, so this is a take made by hand: a block with a face that moves right.
+          python3 - <<'PY'
+          import json, pathlib
+          import numpy as np
+          from PIL import Image
+          take = pathlib.Path.home() / ".local/share/assetcraft/takes/game/robot/slide/1"
+          take.mkdir(parents=True)
+          first = Image.new("RGBA", (64, 64))
+          for color, box in (((20, 20, 30), (16, 24, 40, 60)), ((190, 120, 60), (18, 26, 38, 58)), ((240, 240, 90), (21, 30, 25, 34)), ((60, 90, 200), (30, 44, 36, 54))):
+              first.paste((*color, 255), box)
+          first.save(take / "sprite.png")
+          np.save(take / "drawings.npy", np.array([np.roll(np.asarray(first), 2 * i, 1) for i in range(6)]))
+          (take / "settings.json").write_text(json.dumps({"name": "robot/slide", "kind": "change", "size": 64, "sprite": "robot.png", "plan": [[i, 3] for i in range(6)]}))
+          Image.new("RGBA", (8, 6), (200, 30, 30, 255)).save("hat.png")
+          badge = Image.new("RGBA", (64, 64))
+          badge.paste((0, 200, 120, 255), (24, 38, 29, 43))
+          badge.save("badge.png")
+          PY
+          assetcraft overlay robot/badge --paint badge.png
+          assetcraft overlay robot/hat --attach hat.png --at 28,26
+          assetcraft overlay robot/spark --point 33,49
+          python3 - <<'PY'
+          import json
+          from PIL import Image
+          for what, left in (("badge", 24), ("hat", 24)):
+              sheet = Image.open(f".assets/robot/slide-{what}-sheet.webp").convert("RGBA")
+              for i in range(6):
+                  at = sheet.crop((i * 64, 0, i * 64 + 64, 64)).getbbox()[0]
+                  assert abs(at - left - 2 * i) <= 1, (what, i, at)
+          path = json.load(open(".assets/robot/robot-spark.json"))["slide"]
+          assert all(p["seen"] and abs(p["x"] - 33 - 2 * i) <= 1 for i, p in enumerate(path)), path
+          PY
       - name: Remove it
         run: |
           ~/.local/bin/assetcraft remove
