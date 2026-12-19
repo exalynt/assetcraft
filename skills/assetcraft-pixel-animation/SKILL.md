@@ -53,6 +53,7 @@ assetcraft overlay troll/hat --attach hat.png --at 63,45     # only when the use
 - Don't name fire, rockets or smoke, not even for something that flies, or Wan draws them. Add them with `fx` if they're asked for.
 - To start from another animation's pose, give `make` a frame of it: `goblin/turn@24` starts a side-on walk from the end of a turn, so he keeps his proportions.
 - For something thrown or dropped, add `--pieces`, or the cleanup takes it for a stray bit.
+- For something that comes off the character and has to stay itself, don't have Wan draw it coming off. Take it off the sprite first with `assetcraft parts cut`, below, give `make` the picture of the rest, and have the game move the piece.
 - Timing: an attack keeps about 12 drawings, with the wind-up and the hit held about 280 ms each and at most one drawing between them. A loop keeps 8. `--drawings` changes it.
 
 ## Standard sizes
@@ -129,7 +130,7 @@ assetcraft clean --comfyui --yes    # delete the copies ComfyUI keeps of what wa
 
 ## Effects, when asked
 
-Choose one with `assetcraft-pixel-effects` (`assetcraft effect list dust`). `--at` is the number in `frames.png` of the frame it starts on, usually the hit. `--pos` is where its origin goes, in the sprite's own pixels. `--behind` puts it behind the character, `--seconds` cuts it short, and `--opts '{"light": 0}'` takes off the soft glow. If it goes past the sprite's frame, the preview gets a bigger standard square, and the character doesn't change.
+Choose one with `assetcraft-pixel-effects` (`assetcraft effect list dust`). `--at` is the number in `frames.png` of the frame it starts on, usually the hit. `--pos` is where its origin goes, in the sprite's own pixels. `--behind` puts it behind the character, `--seconds` cuts it short, `--fade` then thins it out over that many more seconds instead of stopping it dead, and `--opts '{"light": 0}'` takes off the soft glow. If it goes past the sprite's frame, the preview gets a bigger standard square, and the character doesn't change.
 
 It stays a layer of its own. Both sheets leave it out, and `sheet` prints when and where it plays, and `assetcraft effect sheet` makes the game's file for it.
 
@@ -181,3 +182,18 @@ motions:
 - It can't draw what the picture doesn't show: a hidden area is filled in plainly. Ask FLUX for a side or three-quarter view with the arms away from the body and the legs apart.
 - Set `stride` so that what `make` says the walk moves, times the frames a second, is the speed the game moves it at. Otherwise its feet slide.
 - A new movement is a short function beside `walk`, and then every character can use it.
+
+### Taking parts off a sprite
+
+`assetcraft parts cut` saves parts of a finished sprite as pictures of their own, and one of what's left without them. The file needs only `image` and `parts`, with no joints. It works on anything: a lantern that's put down, a lid, a wheel, a crate in pieces.
+
+```bash
+assetcraft parts cut dwarf.yaml                  # every part in the file, as dwarf-<part>.png, and dwarf-rest.png
+assetcraft parts cut dwarf.yaml --only lantern   # take just this off
+```
+
+- Every picture is the sprite's size, so drawn at the same place they make the sprite again. It prints each one's box and middle.
+- A pixel goes to the first part in the file that has it, so list them front to back. Crumbs and thin slivers along a cut go with the part.
+- Look at the page it prints. If a part says it's in several bits, its shape takes in a pixel of something else.
+- It can't know what was behind a part. `fill: [x, y]` on the part behind paints what's covered in the color at that point, if its shape runs on under there. Otherwise it's a hole.
+- The edge is cut clean. If it should look torn, worn or finished, draw that on the pictures.

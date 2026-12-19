@@ -9,7 +9,8 @@ the `assetcraft` command, whose code is in `assetcraft/`:
 - `assets.py` has the pictures, sounds, voices and music, the ComfyUI API, the
   palette code, the standard sizes, and where files go. The others use it.
 - `animate.py` is Wan. Read `docs/animation.md` before changing it.
-- `effect.py` runs pixelfx, and `parts.py` moves the parts of one picture.
+- `effect.py` runs pixelfx, with `on_sprite.mjs` for an effect on a sprite, and
+  `parts.py` moves the parts of one picture, or takes them off it.
 - `overlay.py` follows the body through an animation, so any art can go along. It
   has no art of its own, and knows nothing about what it's for.
 - `clean.py` deletes what's left of a finished thing, here and in ComfyUI. It knows

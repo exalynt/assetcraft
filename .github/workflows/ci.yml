@@ -57,6 +57,36 @@ jobs:
           assetcraft effect preview impacts/blunt-hit --name robot/dust --fps 12
           test -s .assets/robot/dust.webp
           test -z "$(git status --porcelain -- .assets)"
+      - name: Play an effect on a sprite, fade one out, and take a part off
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          cd "$RUNNER_TEMP/game"
+          python3 - <<'PY'
+          from PIL import Image
+          robot = Image.new("RGBA", (64, 64))
+          for color, box in (((190, 120, 60), (20, 24, 44, 60)), ((60, 90, 200), (44, 30, 54, 40))):
+              robot.paste((*color, 255), box)
+          robot.save("robot.png")
+          PY
+          echo '{image: robot.png, parts: {arm: {shape: [44, 30, 54, 40]}}}' > robot.yaml
+          assetcraft effect sheet spawn/dissolve-burn --on robot.png -o burn.webp --fps 12 --size 256 --opts '{"light": 0}'
+          assetcraft effect sheet impacts/ground-slam -o cut.webp --seconds 0.7 --size 256
+          assetcraft effect sheet impacts/ground-slam -o fade.webp --seconds 0.7 --fade 0.8 --size 256
+          assetcraft parts cut robot.yaml
+          python3 - <<'PY'
+          import numpy as np
+          from PIL import Image
+          def frames(path):
+              a = np.asarray(Image.open(path).convert("RGBA")).astype(int)
+              shown = [a[y:y + 256, x:x + 256] for y in range(0, a.shape[0], 256) for x in range(0, a.shape[1], 256)]
+              return [f for f in shown if f[..., 3].any()]
+          burn, cut, fade = frames("burn.webp"), frames("cut.webp"), frames("fade.webp")
+          robot, arm, rest = (np.asarray(Image.open(p).convert("RGBA")).astype(int) for p in ("robot.png", "robot-arm.png", "robot-rest.png"))
+          solid = (robot[..., 3] > 0).sum()
+          assert (burn[0][..., 3] > 0).sum() >= solid and (burn[-1][..., 3] == 255).sum() < solid / 4
+          assert len(fade) > len(cut) and fade[-1][..., 3].sum() < cut[-1][..., 3].sum() / 10
+          assert (arm + rest == robot).all() and (arm[..., 3] > 0).sum() == 100
+          PY
       - name: Put overlays on an animation
         run: |
           export PATH="$HOME/.local/bin:$PATH"

@@ -85,6 +85,8 @@ assetcraft animate make .assets/robot/robot.png --name robot/jump --kind action 
   --does "It crouches down low, jumps straight up high into the air, then lands back on its feet"
 assetcraft animate fx robot/jump impacts/blunt-hit --at 18 --pos 64,120
 assetcraft overlay robot/hat --attach hat.png --at 64,30
+assetcraft effect preview status/frozen --on .assets/robot/robot.png --name robot/frozen
+assetcraft parts cut robot.yaml --only arm
 assetcraft sfx "springy boing, then a light metal landing" --name robot/jump -d 1.5
 ```
 

@@ -13,11 +13,12 @@ import yaml
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-from .assets import nearest, pick_palette
+from .assets import HOME, nearest, pick_palette
 
 FINE = 8  # parts are moved on a grid this much finer than the sprite's, then each pixel takes what most of it has
 EMPTY = -1
 SIDES = ("near", "far")
+AROUND = np.ones((3, 3))
 
 
 # ---------------------------------------------------------------- the rig
@@ -38,6 +39,8 @@ class Rig:
         self.w = spec.get("width", img.width)
         self.h = round(img.height * self.w / img.width)
         self.facing = {"left": -1, "right": 1}[spec.get("facing", "right")]
+        if "joints" not in spec:
+            sys.exit("The rig has no joints, which `rig` and `make` need. `cut` works without them.")
         self.joints = {k: np.array(v, float) for k, v in spec["joints"].items()}
         self.need("the rig", ["neck"])
         for whole in (("hip", "knee", "ankle"), ("shoulder", "hand")):
@@ -73,7 +76,7 @@ class Rig:
         parts, taken = [], np.zeros(self.image.shape, bool)
         self.owner = np.full(self.image.shape, EMPTY)
         for i, (name, spec) in enumerate(specs.items()):
-            inside = self.mask(spec["shape"])
+            inside = mask(spec["shape"], self.w, self.h, self.unit)
             own = inside & ~taken & (self.image != EMPTY)
             if not own.any():
                 sys.exit(f"The part {name} has nothing in it that isn't in a part in front of it.")
@@ -103,28 +106,29 @@ class Rig:
             sys.exit(f"There's no color to take at {point}, where the picture is empty.")
         return self.image[y, x]
 
-    def mask(self, shape):
-        """Where a shape is: [left, top, right, bottom], a list of points, or a list of either."""
-        if isinstance(shape[0], (int, float)):
-            shapes = [shape]
-        elif isinstance(shape[0][0], (int, float)) and len(shape[0]) == 2:
-            shapes = [shape]
-        else:
-            shapes = shape
-        k = FINE
-        m = Image.new("1", (self.w * k, self.h * k))
-        draw = ImageDraw.Draw(m)
-        for s in shapes:
-            if isinstance(s[0], (int, float)):
-                x0, y0, x1, y1 = s
-                s = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-            draw.polygon([(x * k, y * k) for x, y in s], fill=1)
-        step = FINE // self.unit
-        return np.asarray(m)[step // 2::step, step // 2::step]
-
     def leg(self, side):
         hip, knee, ankle = (self.joints[f"{j}_{side}"] for j in ("hip", "knee", "ankle"))
         return hip, math.dist(hip, knee), math.dist(knee, ankle), ankle
+
+
+def mask(shape, w, h, unit=1):
+    """Where a shape is: [left, top, right, bottom], a list of points, or a list of either."""
+    if isinstance(shape[0], (int, float)):
+        shapes = [shape]
+    elif isinstance(shape[0][0], (int, float)) and len(shape[0]) == 2:
+        shapes = [shape]
+    else:
+        shapes = shape
+    k = FINE
+    m = Image.new("1", (w * k, h * k))
+    draw = ImageDraw.Draw(m)
+    for s in shapes:
+        if isinstance(s[0], (int, float)):
+            x0, y0, x1, y1 = s
+            s = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        draw.polygon([(x * k, y * k) for x, y in s], fill=1)
+    step = FINE // unit
+    return np.asarray(m)[step // 2::step, step // 2::step]
 
 
 def smooth_double(a):
@@ -306,7 +310,7 @@ def picture(rig, color):
 # ---------------------------------------------------------------- checks
 
 def pieces(a):
-    return ndimage.label(a != EMPTY, np.ones((3, 3)))[1]
+    return ndimage.label(a != EMPTY, AROUND)[1]
 
 
 def check(rig, motion, frames, poses):
@@ -407,13 +411,96 @@ def cmd_make(rig, out, args):
             print("  -", note)
 
 
+def tidy(solid, owner):
+    """A cut leaves crumbs and slivers of a part on the rest. Each goes with the part it touches. Returns how many pixels that was."""
+    def give(bits, wanted):
+        given = 0
+        for n in wanted:
+            beside = owner[ndimage.binary_dilation(bits == n, AROUND) & (owner != EMPTY)]
+            if len(beside):
+                owner[bits == n] = np.bincount(beside).argmax()
+                given += int((bits == n).sum())
+        return given
+
+    rest = solid & (owner == EMPTY)
+    near = ndimage.binary_dilation(owner != EMPTY, AROUND, iterations=2)
+    thin, count = ndimage.label(rest & ~ndimage.binary_opening(rest, np.ones((2, 2))), AROUND)
+    given = give(thin, [n for n in range(1, count + 1) if near[thin == n].mean() >= 0.5])  # one pixel wide, and along the cut
+    loose, _ = ndimage.label(solid & (owner == EMPTY), AROUND)
+    sizes = np.bincount(loose.ravel())[1:]
+    return given + give(loose, np.flatnonzero(sizes < 0.02 * sizes.sum()) + 1)
+
+
+def cmd_cut(args):
+    """Each part as a picture of its own, and what's left without them. All are the sprite's size, so they lie where they were."""
+    spec = yaml.safe_load(args.rig.read_text())
+    a = np.asarray(Image.open(args.rig.parent / spec["image"]).convert("RGBA"))
+    h, w = a.shape[:2]
+    if spec.get("width", w) != w or ((a[..., 3] > 0) & (a[..., 3] < 255)).any():
+        sys.exit(f"{spec['image']} isn't a finished sprite, with every pixel solid or empty. `assetcraft pixelate` makes one.")
+    names = args.only or list(spec["parts"])
+    if unknown := [n for n in names if n not in spec["parts"]]:
+        sys.exit(f"There's no part called {', '.join(unknown)}. There are {', '.join(spec['parts'])}.")
+    solid, owner, filled = a[..., 3] > 0, np.full((h, w), EMPTY), {}
+    for i, (name, part) in enumerate(spec["parts"].items()):  # front to back, so a pixel is the first part's that has it
+        inside = mask(part["shape"], w, h) & solid
+        if not (inside & (owner == EMPTY)).any():
+            sys.exit(f"The part {name} has nothing in it that isn't in a part in front of it.")
+        if "fill" in part:
+            x, y = (int(v) for v in part["fill"])
+            if not solid[y, x]:
+                sys.exit(f"There's no color to take at {part['fill']}, where the picture is empty.")
+            filled[name] = (inside & (owner != EMPTY), a[y, x])
+        owner[inside & (owner == EMPTY)] = i
+    kept = [list(spec["parts"]).index(n) for n in names]
+    owner[~np.isin(owner, kept)] = EMPTY
+    crumbs = tidy(solid, owner)
+    out = args.out or args.rig.parent
+    out.mkdir(parents=True, exist_ok=True)
+    stem, made = spec.get("name", args.rig.stem), []
+    for name, i in [*zip(names, kept), ("rest", EMPTY)]:
+        own = solid & (owner == i)
+        piece = np.where(own[..., None], a, 0).astype("uint8")
+        if name in filled:
+            under, color = filled[name]
+            piece[under & ~own] = color
+        if not own.any():
+            print("nothing is left without them, so there's no picture of the rest")
+            continue
+        im = Image.fromarray(piece)
+        im.save(out / f"{stem}-{name}.png")
+        left, top, right, bottom = im.getbbox()
+        bits = np.sort(np.bincount(ndimage.label(piece[..., 3], AROUND)[0].ravel())[1:])[::-1]
+        apart = f", in {len(bits)} bits of {', '.join(map(str, bits[:6]))} pixels" if len(bits) > 1 else ""
+        print(out / f"{stem}-{name}.png", f"{right - left}x{bottom - top} at {left},{top}, middle {(left + right) / 2:g},{(top + bottom) / 2:g}{apart}")
+        made.append((name, im))
+    if crumbs:
+        print(f"{crumbs} pixels of crumbs along the cuts went with the part they touch")
+    k = max(1, 384 // max(w, h))
+    cell = (w * k + 6, h * k + 20)
+    page = Image.new("RGB", (4 * cell[0], math.ceil(len(made) / 4) * cell[1]), "white")
+    d = ImageDraw.Draw(page)
+    for i, (name, im) in enumerate(made):
+        x, y = i % 4 * cell[0], i // 4 * cell[1]
+        page.paste(grown(im, k), (x, y + 14))
+        d.text((x + 4, y + 1), name, fill="black")
+    look = HOME / "previews" / f"{stem}-cut.png"
+    look.parent.mkdir(parents=True, exist_ok=True)
+    page.save(look)
+    print("look at:", look)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["rig", "make"], help="rig: show how it's cut. make: the sheets, previews and checks")
-    p.add_argument("rig", help="the rig's YAML file")
+    p.add_argument("cmd", choices=["rig", "make", "cut"],
+                   help="rig: show how it's cut. make: the sheets, previews and checks. cut: each part as a picture, and the rest without them")
+    p.add_argument("rig", type=Path, help="the rig's YAML file. `cut` needs no joints in it")
+    p.add_argument("--only", nargs="+", metavar="PART", help="cut: take only these off")
     p.add_argument("-o", "--out", type=Path, help="output folder (default: the rig's)")
     p.add_argument("--scale", type=int, default=5, help="of the previews")
     args = p.parse_args()
+    if args.cmd == "cut":
+        return cmd_cut(args)
     out = args.out or Path(args.rig).parent
     out.mkdir(parents=True, exist_ok=True)
     {"rig": cmd_rig, "make": cmd_make}[args.cmd](Rig(args.rig), out, args)

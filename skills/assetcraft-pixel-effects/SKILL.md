@@ -13,6 +13,9 @@ assetcraft effect preview pickups/coin-spin ui/confetti --name coin/win
 assetcraft effect preview explosions/small-explosion --name robot/blast --seconds 1.5 --bg screenshot.png --scale 2
 assetcraft effect preview fire/torch --name shop/torch --opts '{"palette": ["#0d1f5c", "#1474e0", "#22c8f5", "#ffffff"], "seed": 4}'
 assetcraft effect sheet pickups/coin-spin -o path/to/art/effects/coin-spin.webp --fps 12
+assetcraft effect preview impacts/ground-slam --name robot/slam --seconds 0.7 --fade 0.8    # cut short, without stopping dead
+assetcraft effect list --on                                                              # the 37 that draw on a character
+assetcraft effect preview status/frozen --on .assets/robot/robot.png --name robot/frozen # played on the game's own sprite
 ```
 
 ## Choosing one
@@ -25,7 +28,7 @@ What to watch for:
 
 - **Standard sizes.** `sheet` puts the effect in the smallest standard square it fits (16, 24, 32, 48, 64, 96, 128, 192, 256, 384 or 512), or keeps 320x180 for a full screen. `--size` asks for a bigger one.
 - **Pixel size.** Export at 1x and let the game scale it by the same amount as its other art. Never scale an effect by a fraction.
-- **Length.** Many last 3 to 7 seconds. Cut them with `--start` and `--seconds`, so the player isn't kept waiting.
+- **Length.** Many last 3 to 7 seconds. Cut them with `--start` and `--seconds`, so the player isn't kept waiting. A cut while there's still dust in the air stops dead, so add `--fade`: full speed up to `--seconds`, then the rest hurried through in that many more, getting thinner. It also gives a loop an end.
 - **Bright scenes.** Glow is made for dark ones. On light wood or sky it looks washed out, and `--opts '{"light": 0}'` is often better.
 - **Colors.** `palette` runs from dark to bright, but the fire and smoke of some effects keep their own colors, so look at the preview. An effect's other options are in `options` at the top of `~/pixelfx/src/fx/<id>.js`.
 - **Extras drawn in.** Some have a counter, text or a floor shadow that the game may already have, such as `ui/coin-collect`.
@@ -34,6 +37,14 @@ What to watch for:
 ## On a character's animation
 
 When the user asks for an effect on an animation made with `assetcraft-pixel-animation`, add it there with `assetcraft animate fx`, so it starts on the right frame and they see both in one file. Choose it yourself from `list` and a `preview` in the scratchpad (`-o`), and show only the animation.
+
+## On a sprite's own pixels
+
+With `--on`, an effect recolors, outlines, covers or breaks up the sprite it's given, instead of pixelfx's stand-in: frozen, poisoned, healed, hit, teleported, burnt away. `assetcraft effect list --on` has those that can, and words narrow it down. `--on` takes a finished sprite, or a frame of an animation, such as `goblin/turn@24`. `preview` and `sheet` both have it.
+
+- **The sprite is in the frames**, so the game shows the sheet in its place, and hides the sprite while it plays. The origin that `sheet` prints is the middle of the sprite's feet.
+- **It's one still pose.** For a character that keeps moving, use an effect without `--on`, or color it in the game.
+- **They were drawn for a character of 24x38.** What follows the outline fits any size. What's drawn at a fixed place or size doesn't: on one of 84x79, `holy/halo` was at its waist, and `holy/divine-shield` and `lightning/charge-up` only reached its legs. Some have an option for it, such as the shield's `radius`. Look at the frames before showing them.
 
 ## When it's finished
 

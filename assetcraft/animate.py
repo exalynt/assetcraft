@@ -95,6 +95,17 @@ def read_sprite(path, crop):
     return Image.fromarray(a).crop(Image.fromarray(a).getbbox())
 
 
+def sprite_of(source, crop=None):
+    """A picture of a sprite, or a frame of an animation, such as goblin/turn@24."""
+    if m := re.fullmatch(r"([a-z0-9-]+/[a-z0-9-]+)@(\d+)", source):
+        d, _ = open_take(m[1])
+        frames = np.load(d / "drawings.npy")
+        if int(m[2]) >= len(frames):
+            sys.exit(f"{m[1]} has frames 0 to {len(frames) - 1}.")
+        return Image.fromarray(frames[int(m[2])])
+    return read_sprite(source, crop)
+
+
 def video_pixels(size):
     """How many of the video's pixels one of the sprite's takes. Wan needs sides that divide by 16."""
     return next(k for k in range(VIDEO // size, 0, -1) if k * size % 16 == 0)
@@ -287,7 +298,7 @@ def parse_plan(text, count):
 # ---------------------------------------------------------------- effects
 
 def effect_frames(e):
-    part = argparse.Namespace(opts=e["opts"], fps=e["fps"], start=e["start"], seconds=e["seconds"])
+    part = argparse.Namespace(opts=e["opts"], fps=e["fps"], start=e["start"], seconds=e["seconds"], fade=e.get("fade"))
     return effect.frames_of(e["effect"], part)
 
 
@@ -430,11 +441,8 @@ def cmd_make(a):
             if getattr(a, key) is None:
                 setattr(a, key, old[key])
         sprite, a.sprite = Image.open(old_dir / "sprite.png").convert("RGBA"), old["sprite"]
-    elif m := re.fullmatch(r"([a-z0-9-]+/[a-z0-9-]+)@(\d+)", a.sprite):  # a frame of another animation
-        from_dir, _ = open_take(m[1])
-        sprite = Image.fromarray(np.load(from_dir / "drawings.npy")[int(m[2])])
     else:
-        sprite = read_sprite(a.sprite, tuple(int(v) for v in a.crop.split(",")) if a.crop else None)
+        sprite = sprite_of(a.sprite, tuple(int(v) for v in a.crop.split(",")) if a.crop else None)
     if a.frames % 4 != 1:
         sys.exit("--frames is 25, 29 or 33 (Wan needs 4n+1).")
     if not 25 <= a.frames <= 33:
@@ -571,7 +579,7 @@ def cmd_fx(a):
             sys.exit("An effect needs --at and --pos.")
         x, y = (int(v) for v in a.pos.split(","))
         s["effects"].append({"effect": a.effect, "at": a.at, "pos": [x, y], "behind": a.behind, "opts": a.opts, "fps": a.fps,
-                             "start": a.start, "seconds": a.seconds})
+                             "start": a.start, "seconds": a.seconds, "fade": a.fade})
     elif not a.clear:
         sys.exit("Name an effect, or --clear.")
     finish(d, s)
@@ -660,6 +668,7 @@ def main():
     sp.add_argument("--fps", type=int, default=12)
     sp.add_argument("--start", type=float, default=0, help="seconds of it to skip")
     sp.add_argument("--seconds", type=float, help="how much of it to take")
+    sp.add_argument("--fade", type=float, help="after --seconds, hurry through the rest in this many more, thinning out, instead of stopping dead")
     sp.add_argument("--clear", action="store_true", help="take off the effects it has")
     sp.set_defaults(fn=cmd_fx)
 

@@ -12,6 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 from .assets import HOME, SCENES, SIZES, fit_size, free_name, log, out_dir
@@ -20,10 +21,11 @@ from .install import PIXELFX
 STILLS = HOME / "previews"  # for the agent to look at
 
 
-def node(tool, *args, write=None):
+def node(tool, *args, write=None, read=()):
+    """Run one of pixelfx's tools, or a script of ours by its whole path."""
     if not (PIXELFX / "tools").is_dir():
         sys.exit(f"pixelfx isn't in {PIXELFX}. To get it, run: assetcraft install")
-    allow = [f"--allow-fs-read={PIXELFX}"]
+    allow = [f"--allow-fs-read={p}" for p in (PIXELFX, *read)]
     if write:
         allow += [f"--allow-fs-read={write}", f"--allow-fs-write={write}"]
     r = subprocess.run(["node", "--permission", *allow, str(PIXELFX / "tools" / tool), *args], capture_output=True, text=True)
@@ -32,8 +34,36 @@ def node(tool, *args, write=None):
     return r.stdout
 
 
-def frames_of(effect, args):
-    """The effect's frames on transparency, cut to the part and the size that's asked for, and where its origin is."""
+def uses_sprite(effect):
+    """Whether it draws on the character itself, by its outline and its colors, and not only beside it."""
+    code = PIXELFX / "src" / "fx" / f"{effect}.js"
+    return code.is_file() and "o.actor" in code.read_text()
+
+
+def play_on(effect, args):
+    """Every frame of the effect on a sprite of the game's, with the sprite in it. Its origin is the middle of the sprite's feet."""
+    from .animate import sprite_of  # which uses this module
+    if not uses_sprite(effect):
+        sys.exit(f"{effect} doesn't draw on a character. `assetcraft effect list --on` has those that do, and `assetcraft animate fx` adds any other.")
+    sprite = sprite_of(args.on)
+    a = np.asarray(sprite.crop(sprite.getbbox())).astype("uint32")
+    h, w = a.shape[:2]
+    colors = np.where(a[..., 3] > 0, 255 << 24 | a[..., 2] << 16 | a[..., 1] << 8 | a[..., 0], 0)
+    with tempfile.TemporaryDirectory() as tmp:
+        # As pixelfx describes its own character, which is 24x38: from the middle of its feet, with its chest at 26 of the 38.
+        (Path(tmp) / "actor.json").write_text(json.dumps({
+            "pixels": colors.ravel().tolist(), "x": -(w // 2), "y": -h, "w": w, "h": h, "k": 2, "head": [0, -h], "chest": [0, -round(h * 26 / 38)]}))
+        script = Path(__file__).resolve().with_name("on_sprite.mjs")
+        node(script, str(PIXELFX), effect, tmp, str(args.fps), *([args.opts] if args.opts else []), write=tmp, read=[script])
+        info = json.loads((Path(tmp) / "frames.json").read_text())
+        pixels = np.frombuffer((Path(tmp) / "frames.raw").read_bytes(), "uint8").reshape(info["count"], info["h"], info["w"], 4)
+    if info["cut"]:
+        print("CUT OFF: it goes past the largest frame.")
+    return [Image.fromarray(f) for f in pixels], info["pivot"], info["loop"]
+
+
+def play(effect, args):
+    """Every frame of the effect, where its origin is, and whether it's a loop."""
     with tempfile.TemporaryDirectory() as tmp:
         extra = ["--opts", args.opts] if args.opts else []
         node("render.mjs", effect, "--sheet", "--fps", str(args.fps), "--out", tmp, *extra, write=tmp)
@@ -44,22 +74,63 @@ def frames_of(effect, args):
         sheet = Image.open(made[0].with_suffix(".png")).convert("RGBA")
         rects = [f["frame"] for f in info["frames"]]
         frames = [sheet.crop((r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"])) for r in rects]
+    return frames, info["meta"]["pixelfx"]["pivot"], info["meta"]["pixelfx"]["loop"]
+
+
+def ending(frames, end, count, loop):
+    """What comes after a cut, so it doesn't stop dead: the rest of the effect, hurried into this many frames, with less of it in each."""
+    if loop:  # it has no end of its own, so it goes on as it was
+        rest = [frames[(end + i) % len(frames)] for i in range(count)]
+    else:
+        rest = frames[end:]
+        if len(rest) <= count:
+            return rest
+        rest = [rest[round((i + 1) * len(rest) / (count + 1))] for i in range(count)]
+    out = []
+    order = np.random.default_rng(0).random(rest[0].size[::-1]) if rest else None
+    for i, f in enumerate(rest):
+        left = 1 - (i + 1) / (count + 1)
+        a = np.asarray(f).copy()
+        faint = a[..., 3] < 250  # dust, smoke and glow get thinner
+        a[faint, 3] = a[faint, 3] * left
+        if loop:  # and what's solid goes pixel by pixel. An effect that ends breaks it up by itself
+            a[~faint & (order >= left)] = 0
+        out.append(Image.fromarray(a))
+    return out
+
+
+def frames_of(effect, args):
+    """The effect's frames on transparency, cut to the part and the size that's asked for, and where its origin is."""
+    fade = getattr(args, "fade", None)
+    if fade and not args.seconds:
+        sys.exit("--fade is for an effect that's cut short, so it needs --seconds: when the fade starts.")
+    frames, pivot, loop = play_on(effect, args) if getattr(args, "on", None) else play(effect, args)
+    whole = frames
+    if not loop:
+        while len(whole) > 1 and not whole[-1].getchannel("A").getbbox():
+            whole = whole[:-1]
     start = round(args.start * args.fps)
     end = start + round(args.seconds * args.fps) if args.seconds else None
     frames = frames[start:end]
+    if fade:
+        frames += ending(whole, end, max(1, round(fade * args.fps)), loop)
+        loop = False
     boxes = [box for f in frames if (box := f.getchannel("A").getbbox())]
     if not boxes:
         sys.exit("There's nothing to see in that part of it.")
-    if not args.seconds and not info["meta"]["pixelfx"]["loop"]:
+    if (fade or not args.seconds) and not loop:
         while not frames[-1].getchannel("A").getbbox():
             frames.pop()
     box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
-    pivot = info["meta"]["pixelfx"]["pivot"]
-    return [f.crop(box) for f in frames], (pivot[0] - box[0], pivot[1] - box[1]), info["meta"]["pixelfx"]["loop"]
+    return [f.crop(box) for f in frames], (pivot[0] - box[0], pivot[1] - box[1]), loop
 
 
 def cmd_list(args):
-    print(node("list.mjs", *args.words), end="")
+    found = node("list.mjs", *args.words)
+    if args.on:
+        lines = [line for line in found.splitlines() if line.strip() and uses_sprite(line.split()[0])]
+        found = "\n".join([*lines, "", f"{len(lines)} effects that draw on the character", ""])
+    print(found, end="")
 
 
 def cmd_preview(args):
@@ -94,7 +165,7 @@ def cmd_preview(args):
             contact.paste(f.resize((tw, th), Image.NEAREST), (i % 4 * (tw + 4), i // 4 * (th + 4)))
         contact.save(still)
         log(d, {"kind": "effect", "file": moving.name, "effect": effect, "opts": args.opts, "fps": args.fps,
-                "start": args.start, "seconds": args.seconds})
+                "start": args.start, "seconds": args.seconds, "fade": args.fade, "on": args.on})
         print(moving, f"{len(frames)} frames of {w}x{h},", "a loop" if loop else "plays once")
         print(still)
 
@@ -131,6 +202,7 @@ def main():
 
     sp = sub.add_parser("list", help="effects whose name, tags or description have these words")
     sp.add_argument("words", nargs="*")
+    sp.add_argument("--on", action="store_true", help="only those that can play on a sprite of the game's")
     sp.set_defaults(fn=cmd_list)
 
     def part(sp):
@@ -138,6 +210,9 @@ def main():
         sp.add_argument("--fps", type=int, default=15)
         sp.add_argument("--start", type=float, default=0, help="seconds to skip")
         sp.add_argument("--seconds", type=float, help="how much of it to take (default: all)")
+        sp.add_argument("--fade", type=float, help="after --seconds, hurry through the rest in this many more, thinning out, instead of stopping dead")
+        sp.add_argument("--on", metavar="SPRITE", help="play it on this sprite, which is then in the frames: a picture on transparency, "
+                                                       "or a frame of an animation, such as goblin/turn@24")
 
     sp = sub.add_parser("preview", help="a moving .webp and a sheet of stills, to look at and choose from")
     sp.add_argument("effect", nargs="+", help="such as pickups/coin-spin")

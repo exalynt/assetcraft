@@ -53,6 +53,17 @@ Tried, and left out:
   blurred into each other. But every animation has to be made again, and the
   sprite's own colors put back.
 
+## Effects on a sprite
+
+`assetcraft effect --on` gives pixelfx the game's sprite where it expects its own
+character. pixelfx's own tool can't take one, so `on_sprite.mjs` runs the effect,
+with the same limits on what it can read and write.
+
+- **Room.** The frames were sized for a character of 24x38, so there's a margin as
+  big as the sprite, which doubles until nothing reaches the edge.
+- **Never scaled.** Making the effect bigger would give it other pixels than the
+  sprite's. So what an effect draws at a fixed size stays small on a big sprite.
+
 ## What was learned
 
 - **640x640, not 768x768.** At 768 square the character flashed dark and bright,
