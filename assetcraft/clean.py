@@ -9,7 +9,6 @@
 Without any of these, it lists what there is. Saved voices, the models, what's kept in .assetcraft/, the game's own files and what others
 made in ComfyUI are never touched.
 """
-import argparse
 import datetime
 import filecmp
 import functools
@@ -20,8 +19,11 @@ import subprocess
 import sys
 import urllib.parse
 from pathlib import Path, PureWindowsPath
+from typing import Annotated, Literal
 
-from . import accept
+import typer
+
+from . import accept, command
 from .animate import repo
 from .assets import HOME, JOB, call, size
 
@@ -210,19 +212,32 @@ def show_all(root):
     print("\nTo see what would go: assetcraft clean <thing>, or assetcraft clean --comfyui. With --yes, it goes.")
 
 
+app = command.app()
+
+
+@app.command(help=command.text(__doc__))
+def clean(
+    thing: Annotated[list[str] | None, typer.Argument(help="a folder in .assets/, such as robot, or one "
+                                                           "thing in it, such as robot/jump", show_default=False)] = None,
+    kind: Annotated[Literal[accept.KINDS] | None, typer.Option("--kind", help="with robot/jump, when two have that name, such "
+                                                                              "as an animation and its sound")] = None,
+    takes: Annotated[bool, typer.Option("--takes", help="also delete its clips, overlays and large pictures, for when it's final")] = False,
+    comfyui: Annotated[bool, typer.Option("--comfyui", help="the copies in ComfyUI, for every repository")] = False,
+    yes: Annotated[bool, typer.Option("--yes", help="delete it. There's no way back, since git has none of it")] = False,
+):
+    command.run(do, {**locals(), "thing": thing or []})
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("thing", nargs="*", help="a folder in .assets/, such as robot, or one thing in it, such as robot/jump")
-    p.add_argument("--kind", choices=accept.KINDS, help="with robot/jump, when two have that name, such as an animation and its sound")
-    p.add_argument("--takes", action="store_true", help="also delete its clips, overlays and large pictures, for when it's final")
-    p.add_argument("--comfyui", action="store_true", help="the copies in ComfyUI, for every repository")
-    p.add_argument("--yes", action="store_true", help="delete it. There's no way back, since git has none of it")
-    a = p.parse_args()
+    command.start(app, "clean")
+
+
+def do(a):
     if a.takes and not a.thing:
-        p.error("--takes goes with a <thing>.")
+        command.wrong("--takes goes with a <thing>.")
     if not a.thing and not a.comfyui:
         if a.yes:
-            p.error("--yes goes with a <thing> or --comfyui.")
+            command.wrong("--yes goes with a <thing> or --comfyui.")
         return show_all(repo())
     if a.thing:
         root = repo()

@@ -3,7 +3,6 @@
 pixelfx is a fixed copy in ~/pixelfx. Its code runs in a Node that can only read that folder and write to a temporary
 one, with no other programs.
 """
-import argparse
 import json
 import math
 import shlex
@@ -11,10 +10,13 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Annotated
 
 import numpy as np
+import typer
 from PIL import Image
 
+from . import command
 from .assets import HOME, SCENES, SIZES, fit_size, free_name, log, out_dir
 from .install import PIXELFX
 
@@ -201,41 +203,47 @@ def write_sheet(args, path, shown):
           f"origin ({pivot[0] / w:.3f}, {pivot[1] / h:.3f}),", "a loop" if loop else "plays once")
 
 
+app = command.app(__doc__)
+Opts = Annotated[str | None, typer.Option("--opts", help='the effect\'s options as JSON, e.g. {"palette": ["#102", "#43a", "#fff"], "seed": 4}')]
+Fps = Annotated[int, typer.Option("--fps")]
+Start = Annotated[float, typer.Option("--start", help="seconds to skip")]
+Seconds = Annotated[float | None, typer.Option("--seconds", help="how much of it to take (default: all)")]
+Fade = Annotated[float | None, typer.Option("--fade", help="after --seconds, hurry through the rest in this many more, thinning out, instead of stopping dead")]
+On = Annotated[str | None, typer.Option("--on", metavar="SPRITE", help="play it on this sprite, which is then in the frames: a picture on "
+                                                                          "transparency, or a frame of an animation, such as goblin/turn@24")]
+
+
+@app.command("list", help="effects whose name, tags or description have these words")
+def list_command(
+    words: Annotated[list[str] | None, typer.Argument(show_default=False)] = None,
+    on: Annotated[bool, typer.Option("--on", help="only those that can play on a sprite of the game's")] = False,
+):
+    command.run(cmd_list, {**locals(), "words": words or []}, cmd="list")
+
+
+@app.command("preview", help="a moving .webp and a sheet of stills, to look at and choose from")
+def preview(
+    effect: Annotated[list[str], typer.Argument(help="such as pickups/coin-spin", show_default=False)],
+    name: Annotated[str, typer.Option("--name", help="<thing>/<what>, such as robot/dust")],
+    out: Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")] = None,
+    bg: Annotated[str, typer.Option("--bg", help="a color, or a picture of the game to show it over")] = "#16141f",
+    scale: Annotated[int, typer.Option("--scale", help="how many pixels of the preview one of the effect's takes")] = 3,
+    opts: Opts = None, fps: Fps = 15, start: Start = 0, seconds: Seconds = None, fade: Fade = None, on: On = None,
+):
+    command.run(cmd_preview, locals(), cmd="preview")
+
+
+@app.command("sheet", help="the game's file: a lossless .webp of equal frames on transparency")
+def sheet(
+    effect: Annotated[str, typer.Argument(show_default=False)],
+    output: Annotated[Path, typer.Option("-o", "--output")],
+    size: Annotated[int | None, typer.Option("--size", parser=command.one_of(SIZES), metavar="SIZE",
+                                                help="the square frame (default: the smallest standard one it fits)")] = None,
+    max_width: Annotated[int, typer.Option("--max-width", help="the frames go on to another row past this")] = 2048,
+    opts: Opts = None, fps: Fps = 15, start: Start = 0, seconds: Seconds = None, fade: Fade = None, on: On = None,
+):
+    command.run(cmd_sheet, locals(), cmd="sheet")
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = p.add_subparsers(dest="cmd", required=True)
-
-    sp = sub.add_parser("list", help="effects whose name, tags or description have these words")
-    sp.add_argument("words", nargs="*")
-    sp.add_argument("--on", action="store_true", help="only those that can play on a sprite of the game's")
-    sp.set_defaults(fn=cmd_list)
-
-    def part(sp):
-        sp.add_argument("--opts", help='the effect\'s options as JSON, e.g. {"palette": ["#102", "#43a", "#fff"], "seed": 4}')
-        sp.add_argument("--fps", type=int, default=15)
-        sp.add_argument("--start", type=float, default=0, help="seconds to skip")
-        sp.add_argument("--seconds", type=float, help="how much of it to take (default: all)")
-        sp.add_argument("--fade", type=float, help="after --seconds, hurry through the rest in this many more, thinning out, instead of stopping dead")
-        sp.add_argument("--on", metavar="SPRITE", help="play it on this sprite, which is then in the frames: a picture on transparency, "
-                                                       "or a frame of an animation, such as goblin/turn@24")
-
-    sp = sub.add_parser("preview", help="a moving .webp and a sheet of stills, to look at and choose from")
-    sp.add_argument("effect", nargs="+", help="such as pickups/coin-spin")
-    sp.add_argument("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")
-    sp.add_argument("--name", required=True, help="<thing>/<what>, such as robot/dust")
-    sp.add_argument("--bg", default="#16141f", help="a color, or a picture of the game to show it over")
-    sp.add_argument("--scale", type=int, default=3, help="how many pixels of the preview one of the effect's takes")
-    part(sp)
-    sp.set_defaults(fn=cmd_preview)
-
-    sp = sub.add_parser("sheet", help="the game's file: a lossless .webp of equal frames on transparency")
-    sp.add_argument("effect")
-    sp.add_argument("-o", "--output", type=Path, required=True)
-    sp.add_argument("--size", type=int, choices=SIZES, help="the square frame (default: the smallest standard one it fits)")
-    sp.add_argument("--max-width", type=int, default=2048, help="the frames go on to another row past this")
-    part(sp)
-    sp.set_defaults(fn=cmd_sheet)
-
-    args = p.parse_args()
-    args.fn(args)
-
+    command.start(app, "effect")

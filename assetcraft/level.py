@@ -7,14 +7,16 @@ Every sound, spoken line and piece of music made here comes out at LEVEL, so a g
 loud. How loud each one should be in the game is the game's to say. The scale is LUFS, where 0 is as loud as a file can be, and 6 less is clearly
 quieter. A sound effect goes by its loudest moment, or the silence after it would count. Speech and music go by all of it.
 """
-import argparse
 import sys
 import tempfile
 from pathlib import Path
+from typing import Annotated, Literal
 
 import numpy as np
+import typer
 from scipy import signal
 
+from . import command
 from .assets import LEVEL, free_name, generated_entry, log_made, lufs
 from .loop import SOUNDS, read, write
 
@@ -150,13 +152,26 @@ def save(path, flac, kind, to):
     return said
 
 
+app = command.app()
+
+
+@app.command(help=command.text(__doc__))
+def level(
+    input: Annotated[list[Path], typer.Argument(help="any sound files, also those that aren't from here", show_default=False)],
+    to: Annotated[float | None, typer.Option("--to", parser=command.parser(lufs), metavar="LUFS",
+                                                help=f"write a copy of each at this loudness, such as -30. What's made here is at {LEVEL:g}")] = None,
+    by: Annotated[Literal["moment", "whole"] | None, typer.Option("--by", help="how to measure: its loudest moment, or all of "
+                                                                               "it (default: by what it is)")] = None,
+    output: Annotated[Path | None, typer.Option("-o", "--output", help="with --to and one input (default: its name with -level, beside it)")] = None,
+):
+    command.run(measure, locals())
+
+
 def main():
-    p = argparse.ArgumentParser(prog="assetcraft level", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("input", nargs="+", type=Path, help="any sound files, also those that aren't from here")
-    p.add_argument("--to", type=lufs, help=f"write a copy of each at this loudness, such as -30. What's made here is at {LEVEL:g}")
-    p.add_argument("--by", choices=["moment", "whole"], help="how to measure: its loudest moment, or all of it (default: by what it is)")
-    p.add_argument("-o", "--output", type=Path, help="with --to and one input (default: its name with -level, beside it)")
-    a = p.parse_args()
+    command.start(app, "level")
+
+
+def measure(a):
     if a.output and (a.to is None or len(a.input) > 1):
         sys.exit("-o goes with --to and one input.")
     if a.output and a.output.exists():

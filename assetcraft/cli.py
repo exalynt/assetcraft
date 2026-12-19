@@ -1,8 +1,13 @@
 """Sends `assetcraft animate|effect|parts|overlay|scene|backdrop|ui|loop|level|accept|reopen|clean ...` to its own module, installing to install.py,
 and the rest to assets.py."""
+import os
 import sys
 
 from . import install
+
+# Help that isn't shown in a terminal, as when an agent reads it, is as wide as the help's tables are written. A terminal keeps its own width.
+if not sys.stdout.isatty():
+    os.environ.setdefault("TERMINAL_WIDTH", "160")
 
 
 def main():

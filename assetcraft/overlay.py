@@ -8,19 +8,20 @@ Every pixel of the body is followed through each animation, and the art goes alo
 <move>-<overlay>-sheet.webp, a layer with the same frames as the animation's own sheet, for the game to draw on top,
 and <move>-<overlay>.webp, to see it moving. The animations themselves don't change.
 """
-import argparse
 import json
 import math
 import re
 import shutil
 import sys
 from pathlib import Path
+from typing import Annotated
 
 import numpy as np
+import typer
 from PIL import Image
 from scipy import ndimage
 
-from . import animate, assets
+from . import animate, assets, command
 from .animate import AROUND, GREY, TICK
 from .assets import asset_folder, fit_size
 
@@ -498,20 +499,38 @@ def settings(path, a):
     return o
 
 
+app = command.app()
+
+
+AGAIN = "It remembers each overlay. After an animation changes, `assetcraft overlay <character>` makes them all again."
+
+
+@app.command(help=command.text(__doc__), epilog=command.text(AGAIN))
+def overlay(
+    what: Annotated[str, typer.Argument(help="<character>/<overlay>, such as wrecker/hat. Only the character gives its start.png, "
+                                             "and makes all its overlays again", show_default=False)],
+    paint: Annotated[list[str] | None, typer.Option("--paint", metavar="PNG", help="art of start.png's size, drawn on a copy of it or on an "
+                                                                                     "empty one. Several are versions of it")] = None,
+    attach: Annotated[list[str] | None, typer.Option("--attach", metavar="PNG", help="an item, as small as it is or drawn in place over "
+                                                                                       "start.png. Several are versions of it")] = None,
+    point: Annotated[str | None, typer.Option("--point", metavar="X,Y", help="a spot of start.png")] = None,
+    at: Annotated[str | None, typer.Option("--at", metavar="X,Y", help="the spot of start.png the item sits on")] = None,
+    grip: Annotated[str | None, typer.Option("--grip", metavar="X,Y", help="the pixel of the item that goes on that spot "
+                                                                              "(default: the middle of its bottom, or where it was drawn)")] = None,
+    behind: Annotated[bool | None, typer.Option("--behind/--no-behind", help="the item is behind the character")] = None,
+    upright: Annotated[bool | None, typer.Option("--upright/--no-upright", help="the item moves with the spot but doesn't turn")] = None,
+    remove: Annotated[bool, typer.Option("--remove", help="forget this overlay, and delete what it made")] = False,
+):
+    if sum(x is not None for x in (paint, attach, point)) > 1:
+        command.wrong("--paint, --attach and --point go one at a time.")
+    command.run(do, locals())
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                                epilog="It remembers each overlay. After an animation changes, `assetcraft overlay <character>` makes them all again.")
-    p.add_argument("what", help="<character>/<overlay>, such as wrecker/hat. Only the character gives its start.png, and makes all its overlays again")
-    kind = p.add_mutually_exclusive_group()
-    kind.add_argument("--paint", nargs="+", metavar="PNG", help="art of start.png's size, drawn on a copy of it or on an empty one. Several are versions of it")
-    kind.add_argument("--attach", nargs="+", metavar="PNG", help="an item, as small as it is or drawn in place over start.png. Several are versions of it")
-    kind.add_argument("--point", metavar="X,Y", help="a spot of start.png")
-    p.add_argument("--at", metavar="X,Y", help="the spot of start.png the item sits on")
-    p.add_argument("--grip", metavar="X,Y", help="the pixel of the item that goes on that spot (default: the middle of its bottom, or where it was drawn)")
-    p.add_argument("--behind", action=argparse.BooleanOptionalAction, help="the item is behind the character")
-    p.add_argument("--upright", action=argparse.BooleanOptionalAction, help="the item moves with the spot but doesn't turn")
-    p.add_argument("--remove", action="store_true", help="forget this overlay, and delete what it made")
-    a = p.parse_args()
+    command.start(app, "overlay", ["--paint", "--attach"])
+
+
+def do(a):
     if not (m := re.fullmatch(r"([a-z0-9-]+)(?:/([a-z0-9-]+))?", a.what)):
         sys.exit("It's <character>/<overlay>, such as wrecker/hat, or only <character>.")
     character, what = m.groups()

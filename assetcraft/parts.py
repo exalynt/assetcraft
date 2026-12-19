@@ -3,16 +3,18 @@
 A rig is a YAML file that says where the joints and parts are, in pixels of the finished sprite. The assetcraft-pixel-animation skill has an example.
 Colors are never mixed: every pixel of a frame is a color the picture has, so nothing blurs as a part turns.
 """
-import argparse
 import math
 import sys
 from pathlib import Path
+from typing import Annotated, Literal
 
 import numpy as np
+import typer
 import yaml
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
+from . import command
 from .assets import HOME, nearest, pick_palette
 
 FINE = 8  # parts are moved on a grid this much finer than the sprite's, then each pixel takes what most of it has
@@ -490,18 +492,28 @@ def cmd_cut(args):
     print("look at:", look)
 
 
+app = command.app()
+
+
+@app.command(help=command.text(__doc__))
+def parts(
+    cmd: Annotated[Literal["rig", "make", "cut"], typer.Argument(
+        help="rig: show how it's cut. make: the sheets, previews and checks. cut: each part as a picture, and the rest without them", show_default=False)],
+    rig: Annotated[Path, typer.Argument(help="the rig's YAML file. `cut` needs no joints in it", show_default=False)],
+    only: Annotated[list[str] | None, typer.Option("--only", metavar="PART", help="cut: take only these off")] = None,
+    out: Annotated[Path | None, typer.Option("-o", "--out", help="output folder (default: the rig's)")] = None,
+    scale: Annotated[int, typer.Option("--scale", help="of the previews")] = 5,
+):
+    command.run(do, locals())
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["rig", "make", "cut"],
-                   help="rig: show how it's cut. make: the sheets, previews and checks. cut: each part as a picture, and the rest without them")
-    p.add_argument("rig", type=Path, help="the rig's YAML file. `cut` needs no joints in it")
-    p.add_argument("--only", nargs="+", metavar="PART", help="cut: take only these off")
-    p.add_argument("-o", "--out", type=Path, help="output folder (default: the rig's)")
-    p.add_argument("--scale", type=int, default=5, help="of the previews")
-    args = p.parse_args()
+    command.start(app, "parts", ["--only"])
+
+
+def do(args):
     if args.cmd == "cut":
         return cmd_cut(args)
     out = args.out or Path(args.rig).parent
     out.mkdir(parents=True, exist_ok=True)
     {"rig": cmd_rig, "make": cmd_make}[args.cmd](Rig(args.rig), out, args)
-

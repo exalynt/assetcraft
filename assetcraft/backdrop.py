@@ -6,14 +6,16 @@
 `repeat` takes the large picture, before pixelate. Draw it a fifth wider than it has to be, such as 2304x1088 for 1920x1088: it keeps the stretch
 whose two ends are most alike, and cuts along the line between them that shows the least.
 """
-import argparse
 import re
 import sys
 from pathlib import Path
+from typing import Annotated
 
 import numpy as np
+import typer
 from PIL import Image
 
+from . import command
 from .assets import SCENES, free_name, log, log_made, oklab, out_dir
 
 KEEP = 5 / 6  # of the width
@@ -99,23 +101,32 @@ def cmd_scroll(a):
     print(to, f"{wide}x{tall}, {a.seconds:g}s. Halfway through, every layer's cut is in the middle of the view")
 
 
+app = command.app(__doc__)
+
+
+@app.command("repeat", help="make a large picture's right edge run on into its left")
+def repeat(
+    input: Annotated[list[Path], typer.Argument(show_default=False)],
+    output: Annotated[Path | None, typer.Option("-o", "--output", help="default: the input's name with -repeat, beside it")] = None,
+):
+    if len(input) > 1 and output:
+        command.wrong("-o is for one picture.")
+    command.run(cmd_repeat, locals())
+
+
+@app.command("scroll", help="watch finished layers go by")
+def scroll(
+    layers: Annotated[list[str], typer.Argument(metavar="LAYER:SPEED[:DOWN]", show_default=False,
+                                                help="from far to near, such as hills.png:0.4. 1 moves with the "
+                                                     "ground. DOWN is how many pixels lower it stands")],
+    name: Annotated[str, typer.Option("--name", help="<thing>/<what>, such as swamp/parallax")],
+    out: Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")] = None,
+    seconds: Annotated[float, typer.Option("--seconds")] = 6,
+    fps: Annotated[int, typer.Option("--fps")] = 15,
+    step: Annotated[int, typer.Option("--step", help="pixels that speed 1 moves in each frame")] = 8,
+):
+    command.run(cmd_scroll, locals())
+
+
 def main():
-    p = argparse.ArgumentParser(prog="assetcraft backdrop", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = p.add_subparsers(required=True)
-    r = sub.add_parser("repeat", help="make a large picture's right edge run on into its left")
-    r.add_argument("input", type=Path, nargs="+")
-    r.add_argument("-o", "--output", type=Path, help="default: the input's name with -repeat, beside it")
-    r.set_defaults(fn=cmd_repeat)
-    s = sub.add_parser("scroll", help="watch finished layers go by")
-    s.add_argument("layers", nargs="+", metavar="LAYER:SPEED[:DOWN]",
-                   help="from far to near, such as hills.png:0.4. 1 moves with the ground. DOWN is how many pixels lower it stands")
-    s.add_argument("--name", required=True, help="<thing>/<what>, such as swamp/parallax")
-    s.add_argument("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")
-    s.add_argument("--seconds", type=float, default=6)
-    s.add_argument("--fps", type=int, default=15)
-    s.add_argument("--step", type=int, default=8, help="pixels that speed 1 moves in each frame")
-    s.set_defaults(fn=cmd_scroll)
-    a = p.parse_args()
-    if getattr(a, "input", None) and len(a.input) > 1 and a.output:
-        p.error("-o is for one picture.")
-    a.fn(a)
+    command.start(app, "backdrop")
