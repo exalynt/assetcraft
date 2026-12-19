@@ -16,7 +16,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   layers going by. `ui.py` makes a button's states, what stretches, and a shine, all from one finished drawing.
 - `animation/` is Wan. Read `docs/animation.md` before changing it. `animate.py` has what the commands do, with
   the request in `wan.py`, the true pixels in `pixels.py`, the timing in `timing.py`, what comes out in
-  `export.py`, and Aseprite in `touchup.py`. `takes.py` knows where each clip is, and what was done with it.
+  `export.py`, and fixing it by hand in `touchup.py`. `takes.py` knows where each clip is, and what was done with it.
   - `overlay.py` follows the body through an animation, so any art can go along. It
     has no art of its own, and knows nothing about what it's for.
   - `scene.py` puts sprites, animations, effects and loose parts on one timeline. It
@@ -52,6 +52,9 @@ in it goes in those skills too. No code reads it.
 
 ## Rules
 
+- Aseprite is optional. `shared/aseprite.py` finds and runs it, and whatever uses it also works without it, as
+  `touchup` does with a PNG. A skill uses its MCP when it's there, asks before adding it, and never tells anyone to get Aseprite.
+  `docs/aseprite.md` has its setup.
 - ComfyUI can be on any computer, so only its API is used, at `BASE` in `shared/comfyui.py`: `COMFYUI_URL`,
   or what `assetcraft connect` saved, or else this computer. Never say it's in one place or on one system. Never read, write or delete a file of its
   own by a path. All that's sent and made goes in its temp folder, which it empties itself: no `SaveImage` or `SaveAudio`.

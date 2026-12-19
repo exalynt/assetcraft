@@ -71,11 +71,14 @@ def retime(
     command.run(animate.retime, locals())
 
 
-@app.command("touchup", help="the drawings as an Aseprite file, to fix by hand or with its MCP, and back")
+@app.command("touchup", help="the drawings out to be fixed by hand, in Aseprite if it's here or else as a PNG, and back")
 def touchup(
     name: Annotated[str, typer.Argument(show_default=False)],
     done: Annotated[bool, typer.Option("--done", help="take the fixed file back")] = False,
+    png: Annotated[bool, typer.Option("--png", help="as a PNG, even with Aseprite here")] = False,
 ):
+    if done and png:
+        command.wrong("--done takes back whichever file it wrote, so it goes without --png.")
     command.run(touch_up, locals())
 
 

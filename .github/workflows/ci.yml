@@ -156,6 +156,43 @@ jobs:
           path = json.load(open(".assets/robot/robot-spark.json"))["slide"]
           assert all(p["seen"] and abs(p["x"] - 33 - 2 * i) <= 1 for i, p in enumerate(path)), path
           PY
+      - name: Touch up without Aseprite
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          cd "$RUNNER_TEMP/game"
+          no() { if "$@"; then echo "it should have refused: $*"; exit 1; fi; }
+          take=~/.local/share/assetcraft/takes/game/painted/wave/1
+          fix() { python3 -c "import sys; from PIL import Image; i = Image.open(sys.argv[1]).convert('RGBA'); $1; i.save(sys.argv[1])" "$take/touchup.png"; }
+          python3 - "$take" <<'PY'
+          import json, pathlib, sys
+          import numpy as np
+          from PIL import Image
+          take = pathlib.Path(sys.argv[1])
+          take.mkdir(parents=True)
+          first = Image.new("RGBA", (64, 64))
+          first.paste((190, 120, 60, 255), (18, 26, 38, 58))
+          first.save(take / "sprite.png")
+          np.save(take / "drawings.npy", np.array([np.roll(np.asarray(first), 2 * i, 1) for i in range(4)]))
+          (take / "settings.json").write_text(json.dumps({"name": "painted/wave", "kind": "change", "size": 64, "sprite": "painted.png", "drawings": 3, "effects": [],
+                                                          "plan": [[0, 3], [2, 5], [3, 3]]}))
+          PY
+          (assetcraft status 2> /dev/null || true) | grep '^Aseprite: not '  # there's no ComfyUI here either
+          no assetcraft animate touchup painted/wave --done
+          assetcraft animate touchup painted/wave | tee "$RUNNER_TEMP/touchup.txt"
+          grep -q "Aseprite isn't here" "$RUNNER_TEMP/touchup.txt" && grep -q '1=0, 2=2, 3=3' "$RUNNER_TEMP/touchup.txt"
+          fix 'i.putpixel((2, 2), (255, 0, 0, 90))'  # half clear
+          no assetcraft animate touchup painted/wave --done
+          fix 'i.putpixel((2, 2), (0, 0, 0, 0)); i.putpixel((64 + 30, 40), (255, 0, 0, 255))'
+          assetcraft animate touchup painted/wave --done | grep 'frame 2: 1 pixels'
+          python3 -c "from PIL import Image; i = Image.open('.assets/painted/wave-sheet.webp').convert('RGBA'); assert i.getpixel((64 + 30, 40)) == (255, 0, 0, 255)"
+          assetcraft animate touchup painted/wave --png > /dev/null
+          fix 'i = i.resize((384, 128))'
+          no assetcraft animate touchup painted/wave --done
+          # Out to Aseprite, on a computer that had it.
+          python3 -c 'import json, sys; p = sys.argv[1] + "/settings.json"; s = json.load(open(p)); s["touching"] = [0, 2, 3]; json.dump(s, open(p, "w"))' "$take"
+          no assetcraft animate touchup painted/wave --done 2> "$RUNNER_TEMP/gone.txt"
+          grep -q 'run it with --png' "$RUNNER_TEMP/gone.txt"
+          rm -r ~/.local/share/assetcraft/takes/game/painted .assets/painted
       - name: Put a scene together
         run: |
           export PATH="$HOME/.local/bin:$PATH"

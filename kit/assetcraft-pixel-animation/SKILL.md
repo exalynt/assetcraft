@@ -1,6 +1,6 @@
 ---
 name: assetcraft-pixel-animation
-description: Animate a pixel-art character or object from one sprite with Wan 2.2 in ComfyUI, free on the user's own GPU - attacks, walks, flying, turns, waves, jumps, hits, deaths - then clean it to true pixels at a standard frame size, time it, touch it up in Aseprite, put other art on it that moves along, take parts off it, put several things in one scene, and export the game's sheet. Use whenever the user wants a sprite to move, wants a change to an animation, wants something added to an animated character that moves with it (clothes, gear, marks, damage), wants something to come off, fall, spill, break or scatter, or wants an animated character that doesn't exist yet (assetcraft-pixel-generation draws its starting pose first). For explosions, dust and magic on their own, use assetcraft-pixel-effects.
+description: Animate a pixel-art character or object from one sprite with Wan 2.2 in ComfyUI, free on the user's own GPU - attacks, walks, flying, turns, waves, jumps, hits, deaths - then clean it to true pixels at a standard frame size, time it, touch up its pixels (in Aseprite, if it's there), put other art on it that moves along, take parts off it, put several things in one scene, and export the game's sheet. Use whenever the user wants a sprite to move, wants a change to an animation, wants something added to an animated character that moves with it (clothes, gear, marks, damage), wants something to come off, fall, spill, break or scatter, or wants an animated character that doesn't exist yet (assetcraft-pixel-generation draws its starting pose first). For explosions, dust and magic on their own, use assetcraft-pixel-effects.
 ---
 
 # Animating pixel art with Wan
@@ -14,7 +14,7 @@ assetcraft animate make .assets/troll/troll.png --name troll/club --kind attack 
   --does "It swings the club up high behind its head, holds it there, then smashes it down on the ground in front of it, then straightens up"
 assetcraft animate again troll/club --does "..."            # a new clip, changing only what's given (--seed, --frames, --size and so on)
 assetcraft animate retime troll/club --drop 14              # the same clip, timed another way, in 2 seconds. Also --keep, --speed, --drawings, --auto
-assetcraft animate touchup troll/club                       # out to an Aseprite file, and back with --done
+assetcraft animate touchup troll/club                       # out to be fixed by hand, and back with --done
 assetcraft animate fx troll/club impacts/blunt-hit --at 13 --pos 26,116      # only when the user asks. --clear takes it off
 assetcraft accept troll/club --to ui/src/games/<id>/art/troll-club.webp       # only once it's approved: see assetcraft-accept
 assetcraft animate list
@@ -40,7 +40,7 @@ assetcraft scene .assets/troll/drops-club.yaml               # only when the use
 4. **Fix what's wrong with the smallest step that does it:**
    - Broken frames (a third arm, a second ball, a flash): `retime --drop`, or `--keep` with other frames.
    - A hold on the wrong pose, too slow or too fast: `retime --keep 0:2,3:3,8:9,12:9,...`, where each is a frame and its ticks of 31 ms, or `--speed`.
-   - A few wrong pixels: `touchup`.
+   - A few wrong pixels: `touchup`, as below.
    - A wrong movement: `again` with a clearer `--does`. Change the seed only when the words are already right. After two tries that fail the same way, show the user the best and say what's wrong.
 5. **Show it**: a link to the animation and one to its sheet, and a sentence on anything that still isn't right. You only see still frames, so the user judges the motion.
 6. **Into the game** once they approve: `assetcraft accept` writes the same sheet there, prints each frame's duration for `anims.create`, and keeps every drawing, so it can still be changed later. Never change a game's art before that.
@@ -89,7 +89,7 @@ assetcraft overlay troll/torch --point 78,50                        # no art: wh
 assetcraft overlay troll                                            # makes them all again, after an animation changes
 ```
 
-- **`--paint`** is for what lies flat on the body. Draw it on a copy of `start.png`, or on an empty picture of the same size, so it can also come from the user or from Aseprite. Shade it as the sprite is shaded there.
+- **`--paint`** is for what lies flat on the body. Draw it on a copy of `start.png`, or on an empty picture of the same size, so it can also come from the user. With Aseprite's MCP, open `start.png` as one layer, draw on another, and export only that one. Shade it as the sprite is shaded there.
 - **`--attach`** is for what sticks out. `--at` is the spot of `start.png` it sits on, and `--grip` the pixel of the item that goes there: the middle of its bottom, unless you say. An item drawn in place over `start.png` needs no `--grip`. `--behind` puts it behind the character, and `--upright` keeps it from tilting. Choose a spot that moves as the item should: a flag on a shoulder leans when the arm swings.
 - **`--point`** is for what the game makes itself, such as particles, a light or a held item. It writes `<character>-<overlay>.json`, with `x`, `y`, `turn` in degrees clockwise, and `seen`, for every frame of every movement.
 - Keep to the sprite's pixel size, with every pixel solid or empty.
@@ -110,14 +110,23 @@ assetcraft overlay troll                                            # makes them
 
 `assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the game and keeps what it's made from, so it can be changed later, and `assetcraft clean` clears away what's left. Use that skill when the user likes a version, wants one dropped, or says the thing is done. Never copy a file into the game yourself, or delete versions by hand.
 
-## Touching up in Aseprite
+## Touching up
 
-`touchup` writes the kept drawings to `touchup.aseprite`, one frame for each, and prints its Windows path and which of Wan's frames each one is. Fix it with the `aseprite` MCP, giving it that path, or ask the user to open it. Then `touchup --done` takes it back. It stops if the size or the number of frames changed, or if any pixel is half clear, and lists colors the sprite didn't have.
+`touchup` writes the kept drawings to a file to fix, and prints where it is and which of Wan's frames each drawing is. Then `touchup --done` takes it back. It stops if the size or the number of drawings changed, or if any pixel is half clear, and lists colors the sprite didn't have.
 
-- `view_sprite`, `read_rows` and `render_onion_skin` are for looking, `draw_pixels_at`, `erase_region`, `replace_color` and `copy_region` for fixing. Aseprite counts frames from 1.
-- Keep to the palette, with no soft brushes, no scaling and no turning. Don't start its preview server: it can be reached from the network.
+Aseprite is optional, and better when it's there. `touchup` finds it by itself, and `assetcraft status` says whether it did:
+
+- **Aseprite, and its MCP's tools** (such as `view_sprite` and `draw_pixels_at`): use them, on the `touchup.aseprite` it wrote. Give them the first path it prints. If they say the file isn't found, their server runs on Windows, so give them the Windows path.
+- **Aseprite, without those tools:** offer once to set up its MCP, and say what it is: someone else's free program, which runs on the user's computer and lets you see and fix the drawings in Aseprite. Only add it if they say yes, as `docs/aseprite.md` in the assetcraft repository says. Its tools are there from the next session. Until then, or if they say no, use `touchup --png`. The user can also open `touchup.aseprite` and fix it themselves.
+- **No Aseprite:** it writes `touchup.png`, with the drawings side by side at their real size. Change its pixels with a script or any image editor. That's all it takes, so don't ask the user to get Aseprite.
+
+Whichever it is:
+
+- Look at it enlarged by a whole number, and save it at its real size.
+- Keep to the palette, with no soft brushes, no scaling and no turning.
 - It's for a handful of pixels. If half a frame is wrong, drop the frame.
-- The MCP is added to each agent on its own, and in some of them to one project at a time. If its tools aren't there, run Aseprite itself with a Lua script: `"/mnt/c/Program Files/Aseprite/Aseprite.exe" -b --script-param file=<Windows path> --script <Windows path>`.
+
+With the MCP, `view_sprite`, `read_rows` and `render_onion_skin` are for looking, and `draw_pixels_at`, `erase_region`, `replace_color` and `copy_region` for fixing. The drawings are on the layer `character`, and frames count from 1. Don't start its preview server: it can be reached from the network.
 
 ## Effects, when asked
 

@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 .ruff_cache/
 .claude/settings.local.json
+.playwright-mcp/
 
 # What the skills make, in any repository they run in
 /.assets/

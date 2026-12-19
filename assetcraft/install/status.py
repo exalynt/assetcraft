@@ -1,6 +1,7 @@
 """Whether everything's there: the skills, ComfyUI, the GPU and the models."""
 import json
 
+from ..shared import aseprite
 from ..shared.comfyui import (
     BASE,
     CLONE_NODE,
@@ -24,7 +25,8 @@ from .skills import summary
 
 
 def status():
-    print(summary(), flush=True)
+    print(summary())
+    print(aseprite.summary(), flush=True)
     stats = json.loads(call("/system_stats"))
     queue = json.loads(call("/queue"))
     dev = stats.get("devices", [{}])[0]

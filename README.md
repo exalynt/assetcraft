@@ -73,9 +73,9 @@ about 67 GB of models, and check it with `assetcraft status`. It's looked for on
 computer, unless you say where else with `assetcraft connect <address>`. The effects
 work without it.
 
-Two more are optional: [Aseprite](https://www.aseprite.org/) for touching up
-animations, and [its MCP server](https://github.com/diivi/aseprite-mcp), so
-your agent can do it.
+[Aseprite](https://www.aseprite.org/) is optional. If you have it, animations are
+touched up in it, by you, or by your agent through its MCP server. Without it, your
+agent fixes them in a PNG. [docs/aseprite.md](docs/aseprite.md) has how to set it up.
 
 ### From a clone, before 0.2.0
 
@@ -329,8 +329,9 @@ assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `of
 | What was installed where                  | `~/.local/share/assetcraft/install.json`       |
 | Where ComfyUI is, if not on this computer | `~/.local/share/assetcraft/settings.json`      |
 
-Back up `voices/` if a game uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL` and
-`PIXELFX_DIR` change where it keeps its files, finds ComfyUI and finds pixelfx.
+Back up `voices/` if a game uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL`,
+`PIXELFX_DIR` and `ASEPRITE_PATH` change where it keeps its files, and finds ComfyUI,
+pixelfx and Aseprite.
 
 ## License
 
