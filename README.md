@@ -1,7 +1,8 @@
 # assetcraft
 
 Pixel art, animations, effects and sounds for games, made on your own GPU by
-asking [Claude Code](https://claude.com/claude-code) for them. There are no
+asking your coding agent for them: Claude Code, Codex, Cursor, or another that
+loads skills. There are no
 credits to buy: the models run locally in
 [ComfyUI](https://github.com/comfyanonymous/ComfyUI).
 
@@ -25,7 +26,7 @@ accept goes into the game, and can still be changed later.
 
 | Skill                         | What it makes                                                             | With                                      |
 | ----------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
-| `assetcraft-recommend`        | A list of what something could have, described and ready to make          | Claude, from your words, its sprite and the game |
+| `assetcraft-recommend`        | A list of what something could have, described and ready to make          | Your agent, from your words, its sprite and the game |
 | `assetcraft-pixel-generation` | Characters, items, icons and backgrounds, also in layers that scroll, as true pixels at standard sizes | FLUX.2 klein and a pixel-art LoRA         |
 | `assetcraft-pixel-animation`  | Attacks, walks, jumps and turns from one sprite, in 30 to 60 seconds      | Wan 2.2 and a pixel-animation LoRA        |
 | `assetcraft-pixel-ui`         | Buttons with all their states, panels that stretch, and a shine for a title | FLUX.2 klein for the drawing, and code for the rest |
@@ -40,37 +41,62 @@ The skills say when and how to make each thing, and run one command,
 
 ## Install
 
-You need Claude Code, Python 3.11 or newer with numpy, pillow, scipy and
-pyyaml, and Node.js 24 for the effects. It's built for WSL, with ComfyUI
+You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/) or pipx, Node.js 24
+for the effects, and a coding agent that loads skills: Claude Code, Codex, Cursor,
+Gemini CLI, GitHub Copilot CLI or Windsurf. It's built for WSL, with ComfyUI
 Desktop running on Windows.
+
+```bash
+uv tool install git+https://github.com/exalynt/assetcraft   # or: pipx install git+https://github.com/exalynt/assetcraft
+assetcraft install                                         # for the agents used here
+assetcraft install --agent claude --agent codex            # or for the agents you name
+```
+
+That puts the command on your `PATH`, and a copy of each skill where your agents
+read them, in your home directory, so every project has them. It also gets a fixed
+copy of pixelfx in `~/pixelfx`. [docs/agents.md](docs/agents.md) has each agent and
+exactly what's written where.
+
+| Command               | Does                                                                        |
+| --------------------- | --------------------------------------------------------------------------- |
+| `assetcraft install`  | Copies the skills, and gets pixelfx. Run it again to add agents with `--agent`. |
+| `assetcraft update`   | Upgrades assetcraft, then copies its skills again for every agent.          |
+| `assetcraft remove`   | Takes the skills away. What you made, saved voices and pixelfx stay.        |
+| `assetcraft check`    | Says whether the skills match the command, and exits 1 when they don't.     |
+| `assetcraft agents`   | The agents it knows, and where their skills go.                             |
+| `assetcraft version`  | The version, with its commit. `--check` compares it with the latest.        |
+
+Each takes `--json`, but `version`. Then [set up ComfyUI](docs/comfyui.md), which is
+about 67 GB of models, and check it with `assetcraft status`. The effects work
+without it.
+
+Two more are optional: [Aseprite](https://www.aseprite.org/) for touching up
+animations, and [its MCP server](https://github.com/diivi/aseprite-mcp), so
+your agent can do it.
+
+### From a clone, before 0.2.0
+
+assetcraft used to link the skills and the command to a clone. Run
+`./bin/assetcraft remove` in that clone first, so the old command is out of the
+way, then install it as above. A link left over is replaced by a copy. You can
+delete the clone afterwards.
+
+### Working on assetcraft
 
 ```bash
 git clone https://github.com/exalynt/assetcraft
 cd assetcraft
-./bin/assetcraft install
+uv tool install --editable .
+assetcraft install
 ```
 
-That links the command into `~/.local/bin` and the skills into
-`~/.claude/skills`, and gets a fixed copy of pixelfx in `~/pixelfx`. The links
-point at your clone, so if you move it, run that again from its new place.
-
-| Command              | Does                                                                   |
-| -------------------- | ---------------------------------------------------------------------- |
-| `assetcraft install` | Makes the links and gets pixelfx. Run it again at any time.            |
-| `assetcraft update`  | Pulls the latest into your clone, then installs it.                    |
-| `assetcraft remove`  | Takes the links away. What you made, saved voices and pixelfx stay.    |
-| `assetcraft version` | The version, with the commit your clone is at.                         |
-
-Then [set up ComfyUI](docs/comfyui.md), which is about 67 GB of models, and
-check it with `assetcraft status`. The effects work without it.
-
-Two more are optional: [Aseprite](https://www.aseprite.org/) for touching up
-animations, and [its MCP server](https://github.com/diivi/aseprite-mcp), so
-Claude can do it.
+The code runs from the clone, so a change to it is live at once. The skills are
+copies, so after changing one, run `assetcraft update`, which every command
+reminds you of until you do.
 
 ## Use
 
-Ask Claude Code for what you want, in the game's repository:
+Ask your agent for what you want, in the game's repository:
 
 - "What should the wrecker have? He walks, never flies, and needs two more attacks."
 - "Draw a troll shopkeeper, 96 pixels tall."
@@ -103,7 +129,8 @@ assetcraft sfx "springy boing, then a light metal landing" --name robot/jump -d 
 
 ## Not sure what it needs?
 
-Type `/assetcraft-recommend` with a sprite's name or a description. Claude looks at
+Type `/assetcraft-recommend` with a sprite's name or a description, or in an agent
+without slash commands, say "use assetcraft-recommend" with it. Your agent looks at
 the sprite and the game, and gives you a numbered list: animations, effects, damage,
 sounds and so on, each described in full. Nothing is made until you pick.
 
@@ -123,7 +150,7 @@ in `.assets/<thing>/plan.md`, so a later session can go on from there.
 
 A collection is a group of assets that should look, feel and sound like they belong
 together: a swamp and everything in it, the menus, the coins that all your games share.
-One short file says what they have in common, and Claude reads it before making
+One short file says what they have in common, and your agent reads it before making
 anything that belongs to it.
 
 ```text
@@ -133,7 +160,7 @@ anything that belongs to it.
 ```
 
 Type `/assetcraft-recommend` with the collection's name, or with "the swamp should all
-match". Claude drafts the file from the art you have, and saves it once you agree. It
+match". Your agent drafts the file from the art you have, and saves it once you agree. It
 also lists what the whole group could use, such as music, backdrops and common sounds.
 You can edit the file yourself. **Commit it** with your art.
 
@@ -201,7 +228,7 @@ make it again.
 
 Every version of everything stays until you clear it away, and ComfyUI keeps its
 own copies of what it was sent and what it made. When something is finished and in
-the game, tell Claude, or run:
+the game, tell your agent, or run:
 
 ```bash
 assetcraft clean                    # what's left here, and in ComfyUI
@@ -256,7 +283,7 @@ level that European television uses. A model's own sounds can be over 30 dB apar
 without this, the same volume in your game would mean something else for each file.
 
 **It doesn't balance your game. You do, once, in its code:** a footstep at 0.3 and an
-explosion at 1, say. Claude can suggest the first numbers, and you change them by ear. Your
+explosion at 1, say. Your agent can suggest the first numbers, and you change them by ear. Your
 players' sliders then work on top of that, and they get a game that already sounds right.
 
 ```bash
@@ -295,6 +322,8 @@ assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `of
 | Each clip, to change an animation later   | `~/.local/share/assetcraft/takes/`             |
 | Each overlay, to make it again            | `~/.local/share/assetcraft/overlays/`          |
 | Large pictures that sprites were made from | `~/.local/share/assetcraft/originals/`        |
+| The skills, for each agent                | Its own folder, as [docs/agents.md](docs/agents.md) says |
+| What was installed where                  | `~/.local/share/assetcraft/install.json`       |
 
 Back up `voices/` if a game uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL` and
 `PIXELFX_DIR` change where it keeps its files, finds ComfyUI and finds pixelfx.

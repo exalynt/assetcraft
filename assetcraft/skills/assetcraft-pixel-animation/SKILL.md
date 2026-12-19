@@ -117,7 +117,7 @@ assetcraft overlay troll                                            # makes them
 - `view_sprite`, `read_rows` and `render_onion_skin` are for looking, `draw_pixels_at`, `erase_region`, `replace_color` and `copy_region` for fixing. Aseprite counts frames from 1.
 - Keep to the palette, with no soft brushes, no scaling and no turning. Don't start its preview server: it can be reached from the network.
 - It's for a handful of pixels. If half a frame is wrong, drop the frame.
-- The MCP is added to Claude Code one project at a time. If its tools aren't there, run Aseprite itself with a Lua script: `"/mnt/c/Program Files/Aseprite/Aseprite.exe" -b --script-param file=<Windows path> --script <Windows path>`.
+- The MCP is added to each agent on its own, and in some of them to one project at a time. If its tools aren't there, run Aseprite itself with a Lua script: `"/mnt/c/Program Files/Aseprite/Aseprite.exe" -b --script-param file=<Windows path> --script <Windows path>`.
 
 ## Effects, when asked
 

@@ -2,12 +2,16 @@
 and the rest to assets.py."""
 import sys
 
+from . import install
+
 
 def main():
     group = sys.argv[1] if len(sys.argv) > 1 else ""
-    if group in ("install", "update", "remove", "version"):
-        from . import install
+    if group in ("install", "update", "remove", "check", "agents", "version"):
         return install.main()
+    # The skills are copies, so say when they're from another assetcraft than the one they run.
+    if group not in ("", "-h", "--help", "status") and (run := install.stale()):
+        print(f"assetcraft: the skills installed are from another version of assetcraft. Run: {run}", file=sys.stderr)
     if group == "animate":
         from . import animate as module
     elif group == "effect":

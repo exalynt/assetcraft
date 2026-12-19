@@ -32,12 +32,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # For the tests' own Python below. assetcraft gets its own from uv.
       - run: pip install numpy pillow pyyaml scipy
-      - run: ./bin/assetcraft install
+      - uses: astral-sh/setup-uv@v7
+      - run: uv tool install --python 3.11 .
+      - run: ~/.local/bin/assetcraft install --agent claude --agent codex
       - name: Every command the skills name is there
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          grep -ohE '^assetcraft (animate |effect |voice-profile |backdrop |ui )?[a-z-]+' skills/*/SKILL.md | sort -u | while read -r command; do
+          grep -ohE '^assetcraft (animate |effect |voice-profile |backdrop |ui )?[a-z-]+' assetcraft/skills/*/SKILL.md | sort -u | while read -r command; do
             echo "$command"
             $command --help >/dev/null
           done
@@ -48,6 +51,36 @@ jobs:
           assetcraft install > "$RUNNER_TEMP/again.txt"
           cat "$RUNNER_TEMP/again.txt"
           ! grep -E '^(added|updated|removed|kept) ' "$RUNNER_TEMP/again.txt"
+      - name: The skills are copies, and a changed one is found
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          no() { if "$@"; then echo "it should have refused: $*"; exit 1; fi; }
+          for folder in ~/.claude/skills ~/.agents/skills; do
+            test -f "$folder/assetcraft-accept/SKILL.md" && test ! -L "$folder/assetcraft-accept"
+            diff -r assetcraft/skills/assetcraft-accept "$folder/assetcraft-accept"
+          done
+          assetcraft check
+          echo "changed" >> ~/.agents/skills/assetcraft-accept/SKILL.md
+          no assetcraft check
+          assetcraft update --skills-only | grep '^updated .*assetcraft-accept'
+          assetcraft check
+          # As if they were installed by another version: every command says so.
+          lock=~/.local/share/assetcraft/install.json
+          python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); d["kit"] = "older"; json.dump(d, open(sys.argv[1], "w"))' "$lock"
+          assetcraft effect list dust 2> "$RUNNER_TEMP/stale.txt" > /dev/null
+          grep -q 'assetcraft update --skills-only' "$RUNNER_TEMP/stale.txt"
+          assetcraft status > "$RUNNER_TEMP/status.txt" 2> /dev/null || true  # there's no ComfyUI here
+          head -1 "$RUNNER_TEMP/status.txt" | grep -q 'not this one'
+          assetcraft update --skills-only > /dev/null
+          assetcraft effect list dust 2> "$RUNNER_TEMP/stale.txt" > /dev/null
+          test ! -s "$RUNNER_TEMP/stale.txt"
+          # Someone else's skill with one of its names stops it, with nothing changed.
+          mkdir -p ~/.codeium/windsurf/skills/assetcraft-accept
+          echo mine > ~/.codeium/windsurf/skills/assetcraft-accept/SKILL.md
+          no assetcraft install --agent windsurf
+          grep -q mine ~/.codeium/windsurf/skills/assetcraft-accept/SKILL.md
+          test "$(assetcraft check --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["targets"])')" = "['agents', 'claude']"
+          rm -r ~/.codeium
       - name: Make an effect's sheet and preview
         run: |
           export PATH="$HOME/.local/bin:$PATH"
@@ -397,5 +430,7 @@ jobs:
       - name: Remove it
         run: |
           ~/.local/bin/assetcraft remove
-          test -z "$(ls ~/.claude/skills)"
+          test -z "$(ls ~/.claude/skills)" && test -z "$(ls ~/.agents/skills)"
+          test ! -e ~/.local/share/assetcraft/install.json
+          uv tool uninstall assetcraft
           test ! -e ~/.local/bin/assetcraft

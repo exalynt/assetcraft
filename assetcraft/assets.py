@@ -244,6 +244,8 @@ def parse_box(s):
 # ---------------------------------------------------------------- status
 
 def cmd_status(args):
+    from .install import summary
+    print(summary(), flush=True)
     stats = json.loads(call("/system_stats"))
     queue = json.loads(call("/queue"))
     dev = stats.get("devices", [{}])[0]
@@ -794,7 +796,7 @@ def main():
                                        "  assetcraft accept     put a finished one in the game, and keep what it's made from in the repository\n"
                                        "  assetcraft reopen     bring an accepted one back, to change it\n"
                                        "  assetcraft clean      clear away what's left once something is finished, here and in ComfyUI\n"
-                                       "  assetcraft install    put the command and the skills on this machine; also update, remove and version")
+                                       "  assetcraft install    copy the skills to your agents; also update, remove, check, agents and version")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def outputs(sp, audio=False):
@@ -808,7 +810,7 @@ def main():
             sp.add_argument("--level", type=lufs, default=LEVEL,
                             help=f"how loud it comes out, in LUFS (default: {LEVEL:g}, the same for every sound), or off, for as loud as the model made it")
 
-    sub.add_parser("status", help="is it up, GPU memory, are the models there").set_defaults(fn=cmd_status)
+    sub.add_parser("status", help="are the skills current, is ComfyUI up, GPU memory, are the models there").set_defaults(fn=cmd_status)
     sub.add_parser("unload", help="free the GPU now").set_defaults(fn=cmd_unload)
 
     sp = sub.add_parser("image", help="FLUX.2 klein 4B, with the pixel-art LoRA by default")
