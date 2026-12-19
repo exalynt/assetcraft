@@ -37,7 +37,7 @@ jobs:
       - name: Every command the skills name is there
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          grep -ohE '^assetcraft (animate |effect |voice-profile )?[a-z-]+' skills/*/SKILL.md | sort -u | while read -r command; do
+          grep -ohE '^assetcraft (animate |effect |voice-profile |backdrop |ui )?[a-z-]+' skills/*/SKILL.md | sort -u | while read -r command; do
             echo "$command"
             $command --help >/dev/null
           done
@@ -153,6 +153,67 @@ jobs:
           robot = np.asarray(Image.open("robot.png").convert("RGBA"))
           solid = robot[..., 3] > 0  # a clear pixel can have any color
           assert ((first[..., 3] > 0) == solid).all() and (first[solid] == robot[solid]).all(), "the cut parts don't make the sprite again"
+          PY
+      - name: Buttons, panels, layers and loops
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          cd "$RUNNER_TEMP/game"
+          python3 - <<'PY'
+          import numpy as np
+          from PIL import Image, ImageDraw
+          button = Image.new("RGBA", (64, 64))
+          draw = ImageDraw.Draw(button)
+          draw.rounded_rectangle((4, 20, 59, 45), 4, "#c08050", "#180c08")
+          draw.line((8, 21, 55, 21), "#ffe0b0")
+          draw.line((8, 43, 55, 43), "#603020")
+          button.save("button.png")
+          # Hills whose ends don't meet, on magenta, as FLUX draws them.
+          y, x = np.mgrid[:544, :1152]
+          hills = np.where((y > 300 + 60 * np.sin(x / 130) + x / 40)[..., None], [30, 90, 40], [220, 20, 160])
+          Image.fromarray(hills.astype("uint8")).save("hills.png")
+          PY
+          assetcraft ui button button.png --name menu/button | tee button.txt
+          assetcraft ui button button.png --name menu/whole --whole
+          assetcraft ui panel button.png --name menu/panel
+          assetcraft ui shine button.png --name menu/shine --size 90x30
+          assetcraft backdrop repeat hills.png -o repeat.png
+          assetcraft pixelate repeat.png -o far.png -w 320
+          assetcraft pixelate repeat.png -o near.png -w 320 --transparent auto
+          assetcraft backdrop scroll far.png:0.2 near.png:1:20 --name menu/layers --seconds 1
+          python3 - <<'PY'
+          import json, os, sys
+          import numpy as np
+          from PIL import Image
+          sys.path.insert(0, os.environ["GITHUB_WORKSPACE"])
+          from assetcraft import loop, ui
+          # Stretched to the size it was drawn at, it's the drawing again, and only its darkest lines stay in the lighter one.
+          facts = json.loads(open("button.txt").readline().split(" ", 1)[1])
+          sheet = np.asarray(Image.open(".assets/menu/button.webp").convert("RGBA"))
+          w, h = facts["w"], facts["h"]
+          assert sheet.shape == (h, w * 4, 4), sheet.shape
+          normal, hover, pressed, disabled = (sheet[:, i * w:i * w + w] for i in range(4))
+          drawn, corners = ui.piece_of("button.png"), tuple(facts["corners"].values())
+          assert (ui.stretched(normal, corners, *facts["drawn"]) == drawn).all()
+          assert (hover[..., 3] == normal[..., 3]).all() and hover[..., :3].sum() > normal[..., :3].sum() and (hover[0, w // 2] == normal[0, w // 2]).all()
+          assert not pressed[:facts["press"], :, 3].any() and pressed[-1, w // 2, 3] == 255
+          near = np.asarray(Image.open("near.png").convert("RGBA"))
+          assert near.shape == (180, 320, 4) and 0 < (near[..., 3] > 0).mean() < 0.6, near.shape
+          tops = (near[..., 3] > 0).argmax(0).astype(int)
+          assert abs(np.diff(np.append(tops, tops[0]))).max() <= 4, "there's a step where it repeats"
+          # A tune of 2 seconds that comes back, with noise over it, and then silence.
+          rate, rng = 48000, np.random.default_rng(1)
+          notes = rng.choice([220, 262, 330, 392, 440, 523], 8)
+          t = np.arange(rate // 4) / rate
+          bar = np.concatenate([np.sin(2 * np.pi * f * t) * np.exp(-9 * t) for f in notes])
+          tune = np.concatenate([np.tile(bar, 8) + rng.normal(0, 0.002, 8 * len(bar)), np.zeros(5 * rate)])
+          bands, silent = loop.loudness(tune, rate)
+          _, first, second = loop.places(bands, silent, round(7 * rate / loop.HOP), 94, 20)[0]
+          first, second = first * loop.HOP + 2 * loop.HOP, second * loop.HOP + 2 * loop.HOP
+          second = loop.aligned(tune, rate, first, second)
+          bars = (second - first) / len(bar)
+          assert second < 16 * rate and bars >= 3.4 and abs(bars - round(bars)) * len(bar) < 10, bars
+          out = loop.joined(tune[:, None], first, second, rate // 4)[:, 0]
+          assert abs(out[0] - out[-1]) < 0.2 and 0.8 < out[-rate // 4:].std() / tune[first - rate // 4:first].std() < 1.2
           PY
       - name: Accept, clean away and bring back
         run: |

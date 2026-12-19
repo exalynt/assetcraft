@@ -1,11 +1,11 @@
 ---
 name: assetcraft-pixel-generation
-description: Make still pixel art for free on the user's own GPU through ComfyUI (FLUX.2 klein with a pixel-art LoRA) - characters, sprites, items, icons, backgrounds, concept art and image edits - and turn any picture into true pixels at a standard size, on transparency. Use for any new picture or sprite, a character's starting pose before it's animated, a change to a picture, or cutting out a background. To make a character move, use assetcraft-pixel-animation. For explosions, sparks, smoke and magic, use assetcraft-pixel-effects.
+description: Make still pixel art for free on the user's own GPU through ComfyUI (FLUX.2 klein with a pixel-art LoRA) - characters, sprites, items, icons, backgrounds, layered backgrounds that scroll without a seam (parallax), concept art and image edits - and turn any picture into true pixels at a standard size, on transparency. Use for any new picture or sprite, a character's starting pose before it's animated, a change to a picture, or cutting out a background. To make a character move, use assetcraft-pixel-animation. For explosions, sparks, smoke and magic, use assetcraft-pixel-effects, and for buttons and panels assetcraft-pixel-ui.
 ---
 
 # Pixel-art pictures with ComfyUI
 
-This is the first of three skills: **assetcraft-pixel-generation** draws the still picture, **assetcraft-pixel-animation** makes it move, and **assetcraft-pixel-effects** adds explosions, dust and the like. For what they sound like, there are **assetcraft-sound-effects**, **assetcraft-sound-voices** and **assetcraft-sound-music**.
+This is the first of three skills: **assetcraft-pixel-generation** draws the still picture, **assetcraft-pixel-animation** makes it move, and **assetcraft-pixel-effects** adds explosions, dust and the like. **assetcraft-pixel-ui** turns a drawing into buttons and panels. For what they sound like, there are **assetcraft-sound-effects**, **assetcraft-sound-voices** and **assetcraft-sound-music**.
 
 **Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Put its `Theme:` and `Look:` in the prompt, give `pixelate` its `Colors:` as `--palette`, and keep to its `Never:`. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
 
@@ -20,6 +20,8 @@ assetcraft image "Make the potion purple. Keep the rest the same" --name potion/
 assetcraft pixelate .assets/troll/idea-s3.png -o .assets/troll/troll.png --size 128 --tall 96 --transparent model   # a sprite 96 tall, in a 128x128 frame
 assetcraft pixelate .assets/chest/key-s1.png -o .assets/chest/key.png --size 64 --transparent model --palette .assets/chest/chest.png   # in the chest's colors
 assetcraft pixelate .assets/shop/room-s2.png -o .assets/shop/room.png -w 640  # a whole scene
+assetcraft backdrop repeat .assets/swamp/hills-s2.png       # a layer whose right edge runs on into its left
+assetcraft backdrop scroll .assets/swamp/sky.png:0.1 .assets/swamp/hills.png:0.4 --name swamp/parallax   # watch the layers go by
 assetcraft cutout portrait.png -o portrait-cut.png  # only the background goes, at full size
 assetcraft unload                                   # free the GPU now
 ```
@@ -29,7 +31,8 @@ assetcraft unload                                   # free the GPU now
 **Everything finished is a standard pixel-art size.** That, and true pixels, is what keeps it looking like pixel art.
 
 - Sprites: a square of 16, 24, 32, 48, 64, 96, 128, 192, 256, 384 or 512. `--size` puts the sprite in one, pixel for pixel, standing in the middle a sixteenth above the bottom, where every frame of its animations will stand.
-- Scenes: 320x180, 427x240 or 640x360, which `-w` makes from a picture of about 16:9.
+- Scenes: 320x180, 427x240 or 640x360, which `-w` makes from a picture of about 16:9, such as 1920x1088.
+- Buttons and panels are the exception. They stretch to any size: see `assetcraft-pixel-ui`.
 - One pixel size in a whole game: every sprite, background and effect is shown enlarged by the same whole number. Choose `--tall` from how tall the character is beside the others in the game, and then the frame that leaves room for its movements. Look at the sizes the game already uses first.
 - Never scale or turn a finished sprite, and never leave pixels half clear. For another size, run `pixelate` again on the big picture.
 
@@ -53,6 +56,19 @@ assetcraft unload                                   # free the GPU now
 - Sizes are rounded to multiples of 16. About 2-4 s an image once loaded; the first after a while takes 15-25 s to load.
 - **Tweaking a picture:** start from it with `--ref` rather than describing it again. Several `--ref`s are "image 1", "image 2" in the prompt; each is scaled to about 1 megapixel for the model. A reference edit redraws everything slightly, so to change one thing add `--keep-box x,y,w,h` (or `--keep-mask`, white where it may change): only pixels inside that changed by more than `--threshold` (default 40) are taken from the edit. Leave room around the change. Between rounds, go back to the original every few rounds, since small losses build up.
 - It can't keep a character identical across poses: in a test, a dwarf kept his look but changed size and dropped what he held. So draw a character **once**, and let `assetcraft-pixel-animation` make every movement from that picture, turns included.
+
+## A background in layers
+
+For a game that scrolls, or a title screen that drifts: 3 or 4 layers, each slower the farther away it is. A background that stands still is one picture.
+
+1. **Draw each layer by itself, a fifth wider than it has to be**: `-W 2304 -H 1088`. The farthest is a whole picture. The others stand on a `plain flat magenta background`, since plants are green. Say where it is and how far it goes: "along the bottom third of the picture, from edge to edge". Two or three seeds of each.
+2. **`assetcraft backdrop repeat`** on the large picture. It keeps the stretch whose ends are most alike, 1920 wide, and makes it run on into itself. The cut is in the middle of what it writes, so look there with Read, at full size. Reeds, grass, roots and clouds hide it. A tree or a hill that's cut in half shows, and then another seed is the way. Drawing over the cut with `--ref` left specks around it in a test.
+3. **`assetcraft pixelate -w 640`**, with `--transparent auto` for all but the farthest. It reads the color of the top corners when something stands in the bottom ones. If magenta is left between thin things, add `--tolerance 100`.
+4. **`assetcraft backdrop scroll`**, from far to near, each with its speed: 0.1 for the sky, 0.3 to 0.5 for hills, 1 for what moves with the ground, and more for what's nearer than that. `reeds.png:1:60` stands 60 pixels lower. Halfway through, all the cuts are in the middle of the view. Give the user that file, and change what they say.
+5. **Accept each layer**, and not the scroll. In Phaser each one is a `TileSprite`, and `tilePositionX` is the camera's position times its speed, rounded to whole pixels.
+
+- Farther layers are paler, bluer and have less in them, so that what the player has to see stands out.
+- For movement in it, such as rain, fog or fireflies, there's `assetcraft effect list weather`.
 
 ## A character that will be animated
 

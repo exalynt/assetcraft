@@ -1,6 +1,6 @@
 ---
 name: assetcraft-sound-music
-description: Make music for a game for free on the user's own GPU through ComfyUI (ACE-Step 1.5) - themes, background tracks, battle, shop and menu music, jingles, with or without lyrics - as MP3 files to play in VS Code. Use for any music the user wants. For noises use assetcraft-sound-effects, and for speech assetcraft-sound-voices.
+description: Make music for a game for free on the user's own GPU through ComfyUI (ACE-Step 1.5) - themes, background tracks, battle, shop, title and menu music, jingles, with or without lyrics - and make it loop without a gap - as MP3 files to play in VS Code. Use for any music the user wants. For noises use assetcraft-sound-effects, and for speech assetcraft-sound-voices.
 ---
 
 # Music
@@ -8,12 +8,43 @@ description: Make music for a game for free on the user's own GPU through ComfyU
 ```bash
 assetcraft music "cozy fantasy shop, acoustic guitar and flute, calm" --name shop/theme -d 60 --bpm 90 --key "D major"
 assetcraft music "..." --name shop/theme --lyrics lyrics.txt     # sung. Without it, instrumental
+assetcraft loop .assets/shop/theme-s1.mp3           # theme-s1-loop.mp3, which the game repeats, and -loop-join.mp3 to hear the join
+assetcraft loop .assets/shop/theme-s1.mp3 --pick 2  # the next best place to join it
 assetcraft status                                   # is ComfyUI up?
 ```
 
 - About 5 s for 20 s of music once loaded, in stereo at 48 kHz. Make one, then change it as the user says, unless they ask for several (`-n 3`).
 - Say where it plays, the style, the instruments and the mood. `--bpm` (default 110) and `--key` (default C major) steer it.
-- It doesn't loop by itself. If the game repeats it, trim and crossfade the ends, and say that the join needs a listen.
+- It doesn't always keep to `--bpm`, and often ends before `-d`, with silence after it.
+
+## Making it loop
+
+Whatever the game repeats goes through `assetcraft loop`, once they like the piece.
+
+1. **Make it long enough**: twice as long as the loop has to be, so 60 to 120 s, and say `steady, no intro, no outro, no fade out`.
+2. **Run `loop`.** It finds two moments that sound alike, keeps what's between them, and fades the end into the start. For music at a steady tempo that's most often a whole number of bars, which it prints.
+3. **Give the user `-loop-join.mp3`**: the last 5 seconds and then the first 5, so the join is in the middle. You can't hear it. If they can, try `--pick 2` and `3`, then another seed of the piece.
+4. Accept the `-loop` one, and not the join.
+
+- **The numbers say whether it's worth a listen.** With its two sides less than a third as far apart as any two places, it's likely good. Near the same, there's nothing that comes back, which is fine for rain or crickets, and not for a tune.
+- `--min` is the shortest it may be. A short loop is soon tiring: 30 s at least for what's heard for minutes.
+- In a browser, an MP3 and an Opus file play on without a gap through Web Audio, which Phaser uses. An `<audio>` tag can leave one.
+- A jingle for a win or a loss plays once, so it isn't looped.
+
+## What each part of a game wants
+
+Start from the collection's `Music:`, and keep some of its instruments in every track, so that it's one game. Then change these:
+
+| Where | Tempo | What suits it | Length |
+| --- | --- | --- | --- |
+| Title | 60 to 90 | the game's main tune, slow and open, few instruments | loop, 45 s or more |
+| Menu, map, shop | 80 to 110 | light and friendly, no big moments, quiet under other sounds | loop, 30 s or more |
+| Playing | 100 to 140 | steady, with room for effects and voices, no lead that tires | loop, 60 s or more |
+| Danger, boss | 130 to 170 | the same instruments, harder drums, low notes, a minor key | loop, 45 s or more |
+| Win | 120 to 150 | bright, rising, ends on a long note | once, 3 to 8 s |
+| Loss | 60 to 80 | soft, falling, kind rather than cruel | once, 3 to 6 s |
+
+The model can't play a tune again that it made before, so tracks share a sound, and not a melody. Say so if they ask for one theme in several versions.
 
 **Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Its `Music:` has the instruments, the style and the tempo that its tracks share. Keep the instruments from one track to the next, and change the tempo, the key and the mood. A track for all of it goes under its name, as in `--name swamp/title-music`. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
 

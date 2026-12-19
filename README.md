@@ -26,12 +26,13 @@ accept goes into the game, and can still be changed later.
 | Skill                         | What it makes                                                             | With                                      |
 | ----------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
 | `assetcraft-recommend`        | A list of what something could have, described and ready to make          | Claude, from your words, its sprite and the game |
-| `assetcraft-pixel-generation` | Characters, items, icons and backgrounds, as true pixels at standard sizes | FLUX.2 klein and a pixel-art LoRA         |
+| `assetcraft-pixel-generation` | Characters, items, icons and backgrounds, also in layers that scroll, as true pixels at standard sizes | FLUX.2 klein and a pixel-art LoRA         |
 | `assetcraft-pixel-animation`  | Attacks, walks, jumps and turns from one sprite, in 30 to 60 seconds      | Wan 2.2 and a pixel-animation LoRA        |
+| `assetcraft-pixel-ui`         | Buttons with all their states, panels that stretch, and a shine for a title | FLUX.2 klein for the drawing, and code for the rest |
 | `assetcraft-pixel-effects`    | Explosions, sparks, dust, magic and weather                               | [pixelfx](https://github.com/patch-gg/pixelfx), no GPU |
 | `assetcraft-sound-effects`    | Hits, doors, coins, machines and ambience                                 | Stable Audio 3                            |
 | `assetcraft-sound-voices`     | Characters who keep the same voice in every line                          | Qwen3-TTS                                 |
-| `assetcraft-sound-music`      | Themes and background music                                               | ACE-Step 1.5                              |
+| `assetcraft-sound-music`      | Themes, background music that loops, and jingles                          | ACE-Step 1.5                              |
 | `assetcraft-accept`           | Nothing: it puts what you like in the game, brings it back to change, and cleans up | no GPU |
 
 The skills say when and how to make each thing, and run one command,
@@ -77,6 +78,7 @@ Ask Claude Code for what you want, in the game's repository:
 - "Make the hit slower, and add dust when it lands."
 - "Put this hat on the wrecker, in all of its animations."
 - "Give him a gruff voice and three greetings."
+- "Make a title screen: drifting layers, a start button, and slow music that loops."
 - "I like the second one, use that." Or, a month later: "Make his smash faster."
 
 Or run the command. Each has its own `--help`:
@@ -92,6 +94,9 @@ assetcraft overlay robot/hat --attach hat.png --at 64,30
 assetcraft effect preview status/frozen --on .assets/robot/robot.png --name robot/frozen
 assetcraft parts cut robot.yaml --only arm
 assetcraft scene robot-drops-arm.yaml
+assetcraft backdrop repeat .assets/swamp/hills-s1.png
+assetcraft ui button .assets/menu/button-drawing.png --name menu/button
+assetcraft loop .assets/swamp/theme-s1.mp3
 assetcraft sfx "springy boing, then a light metal landing" --name robot/jump -d 1.5
 ```
 
@@ -230,10 +235,24 @@ things:
 It places, throws and plays, and nothing else. For a body that moves, make an
 animation first and put that in. The skill has every setting.
 
+## Backgrounds, menus and music
+
+Three commands finish what the models start. None of them makes anything up.
+
+- **`assetcraft backdrop`** makes a wide picture run on into itself, so a layer can scroll
+  forever, and shows you the layers going by at their own speeds.
+- **`assetcraft ui`** turns one drawing of a button into normal, hover, pressed and
+  disabled, and a button or a panel into one that stretches to any size. Only its corners
+  stay as drawn, so a crack or a nail in the middle of an edge is lost.
+- **`assetcraft loop`** finds two moments in a piece of music, or in rain or crickets, that
+  sound alike, and joins them, so it plays round and round. It also writes a short file
+  with only the join in it, for you to hear.
+
 ## The look it keeps
 
 - **Standard sizes.** Sprites and effects are squares of 16, 24, 32, 48, 64,
   96, 128, 192, 256, 384 or 512 pixels. Scenes are 320x180, 427x240 or 640x360.
+  Buttons and panels are any size, since they stretch.
 - **True pixels.** Every pixel is solid or empty, in the sprite's own colors.
   Finished sprites are never scaled or turned. Effects are the exception: some
   have a soft glow, which `--opts '{"light": 0}'` takes off.

@@ -80,6 +80,7 @@ Go through what applies, and leave out what doesn't. Aim for about 12 items, and
 | A character or an enemy | standing, how it moves, how it arrives, each attack (wind-up, hit, effect, sound), being hit, damage that shows, how it's beaten, a win or a taunt, something only this one would do |
 | An object | still, being used or opened, being hit, breaking, empty or used up, being picked up |
 | A place | the background, what moves in it, weather, ambience, music, things to stand in it |
+| A title screen or a menu | a backdrop, in layers if it moves, the title, one button and one panel for all of it, a shine on the main one, music, sounds for hover, press and back, how it goes over into the game |
 | A collection | music for each kind of moment (title, playing, danger, shop, a win, a loss), ambience, backdrops, sounds and effects that all of it uses, what's missing from it |
 
 - **Start from who it is.** A slow, heavy brute and a nervous thief don't get the same walk, hits or sounds. At least one idea should fit nothing else in the game.
@@ -96,11 +97,13 @@ Write what the skill that makes it needs, so it can go straight into the command
 | A picture | `assetcraft-pixel-generation` | what it looks like, its pose, which way it faces, how tall, the frame size |
 | An animation | `assetcraft-pixel-animation` | one movement, from start to end: getting ready, doing it, and back. Where each thing goes, no fire, smoke or steam, which are effects, what must stay in every frame, its kind (`attack`, `action`, `change`, `loop`), the frame size: the smallest standard square with room for the widest swing (32, 48, 64, 96, 128, 192 or 256) |
 | An effect | `assetcraft-pixel-effects` | what it looks like, on which moment, where, in front or behind, how it ends, and the closest one in `assetcraft effect list <word>` |
+| A background in layers | `assetcraft-pixel-generation`, with `assetcraft backdrop` | each layer from far to near: what's in it, how high it reaches, how fast it goes by |
+| A button, a panel, a title's shine | `assetcraft-pixel-ui` | what it's made of, its outline, where the light comes from, how tall it is. Its states come by themselves |
 | Something worn, dirt, damage | `assetcraft overlay` | what it looks like, where it sits, how many stages |
 | Several things at once, falling apart | `assetcraft scene`, with `assetcraft parts cut` | what happens in order, which parts come off, how it ends, how long |
 | A sound | `assetcraft-sound-effects` | what makes it, what it does in order, how it ends, its length, 1 s or more |
 | Spoken lines | `assetcraft-sound-voices` | the voice, and the words |
-| Music | `assetcraft-sound-music` | where it plays, the style, the instruments, the mood, its length |
+| Music | `assetcraft-sound-music` | where it plays, the style, the instruments, the mood, its tempo, its length, and whether it loops |
 
 What's in the game already and needs changing, rather than making, comes back with `assetcraft reopen`: see `assetcraft-accept`.
 
@@ -111,6 +114,8 @@ Don't recommend what these can't do, or what isn't needed:
 - **A fall or a break where the parts come off in the animation itself.** Cut them off first, animate the rest, and put them together in a scene.
 - **Several movements in one animation.** Any past the first two or so get dropped. Make two items of it.
 - **Anything see-through, glowing or blurred** in a picture, an animation or an overlay. Their pixels are solid or empty. A ghost is drawn in solid pale colors, and the game can make it see-through. A glow is an effect, or the game's.
+- **Each state of a button, or a button for each word.** One drawing gives all of its states and sizes, and the game writes the words.
+- **The same tune in several versions.** The model can't play one again. Tracks can share their instruments.
 - **A paid or cloud service.** All of it runs on the user's own PC.
 
 ## The list
@@ -179,7 +184,7 @@ Sounds: wet, slow and heavy, all mud, skin and air. Never cute, no words.
 
 Use the skill in the table for each item, and follow it: this one only says what to make, and in which order. Picking an effect, an overlay or a scene from the list counts as asking for it.
 
-1. **The sprite**, if there's none. The user approves it before anything is made from it.
+1. **The sprite**, if there's none, or the first layer, button or panel, which the others take their colors from. The user approves it before anything is made from it.
 2. **Animations**, one at a time, showing each as it's done. Those that others build on come first.
 3. **Effects, overlays and scenes**, once the animation they go with is approved, since they follow its frames. A scene with no animation in it can come sooner.
 4. **Sounds** don't wait for anything, so make them while the user looks at something else, but never two jobs at once. Two or three versions of each.

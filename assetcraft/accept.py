@@ -33,7 +33,7 @@ from .assets import HOME, SIZES, asset_folder, free_name, log, size
 
 KINDS = ("animation", "overlay", "scene", "picture", "effect", "sfx", "music", "voice", "sound")  # sound: nothing says how it was made
 SOUNDS = ("sfx", "music", "voice", "sound")
-LOGGED = {"image": "picture", "pixelate": "picture", "cutout": "picture"}  # the others are called the same in prompts.jsonl
+LOGGED = dict.fromkeys(("image", "pixelate", "cutout", "repeat", "scroll", "ui"), "picture")  # the others are called the same in prompts.jsonl
 PICTURES = (".png", ".webp", ".jpg", ".jpeg", ".gif")
 AUDIO = (".mp3", ".opus", ".ogg", ".flac", ".wav")
 OURS = ("prompts.jsonl", "plan.md")

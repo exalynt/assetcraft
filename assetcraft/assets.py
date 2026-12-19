@@ -184,7 +184,7 @@ def log(d, entry):
 def log_made(path, entry):
     """The same for a file whose place the user chose, if it's one of those in .assets/."""
     if path.resolve().parent.parent.name == ".assets":
-        log(path.parent, dict(entry, what=path.stem, file=path.name))
+        log(path.parent, {"what": path.stem, **entry, "file": path.name})
 
 
 def size(paths):
@@ -477,7 +477,11 @@ def cmd_pixelate(args):
         if args.size:
             done = on_square(done, args.size)
             gw = gh = args.size
-        elif (gw, gh) not in SCENES:
+        elif over := next((gh - y for x, y in SCENES if x == gw and 0 < gh - y <= 3), 0):
+            # Pictures are multiples of 16 tall, so a 16:9 one is a little too tall.
+            gh -= over
+            done = done.crop((0, over // 2, gw, over // 2 + gh))
+        if not args.size and (gw, gh) not in SCENES:
             print(f"note: {gw}x{gh} isn't a standard size. Sprites take --size, and scenes are", ", ".join(f"{x}x{y}" for x, y in SCENES))
         done.resize((gw * args.scale, gh * args.scale), Image.NEAREST).save(out)
         log_made(out, {"kind": "pixelate", "from": [source], "together": args.input if len(args.input) > 1 else None, "size": args.size, "tall": args.tall,
@@ -564,7 +568,11 @@ def key_out(img, color, tolerance):
     a = np.asarray(img).astype(int)
     if color == "auto":
         corners = np.array([a[0, 0, :3], a[0, -1, :3], a[-1, 0, :3], a[-1, -1, :3]])
-        key = np.median(corners, axis=0)
+        key, top = np.median(corners, axis=0), corners[:2].mean(0)
+        far = np.sqrt(((corners - top) ** 2).sum(-1)) > tolerance
+        # A layer of a background, such as hills, fills the bottom corners, so there only the top ones count.
+        if far[2:].all() and not far[:2].any():
+            key = top
     else:
         c = color.lstrip("#")
         key = np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)])
@@ -671,7 +679,7 @@ def cmd_encode(args):
     dest = Path(args.output) if args.output else src.with_suffix("." + args.format)
     dest.write_bytes(blob)
     if made := generated_entry(src):
-        log_made(dest, made)
+        log_made(dest, {**made, "what": dest.stem})
     print(dest)
 
 
@@ -758,6 +766,9 @@ def main():
                                        "  assetcraft effect     find, preview and export pixelfx's ready-made effects\n"
                                        "  assetcraft parts      move the parts of one picture, without a GPU\n"
                                        "  assetcraft overlay    put your own art on a character, so it moves with its animations\n"
+                                       "  assetcraft backdrop   make a background repeat sideways, and watch its layers go by\n"
+                                       "  assetcraft ui         a button's states, panels that stretch, and a shine, from one drawing\n"
+                                       "  assetcraft loop       make music or ambience repeat without a gap\n"
                                        "  assetcraft accept     put a finished one in the game, and keep what it's made from in the repository\n"
                                        "  assetcraft reopen     bring an accepted one back, to change it\n"
                                        "  assetcraft clean      clear away what's left once something is finished, here and in ComfyUI\n"

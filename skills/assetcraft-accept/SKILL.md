@@ -76,6 +76,7 @@ What they decide about a whole group of assets, such as "nothing in the swamp sh
 | A scene | its file, its pictures, and the animations it plays | move or retime anything in it |
 | An effect | its name and options, and the sprite it's on | other colors, length or size |
 | A picture | the prompt, seed and every step to the sprite | edit it, or make it again at another size. A large original is kept on this computer only, and its prompt and seed make it again |
-| A sound, music or a spoken line | the words, seed and length | make it again, or one like it |
+| A sound, music or a spoken line | the words, seed and length, and where a loop was joined | make it again, or one like it |
+| A button, a panel or a layer of a background | the drawing it's from, its options, and how that was drawn | other states, corners or colors |
 
 A picture and a sound come back from the game's own file. A spoken line needs its saved voice, which is only on this computer: tell the user to back up `~/.local/share/assetcraft/voices/` if the game uses one.

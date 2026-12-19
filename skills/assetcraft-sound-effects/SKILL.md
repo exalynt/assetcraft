@@ -8,6 +8,7 @@ description: Make sound effects for a game for free on the user's own GPU throug
 ```bash
 assetcraft sfx "wooden chest creaks open, then a bright sparkle" --name chest/open -d 3 -n 3     # seeds 1 to 3
 assetcraft sfx "wooden chest creaks open slowly, then one soft chime" --name chest/open -d 3 --seed 2   # changed as they asked
+assetcraft loop .assets/swamp/rain-s1.mp3           # for rain, crickets or a motor, which the game repeats
 assetcraft encode some.wav                          # to MP3
 assetcraft status                                   # is ComfyUI up?
 ```
@@ -15,6 +16,7 @@ assetcraft status                                   # is ComfyUI up?
 - About 1 second each once the model is loaded, up to 120 s long. Since they're so quick, make 2 or 3 to choose from.
 - Say what makes the sound, what it does in order, and how it ends: "a heavy iron ball smashes into the ground, deep thud with a little rubble".
 - Set `-d` near its real length. An effect in a game is mostly 1 to 2 s, and ComfyUI makes nothing under 1 s. For a shorter one, describe a short sound, and the rest is mostly silence or its tail, which the game can cut.
+- **Ambience that goes on** is made 20 to 60 s long, and then `assetcraft loop` joins its end to its start: rain, wind, crickets, a motor. It also writes `-loop-join.mp3`, the join with 5 s on each side, for the user to hear. Say `continuous, steady` in the words, since one loud frog each time round is soon noticed.
 - For a sound that goes with an animation, `assetcraft animate sheet` prints each frame's duration, so add those before the hit to find when it should play.
 
 **Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Its `Sound:` says what this group's sounds are made of, and its `Never:` what to leave out. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.

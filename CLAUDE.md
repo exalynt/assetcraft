@@ -3,7 +3,7 @@
 The skills in `skills/` tell an agent when and how to make game assets. They run
 the `assetcraft` command, whose code is in `assetcraft/`:
 
-- `cli.py` sends `animate`, `effect`, `parts`, `overlay`, `scene`, `accept`, `reopen` and `clean` to their own modules,
+- `cli.py` sends `animate`, `effect`, `parts`, `overlay`, `scene`, `backdrop`, `ui`, `loop`, `accept`, `reopen` and `clean` to their own modules,
   `install`, `update`, `remove` and `version` to `install.py`, and everything
   else to `assets.py`.
 - `assets.py` has the pictures, sounds, voices and music, the ComfyUI API, the
@@ -16,6 +16,10 @@ the `assetcraft` command, whose code is in `assetcraft/`:
 - `scene.py` puts sprites, animations, effects and loose parts on one timeline. It
   places, throws and plays them, and knows nothing about what a scene is for. Keep
   it to that: a movement belongs in `animate.py`, and a look in an effect.
+- `backdrop.py` makes a large picture repeat sideways, and shows layers going by.
+- `ui.py` makes a button's states, what stretches, and a shine, all from one finished drawing.
+- `loop.py` joins a sound's end to its start. `flac.mjs` reads the samples, since ComfyUI gives
+  nothing else without loss, and WSL has no ffmpeg. It checks them against the file's own checksum.
 - `accept.py` puts an approved asset in the game and what it's made from in the game's
   `.assetcraft/sources/`, and `reopen` brings it back from there. It tells what a file
   in `.assets/` is by `prompts.jsonl`, so whatever makes a file there logs it, with
@@ -44,7 +48,7 @@ in it goes in those skills too. No code reads it.
   suggest a paid or cloud service.
 - Skills are for any game, so nothing about one project goes in them.
 - A skill's name starts with `assetcraft-`, in its folder and its `name:`.
-- Keep to the standard sizes, in `SIZES` and `SCENES` in `assets.py`.
+- Keep to the standard sizes, in `SIZES` and `SCENES` in `assets.py`. Only what `ui.py` makes is any size.
 - Everything made goes to `.assets/<thing>/` through `out_dir` or
   `asset_folder`. Nothing made is committed here.
 - What's kept in `.assetcraft/` is committed in the games, for good. Keep it small, and
