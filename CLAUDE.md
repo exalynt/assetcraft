@@ -100,8 +100,20 @@ worked out from the files isn't a field. A group's `kind` is the user's own word
 
 ```bash
 pipx run ruff==0.17.8 check .
+uv run pytest                    # everything, or one folder of it
+uv run pytest tests/unit/test_docs.py -n 0 -k status
 ```
 
-CI also installs it and makes an effect. Nothing in CI has a GPU, so for a change
-to a picture, animation or sound, make one for real in a scratch repository, one
-job at a time, and look at what comes out.
+A change comes with a test, in the smallest of these that can show it:
+
+- `tests/unit/` calls functions. No commands, no git, no network.
+- `tests/integration/` runs `assetcraft` on a game's files, with stand-ins for ComfyUI from `stand_ins.py`. No pixelfx.
+- `tests/e2e/` is the real thing, but for ComfyUI: the skills installed, pixelfx in Node.js, which the first run downloads, and
+  an asset's whole life with git. CI runs these on an assetcraft that `uv tool install` made, with `--command`.
+
+`games.py` has `Game`, a game with a home of its own, so a test never reads or changes the user's. It also makes what a GPU
+would have made. What several tests start from is a fixture, and each test changes a copy. A test is a few lines that show one
+thing, and its name says what that is, so nothing is tested in `ci.yml`.
+
+Nothing in CI has a GPU, so for a change to a picture, animation or sound, make one for real in a scratch repository,
+one job at a time, and look at what comes out.

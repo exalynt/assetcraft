@@ -20,6 +20,16 @@ packages = ["assetcraft"]
 [tool.hatch.build.targets.wheel.force-include]
 kit = "assetcraft/kit"
 
+[dependency-groups]
+dev = ["filelock", "pytest>=9,<10", "pytest-xdist>=3.8,<4"]
+
+# See "Checking a change" in CLAUDE.md for what goes in which folder of tests/.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+# The tests of one file stay in one process, so what they share is only made once.
+addopts = "--import-mode=importlib -n auto --maxprocesses 8 --dist loadfile"
+
 [tool.ruff]
 line-length = 160
 target-version = "py311"
