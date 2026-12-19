@@ -18,6 +18,8 @@ assetcraft effect list --on                                                     
 assetcraft effect preview status/frozen --on .assets/robot/robot.png --name robot/frozen # played on the game's own sprite
 ```
 
+**Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Choose effects that suit its `Theme:` and `Never:`, and take their `palette` from its `Colors:`. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
+
 ## Choosing one
 
 1. Look first at what the game has: its `stage/effects.ts` or `game/effects.ts`, and `art/effects/`. Its own blast or spark may only need a color.

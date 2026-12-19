@@ -113,6 +113,26 @@ that isn't finished doesn't hold it back, and `fresh` leaves that out altogether
 always matches the size and style of the art you have. Your picks and decisions are kept
 in `.assets/<thing>/plan.md`, so a later session can go on from there.
 
+## Collections
+
+A collection is a group of assets that should look, feel and sound like they belong
+together: a swamp and everything in it, the menus, the coins that all your games share.
+One short file says what they have in common, and Claude reads it before making
+anything that belongs to it.
+
+```text
+.assetcraft/collections/
+  swamp.md      what it covers, its theme, look, movement, sound and music, and what to avoid
+  swamp.png     its colors, if no one sprite has them all
+```
+
+Type `/assetcraft-recommend` with the collection's name, or with "the swamp should all
+match". Claude drafts the file from the art you have, and saves it once you agree. It
+also lists what the whole group could use, such as music, backdrops and common sounds.
+You can edit the file yourself. **Commit it** with your art.
+
+A small game needs only one. A repository with several games can have one or more for each.
+
 ## Overlays
 
 An overlay is your own art on a character, as a layer the game draws on top of
@@ -227,6 +247,7 @@ animation first and put that in. The skill has every setting.
 | ----------------------------------------- | ---------------------------------------------- |
 | What you asked for                        | `.assets/<thing>/` in the repository you're in |
 | What accepted assets are made from        | `.assetcraft/sources/<thing>/`, which you commit |
+| What a group of assets has in common      | `.assetcraft/collections/<name>.md`, which you commit |
 | Saved voices                              | `~/.local/share/assetcraft/voices/`            |
 | Each clip, to change an animation later   | `~/.local/share/assetcraft/takes/`             |
 | Each overlay, to make it again            | `~/.local/share/assetcraft/overlays/`          |

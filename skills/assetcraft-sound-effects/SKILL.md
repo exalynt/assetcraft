@@ -17,6 +17,8 @@ assetcraft status                                   # is ComfyUI up?
 - Set `-d` near its real length. An effect in a game is mostly 1 to 2 s, and ComfyUI makes nothing under 1 s. For a shorter one, describe a short sound, and the rest is mostly silence or its tail, which the game can cut.
 - For a sound that goes with an animation, `assetcraft animate sheet` prints each frame's duration, so add those before the hit to find when it should play.
 
+**Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Its `Sound:` says what this group's sounds are made of, and its `Never:` what to leave out. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
+
 ## Files to review
 
 - **Everything for one thing goes in one folder.** All the pixel and sound skills take `--name <thing>/<what>` and write to `.assets/<thing>/` in the repository, which git ignores. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assets/robot/`. Before making anything, look at what's in `.assets/`, and use the name that's there. A place, such as a shop, is a thing too: its background, music and ambience go together.

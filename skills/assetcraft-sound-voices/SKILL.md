@@ -23,6 +23,8 @@ To fix one line, make it again with another `--seed`, or change its punctuation.
 
 - `voice-profile create` refuses a clip it didn't make. Never clone a real person's voice unless the user confirms that person agreed in writing; only then pass `--consented`.
 
+**Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Its `Theme:`, `Sound:` and `Never:` say what its characters can sound like. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
+
 ## Files to review
 
 - **Everything for one thing goes in one folder.** All the pixel and sound skills take `--name <thing>/<what>` and write to `.assets/<thing>/` in the repository, which git ignores. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assets/robot/`. Before making anything, look at what's in `.assets/`, and use the name that's there. A place, such as a shop, is a thing too: its background, music and ambience go together.

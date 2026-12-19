@@ -22,6 +22,8 @@ assetcraft overlay troll/hat --attach hat.png --at 63,45     # only when the use
 assetcraft scene .assets/troll/drops-club.yaml               # only when the user asks: sprites, animations, effects and loose parts on one timeline
 ```
 
+**Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Its `Move:` says how this group moves, and its `Never:` what to leave out. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
+
 ## What the user wants
 
 - **One clip for each animation asked for, then change it as they say.** Never a batch of seeds to choose from: they want quick rounds, not a long wait. Asked for three movements, make them one after another and show each as it's done.

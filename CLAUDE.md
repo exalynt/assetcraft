@@ -30,6 +30,10 @@ the `assetcraft` command, whose code is in `assetcraft/`:
 `skills/assetcraft-recommend` has no code. It says what to make, and the other skills
 say how, so a new skill or command, or a new limit, goes in its tables too.
 
+It also says what a collection is, the game's `.assetcraft/collections/<name>.md`. Each
+skill that makes something reads that first, and names the lines it uses, so a new line
+in it goes in those skills too. No code reads it.
+
 ## Rules
 
 - `assetcraft install` links the skills and the command to this folder, so **an edit here

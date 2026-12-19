@@ -1,6 +1,6 @@
 ---
 name: assetcraft-recommend
-description: Recommend which art and sound a game's character, object or place should have, from a description or a sprite it already has - animations, attacks, effects, damage, ways to be destroyed, sounds, voice and music, each described in full and ready to make - then make the ones the user picks with the other assetcraft skills. Use when the user asks what something needs, wants ideas, suggestions, recommendations or a full set of assets for it, wants a brief or plan for its assets, or wants to go on with such a plan (.assets/<thing>/plan.md, or .assetcraft/sources/<thing>/plan.md). When they already said exactly what to make, use the skill that makes it.
+description: Recommend which art and sound a game's character, object or place should have, from a description or a sprite it already has - animations, attacks, effects, damage, ways to be destroyed, sounds, voice and music, each described in full and ready to make - then make the ones the user picks with the other assetcraft skills. Also writes down the theme, look and sound that a group of assets shares, as a collection (.assetcraft/collections/). Use when the user asks what something needs, wants ideas, suggestions, recommendations or a full set of assets for it, wants a plan for its assets or to go on with one (plan.md), or wants several assets to share a style or theme. When they already said exactly what to make, use the skill that makes it.
 ---
 
 # Recommending assets
@@ -12,6 +12,7 @@ A description or a sprite goes in, and a numbered list of described assets comes
 /assetcraft-recommend a bog toad that swallows coins
 /assetcraft-recommend troll. He's slow, never runs, and needs two more attacks
 /assetcraft-recommend troll, fresh                   without how the game works now
+/assetcraft-recommend swamp                          a collection: what a whole group shares, and still needs
 ```
 
 **Never make anything before the user has picked.** Looking and recommending use no GPU.
@@ -19,7 +20,7 @@ A description or a sprite goes in, and a numbered list of described assets comes
 ## What counts most
 
 1. **What the user says.** It wins over the game, without debate. "He never flies" takes flying off the list, with everything that goes with it, such as rockets and their sound.
-2. **Facts about the art**: the size of a pixel, frame sizes, the style, the colors, which way things face, and what's already made. Always look these up and keep to them, so that what's new fits in.
+2. **Facts about the art**: the size of a pixel, frame sizes, the style, the colors, which way things face, and what's already made. Always look these up and keep to them, so that what's new fits in. The same goes for the collection it belongs to, as below.
 3. **How the game works now**: how it moves, what it does, which moments have a sound. It's where ideas come from, and never a limit. A game in the making shows what's been built so far, not what's wanted.
    - Never leave an idea out because there's no code for it. Say `needs code` beside it.
    - Never call what the user asked for a mistake because the game does it differently.
@@ -27,9 +28,38 @@ A description or a sprite goes in, and a numbered list of described assets comes
 
 With "fresh", "ignore the game" or the like, leave out the third. The second still counts, and so do the world it's set in and who plays it.
 
+## Collections
+
+A collection is a group of assets that belong together: the swamp and what lives in it, all of the menus, the coins and gems that several games share. `.assetcraft/collections/<name>.md`, at the root of the game's repository, says what its theme is, and how it looks, moves and sounds, so that what's made next fits in. Every assetcraft skill reads it first.
+
+```markdown
+# Swamp
+Covers: the creatures, places and music of the swamp levels, `art/swamp/`
+Theme: a sleepy bog that's up to something. Funny and a little creepy, never scary.
+Look: fat, round shapes with dark outlines, 2 to 3 shades each. Match `art/swamp/toad.webp`.
+Colors: `.assetcraft/collections/swamp.png`
+Move: long, lazy waits, then one sudden snap
+Sound: mud, skin, reeds and air. Nothing metal.
+Music: slow and plucky, with bass clarinet, banjo and wood blocks, about 80 bpm
+Never: blood, neon, anything sleek
+```
+
+- **Short**: 25 lines at most, with only the lines it needs. It has what can't be seen at once in the art, and links to a style guide or a README instead of repeating it. Change a line in place, and don't add to the end. No list of what to make, which goes in a `plan.md`, and nothing that's true of one thing only.
+- **`Colors:` is what `--palette` takes**: a finished sprite in the game, hex colors, or, when no one sprite has them all, a small picture beside the file with one pixel for each color.
+- **A thing belongs to one collection**, the one whose `Covers:` fits. If two could, ask. They don't build on each other: two that have to match name the same `Colors:`.
+- **Few of them.** One does for a small game. Split it only when a part should look or sound different. In a repository with several games, each has its own, and what they share can have one too.
+- **What belongs to all of it goes under its name**: its music, its button sounds and its backdrops are `.assets/swamp/`, made with `--name swamp/music`. So don't give a collection the name of one character or object in it.
+- **The user wins**, as always. What they say about the whole group changes the collection. What they say about one thing goes in its plan.
+
+**When none fits** and there's other art like it, or more is coming, draft one from that art and its docs, sounds and code. Show it under the list, say what you guessed, and save it only once they agree. If they don't want one, write `Collection: none` in the plan, and don't offer it again. Never hold up the list for it.
+
+**Asked about a collection** rather than a thing, look at all that it covers, draft or correct its file first, and then recommend as below: what it shares, such as music, ambience, backdrops and common sounds and effects, and which things it still lacks, one line each. The list goes in `.assets/<collection>/plan.md`. Each of those things gets a list of its own when its turn comes.
+
+It's committed with the game, and `assetcraft clean` never deletes it. Don't commit it unless the user asks.
+
 ## The steps
 
-1. **Read `.assets/<thing>/plan.md`**, or `.assetcraft/sources/<thing>/plan.md` if it was cleaned away, if there is one. Its decisions still hold. `assetcraft accept` lists what's accepted and what's only made. If the user wants to go on with it, go to "Making them".
+1. **Read its collection**, if there is one, and `.assets/<thing>/plan.md`, or `.assetcraft/sources/<thing>/plan.md` if it was cleaned away. What was decided there still holds. `assetcraft accept` lists what's accepted and what's only made. If the user wants to go on with it, go to "Making them".
 2. **Look at the sprite** with Read, enlarged if it's small. Get its real size from the file. Note the parts it really has, and which side each is on, so that no movement uses a head or a hand it doesn't have. If it's a sheet, work out the size of a frame from the game's code, and say what each row shows. Choose the frame to start animations from: standing, whole, nothing in front of it, and not in the middle of a movement the user doesn't want. Write it down as `--crop x,y,w,h`. With no sprite yet, drawing one is item 1, and there's no crop. Take its frame size, pixel size and the way it faces from the things most like it in the game, and say which.
 3. **Look at the game**, as far as it helps:
    - its README and design notes, for what the game is, who plays it and what it has to feel like
@@ -50,6 +80,7 @@ Go through what applies, and leave out what doesn't. Aim for about 12 items, and
 | A character or an enemy | standing, how it moves, how it arrives, each attack (wind-up, hit, effect, sound), being hit, damage that shows, how it's beaten, a win or a taunt, something only this one would do |
 | An object | still, being used or opened, being hit, breaking, empty or used up, being picked up |
 | A place | the background, what moves in it, weather, ambience, music, things to stand in it |
+| A collection | music for each kind of moment (title, playing, danger, shop, a win, a loss), ambience, backdrops, sounds and effects that all of it uses, what's missing from it |
 
 - **Start from who it is.** A slow, heavy brute and a nervous thief don't get the same walk, hits or sounds. At least one idea should fit nothing else in the game.
 - **Think of each moment whole.** An attack is a movement, perhaps an effect, and a sound. Number them apart, so each can be picked, and say which belong together.
@@ -120,6 +151,7 @@ Once they've picked, write `.assets/<thing>/plan.md`, for this session or a late
 ```markdown
 # Bog toad
 
+Collection: swamp
 Start: `art/toad.webp`, `--crop 0,0,64,64`, faces right
 Looks: a fat green bog toad with gold eyes, a pale belly and short webbed feet
 Sounds: wet, slow and heavy, all mud, skin and air. Never cute, no words.

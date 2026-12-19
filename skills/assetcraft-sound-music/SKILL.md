@@ -15,6 +15,8 @@ assetcraft status                                   # is ComfyUI up?
 - Say where it plays, the style, the instruments and the mood. `--bpm` (default 110) and `--key` (default C major) steer it.
 - It doesn't loop by itself. If the game repeats it, trim and crossfade the ends, and say that the join needs a listen.
 
+**Read its collection first.** `.assetcraft/collections/`, at the root of the game's repository, may have a short file for the group of assets this belongs to: the one whose `Covers:` fits. Its `Music:` has the instruments, the style and the tempo that its tracks share. Keep the instruments from one track to the next, and change the tempo, the key and the mood. A track for all of it goes under its name, as in `--name swamp/title-music`. What the user says wins. If there's none, go on without: `assetcraft-recommend` writes them.
+
 ## Files to review
 
 - **Everything for one thing goes in one folder.** All the pixel and sound skills take `--name <thing>/<what>` and write to `.assets/<thing>/` in the repository, which git ignores. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assets/robot/`. Before making anything, look at what's in `.assets/`, and use the name that's there. A place, such as a shop, is a thing too: its background, music and ambience go together.

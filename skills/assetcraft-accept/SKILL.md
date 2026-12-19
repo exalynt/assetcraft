@@ -49,6 +49,8 @@ Liking one thing accepts that one, and not the rest. If it isn't clear which ver
 
 `.assets/<thing>/plan.md` has what's wanted, what's decided and what's done, as `assetcraft-recommend` describes. If a thing has none, write a short one when the user rules something out, or leaves something for later. `accept` and `clean` keep a copy in `.assetcraft/sources/<thing>/plan.md`, and `reopen` brings it back. With none in `.assets/`, read that one.
 
+What they decide about a whole group of assets, such as "nothing in the swamp should be metal", goes in its collection instead, `.assetcraft/collections/<name>.md`, as `assetcraft-recommend` describes. It stays when a thing is dropped or finished.
+
 ## Dropping something
 
 - **Not accepted yet:** `assetcraft clean <thing>/<what>` lists its files, and `--yes` deletes them. `--takes` also deletes an animation's clips. For an overlay it's `assetcraft overlay <thing>/<what> --remove`.
