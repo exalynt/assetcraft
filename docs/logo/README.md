@@ -13,6 +13,7 @@ outlines, so no font is needed to show them.
 | `assetcraft-mark-<size>.png` | The mark at 16, 32, 48, 64, 128, 256 and 512 px, on transparency |
 | `favicon/` | `favicon.ico` (16, 32, 48), `favicon.svg`, `apple-touch-icon.png` (180, on the dark ground), the Android icons and `site.webmanifest` |
 | `social-preview.png` | 1280×640, for the repository's social preview in its GitHub settings |
+| `colors.json`, `colors.css` | The colors, both gradients and the wordmark's type, as data and as CSS custom properties |
 
 ## Colors
 
@@ -26,4 +27,9 @@ outlines, so no font is needed to show them.
 | Deep orange | `#f97316` |
 | Dark ground | `#080f1a` |
 
-The mark's six pixels take one color each, in that order from the bottom left.
+The mark's six pixels take one color each, in that order from the bottom left, and its
+border runs through the same six from the bottom left to the top right.
+
+The wordmark's gradient runs left to right: blue, sky and cyan up to the C (0, 30% and 62%),
+then peach, orange and deep orange (73%, 85% and 100%). It turns through peach so the blue and
+orange never mix into grey.

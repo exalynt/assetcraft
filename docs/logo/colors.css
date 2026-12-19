@@ -1,0 +1,32 @@
+/* assetcraft logo colors. The same values as colors.json. */
+:root {
+  --assetcraft-blue: #2563eb;
+  --assetcraft-sky: #0ea5e9;
+  --assetcraft-cyan: #22d3ee;
+  --assetcraft-peach: #fdba74;
+  --assetcraft-orange: #fb923c;
+  --assetcraft-deep-orange: #f97316;
+  --assetcraft-ground: #080f1a;
+
+  /* The wordmark: blue until the C, then peach into orange. */
+  --assetcraft-gradient: linear-gradient(
+    to right,
+    #2563eb 0%,
+    #0ea5e9 30%,
+    #22d3ee 62%,
+    #fdba74 73%,
+    #fb923c 85%,
+    #f97316 100%
+  );
+
+  /* The mark's border: blue at the bottom left, orange at the top right. */
+  --assetcraft-border-gradient: linear-gradient(
+    to top right,
+    #2563eb 0%,
+    #0ea5e9 20%,
+    #22d3ee 40%,
+    #fdba74 60%,
+    #fb923c 80%,
+    #f97316 100%
+  );
+}

@@ -1,0 +1,40 @@
+{
+  "name": "assetcraft",
+  "colors": {
+    "blue": "#2563eb",
+    "sky": "#0ea5e9",
+    "cyan": "#22d3ee",
+    "peach": "#fdba74",
+    "orange": "#fb923c",
+    "deepOrange": "#f97316",
+    "ground": "#080f1a"
+  },
+  "gradients": {
+    "wordmark": {
+      "direction": "to right",
+      "stops": [
+        { "offset": 0, "color": "#2563eb" },
+        { "offset": 0.3, "color": "#0ea5e9" },
+        { "offset": 0.62, "color": "#22d3ee" },
+        { "offset": 0.73, "color": "#fdba74" },
+        { "offset": 0.85, "color": "#fb923c" },
+        { "offset": 1, "color": "#f97316" }
+      ]
+    },
+    "border": {
+      "direction": "to top right",
+      "stops": [
+        { "offset": 0, "color": "#2563eb" },
+        { "offset": 0.2, "color": "#0ea5e9" },
+        { "offset": 0.4, "color": "#22d3ee" },
+        { "offset": 0.6, "color": "#fdba74" },
+        { "offset": 0.8, "color": "#fb923c" },
+        { "offset": 1, "color": "#f97316" }
+      ]
+    }
+  },
+  "markPixels": ["#2563eb", "#0ea5e9", "#22d3ee", "#fdba74", "#fb923c", "#f97316"],
+  "type": {
+    "wordmark": { "family": "Exo 2", "weight": 900, "slant": "back, 0.24 of the height", "case": "upper" }
+  }
+}
