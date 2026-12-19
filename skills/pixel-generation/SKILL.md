@@ -24,7 +24,7 @@ assetcraft unload                                   # free the GPU now
 
 ## Standard sizes
 
-**Everything finished is a standard pixel-art size.** The user asked for this, and to keep the pixel-art look.
+**Everything finished is a standard pixel-art size.** That, and true pixels, is what keeps it looking like pixel art.
 
 - Sprites: a square of 16, 24, 32, 48, 64, 96, 128, 192, 256, 384 or 512. `--size` puts the sprite in one, pixel for pixel, standing in the middle a sixteenth above the bottom, where every frame of its animations will stand.
 - Scenes: 320x180, 427x240 or 640x360, which `-w` makes from a picture of about 16:9.
@@ -50,7 +50,7 @@ assetcraft unload                                   # free the GPU now
 
 ## A character that will be animated
 
-- Ask for the whole body, standing, arms a little away from the body and legs apart, with nothing cut off, on a plain flat green background, facing the way it'll face in the game. A separately drawn side view comes out with other proportions (it made a goblin "short and fat"), so never draw one to go with a front view.
+- Ask for the whole body, standing, arms a little away from the body and legs apart, with nothing cut off, on a plain flat green background, facing the way it'll face in the game. A separately drawn side view comes out with other proportions, often shorter and wider, so never draw one to go with a front view.
 - Make the big picture, let the user pick, and only then `pixelate --size`. If the game already has the character, use its own sprite and don't draw it again.
 
 ## Licenses

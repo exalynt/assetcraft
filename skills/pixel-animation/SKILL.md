@@ -25,7 +25,7 @@ assetcraft animate list
 - **One clip for each animation asked for, then change it as they say.** Never a batch of seeds to choose from: they want quick rounds, not a long wait. Asked for three movements, make them one after another and show each as it's done.
 - **Two files for each, and nothing else**: the animation, `.assets/<character>/<move>.webp`, and its sprite sheet, `<move>-sheet.webp`, with every drawing in order at 1x. Only that movement is in them: no background, no scene, no comparison side by side, no movements joined together. The script writes both, and a new version replaces them. The character's picture, sounds and voice are in the same folder, so use the name that's already in `.assets/`, and put nothing there the user didn't ask for. What it works with is in `~/.local/share/assetcraft/takes/<repo>/`, for you to read and not to show.
 - **Effects only when they ask.**
-- **Snappy rather than smooth**, with few drawings and long holds. They found Wan's own timing too smooth.
+- **Snappy rather than smooth**, with few drawings and long holds. Wan's own timing is too smooth for pixel art.
 - **Standard sizes and a true pixel look**, as below.
 
 ## The steps
@@ -79,8 +79,8 @@ It stays a layer of its own. Both sheets leave it out, and `sheet` prints when a
 ## When Wan can't do it
 
 - **PixelLab** (`animate_image_pixminimax` at 132x132, then 2 pixels off each side, up to 28 frames) got a reaching claw right when Wan struggled. It costs credits, so ask first.
-- **`assetcraft parts`**, below, for a character that must not change by a single pixel, such as standing and breathing. The user wasn't sold on its walk.
-- Tried and turned down, so don't bring them back: 3D models turned into pixel art (Blender, SpriteKiln), and separate drawings for the side view.
+- **`assetcraft parts`**, below, for a character that must not change by a single pixel, such as standing and breathing. Its walk is stiff.
+- Tried and dropped, so don't suggest them: 3D models turned into pixel art (Blender, SpriteKiln), and separate drawings for the side view.
 
 Wan 2.2, its speed LoRAs and the pixel-animate LoRA are Apache 2.0. The models and where they came from are in `docs/comfyui.md` in the assetcraft repository, and `docs/animation.md` says why it all works as it does. The ComfyUI Desktop window has to be open on Windows: if it can't be reached, ask the user to open it. Wan needs nearly all of the GPU, so if another program, such as LM Studio, has a model loaded, ask first. `assetcraft unload` frees it.
 

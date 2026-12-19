@@ -2,6 +2,7 @@
 name = "assetcraft"
 version = "0.1.0"
 description = "Pixel art, animations, effects and sounds for games, made on your own GPU"
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = ["numpy", "pillow", "pyyaml", "scipy"]
 

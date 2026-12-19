@@ -102,9 +102,15 @@ assetcraft sfx "springy boing, then a light metal landing" --name robot/jump -d 
 Back up `voices/` if a game uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL` and
 `PIXELFX_DIR` change where it keeps its files, finds ComfyUI and finds pixelfx.
 
-## Licenses
+## License
 
-Every model allows commercial use, but Stable Audio 3 only under USD 1M annual
-revenue, and Stability may require registering for it. Check that before a
-sound effect ships. [docs/comfyui.md](docs/comfyui.md#models) has the license of
-each. pixelfx is MIT.
+[MIT](LICENSE), for what's in this repository. What it runs has its own:
+
+- **Models:** every one allows commercial use, but Stable Audio 3 only under USD
+  1M annual revenue, and Stability may require registering for it. Check that
+  before a sound effect ships. [docs/comfyui.md](docs/comfyui.md#models) has the
+  license of each.
+- **pixelfx:** MIT, copyright 2026 Patch and Hugo Duprez.
+  `patches/pixelfx-transparent-glow.patch` is a change to its code, from its
+  [pull request 17](https://github.com/patch-gg/pixelfx/pull/17). A game that
+  uses its effects needs its `LICENSE` and `NOTICE.md`.
