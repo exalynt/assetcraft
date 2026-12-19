@@ -1,11 +1,11 @@
 # Working on assetcraft
 
-The skills in `skills/` tell an agent when and how to make game assets. They run
-the `assetcraft` command, whose code is in `assetcraft/`:
+The skills in `assetcraft/skills/` tell an agent when and how to make game assets. They run
+the `assetcraft` command, whose code is in `assetcraft/`, and they're in the package with it:
 
 - `cli.py` sends `animate`, `effect`, `parts`, `overlay`, `scene`, `backdrop`, `ui`, `loop`, `level`, `accept`, `reopen` and `clean` to their own modules,
-  `install`, `update`, `remove` and `version` to `install.py`, and everything
-  else to `assets.py`.
+  `install`, `update`, `remove`, `check`, `agents` and `version` to `install.py`, and everything
+  else to `assets.py`. Before anything else, it says when the skills installed are from another version.
 - `assets.py` has the pictures, sounds, voices and music, the ComfyUI API, the
   palette code, the standard sizes, and where files go. The others use it.
 - `animate.py` is Wan. Read `docs/animation.md` before changing it.
@@ -30,10 +30,13 @@ the `assetcraft` command, whose code is in `assetcraft/`:
 - `clean.py` deletes what's left of a finished thing, here and in ComfyUI. It knows
   ComfyUI's files by the names `upload_hashed` and `audio_out` give them, and by
   `JOB`, so change those together.
-- `install.py` uses only Python's standard library, since it runs before the rest
-  is there.
+- `install.py` copies the skills to each agent's folder in the user's home directory, from its
+  `TARGETS`, and keeps a lock of what it copied. It works like forge's installer, but for the
+  user, not for a repository. A new agent that reads one of its folders is a row there, and one
+  that reads somewhere else is a new target, in `docs/agents.md` too. It uses only Python's
+  standard library, so that `assetcraft install` works even when the rest has broken.
 
-`skills/assetcraft-recommend` has no code. It says what to make, and the other skills
+`assetcraft/skills/assetcraft-recommend` has no code. It says what to make, and the other skills
 say how, so a new skill or command, or a new limit, goes in its tables too.
 
 It also says what a collection is, the game's `.assetcraft/collections/<name>.md`. Each
@@ -42,10 +45,14 @@ in it goes in those skills too. No code reads it.
 
 ## Rules
 
-- `assetcraft install` links the skills and the command to this folder, so **an edit here
-  is live in every project at once**. Leave it working.
-- A skill and the command change together. Never write a path to this repository
-  or to a script in a skill: only `assetcraft ...`. `docs/` is the exception.
+- The skills are installed as copies, never links. With `uv tool install --editable .`, the code
+  here is live in every project at once, but a skill is live only after `assetcraft update`. Leave
+  both working.
+- Skills are for any agent that loads them, so nothing in one is for a single agent: no tool
+  names, and no paths of an agent's own. Asking for a skill by its slash command is fine, with
+  how to ask without one.
+- A skill and the command change together, and ship together. Never write a path to this
+  repository or to a script in a skill: only `assetcraft ...`. `docs/` is the exception.
 - Everything runs on the user's own PC, in ComfyUI and pixelfx. Never add or
   suggest a paid or cloud service.
 - Skills are for any game, so nothing about one project goes in them.
@@ -60,7 +67,7 @@ in it goes in those skills too. No code reads it.
   voices always stay.
 - A new model needs a license that allows commercial use, and its source and
   license in `docs/comfyui.md`. Ask before a large download.
-- pixelfx stays at the commit in `install.py`. Read what changed before moving it.
+- pixelfx stays at the commit in `install.py`, with `assetcraft/patches/`. Read what changed before moving it.
 
 ## Checking a change
 

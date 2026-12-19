@@ -1,10 +1,21 @@
 [project]
 name = "assetcraft"
-version = "0.1.0"
+version = "0.2.0"
 description = "Pixel art, animations, effects and sounds for games, made on your own GPU"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = ["numpy", "pillow", "pyyaml", "scipy"]
+
+[project.scripts]
+assetcraft = "assetcraft.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# The skills and the pixelfx patch are in the package, so that the command can copy them wherever it's installed.
+[tool.hatch.build.targets.wheel]
+packages = ["assetcraft"]
 
 [tool.ruff]
 line-length = 160

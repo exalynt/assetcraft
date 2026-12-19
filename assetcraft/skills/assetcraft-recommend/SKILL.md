@@ -15,6 +15,8 @@ A description or a sprite goes in, and a numbered list of described assets comes
 /assetcraft-recommend swamp                          a collection: what a whole group shares, and still needs
 ```
 
+That's how it's asked for in an agent with slash commands. In another, the user says "use assetcraft-recommend for the troll", and it's the same.
+
 **Never make anything before the user has picked.** Looking and recommending use no GPU.
 
 ## What counts most
