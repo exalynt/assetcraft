@@ -1,6 +1,6 @@
 ---
-name: pixel-effects
-description: Add animated pixel-art effects to a game from pixelfx's 244 ready-made ones - explosions, sparks, hits, fire, smoke, magic, coins, chests, pickups, confetti, level-ups, weather, portals, shields, status effects and screen transitions. Finds them, previews them over the game's own art, recolors them, and exports them as .webp sheets for Phaser or runs them live. Use when a game needs an effect, or a hit, a reward or a win should feel better, before drawing one from scratch or spending PixelLab credits. For characters, objects and backgrounds, use pixel-generation, and to make a character move, or add an effect to its animation, pixel-animation.
+name: assetcraft-pixel-effects
+description: Add animated pixel-art effects to a game from pixelfx's 244 ready-made ones - explosions, sparks, hits, fire, smoke, magic, coins, chests, pickups, confetti, level-ups, weather, portals, shields, status effects and screen transitions. Finds them, previews them over the game's own art, recolors them, and exports them as .webp sheets for Phaser or runs them live. Use when a game needs an effect, or a hit, a reward or a win should feel better, before drawing one from scratch or spending PixelLab credits. For characters, objects and backgrounds, use assetcraft-pixel-generation, and to make a character move, or add an effect to its animation, assetcraft-pixel-animation.
 ---
 
 # Pixel-art effects with pixelfx
@@ -33,7 +33,7 @@ What to watch for:
 
 ## On a character's animation
 
-When the user asks for an effect on an animation made with `pixel-animation`, add it there with `assetcraft animate fx`, so it starts on the right frame and they see both in one file. Choose it yourself from `list` and a `preview` in the scratchpad (`-o`), and show only the animation.
+When the user asks for an effect on an animation made with `assetcraft-pixel-animation`, add it there with `assetcraft animate fx`, so it starts on the right frame and they see both in one file. Choose it yourself from `list` and a `preview` in the scratchpad (`-o`), and show only the animation.
 
 ## A sheet, which is the usual way
 

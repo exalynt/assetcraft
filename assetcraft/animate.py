@@ -586,7 +586,7 @@ def cmd_sheet(a):
     print(a.output, f"{a.output.stat().st_size / 1024:.0f} KB, {laid_out}")
     print("frames:", json.dumps([{"frame": order.index(f), "duration": t * TICK} for f, t in s["plan"]]))
     for e in s["effects"]:
-        print("effect:", json.dumps({**e, "at": moment(s["plan"], e["at"]) * TICK}), "(`at` in ms; make its sheet with pixel-effects)")
+        print("effect:", json.dumps({**e, "at": moment(s["plan"], e["at"]) * TICK}), "(`at` in ms; make its sheet with assetcraft-pixel-effects)")
 
 
 def cmd_list(a):
@@ -647,7 +647,7 @@ def main():
     sp.add_argument("--done", action="store_true", help="take the fixed file back")
     sp.set_defaults(fn=cmd_touchup)
 
-    sp = sub.add_parser("fx", help="add an effect from pixel-effects")
+    sp = sub.add_parser("fx", help="add an effect from assetcraft-pixel-effects")
     sp.add_argument("name")
     sp.add_argument("effect", nargs="?", help="such as impacts/blunt-hit")
     sp.add_argument("--at", type=int, help="Wan's frame that it starts on, as numbered in frames.png")

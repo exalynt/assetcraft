@@ -1,6 +1,6 @@
 ---
-name: sound-music
-description: Make music for a game for free on the user's own GPU through ComfyUI (ACE-Step 1.5) - themes, background tracks, battle, shop and menu music, jingles, with or without lyrics - as MP3 files to play in VS Code. Use for any music the user wants, before spending ElevenLabs credits. For noises use sound-effects, and for speech sound-voices.
+name: assetcraft-sound-music
+description: Make music for a game for free on the user's own GPU through ComfyUI (ACE-Step 1.5) - themes, background tracks, battle, shop and menu music, jingles, with or without lyrics - as MP3 files to play in VS Code. Use for any music the user wants, before spending ElevenLabs credits. For noises use assetcraft-sound-effects, and for speech assetcraft-sound-voices.
 ---
 
 # Music

@@ -23,14 +23,14 @@ pick is copied into the game.
 
 ## What you get
 
-| Skill              | What it makes                                                             | With                                      |
-| ------------------ | ------------------------------------------------------------------------- | ----------------------------------------- |
-| `pixel-generation` | Characters, items, icons and backgrounds, as true pixels at standard sizes | FLUX.2 klein and a pixel-art LoRA         |
-| `pixel-animation`  | Attacks, walks, jumps and turns from one sprite, in 30 to 60 seconds      | Wan 2.2 and a pixel-animation LoRA        |
-| `pixel-effects`    | Explosions, sparks, dust, magic and weather                               | [pixelfx](https://github.com/patch-gg/pixelfx), no GPU |
-| `sound-effects`    | Hits, doors, coins, machines and ambience                                 | Stable Audio 3                            |
-| `sound-voices`     | Characters who keep the same voice in every line                          | Qwen3-TTS                                 |
-| `sound-music`      | Themes and background music                                               | ACE-Step 1.5                              |
+| Skill                         | What it makes                                                             | With                                      |
+| ----------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| `assetcraft-pixel-generation` | Characters, items, icons and backgrounds, as true pixels at standard sizes | FLUX.2 klein and a pixel-art LoRA         |
+| `assetcraft-pixel-animation`  | Attacks, walks, jumps and turns from one sprite, in 30 to 60 seconds      | Wan 2.2 and a pixel-animation LoRA        |
+| `assetcraft-pixel-effects`    | Explosions, sparks, dust, magic and weather                               | [pixelfx](https://github.com/patch-gg/pixelfx), no GPU |
+| `assetcraft-sound-effects`    | Hits, doors, coins, machines and ambience                                 | Stable Audio 3                            |
+| `assetcraft-sound-voices`     | Characters who keep the same voice in every line                          | Qwen3-TTS                                 |
+| `assetcraft-sound-music`      | Themes and background music                                               | ACE-Step 1.5                              |
 
 The skills say when and how to make each thing, and run one command,
 `assetcraft`, which you can also run yourself.

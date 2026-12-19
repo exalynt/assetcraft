@@ -1,6 +1,6 @@
 """Animate a character from one picture: cut it into parts, put them on joints, and play ready-made movements.
 
-A rig is a YAML file that says where the joints and parts are, in pixels of the finished sprite. The pixel-animation skill has an example.
+A rig is a YAML file that says where the joints and parts are, in pixels of the finished sprite. The assetcraft-pixel-animation skill has an example.
 Colors are never mixed: every pixel of a frame is a color the picture has, so nothing blurs as a part turns.
 """
 import argparse

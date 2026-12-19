@@ -1,6 +1,6 @@
 ---
-name: sound-effects
-description: Make sound effects for a game for free on the user's own GPU through ComfyUI (Stable Audio 3 Small SFX) - hits, explosions, coins, doors, footsteps, machines, magic, button clicks, ambience - as MP3 files to play in VS Code. Use for any sound effect the user wants, before spending ElevenLabs credits. For spoken lines use sound-voices, and for music sound-music.
+name: assetcraft-sound-effects
+description: Make sound effects for a game for free on the user's own GPU through ComfyUI (Stable Audio 3 Small SFX) - hits, explosions, coins, doors, footsteps, machines, magic, button clicks, ambience - as MP3 files to play in VS Code. Use for any sound effect the user wants, before spending ElevenLabs credits. For spoken lines use assetcraft-sound-voices, and for music assetcraft-sound-music.
 ---
 
 # Sound effects

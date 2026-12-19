@@ -1,6 +1,6 @@
 ---
-name: pixel-animation
-description: Animate a pixel-art character or object from one sprite with Wan 2.2 in ComfyUI, free on the user's own GPU - attacks, walks, flying, turns, waves, jumps, hits, deaths - then clean it to true pixels at a standard frame size, time it, touch it up in Aseprite, and export the game's sheet. Use whenever the user wants a sprite to move, wants a change to an animation, or wants an animated character that doesn't exist yet (pixel-generation draws its starting pose first). For explosions, dust and magic on their own, use pixel-effects.
+name: assetcraft-pixel-animation
+description: Animate a pixel-art character or object from one sprite with Wan 2.2 in ComfyUI, free on the user's own GPU - attacks, walks, flying, turns, waves, jumps, hits, deaths - then clean it to true pixels at a standard frame size, time it, touch it up in Aseprite, and export the game's sheet. Use whenever the user wants a sprite to move, wants a change to an animation, or wants an animated character that doesn't exist yet (assetcraft-pixel-generation draws its starting pose first). For explosions, dust and magic on their own, use assetcraft-pixel-effects.
 ---
 
 # Animating pixel art with Wan
@@ -30,7 +30,7 @@ assetcraft animate list
 
 ## The steps
 
-1. **The starting pose.** If the game has the character, use its own sprite: `--crop x,y,w,h` takes one frame out of a sheet. If there's none, draw one with `pixel-generation`, and let the user pick it before animating. Every movement of a character comes from that one picture.
+1. **The starting pose.** If the game has the character, use its own sprite: `--crop x,y,w,h` takes one frame out of a sheet. If there's none, draw one with `assetcraft-pixel-generation`, and let the user pick it before animating. Every movement of a character comes from that one picture.
 2. **Make one clip** with `make`. Tell the user what's being made, and that ComfyUI shows its progress in its Logs panel (Ctrl+`), if they want to watch.
 3. **Look at `frames.png`**, at the path it prints: every frame with its number, and the kept ones in red. Check that the movement is complete, nothing is broken or missing, and the holds are on the right poses. Act on any warning it prints.
 4. **Fix what's wrong with the smallest step that does it:**
@@ -72,7 +72,7 @@ assetcraft animate list
 
 ## Effects, when asked
 
-Choose one with `pixel-effects` (`assetcraft effect list dust`). `--at` is the number in `frames.png` of the frame it starts on, usually the hit. `--pos` is where its origin goes, in the sprite's own pixels. `--behind` puts it behind the character, `--seconds` cuts it short, and `--opts '{"light": 0}'` takes off the soft glow. If it goes past the sprite's frame, the preview gets a bigger standard square, and the character doesn't change.
+Choose one with `assetcraft-pixel-effects` (`assetcraft effect list dust`). `--at` is the number in `frames.png` of the frame it starts on, usually the hit. `--pos` is where its origin goes, in the sprite's own pixels. `--behind` puts it behind the character, `--seconds` cuts it short, and `--opts '{"light": 0}'` takes off the soft glow. If it goes past the sprite's frame, the preview gets a bigger standard square, and the character doesn't change.
 
 It stays a layer of its own. Both sheets leave it out, and `sheet` prints when and where it plays, and `assetcraft effect sheet` makes the game's file for it.
 

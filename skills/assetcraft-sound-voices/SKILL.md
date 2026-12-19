@@ -1,6 +1,6 @@
 ---
-name: sound-voices
-description: Make spoken lines for a game's characters for free on the user's own GPU through ComfyUI (Qwen3-TTS) - design a voice from a description, save it, and say every line in that same voice - as MP3 files to play in VS Code. Use for any character voice, narrator, voice line or voice audition the user wants, before spending ElevenLabs credits. For noises use sound-effects, and for music sound-music.
+name: assetcraft-sound-voices
+description: Make spoken lines for a game's characters for free on the user's own GPU through ComfyUI (Qwen3-TTS) - design a voice from a description, save it, and say every line in that same voice - as MP3 files to play in VS Code. Use for any character voice, narrator, voice line or voice audition the user wants, before spending ElevenLabs credits. For noises use assetcraft-sound-effects, and for music assetcraft-sound-music.
 ---
 
 # Character voices

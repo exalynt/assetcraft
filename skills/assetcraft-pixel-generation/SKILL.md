@@ -1,11 +1,11 @@
 ---
-name: pixel-generation
-description: Make still pixel art for free on the user's own GPU through ComfyUI (FLUX.2 klein with a pixel-art LoRA) - characters, sprites, items, icons, backgrounds, concept art and image edits - and turn any picture into true pixels at a standard size, on transparency. Use for any new picture or sprite, a character's starting pose before it's animated, a change to a picture, or cutting out a background, and before spending PixelLab or ElevenLabs credits. To make a character move, use pixel-animation. For explosions, sparks, smoke and magic, use pixel-effects.
+name: assetcraft-pixel-generation
+description: Make still pixel art for free on the user's own GPU through ComfyUI (FLUX.2 klein with a pixel-art LoRA) - characters, sprites, items, icons, backgrounds, concept art and image edits - and turn any picture into true pixels at a standard size, on transparency. Use for any new picture or sprite, a character's starting pose before it's animated, a change to a picture, or cutting out a background, and before spending PixelLab or ElevenLabs credits. To make a character move, use assetcraft-pixel-animation. For explosions, sparks, smoke and magic, use assetcraft-pixel-effects.
 ---
 
 # Pixel-art pictures with ComfyUI
 
-This is the first of three skills: **pixel-generation** draws the still picture, **pixel-animation** makes it move, and **pixel-effects** adds explosions, dust and the like. For what they sound like, there are **sound-effects**, **sound-voices** and **sound-music**.
+This is the first of three skills: **assetcraft-pixel-generation** draws the still picture, **assetcraft-pixel-animation** makes it move, and **assetcraft-pixel-effects** adds explosions, dust and the like. For what they sound like, there are **assetcraft-sound-effects**, **assetcraft-sound-voices** and **assetcraft-sound-music**.
 
 It all runs on the user's own GPU, and only while the ComfyUI Desktop window is open on Windows. If `status` can't reach it, ask the user to open it. `docs/comfyui.md` in the assetcraft repository has its setup and models. If another program, such as LM Studio, has a model on the GPU, ask before making anything (this needs about 12 GB); `unload` frees it.
 
@@ -46,7 +46,7 @@ assetcraft unload                                   # free the GPU now
 - **Things that belong together:** give all of a character's frames to one `pixelate`, so they share a palette, and match later sprites to a finished one with `--palette <its file>`.
 - Sizes are rounded to multiples of 16. About 2-4 s an image once loaded; the first after a while takes 15-25 s to load.
 - **Tweaking a picture:** start from it with `--ref` rather than describing it again. Several `--ref`s are "image 1", "image 2" in the prompt; each is scaled to about 1 megapixel for the model. A reference edit redraws everything slightly, so to change one thing add `--keep-box x,y,w,h` (or `--keep-mask`, white where it may change): only pixels inside that changed by more than `--threshold` (default 40) are taken from the edit. Leave room around the change. Between rounds, go back to the original every few rounds, since small losses build up.
-- It can't keep a character identical across poses: in a test, a dwarf kept his look but changed size and dropped what he held. So draw a character **once**, and let `pixel-animation` make every movement from that picture, turns included.
+- It can't keep a character identical across poses: in a test, a dwarf kept his look but changed size and dropped what he held. So draw a character **once**, and let `assetcraft-pixel-animation` make every movement from that picture, turns included.
 
 ## A character that will be animated
 

@@ -1,7 +1,7 @@
 # How the animation works
 
 `assetcraft animate make` turns one sprite into an animation. The
-`pixel-animation` skill says how to use it. This says what it does, and why, for
+`assetcraft-pixel-animation` skill says how to use it. This says what it does, and why, for
 whoever changes it.
 
 ## From a sprite to a sheet
