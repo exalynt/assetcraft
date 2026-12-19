@@ -6,6 +6,7 @@ asset is made from is in <kind>/<asset>/ there, and git keeps that.
 Only Python's standard library, since installing uses it too.
 """
 import datetime
+import functools
 import hashlib
 import json
 import os
@@ -24,6 +25,7 @@ IGNORE = "\n".join(["# What's being tried. The folders have what accepted assets
                     *(f"!/assets/*/{kind}/" for kind in KINDS)]) + "\n"
 
 
+@functools.cache  # it's asked for many times, and a command never leaves the folder it runs in
 def repo():
     r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
     return Path(r.stdout.strip()) if r.returncode == 0 else sys.exit("Run this in the game's repository.")

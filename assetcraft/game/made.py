@@ -55,7 +55,9 @@ def stays_for_others(folder, path, log_of):
 
 def to_look_at(path, log_of):
     """Whether a file only shows something to the user, and isn't a version the game could have."""
-    entry = log_of.get(path.name, {})
+    entry = log_of.get(path.name) or {}
+    if not entry and path.stem.endswith("-sheet") and log_of.get(path.name.replace("-sheet.", "."), {}).get("kind") == "effect":
+        return True
     return bool(entry.get("preview") or entry.get("join") or entry.get("kind") == "scroll" or re.search(r"-choices(-\d+)?$", path.stem))
 
 

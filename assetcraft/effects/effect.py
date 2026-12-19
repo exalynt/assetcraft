@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 
 from ..shared.files import HOME, NAME, asset_folder, draft_folder_of, free_name, log, out_dir
-from ..shared.sizes import SCENES, fit_size
+from ..shared.sizes import SCENES, SIZES, fit_size
 from .own import code_of, found, is_own, named, own_effects, snapshot
 from .pixelfx import node, play, play_on, template, there, uses_sprite
 
@@ -137,31 +137,50 @@ def make_previews(effects, name, *, out=None, bg="#16141f", scale=3, **how):
         for i, f in enumerate(picks):
             contact.paste(f.resize((tw, th), Image.NEAREST), (i % 4 * (tw + 4), i // 4 * (th + 4)))
         contact.save(still)
-        log(d, {"kind": "effect", "what": name, "file": moving.name, "effect": effect, **own, **how})
+        # What the game would have, which `assetcraft canvas` shows. `accept` makes it again.
+        facts = None
+        if draft_folder_of(moving) and max(w, h) <= SIZES[-1]:
+            sheet, facts = sheet_of(framed(frames, pivot)[0], loop, how["fps"])
+            sheet.save(moving.with_name(f"{moving.stem}-sheet.webp"), lossless=True)
+        log(d, {"kind": "effect", "what": name, "file": moving.name, "effect": effect, **own, **how, "sheet": facts})
         print(moving, f"{len(frames)} frames of {w}x{h},", "a loop" if loop else "plays once")
         print(still)
 
 
-def write_sheet(effect, path, shown, *, code=None, size=None, max_width=2048, **how):
-    """The game's sheet, at `path`. `shown` is where it's going to be, to print."""
-    frames, pivot, loop = frames_of(effect, code=code, **how)
+def framed(frames, pivot, size=None):
+    """The same in the standard frame that's asked for, or the smallest it fits. A scene stays as it is."""
     w, h = frames[0].size
-    if size or (w, h) not in SCENES:
-        size = size or fit_size(w, h)
-        if size < max(w, h):
-            sys.exit(f"It's {w}x{h}, so --size is {fit_size(w, h)} or more. --start, --seconds and --opts can make it smaller.")
-        dx, dy = (size - w) // 2, (size - h) // 2
-        frames = [f.crop((-dx, -dy, size - dx, size - dy)) for f in frames]
-        pivot, w, h = (pivot[0] + dx, pivot[1] + dy), size, size
+    if not size and (w, h) in SCENES:
+        return frames, pivot
+    size = size or fit_size(w, h)
+    if size < max(w, h):
+        sys.exit(f"It's {w}x{h}, so --size is {fit_size(w, h)} or more. --start, --seconds and --opts can make it smaller.")
+    dx, dy = (size - w) // 2, (size - h) // 2
+    return [f.crop((-dx, -dy, size - dx, size - dy)) for f in frames], (pivot[0] + dx, pivot[1] + dy)
+
+
+def sheet_of(frames, loop, fps, max_width=2048):
+    """Its frames in rows, and what has to be known to play them."""
+    w, h = frames[0].size
     cols = min(len(frames), max_width // w)
     if not cols:
         sys.exit(f"One frame is {w} wide, more than --max-width.")
     sheet = Image.new("RGBA", (cols * w, math.ceil(len(frames) / cols) * h))
     for i, f in enumerate(frames):
         sheet.paste(f, (i % cols * w, i // cols * h))
+    return sheet, {"w": w, "h": h, "frames": len(frames), "ms": round(1000 / fps), "loop": loop}
+
+
+def write_sheet(effect, path, shown, *, code=None, size=None, max_width=2048, **how):
+    """The game's sheet, at `path`. `shown` is where it's going to be, to print. Returns what has to be known to play it."""
+    frames, pivot, loop = frames_of(effect, code=code, **how)
+    frames, pivot = framed(frames, pivot, size)
+    w, h = frames[0].size
+    sheet, facts = sheet_of(frames, loop, how["fps"], max_width)
     path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(path, lossless=True, method=6)
     print(shown, f"{path.stat().st_size / 1024:.0f} KB, {sheet.width}x{sheet.height}")
     lasts = round(len(frames) * 1000 / how["fps"])
     print(json.dumps({"w": w, "h": h, "frames": len(frames)}), f"duration {lasts} ms,",
           f"origin ({pivot[0] / w:.3f}, {pivot[1] / h:.3f}),", "a loop" if loop else "plays once")
+    return facts

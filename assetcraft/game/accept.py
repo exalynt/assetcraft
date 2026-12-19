@@ -86,7 +86,7 @@ def stage(root, item, to, a, here, large, made, before):
             sys.exit(f"{file if sheet.is_file() else sheet} is gone, so {item} can't be accepted.")
         if entry.get("parts") != scene.parts_of(file, yaml.safe_load(file.read_text())):
             sys.exit(f"It has changed since its sheet was made. Run `assetcraft scene {portable(root, str(file))}`, and look at it again.")
-        return {"animations": save_scene(root, item, file, here)}, {game_path(root, to, [".webp"]): sheet}
+        return {"animations": save_scene(root, item, file, here), "sheet": entry.get("sheet")}, {game_path(root, to, [".webp"]): sheet}
 
     keeper = Keeper(root, folder, here, large)
     entry = logged(folder).get(item.path.name)
@@ -109,8 +109,8 @@ def stage(root, item, to, a, here, large, made, before):
             here.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(code, here / own["code"])
             keeper.files = {**keeper.files, own["code"]: {"sha1": digest(code)}}
-        write_sheet(entry["effect"], made / path.name, path.relative_to(root), code=here / own["code"] if own else None, size=side, **how)
-        step = {k: v for k, v in entry.items() if k != "time"} | {"on": "sprite.png" if how["on"] else None} | own
+        facts = write_sheet(entry["effect"], made / path.name, path.relative_to(root), code=here / own["code"] if own else None, size=side, **how)
+        step = {k: v for k, v in entry.items() if k != "time"} | {"on": "sprite.png" if how["on"] else None, "sheet": facts} | own
         return {"file": item.path.name, "size": side, "recipe": [step], "files": keeper.files}, {path: made / path.name}
 
     steps = keeper.recipe(item.path.name)

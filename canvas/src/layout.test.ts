@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import { bounds, boxOf, empty, entriesOf, followed, freePlace, here, hits, openSheet, sections, shutSheet, tidied, waysToSort, type Layout } from "./layout.ts";
+import type { Asset, AssetType, Game, Item } from "./types.ts";
+
+const NAMES = { sprite: "Sprites", animation: "Animations", effect: "Effects", backdrop: "Backdrops", ui: "UI", sfx: "SFX", music: "Music", voice: "Voice" };
+const VIEW = { x: 0, y: 0, w: 600, h: 400 };
+
+function asset(object: string, name: string, type: AssetType, versions: string[], size = 48, frames = 0): Asset {
+  const id = `${object}/${name}/${type}`;
+  const items = versions.map((v): Item => ({
+    ...{ id: `${id}@${v}`, name: v, file: v, stamp: "1", draft: v !== "accepted", colors: [], off: [] },
+    picture: { w: size, h: size, cols: frames || 1, rows: 1, steps: Array.from({ length: frames }, (_, i) => [i, 100]) },
+  }));
+  const working = items.some((i) => i.draft);
+  return { id, object, name, type, status: working ? "draft" : "accepted", working, description: "", items, to: null, inGame: !working };
+}
+
+function game(...assets: Asset[]): Game {
+  const object = (id: string, groups: string[]) => ({ id, name: id, collection: "bog", groups, palette: [] });
+  return {
+    ...{ name: "bog", stamp: "1", wrong: 0, collections: [{ id: "bog", name: "Bog" }], assets },
+    groups: [
+      { id: "swamp", name: "The swamp", kind: "level" },
+      { id: "mine", name: "The mine", kind: "level" },
+      { id: "enemies", name: "Enemies", kind: "role" },
+    ],
+    objects: [object("toad", ["swamp", "mine", "enemies"]), object("imp", ["mine"]), object("menu", [])],
+  };
+}
+
+const TOAD = asset("toad", "toad", "sprite", ["accepted"]);
+const CROAK = asset("toad", "croak", "animation", ["accepted", "croak-sheet.webp"], 64, 8);
+const IMP = asset("imp", "imp", "sprite", ["accepted"]);
+const MENU = asset("menu", "button", "ui", ["b-s1.png", "b-s2.png"], 30);
+
+const tidy = (g: Game, l: Layout) => tidied(entriesOf(g), l, sections(g, l.by, NAMES), 500);
+
+describe("sorting", () => {
+  const g = game(TOAD, CROAK, IMP, MENU);
+  it("offers each kind of group there is, in the user's own words", () => {
+    expect(waysToSort(g).map((w) => w.name)).toEqual(["Level", "Role", "Object", "Type", "Collection"]);
+  });
+  it("puts an object in two levels under both, and one in none last", () => {
+    expect(sections(g, "kind:level", NAMES).map((s) => [s.name, s.assets.map((a) => a.name)])).toEqual([
+      ["The swamp", ["toad", "croak"]],
+      ["The mine", ["toad", "imp", "croak"]],
+      ["No level", ["button"]],
+    ]);
+  });
+});
+
+describe("tidy", () => {
+  const g = game(TOAD, CROAK, IMP, MENU);
+  const entries = entriesOf(g);
+  it("puts everything on once, and nothing over anything else", () => {
+    const l = tidy(g, empty("kind:level"));
+    const boxes = here(entries, l).map((e) => boxOf(l, e));
+    expect(boxes).toHaveLength(6);
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(hits(a, b)).toBe(false);
+    expect(l.heads.flatMap((h) => h.ids)).toHaveLength(6);
+  });
+  it("leaves out what was taken off, or isn't shown", () => {
+    const l = tidy(g, { ...empty("object"), off: { [IMP.items[0].id]: true }, show: "settled" });
+    expect(here(entries, l).map((e) => e.id)).toEqual([TOAD.items[0].id, CROAK.items[0].id]);
+  });
+  it("shows the accepted one beside the versions of what's being worked on", () => {
+    const l = tidy(g, { ...empty("object"), show: "working" });
+    expect(here(entries, l).map((e) => e.asset.name)).toEqual(["croak", "croak", "button", "button"]);
+  });
+});
+
+describe("following the game", () => {
+  it("has the accepted one take the place of the version it was", () => {
+    const before = { ...tidy(game(TOAD, MENU), empty("object")), tidy: false };
+    const l = followed(entriesOf(game(TOAD, asset("menu", "button", "ui", ["accepted"], 30))), before, VIEW);
+    expect(l.pos["menu/button/ui@accepted"]).toEqual(before.pos["menu/button/ui@b-s1.png"]);
+    expect(Object.keys(l.pos)).toHaveLength(2);
+    expect(l.heads.find((h) => h.name === "menu")!.ids).toEqual(["menu/button/ui@accepted"]);
+  });
+  it("puts a new version beside the others, and moves nothing", () => {
+    const before = { ...tidy(game(TOAD, MENU), empty("object")), tidy: false };
+    const entries = entriesOf(game(TOAD, asset("menu", "button", "ui", ["b-s1.png", "b-s2.png", "b-s3.png"], 30)));
+    const l = followed(entries, before, VIEW);
+    expect(l.pos).toMatchObject(before.pos);
+    const mine = entries.find((e) => e.id.endsWith("b-s3.png"))!;
+    expect(here(entries, l).filter((e) => e !== mine && hits(boxOf(l, e), boxOf(l, mine)))).toEqual([]);
+    expect(Math.abs(l.pos[mine.id].y - l.pos["menu/button/ui@b-s2.png"].y)).toBeLessThan(80);
+  });
+  it("leaves off what was taken off", () => {
+    const before = { ...tidy(game(TOAD, IMP), empty("object")), off: { [IMP.items[0].id]: true as const } };
+    expect(here(entriesOf(game(TOAD, IMP)), followed(entriesOf(game(TOAD, IMP)), before, VIEW))).toHaveLength(1);
+  });
+});
+
+describe("a sprite sheet", () => {
+  const g = game(CROAK, IMP);
+  const entries = entriesOf(g);
+  const [croak, , imp] = entries;
+  const start: Layout = { ...empty("object"), tidy: false, pos: { [croak.id]: { x: 0, y: 0 }, [imp.id]: { x: 100, y: 90 } } };
+  it("moves what's below it out of the way, and back", () => {
+    const open = openSheet(entries, start, croak);
+    expect(hits(boxOf(open, croak), boxOf(open, imp))).toBe(false);
+    expect(boxOf(open, croak).w).toBe(8 * 64);
+    expect(shutSheet(entries, open, croak)).toEqual(start);
+  });
+});
+
+describe("a free place", () => {
+  const g = game(TOAD, IMP);
+  const [toad, imp] = entriesOf(g);
+  it("is the nearest that's empty", () => {
+    const l = { ...empty("object"), pos: { [toad.id]: { x: 100, y: 100 } } };
+    const at = freePlace([toad, imp], l, imp, VIEW, { x: 100, y: 100 });
+    expect(hits({ ...at, w: imp.w, h: imp.h }, boxOf(l, toad))).toBe(false);
+    expect(Math.hypot(at.x - 100, at.y - 100)).toBeLessThan(80);
+  });
+  it("is below everything when the view is full", () => {
+    const l = { ...empty("object"), pos: { [toad.id]: { x: 0, y: 0 } } };
+    expect(freePlace([toad, imp], l, imp, { x: 0, y: 0, w: 60, h: 60 }, { x: 0, y: 0 }).y).toBeGreaterThan(bounds([toad], l)!.h);
+  });
+});

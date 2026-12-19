@@ -19,6 +19,7 @@ An asset is a `draft` while versions of it are being tried, and `accepted` once 
 assetcraft init "Bog and Ember"          # starts .assetcraft/ and the game's collection, to fill in. Moves what an older assetcraft left
 assetcraft list                          # every object and its assets: to make, draft or accepted
 assetcraft list --group swamp --status draft     # also --collection and --type
+assetcraft canvas                        # all of it in the user's browser, sorted by any kind of group. Runs until it's stopped
 assetcraft show toad                     # one object, with all it has to fit from its collection and groups. Also group:swamp, or toad/croak
 assetcraft validate                      # what's wrong in the docs. Run it after every change to one
 assetcraft rename object:toad object:bog-toad    # an ID, everywhere it's written, and an object's files

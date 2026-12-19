@@ -204,6 +204,7 @@ are never in git, so a version you didn't accept is gone for good.
 | `assetcraft list` | Every object and its assets. `--collection`, `--group`, `--type` and `--status` narrow it down |
 | `assetcraft show object:toad` | The toad, with everything from its collection and groups that it has to fit. Also takes a collection, a group or an asset, and `toad` or `toad/croak` |
 | `assetcraft validate` | What's wrong in the docs, such as a reference to nothing, an ID used twice or a field that isn't one. Exits 1 if anything is |
+| `assetcraft canvas` | All of it in the browser, to see beside each other. Sorts by collection, by each `kind` of group, by object and by type |
 | `assetcraft rename <old> <new>` | Changes an ID everywhere |
 
 `list`, `show` and `validate` take `--json`. Nothing here needs a GPU. There's no command to

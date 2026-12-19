@@ -41,12 +41,20 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 - `project/` is what a game has: `assets.py` puts the docs and the files together, for `show.py`, `validate.py` and
   whatever else shows them. `rename.py` changes an ID everywhere, so whatever newly writes one down goes there too, and
   `init.py` sets a game up, and moves what an older assetcraft left.
+- `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `accept` and `clean` as commands of
+  their own. `game.py` puts together what the page gets, and `shown.py` how each file is shown, at its true size. It writes nothing in
+  a game itself. `app/` is the page, built from the repository's own `canvas/` folder, so never change it by hand.
 - `install/` copies the skills to each agent's folder in the user's home directory, from `TARGETS` in
   `targets.py`, and keeps a lock of what it copied. It works like forge's installer, but for the
   user, not for a repository. A new agent that reads one of its folders is a row there, and one
   that reads somewhere else is a new target, in `docs/agents.md` too. Everything it needs, with `cli/__init__.py`,
   `cli/install.py` and `shared/files.py`, uses only Python's standard library, so that `assetcraft install`
   works even when the rest has broken. Only `status.py`, for `assetcraft status`, uses more.
+
+The page is in `canvas/`, at the top of the repository: React, TypeScript and React Flow (`@xyflow/react`), which does the panning, dragging and
+selecting. `layout.ts` is where everything goes, with no React in it, and `store.ts` is all that's known and all that can be done. The page knows the
+types of assets, and the collections, groups and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
+so change those together. What's built is committed, since installing assetcraft builds nothing.
 
 `kit/assetcraft-recommend` has no code. It says what to make, and the other skills
 say how, so a new skill or command, or a new limit, goes in its tables too.
@@ -102,6 +110,15 @@ worked out from the files isn't a field. A group's `kind` is the user's own word
 pipx run ruff==0.17.8 check .
 uv run pytest                    # everything, or one folder of it
 uv run pytest tests/unit/test_docs.py -n 0 -k status
+```
+
+For the canvas's page, in `canvas/`, with Node.js 24:
+
+```bash
+npm ci
+npm run lint && npm run format:check && npm test
+npm run build                    # into assetcraft/canvas/app/, to commit with the change. CI checks that it's up to date
+npm run dev                      # while working on it, with `assetcraft canvas --no-open` running in a game
 ```
 
 A change comes with a test, in the smallest of these that can show it:

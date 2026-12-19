@@ -1,0 +1,81 @@
+import type { AssetType } from "./types.ts";
+
+type Kind = { name: string; one: string; color: string; d: string; stroke?: number };
+
+/* The types assetcraft makes. With the collections, groups and objects a game has, they're all the canvas goes by. */
+export const KINDS: Record<AssetType, Kind> = {
+  sprite: {
+    ...{ name: "Sprites", one: "Sprite", color: "#e3e8ef", stroke: 3.2 },
+    d: "M16.6 5.4h6.8v7h-6.8zM13.2 15.6h13.6v9.8H13.2zM7.7 16.8v7.6M32.8 16.8v7.6M16.6 27v7.4M23.4 27v7.4",
+  },
+  animation: {
+    ...{ name: "Animations", one: "Animation", color: "#7aa6f3" },
+    d: "M6 6h28a1 1 0 0 1 1 1v26a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM15 9v22h10V9zM8 9v4h4V9zM8 16v2.6h4V16zM8 21.6v2.6h4v-2.6zM8 27v4h4v-4zM28 9v4h4V9zM28 16v2.6h4V16zM28 21.6v2.6h4v-2.6zM28 27v4h4v-4z",
+  },
+  effect: {
+    ...{ name: "Effects", one: "Effect", color: "#e2a13c", stroke: 3.4 },
+    d: "M20 5.7v6.6M20 27.7v7.6M5.7 20h6.6M27.8 20h6.6M9.8 9.8l4.2 4.2M30.2 9.8L26 14M9.8 30.8L14 26.2M30.2 30.8L26 26.2",
+  },
+  backdrop: {
+    ...{ name: "Backdrops", one: "Backdrop", color: "#75d0c0", stroke: 3.3 },
+    d: "M25.6 11a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0zM5.8 33.2L14.4 18.8L21 28L25.7 22.2L35.4 33.2z",
+  },
+  ui: {
+    ...{ name: "UI", one: "UI", color: "#a490f3", stroke: 3.3 },
+    d: "M22 24.4H5.3V9.7H30V20M11 17.2h11M24.6 22.4L34.6 26.2L30 28.5L28.2 34z",
+  },
+  sfx: {
+    ...{ name: "SFX", one: "Sound effect", color: "#de7cb3", stroke: 3.5 },
+    d: "M5.5 20H10L13.2 9.8L18.9 30L23.2 15.5L26.6 24.5H34.4",
+  },
+  music: {
+    ...{ name: "Music", one: "Music", color: "#b3e259", stroke: 3.5 },
+    d: "M6.3 28.8a4.7 4.7 0 1 0 9.4 0a4.7 4.7 0 1 0-9.4 0zM24.7 25.6a4.7 4.7 0 1 0 9.4 0a4.7 4.7 0 1 0-9.4 0zM15.7 28.8V10L34.1 6.3V25.6",
+  },
+  voice: {
+    ...{ name: "Voice", one: "Voice line", color: "#e37b87", stroke: 3.3 },
+    d: "M15.6 9.9a4.4 4.4 0 0 1 8.8 0v8.7a4.4 4.4 0 0 1-8.8 0zM9.9 17.8C9.9 24 14.4 28.3 20 28.3S30.1 24 30.1 17.8M20 28.3v6M14.6 34.5h10.8",
+  },
+};
+
+export const NAMES = Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, v.name])) as Record<AssetType, string>;
+
+export function KindIcon({ type, size }: { type: AssetType; size: number }) {
+  const { d, color, stroke } = KINDS[type];
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 40 40" className="icon">
+      <path
+        d={d}
+        fill={stroke ? "none" : color}
+        stroke={stroke ? color : "none"}
+        strokeWidth={stroke}
+        fillRule="evenodd"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+const LINES = {
+  panelShut: "M3 3.5h14v13H3zM8 3.5v13M14 7.5L11.5 10L14 12.5",
+  panelOpen: "M3 3.5h14v13H3zM8 3.5v13M11.5 7.5L14 10L11.5 12.5",
+  search: "M8.8 3.2a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM13 13l4 4",
+  undo: "M7 4L3.5 7.5L7 11M3.5 7.5H12a4.2 4.2 0 0 1 0 8.4H8",
+  sheet: "M2 6h16v8H2zM7.3 6v8M12.7 6v8",
+  turn: "M7.5 5.5l4.5 4.5l-4.5 4.5",
+  check: "M4.5 10.5l3.6 3.6L15.5 6.4",
+  close: "M5.5 5.5l9 9M14.5 5.5l-9 9",
+  on: "M6.3 10.3l2.5 2.5l5-5.4",
+  add: "M10 6.6v6.8M6.6 10h6.8",
+  minus: "M5 10h10",
+  plus: "M10 5v10M5 10h10",
+};
+
+export function Line({ name, size = 20 }: { name: keyof typeof LINES; size?: number }) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 20 20" className="icon line">
+      <path d={LINES[name]} />
+    </svg>
+  );
+}

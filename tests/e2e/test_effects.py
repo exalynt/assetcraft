@@ -1,4 +1,5 @@
 """pixelfx's effects, as sheets, on a sprite and in a scene."""
+import json
 import re
 
 import numpy as np
@@ -24,6 +25,18 @@ def test_a_preview_is_a_draft_that_git_leaves_out(game):
     game.run("effect preview impacts/blunt-hit --name robot/dust --fps 12")
     assert (game.assets("robot") / "dust.webp").stat().st_size
     assert game.states() == {"robot/dust": "draft"} and not game.changes(".assetcraft/assets")
+
+
+def test_the_sheet_that_the_canvas_plays_is_the_one_the_game_gets(game):
+    game.run("effect preview impacts/blunt-hit --name robot/dust --fps 12")
+    draft = pixels(game.assets("robot") / "dust-sheet.webp")
+    logged = json.loads(game.read(".assetcraft/assets/robot/prompts.jsonl").splitlines()[-1])["sheet"]
+    game.run("accept .assetcraft/assets/robot/dust.webp --to art/dust.webp")
+    sheet = pixels(game.root / "art/dust.webp")
+    seen = draft[..., 3] > 0  # a clear pixel can have any color
+    assert (draft[..., 3] == sheet[..., 3]).all() and (draft[seen] == sheet[seen]).all()
+    kept = json.loads(game.read(".assetcraft/assets/robot/effect/dust/source.json"))
+    assert logged["ms"] == 83 and kept["recipe"][0]["sheet"] == logged
 
 
 def test_one_on_a_sprite_starts_as_the_sprite_and_takes_it_away(robot):

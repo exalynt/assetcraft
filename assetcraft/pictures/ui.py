@@ -137,9 +137,9 @@ def preview(path, rows, names):
     page.save(path)
 
 
-def made(a, d, sheet, look, facts, **settings):
+def made(a, d, sheet, look, facts, plays=None, **settings):
     entry = {"kind": "ui", "what": a.name, "from": [str(a.input)], "ui": a.cmd, **settings}
-    log(d, {**entry, "file": sheet.name})
+    log(d, {**entry, "file": sheet.name, **({"sheet": plays} if plays else {})})
     log(d, {**entry, "file": look.name, "preview": True})
     print(sheet, json.dumps(facts))
     print(look, "to look at")
@@ -207,4 +207,5 @@ def shine(a):
     big = [Image.fromarray(f, "RGBA").resize((w * 3, h * 3), Image.NEAREST) for f in frames]
     durations = [a.rest, *[60] * (len(big) - 1)]
     big[0].save(look, save_all=True, append_images=big[1:], duration=durations, loop=0, lossless=True)
-    made(a, d, sheet, look, {"w": w, "h": h, "frames": len(frames), "durations": durations}, frames=a.frames, band=band, rest=a.rest, size=a.size)
+    made(a, d, sheet, look, {"w": w, "h": h, "frames": len(frames), "durations": durations},
+         plays={"w": w, "h": h, "frames": len(frames), "ms": durations, "loop": True}, frames=a.frames, band=band, rest=a.rest, size=a.size)

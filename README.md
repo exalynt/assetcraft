@@ -234,6 +234,29 @@ What it can't do:
 - **Keep up by itself.** There's one sheet for each animation, for that version of
   it. After a change, run `assetcraft overlay robot` again.
 
+## See it all together
+
+```bash
+assetcraft canvas
+```
+
+It opens everything your game has on a canvas in your browser, so you can see whether it all
+looks and sounds like one thing:
+
+- **Drag things beside each other**, such as an enemy onto the backdrop it walks in. Everything
+  is at its true size, and zooms in whole steps, so pixels stay pixels. Animations and effects play.
+- **Search the sidebar, and click an asset** to put it on the canvas or take it off.
+- **Sort it** by collection, object or type, or by any kind of group your game has, such as
+  its levels. *Tidy* lines everything up again.
+- **Show sprite sheets** under their animations, with the frame that's playing lit.
+- **Select something** to see its size and colors. Those outside the palette its docs name are ringed.
+- **See only what you're working on**, or only what's settled. Accept a version, or throw its
+  drafts away, right there.
+
+Ctrl+Z undoes a move. Ctrl and the wheel zoom, and Shift and dragging select several. What your
+agent makes appears by itself. It only runs on your computer, until Ctrl+C, and keeps where you
+put things outside the game.
+
 ## Accept it, and change it later
 
 Try as many versions as you like: the game doesn't change. When one is good enough, say
@@ -365,6 +388,7 @@ assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `of
 | Each overlay, to make it again            | `~/.local/share/assetcraft/overlays/`          |
 | Large pictures that sprites were made from | `~/.local/share/assetcraft/originals/`        |
 | The skills, for each agent                | Its own folder, as [docs/agents.md](docs/agents.md) says |
+| Where you put things on the canvas        | `~/.local/share/assetcraft/canvas/`            |
 | What was installed where                  | `~/.local/share/assetcraft/install.json`       |
 | Where ComfyUI is, if not on this computer | `~/.local/share/assetcraft/settings.json`      |
 

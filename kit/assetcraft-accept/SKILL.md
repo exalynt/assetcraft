@@ -10,6 +10,7 @@ Versions are tried in `.assetcraft/assets/<object>/`, which git ignores: those a
 ```bash
 # Run it in the game's repository.
 assetcraft list                                                          # what's to make, a draft or accepted
+assetcraft canvas                                                        # for the user: everything in their browser, to compare and accept
 assetcraft accept troll/club --to art/troll-club.webp                    # an animation, an overlay or a scene, by name
 assetcraft accept .assetcraft/assets/troll/roar-s2.mp3 --to art/roar.mp3 # a picture, an effect or a sound, by the version they picked
 assetcraft accept troll/club                                             # a newer one, in the place of the one before
@@ -27,9 +28,18 @@ assetcraft clean --comfyui --yes                                         # the c
 | "No, the old one was better" | `assetcraft clean <object>/<asset> --yes`, and it's the accepted one again |
 | "Drop the tongue sound" | **Throw it away** |
 | "What's still open?" | `assetcraft list --status draft`, and `--status "to make"` |
+| "Let me see them", "do these fit together?" | **Open the canvas**, as below |
 | "Clean up" | Go through the drafts with them: accept each, throw it away, or leave it |
 
 Liking one thing accepts that one, and not the rest. If it isn't clear which version they mean, ask.
+
+## Letting the user see it all
+
+`assetcraft canvas` opens the game's assets in the user's browser: sprites, animations with their sheets, effects and sounds, to drag beside each other. Suggest it when they want to compare versions, or see whether everything fits together.
+
+- It runs until it's stopped, so start it in the background, or have the user run it in a terminal of their own. It prints its address, and one that's open already is opened again. New versions appear in it by themselves, so start it once.
+- It's for the user's eyes. To look at a file yourself, open the file.
+- They can accept a version or throw drafts away there too. So run `assetcraft list` before you go on from what you remember.
 
 ## Accepting
 

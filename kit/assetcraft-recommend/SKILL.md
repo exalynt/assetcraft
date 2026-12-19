@@ -167,5 +167,6 @@ Use the skill in the table for each item, and follow it: this one only says what
 2. **Animations**, one at a time, showing each as it's done. Those that others build on come first.
 3. **Effects, overlays and scenes**, once the animation they go with is approved, since they follow its frames. A scene with no animation in it can come sooner.
 4. **Sounds** don't wait for anything, so make them while the user looks at something else, but never two jobs at once. Two or three versions of each.
+5. **See it together**: once there are a few, suggest `assetcraft canvas`, which shows the user all of it beside what the game has. `assetcraft-accept` says how to open it.
 
 Check `assetcraft status` before the first one. Nothing goes into the game before they approve it, with `assetcraft-accept`, and none of the code marked `needs code` gets written, until the user says so.

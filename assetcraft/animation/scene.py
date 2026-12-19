@@ -383,7 +383,8 @@ def make(path, out=None):
     for i, p in enumerate(drawings):
         grid.paste(p, (i % cols * side, i // cols * side))
     grid.save(sheet, lossless=True, method=6)
-    log_made(target, {"kind": "scene", "scene": str(path.resolve()), "parts": parts_of(path, spec)})
+    log_made(target, {"kind": "scene", "scene": str(path.resolve()), "parts": parts_of(path, spec),
+                      "sheet": {"w": side, "h": side, "frames": len(drawings), "ms": times, "loop": False}})
     look = HOME / "previews" / f"{object}-{what}-frames.png"
     look.parent.mkdir(parents=True, exist_ok=True)
     numbered(pages, reach, (left, top)).save(look)
