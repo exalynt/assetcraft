@@ -19,18 +19,20 @@ credits to buy: the models run locally in
 
 Everything made for one character, place or object goes in one folder of the
 repository you're working in, `.assets/<thing>/`, which git ignores. What you
-pick is copied into the game.
+accept goes into the game, and can still be changed later.
 
 ## What you get
 
 | Skill                         | What it makes                                                             | With                                      |
 | ----------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| `assetcraft-recommend`        | A list of what something could have, described and ready to make          | Claude, from your words, its sprite and the game |
 | `assetcraft-pixel-generation` | Characters, items, icons and backgrounds, as true pixels at standard sizes | FLUX.2 klein and a pixel-art LoRA         |
 | `assetcraft-pixel-animation`  | Attacks, walks, jumps and turns from one sprite, in 30 to 60 seconds      | Wan 2.2 and a pixel-animation LoRA        |
 | `assetcraft-pixel-effects`    | Explosions, sparks, dust, magic and weather                               | [pixelfx](https://github.com/patch-gg/pixelfx), no GPU |
 | `assetcraft-sound-effects`    | Hits, doors, coins, machines and ambience                                 | Stable Audio 3                            |
 | `assetcraft-sound-voices`     | Characters who keep the same voice in every line                          | Qwen3-TTS                                 |
 | `assetcraft-sound-music`      | Themes and background music                                               | ACE-Step 1.5                              |
+| `assetcraft-accept`           | Nothing: it puts what you like in the game, brings it back to change, and cleans up | no GPU |
 
 The skills say when and how to make each thing, and run one command,
 `assetcraft`, which you can also run yourself.
@@ -69,11 +71,13 @@ Claude can do it.
 
 Ask Claude Code for what you want, in the game's repository:
 
+- "What should the wrecker have? He walks, never flies, and needs two more attacks."
 - "Draw a troll shopkeeper, 96 pixels tall."
 - "Animate the wrecker smashing its ball on the ground."
 - "Make the hit slower, and add dust when it lands."
 - "Put this hat on the wrecker, in all of its animations."
 - "Give him a gruff voice and three greetings."
+- "I like the second one, use that." Or, a month later: "Make his smash faster."
 
 Or run the command. Each has its own `--help`:
 
@@ -90,6 +94,24 @@ assetcraft parts cut robot.yaml --only arm
 assetcraft scene robot-drops-arm.yaml
 assetcraft sfx "springy boing, then a light metal landing" --name robot/jump -d 1.5
 ```
+
+## Not sure what it needs?
+
+Type `/assetcraft-recommend` with a sprite's name or a description. Claude looks at
+the sprite and the game, and gives you a numbered list: animations, effects, damage,
+sounds and so on, each described in full. Nothing is made until you pick.
+
+```text
+/assetcraft-recommend troll
+/assetcraft-recommend a bog toad that swallows coins
+/assetcraft-recommend troll. He's slow, never runs, and needs two more attacks
+/assetcraft-recommend troll, fresh
+```
+
+What you say comes first. What the game does now is only a source of ideas, so a game
+that isn't finished doesn't hold it back, and `fresh` leaves that out altogether. It
+always matches the size and style of the art you have. Your picks and decisions are kept
+in `.assets/<thing>/plan.md`, so a later session can go on from there.
 
 ## Overlays
 
@@ -122,6 +144,33 @@ What it can't do:
 - **Keep up by itself.** There's one sheet for each animation, for that version of
   it. After a change, run `assetcraft overlay robot` again.
 
+## Accept it, and change it later
+
+Try as many versions as you like: they all stay in `.assets/`, and the game doesn't
+change. When you like one, say so, or run:
+
+```bash
+assetcraft accept                                              # what's accepted, and what isn't yet
+assetcraft accept robot/jump --to art/robot-jump.webp          # into the game. --yes also deletes what you didn't pick
+assetcraft accept .assets/robot/boing-s2.mp3 --to art/boing.mp3  # the second version of a sound
+assetcraft reopen robot/jump                                   # bring it back, to change it and accept it again
+```
+
+Accepting also keeps what it's made from in `.assetcraft/sources/`. **Commit that
+folder** with your art. The game doesn't load it, and with it an asset can be changed
+after everything else is cleaned away, or on another computer.
+
+| Accepted               | What's kept                                          | Size                     |
+| ---------------------- | ---------------------------------------------------- | ------------------------ |
+| An animation           | Every drawing, also those it doesn't use, its sprite and settings | about 50 KB at 128x128 |
+| An overlay or a scene  | Its settings and its art                             | a few KB                 |
+| A picture, an effect or a sound | How it was made: the words, the seed and the options | about 1 KB      |
+
+Git keeps every version you commit, so only accepted ones go there, and it asks before
+keeping more than 1 MB. The large picture that a sprite was made from stays on your
+computer, in `~/.local/share/assetcraft/originals/`. Without it, its prompt and seed
+make it again.
+
 ## Clean up
 
 Every version of everything stays until you clear it away, and ComfyUI keeps its
@@ -132,12 +181,14 @@ the game, tell Claude, or run:
 assetcraft clean                    # what's left here, and in ComfyUI
 assetcraft clean robot              # what would go, and which files the game has a copy of
 assetcraft clean robot --yes        # delete .assets/robot/
-assetcraft clean robot --takes --yes  # and its clips and overlays, once its animations are final
+assetcraft clean robot/jump --yes   # or only one thing in it
+assetcraft clean robot --takes --yes  # and its clips, overlays and large pictures
 assetcraft clean --comfyui --yes    # delete ComfyUI's copies, for every repository
 ```
 
-Nothing is deleted without `--yes`, and it can't be undone, since git ignores
-`.assets/`. Saved voices, the models and what you made in ComfyUI yourself stay.
+Nothing is deleted without `--yes`. What's accepted can be brought back with
+`assetcraft reopen`. The rest can't, since git ignores `.assets/`, so it names what
+isn't accepted first. Saved voices, the models and what you made in ComfyUI yourself stay.
 
 ## Scenes
 
@@ -175,9 +226,11 @@ animation first and put that in. The skill has every setting.
 | What                                      | Where                                          |
 | ----------------------------------------- | ---------------------------------------------- |
 | What you asked for                        | `.assets/<thing>/` in the repository you're in |
+| What accepted assets are made from        | `.assetcraft/sources/<thing>/`, which you commit |
 | Saved voices                              | `~/.local/share/assetcraft/voices/`            |
 | Each clip, to change an animation later   | `~/.local/share/assetcraft/takes/`             |
 | Each overlay, to make it again            | `~/.local/share/assetcraft/overlays/`          |
+| Large pictures that sprites were made from | `~/.local/share/assetcraft/originals/`        |
 
 Back up `voices/` if a game uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL` and
 `PIXELFX_DIR` change where it keeps its files, finds ComfyUI and finds pixelfx.

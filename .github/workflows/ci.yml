@@ -154,6 +154,84 @@ jobs:
           solid = robot[..., 3] > 0  # a clear pixel can have any color
           assert ((first[..., 3] > 0) == solid).all() and (first[solid] == robot[solid]).all(), "the cut parts don't make the sprite again"
           PY
+      - name: Accept, clean away and bring back
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          git init -q "$RUNNER_TEMP/kept"
+          cd "$RUNNER_TEMP/kept"
+          git config user.email ci@example.com
+          git config user.name ci
+          home=~/.local/share/assetcraft
+          # `!` alone doesn't stop the step.
+          no() { if "$@"; then echo "it should have refused: $*"; exit 1; fi; }
+          # What a GPU would have made: an animation, a large picture and two versions of a sound.
+          python3 - <<'PY'
+          import json, pathlib
+          import numpy as np
+          from PIL import Image
+          folder = pathlib.Path(".assets/robot")
+          folder.mkdir(parents=True)
+          robot = Image.new("RGBA", (64, 64))
+          for color, box in (((20, 20, 30), (16, 24, 40, 60)), ((190, 120, 60), (18, 26, 38, 58)), ((240, 240, 90), (21, 30, 25, 34))):
+              robot.paste((*color, 255), box)
+          for n in (1, 2):
+              take = pathlib.Path.home() / f".local/share/assetcraft/takes/kept/robot/slide/{n}"
+              take.mkdir(parents=True)
+              robot.save(take / "sprite.png")
+              np.save(take / "drawings.npy", np.array([np.roll(np.asarray(robot), n * i, 1) for i in range(6)]))
+              (take / "settings.json").write_text(json.dumps({"name": "robot/slide", "kind": "change", "size": 64, "drawings": 6, "effects": [],
+                                                              "sprite": str(folder.resolve() / "robot.png"), "plan": [[i, 3] for i in range(5)]}))
+          idea = np.zeros((300, 300, 4), "uint8")
+          idea[40:260, 60:240] = np.dstack([np.random.default_rng(1).integers(0, 255, (220, 180, 3)), np.full((220, 180), 255)])
+          Image.fromarray(idea).save(folder / "idea-s1.png")
+          made = [{"kind": "image", "what": "idea", "file": "idea-s1.png", "prompt": "a robot", "seed": 1, "refs": []}]
+          for seed in (1, 2):
+              (folder / f"slide-s{seed}.mp3").write_bytes(b"sound %d" % seed)
+              made.append({"kind": "sfx", "what": "slide", "file": f"slide-s{seed}.mp3", "text": "whoosh", "seed": seed})
+          (folder / "prompts.jsonl").write_text("".join(json.dumps(e) + "\n" for e in made))
+          (folder / "plan.md").write_text("- never jumps\n")
+          Image.new("RGBA", (8, 6), (200, 30, 30, 255)).save("hat.png")
+          PY
+          assetcraft pixelate .assets/robot/idea-s1.png -o .assets/robot/robot.png --size 64 --transparent auto
+          assetcraft animate retime robot/slide --take 2
+          assetcraft overlay robot/hat --attach hat.png --at 28,26
+          assetcraft effect preview spawn/dissolve-burn --on robot/slide@0 --name robot/burn --fps 12
+          echo '{name: robot/drops, things: [{animation: robot/slide}, {sprite: robot.png, throw: {to: 60, high: 10}, lands: impacts/blunt-hit}]}' > .assets/robot/drops.yaml
+          assetcraft scene .assets/robot/drops.yaml
+          no assetcraft accept robot/slide --to art/slide.webp       # an animation and a sound have that name
+          no assetcraft accept robot/slide --kind sfx --to art/slide.mp3  # two versions
+          no assetcraft accept .assets/robot/slide-s2.mp3 --to ../slide.mp3
+          everything() {
+            assetcraft accept robot/slide --kind animation "$@" ${1:+art/slide.webp}
+            assetcraft accept robot/drops "$@" ${1:+art/drops.webp}
+            assetcraft accept robot/hat "$@" ${1:+art/hat.webp}
+            assetcraft accept .assets/robot/burn.webp "$@" ${1:+art/burn.webp}
+            assetcraft accept .assets/robot/robot.png "$@" ${1:+art/robot.webp}
+            assetcraft accept .assets/robot/slide-s2.mp3 "$@" ${1:+art/slide.mp3}
+          }
+          everything --to
+          test -e .assets/robot/slide-s1.mp3 && test -d "$home/takes/kept/robot/slide/1"
+          assetcraft accept .assets/robot/slide-s2.mp3 --yes
+          test ! -e .assets/robot/slide-s1.mp3 && test -e .assets/robot/slide-s2.mp3
+          no grep -rF -e "$HOME" -e "$RUNNER_TEMP" .assetcraft
+          test "$(du -sb .assetcraft | cut -f1)" -lt 200000
+          echo mine > art/mine.mp3
+          no assetcraft accept .assets/robot/slide-s2.mp3 --as mine --to art/mine.mp3
+          grep -q mine art/mine.mp3
+          git add -A
+          git commit -qm accepted
+          # As on another computer: nothing but what git has.
+          assetcraft clean robot --takes --yes
+          test ! -e .assets/robot && test ! -e "$home/takes/kept/robot" && test ! -e "$home/originals/kept/robot"
+          assetcraft reopen robot
+          grep -q 'never jumps' .assets/robot/plan.md
+          grep -q 'a robot' .assets/robot/prompts.jsonl
+          everything
+          test -z "$(git status --porcelain -- art)"
+          assetcraft animate retime robot/slide --drop 2
+          assetcraft accept | grep 'slide.*Changed here since'
+          assetcraft clean robot/slide --kind sfx --yes
+          test ! -e .assets/robot/slide-s2.mp3 && test -e .assets/robot/slide.webp && test -e art/slide.mp3
       - name: Clean up, here and in a stand-in for ComfyUI
         run: |
           export PATH="$HOME/.local/bin:$PATH"

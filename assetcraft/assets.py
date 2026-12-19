@@ -181,6 +181,17 @@ def log(d, entry):
         f.write(json.dumps(entry) + "\n")
 
 
+def log_made(path, entry):
+    """The same for a file whose place the user chose, if it's one of those in .assets/."""
+    if path.resolve().parent.parent.name == ".assets":
+        log(path.parent, dict(entry, what=path.stem, file=path.name))
+
+
+def size(paths):
+    n = sum(p.stat().st_size for p in paths)
+    return f"{n / 1e6:.1f} MB" if n >= 1e5 else f"{n / 1e3:.1f} KB"
+
+
 def audio_seconds(p):
     """Length of an MP3, FLAC or WAV, from its header; None for other formats."""
     b = Path(p).read_bytes()[:65536]
@@ -326,7 +337,7 @@ def cmd_image(args):
         p = free_name(d, f"{args.name}-s{seed}", ".png")
         img.save(p)
         paths.append(p)
-        log(d, {"kind": "image", "file": p.name, "prompt": args.prompt, "lora": args.lora, "seed": seed,
+        log(d, {"kind": "image", "what": args.name, "file": p.name, "prompt": args.prompt, "lora": args.lora, "seed": seed,
                 "size": [w, h], "refs": args.ref, "keep_box": args.keep_box, "keep_mask": args.keep_mask,
                 "model": FLUX_MODEL})
         print(p)
@@ -373,6 +384,7 @@ def contact_sheet(paths, d, name):
 def cmd_cutout(args):
     for src, dst in zip(args.input, outputs_for(args.input, args.output, "-cut")):
         cut_out(src).save(dst)
+        log_made(dst, {"kind": "cutout", "from": [str(src)]})
         print(dst)
 
 
@@ -449,7 +461,7 @@ def cmd_pixelate(args):
         cell = rows / args.tall if args.tall else max(rows, cols) / room
     else:
         cell = pictures[0][0].shape[1] / args.width
-    for (rgb, solid, sure), out in zip(pictures, outs):
+    for source, (rgb, solid, sure), out in zip(args.input, pictures, outs):
         h, w = solid.shape
         gw, gh = max(1, round(w / cell)), max(1, round(h / cell))
         where = (np.arange(h) * gh // h)[:, None] * gw + np.arange(w) * gw // w
@@ -468,6 +480,9 @@ def cmd_pixelate(args):
         elif (gw, gh) not in SCENES:
             print(f"note: {gw}x{gh} isn't a standard size. Sprites take --size, and scenes are", ", ".join(f"{x}x{y}" for x, y in SCENES))
         done.resize((gw * args.scale, gh * args.scale), Image.NEAREST).save(out)
+        log_made(out, {"kind": "pixelate", "from": [source], "together": args.input if len(args.input) > 1 else None, "size": args.size, "tall": args.tall,
+                       "width": args.width, "colors": args.colors, "palette": args.palette, "scale": args.scale, "transparent": args.transparent,
+                       "tolerance": args.tolerance})
         print(out, f"{gw}x{gh}", f"{len(np.unique(index[alpha]))} colors", f"x{args.scale}" if args.scale > 1 else "")
 
 
@@ -567,7 +582,7 @@ def save_audio(args, d, kind, stem, files, entry):
         p = free_name(d, stem, ext)
         p.write_bytes(blob)
         secs = audio_seconds(p)
-        log(d, dict(entry, kind=kind, file=p.name, seconds=round(secs, 2) if secs else None))
+        log(d, dict(entry, kind=kind, what=re.sub(r"-s\d+$", "", stem), file=p.name, seconds=round(secs, 2) if secs else None))
         print(p, f"{secs:.1f}s" if secs else "")
 
 
@@ -655,6 +670,8 @@ def cmd_encode(args):
     (_, blob), = run(g)
     dest = Path(args.output) if args.output else src.with_suffix("." + args.format)
     dest.write_bytes(blob)
+    if made := generated_entry(src):
+        log_made(dest, made)
     print(dest)
 
 
@@ -680,21 +697,21 @@ def find_profile(name):
     return hits[0]
 
 
-def generated_entry(clip):
-    """The prompts.jsonl entry that says our own voice model made this file, if any."""
+def generated_entry(clip, kinds=("sfx", "music", "voice")):
+    """The prompts.jsonl entry that says one of our own models made this file, if any."""
     log_file = clip.parent / "prompts.jsonl"
     if not log_file.exists():
         return None
     for line in log_file.read_text().splitlines():
         e = json.loads(line)
-        if e.get("file") == clip.name and e.get("kind") == "voice":
+        if e.get("file") == clip.name and e.get("kind") in kinds:
             return e
     return None
 
 
 def cmd_profile_create(args):
     clip = Path(args.source)
-    entry = generated_entry(clip)
+    entry = generated_entry(clip, ("voice",))
     if entry is None and not args.consented:
         sys.exit(f"{clip} isn't in a prompts.jsonl as made by the voice model here. Only clone voices made here, "
                  "or a real person's voice they've agreed to in writing (then pass --consented).")
@@ -741,6 +758,8 @@ def main():
                                        "  assetcraft effect     find, preview and export pixelfx's ready-made effects\n"
                                        "  assetcraft parts      move the parts of one picture, without a GPU\n"
                                        "  assetcraft overlay    put your own art on a character, so it moves with its animations\n"
+                                       "  assetcraft accept     put a finished one in the game, and keep what it's made from in the repository\n"
+                                       "  assetcraft reopen     bring an accepted one back, to change it\n"
                                        "  assetcraft clean      clear away what's left once something is finished, here and in ComfyUI\n"
                                        "  assetcraft install    put the command and the skills on this machine; also update, remove and version")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -791,7 +810,7 @@ def main():
     sp = sub.add_parser("sfx", help="Stable Audio 3 Small SFX")
     sp.add_argument("text")
     outputs(sp, audio=True)
-    sp.add_argument("-d", "--duration", type=float, default=2.0, help="seconds, up to 120")
+    sp.add_argument("-d", "--duration", type=float, default=2.0, help="seconds, from 1 to 120")
     sp.set_defaults(fn=cmd_sfx)
 
     sp = sub.add_parser("voice", help="speech: a described voice, or a saved voice profile")

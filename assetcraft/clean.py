@@ -1,10 +1,13 @@
 """Clears away what's left once something is finished. It only lists what would go, until it's run again with --yes.
 
-  <thing>      .assets/<thing>/ in this repository: every version, preview, sheet and sound made for it
-  --takes      with a <thing>, also its clips and overlays in ~/.local/share/assetcraft. After that its animations can't be changed, only made again
-  --comfyui    the copies ComfyUI keeps of what assetcraft sent it and got back, for every repository, and those jobs in its history
+  <thing>         .assets/<thing>/ in this repository: every version, preview, sheet and sound made for it
+  <thing>/<what>  only that one, such as a sound the user doesn't want after all
+  --takes         also the clips, overlays and large pictures in ~/.local/share/assetcraft. What's accepted can still be changed after that, with
+                  `assetcraft reopen`. The rest can only be made again
+  --comfyui       the copies ComfyUI keeps of what assetcraft sent it and got back, for every repository, and those jobs in its history
 
-Without any of these, it lists what there is. Saved voices, the models, the game's own files and what others made in ComfyUI are never touched.
+Without any of these, it lists what there is. Saved voices, the models, what's kept in .assetcraft/, the game's own files and what others
+made in ComfyUI are never touched.
 """
 import argparse
 import datetime
@@ -18,16 +21,13 @@ import sys
 import urllib.parse
 from pathlib import Path, PureWindowsPath
 
-from .assets import HOME, JOB, call
+from . import accept
+from .animate import repo
+from .assets import HOME, JOB, call, size
 
-KEPT = ("takes", "overlays")
+KEPT = ("takes", "overlays", "originals")
 # The names `upload_hashed` gives. Anything else in ComfyUI's input folder is someone else's.
 SENT = re.compile(r"(ref|cut|motion|voice|encode)-[0-9a-f]{12}\.\w+")
-
-
-def size(paths):
-    n = sum(p.stat().st_size for p in paths)
-    return f"{n / 1e6:.1f} MB" if n >= 1e5 else f"{n / 1e3:.1f} KB"
 
 
 def files_in(folder):
@@ -36,13 +36,8 @@ def files_in(folder):
 
 # ---------------------------------------------------------------- what was made for one thing
 
-def repo():
-    r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    return Path(r.stdout.strip()) if r.returncode == 0 else sys.exit("Run this in the game's repository.")
-
-
 def kept_for(root, thing):
-    """The folders with its clips and its overlays."""
+    """The folders with its clips, its overlays and the large pictures it was drawn from."""
     return [d for kind in KEPT if (d := HOME / kind / root.name / thing).is_dir()]
 
 
@@ -52,10 +47,10 @@ def things(root):
 
 
 def game_files(root):
-    """The repository's own files, by size. Git ignores .assets, so none of those are among them."""
+    """The repository's own files, by size. What assetcraft keeps of them isn't the game's."""
     names = subprocess.run(["git", "-C", str(root), "ls-files", "-co", "--exclude-standard", "-z"], capture_output=True, text=True, check=True).stdout
     found = {}
-    for path in (root / name for name in names.split("\0") if name and not name.startswith(".assets/")):
+    for path in (root / name for name in names.split("\0") if name and not name.startswith((".assets/", ".assetcraft/"))):
         if path.is_file():
             found.setdefault(path.stat().st_size, []).append(path)
     return found
@@ -77,15 +72,44 @@ def clean_thing(root, thing, game, takes, yes):
     gone = [folder, *(p for f in files if (p := HOME / "previews" / f"{thing}-{f.stem}-frames.png").is_file())]
     kept = kept_for(root, thing)
     for d in kept:
-        print(f"  {d}, {size(files_in(d))}" + ("" if takes else ": stays, so its animations can still be changed. --takes deletes it too"))
+        print(f"  {d}, {size(files_in(d))}" + ("" if takes else ": stays, so it can still be changed. --takes deletes it too"))
+    if left := accept.waiting(root, thing):
+        print("  NOT ACCEPTED, so gone for good" + ("" if takes else ", but for the clips of an animation") + ": " + ", ".join(" ".join(k) for k in left))
     if not yes:
         return
+    accept.save_plan(root, thing)
     for path in gone + (kept if takes else []):
         if path.is_dir():
             shutil.rmtree(path)
         else:
             path.unlink(missing_ok=True)
     print(f"deleted {thing}")
+
+
+def clean_one(root, name, kind, takes, yes):
+    """One animation, picture or sound of a thing, whichever versions there are. What's accepted stays in the game and in .assetcraft/."""
+    thing, what = name.split("/")
+    hits = [i for i in accept.items(root, thing) if i.what == what and kind in (None, i.kind)]
+    kinds = sorted({i.kind for i in hits})
+    if not hits:
+        sys.exit(f"There's no {name} here. `assetcraft accept` lists what there is.")
+    if len(kinds) > 1:
+        sys.exit(f"{name} is {' and '.join(kinds)}. Say which with --kind.")
+    if kinds == ["overlay"]:
+        sys.exit(f"To drop an overlay: assetcraft overlay {name} --remove")
+    gone = [i.path for i in hits if i.path]
+    print(f"{kinds[0]} {name}: {len(gone)} files, {size(gone)}")
+    for path in gone:
+        print(f"  {path.relative_to(root)}")
+    clips = HOME / "takes" / root.name / thing / what
+    if kinds == ["animation"]:
+        print(f"  {clips}, {size(files_in(clips))}" + ("" if takes else ": stays, so it can still be changed. --takes deletes it too"))
+    if yes:
+        for path in gone:
+            path.unlink()
+        if takes and kinds == ["animation"]:
+            shutil.rmtree(clips)
+        print(f"deleted {name}")
 
 
 # ---------------------------------------------------------------- what ComfyUI keeps
@@ -176,7 +200,7 @@ def show_all(root):
         if files:
             last = datetime.date.fromtimestamp(max(f.stat().st_mtime for f in files))
             line += f", last changed {last}, {sum(in_game(f, game) is not None for f in files)} of them also in the game"
-        print(line + (f". Clips and overlays, {size(kept)}" if kept else ""))
+        print(line + (f". Clips, overlays and large pictures, {size(kept)}" if kept else ""))
     if not things(root):
         print(f"Nothing made for {root.name} is left.")
     try:
@@ -188,8 +212,9 @@ def show_all(root):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("thing", nargs="*", help="a folder in .assets/, such as robot")
-    p.add_argument("--takes", action="store_true", help="also delete its clips and overlays, for when its animations are final")
+    p.add_argument("thing", nargs="*", help="a folder in .assets/, such as robot, or one thing in it, such as robot/jump")
+    p.add_argument("--kind", choices=accept.KINDS, help="with robot/jump, when two have that name, such as an animation and its sound")
+    p.add_argument("--takes", action="store_true", help="also delete its clips, overlays and large pictures, for when it's final")
     p.add_argument("--comfyui", action="store_true", help="the copies in ComfyUI, for every repository")
     p.add_argument("--yes", action="store_true", help="delete it. There's no way back, since git has none of it")
     a = p.parse_args()
@@ -202,6 +227,10 @@ def main():
     if a.thing:
         root = repo()
         have = things(root)
+        one = [t for t in a.thing if re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", t)]
+        for name in one:
+            clean_one(root, name, a.kind, a.takes, a.yes)
+        a.thing = [t for t in a.thing if t not in one]
         if unknown := [t for t in a.thing if t not in have]:
             sys.exit(f"There's no {', '.join(unknown)} here. There is: {', '.join(have) or 'nothing'}.")
         game = game_files(root)
@@ -210,4 +239,4 @@ def main():
     if a.comfyui:
         clean_comfyui(a.yes)
     if not a.yes:
-        print("\nNothing was deleted. Copy what you want to keep into the game, then run it again with --yes.")
+        print("\nNothing was deleted. Accept what's to be kept, then run it again with --yes.")

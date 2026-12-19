@@ -164,7 +164,7 @@ def cmd_preview(args):
         for i, f in enumerate(picks):
             contact.paste(f.resize((tw, th), Image.NEAREST), (i % 4 * (tw + 4), i // 4 * (th + 4)))
         contact.save(still)
-        log(d, {"kind": "effect", "file": moving.name, "effect": effect, "opts": args.opts, "fps": args.fps,
+        log(d, {"kind": "effect", "what": args.name, "file": moving.name, "effect": effect, "opts": args.opts, "fps": args.fps,
                 "start": args.start, "seconds": args.seconds, "fade": args.fade, "on": args.on})
         print(moving, f"{len(frames)} frames of {w}x{h},", "a loop" if loop else "plays once")
         print(still)
@@ -173,6 +173,12 @@ def cmd_preview(args):
 def cmd_sheet(args):
     if args.output.suffix != ".webp":
         sys.exit("-o is a .webp file.")
+    write_sheet(args, args.output, args.output)
+    print("made with: assetcraft effect", shlex.join(sys.argv[1:]))
+
+
+def write_sheet(args, path, shown):
+    """The game's sheet, at `path`. `shown` is where it's going to be, to print."""
     frames, pivot, loop = frames_of(args.effect, args)
     w, h = frames[0].size
     if args.size or (w, h) not in SCENES:
@@ -188,12 +194,11 @@ def cmd_sheet(args):
     sheet = Image.new("RGBA", (cols * w, math.ceil(len(frames) / cols) * h))
     for i, f in enumerate(frames):
         sheet.paste(f, (i % cols * w, i // cols * h))
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(args.output, lossless=True, method=6)
-    print(args.output, f"{args.output.stat().st_size / 1024:.0f} KB, {sheet.width}x{sheet.height}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(path, lossless=True, method=6)
+    print(shown, f"{path.stat().st_size / 1024:.0f} KB, {sheet.width}x{sheet.height}")
     print(json.dumps({"w": w, "h": h, "frames": len(frames)}), f"duration {round(len(frames) * 1000 / args.fps)} ms,",
           f"origin ({pivot[0] / w:.3f}, {pivot[1] / h:.3f}),", "a loop" if loop else "plays once")
-    print("made with: assetcraft effect", shlex.join(sys.argv[1:]))
 
 
 def main():

@@ -16,7 +16,7 @@ assetcraft animate again troll/club --does "..."            # a new clip, changi
 assetcraft animate retime troll/club --drop 14              # the same clip, timed another way, in 2 seconds. Also --keep, --speed, --drawings, --auto
 assetcraft animate touchup troll/club                       # out to an Aseprite file, and back with --done
 assetcraft animate fx troll/club impacts/blunt-hit --at 13 --pos 26,116      # only when the user asks. --clear takes it off
-assetcraft animate sheet troll/club -o ui/src/games/<id>/art/troll-club.webp  # only once it's approved
+assetcraft accept troll/club --to ui/src/games/<id>/art/troll-club.webp       # only once it's approved: see assetcraft-accept
 assetcraft animate list
 assetcraft overlay troll/hat --attach hat.png --at 63,45     # only when the user asks: art that moves with all of its animations, without a GPU
 assetcraft scene .assets/troll/drops-club.yaml               # only when the user asks: sprites, animations, effects and loose parts on one timeline
@@ -26,7 +26,7 @@ assetcraft scene .assets/troll/drops-club.yaml               # only when the use
 
 - **One clip for each animation asked for, then change it as they say.** Never a batch of seeds to choose from: they want quick rounds, not a long wait. Asked for three movements, make them one after another and show each as it's done.
 - **Two files for each, and nothing else**: the animation, `.assets/<character>/<move>.webp`, and its sprite sheet, `<move>-sheet.webp`, with every drawing in order at 1x. Only that movement is in them: no background, no scene, no comparison side by side, no movements joined together. The script writes both, and a new version replaces them. The character's picture, sounds and voice are in the same folder, so use the name that's already in `.assets/`, and put nothing there the user didn't ask for. What it works with is in `~/.local/share/assetcraft/takes/<repo>/`, for you to read and not to show.
-- **Effects and overlays only when they ask.** An overlay adds two files for each movement, as below.
+- **Effects and overlays only when they ask.** Picking one from `assetcraft-recommend`'s list is asking. An overlay adds two files for each movement, as below.
 - **Snappy rather than smooth**, with few drawings and long holds. Wan's own timing is too smooth for pixel art.
 - **Standard sizes and a true pixel look**, as below.
 
@@ -41,7 +41,7 @@ assetcraft scene .assets/troll/drops-club.yaml               # only when the use
    - A few wrong pixels: `touchup`.
    - A wrong movement: `again` with a clearer `--does`. Change the seed only when the words are already right. After two tries that fail the same way, show the user the best and say what's wrong.
 5. **Show it**: a link to the animation and one to its sheet, and a sentence on anything that still isn't right. You only see still frames, so the user judges the motion.
-6. **Into the game** once they approve: `sheet` writes the same sheet there, and prints each frame's duration for `anims.create`. Never change a game's art before that.
+6. **Into the game** once they approve: `assetcraft accept` writes the same sheet there, prints each frame's duration for `anims.create`, and keeps every drawing, so it can still be changed later. Never change a game's art before that.
 
 ## Asking for a movement
 
@@ -104,21 +104,9 @@ assetcraft overlay troll                                            # makes them
 - It works on movements from `make`, not on those from `assetcraft parts` or on other sprite sheets.
 - Each overlay is one more sheet for each movement, and goes with one version of it. After `again`, `retime` or `touchup`, run `assetcraft overlay <character>`.
 
-## When it's finished
+## When they like it, or it's finished
 
-Once the picks are in the game and the user says it's done, clear away the rest. Offer it then, and not while they're still choosing.
-
-```bash
-assetcraft clean                    # what's left of everything made here, and in ComfyUI
-assetcraft clean robot              # what would go: all of .assets/robot/. It marks the files the game has a copy of
-assetcraft clean robot --yes        # delete it
-assetcraft clean --comfyui --yes    # delete the copies ComfyUI keeps of what was sent and made, for every repository
-```
-
-- **Run it without `--yes` first**, tell the user what would go and which files the game doesn't have, and add `--yes` only once they agree. Git has none of it, so it can't be undone.
-- `.assets/<thing>/` goes whole, whichever skill made what's in it. Copy anything still wanted into the game first, and the line of `prompts.jsonl` that made it if they may want it again.
-- Saved voices, the models and what others made in ComfyUI always stay.
-- `--takes` also deletes the character's clips and overlays, which `retime`, `touchup`, `fx`, `sheet` and `overlay` work from. Use it only when the user says that its animations are final.
+`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the game and keeps what it's made from, so it can be changed later, and `assetcraft clean` clears away what's left. Use that skill when the user likes a version, wants one dropped, or says the thing is done. Never copy a file into the game yourself, or delete versions by hand.
 
 ## Touching up in Aseprite
 

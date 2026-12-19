@@ -589,12 +589,17 @@ def cmd_sheet(a):
     """The game's file. Effects stay out of it, since the game plays them as sheets of their own."""
     if a.output.suffix != ".webp":
         sys.exit("-o is a .webp file.")
-    d, s = open_take(a.name)
+    a.output.parent.mkdir(parents=True, exist_ok=True)
+    game_sheet(a.name, a.output, a.output)
+
+
+def game_sheet(name, path, shown):
+    """That file, at `path`, and what the game needs to know to play it. `shown` is where it's going to be, to print."""
+    d, s = open_take(name)
     frames = np.load(d / "drawings.npy")
     order = kept_order(s)
-    a.output.parent.mkdir(parents=True, exist_ok=True)
-    laid_out = write_sheet(s, frames, a.output)
-    print(a.output, f"{a.output.stat().st_size / 1024:.0f} KB, {laid_out}")
+    laid_out = write_sheet(s, frames, path)
+    print(shown, f"{path.stat().st_size / 1024:.0f} KB, {laid_out}")
     print("frames:", json.dumps([{"frame": order.index(f), "duration": t * TICK} for f, t in s["plan"]]))
     for e in s["effects"]:
         print("effect:", json.dumps({**e, "at": moment(s["plan"], e["at"]) * TICK}), "(`at` in ms; make its sheet with assetcraft-pixel-effects)")

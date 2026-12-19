@@ -3,7 +3,7 @@
 The skills in `skills/` tell an agent when and how to make game assets. They run
 the `assetcraft` command, whose code is in `assetcraft/`:
 
-- `cli.py` sends `animate`, `effect`, `parts`, `overlay`, `scene` and `clean` to their own modules,
+- `cli.py` sends `animate`, `effect`, `parts`, `overlay`, `scene`, `accept`, `reopen` and `clean` to their own modules,
   `install`, `update`, `remove` and `version` to `install.py`, and everything
   else to `assets.py`.
 - `assets.py` has the pictures, sounds, voices and music, the ComfyUI API, the
@@ -16,11 +16,19 @@ the `assetcraft` command, whose code is in `assetcraft/`:
 - `scene.py` puts sprites, animations, effects and loose parts on one timeline. It
   places, throws and plays them, and knows nothing about what a scene is for. Keep
   it to that: a movement belongs in `animate.py`, and a look in an effect.
+- `accept.py` puts an approved asset in the game and what it's made from in the game's
+  `.assetcraft/sources/`, and `reopen` brings it back from there. It tells what a file
+  in `.assets/` is by `prompts.jsonl`, so whatever makes a file there logs it, with
+  `log` or `log_made`. A new kind of asset, or a new setting that something is made
+  from, has to survive accept, clean, reopen and accept without the game's file changing.
 - `clean.py` deletes what's left of a finished thing, here and in ComfyUI. It knows
   ComfyUI's files by the names `upload_hashed` and `audio_out` give them, and by
   `JOB`, so change those together.
 - `install.py` uses only Python's standard library, since it runs before the rest
   is there.
+
+`skills/assetcraft-recommend` has no code. It says what to make, and the other skills
+say how, so a new skill or command, or a new limit, goes in its tables too.
 
 ## Rules
 
@@ -35,6 +43,8 @@ the `assetcraft` command, whose code is in `assetcraft/`:
 - Keep to the standard sizes, in `SIZES` and `SCENES` in `assets.py`.
 - Everything made goes to `.assets/<thing>/` through `out_dir` or
   `asset_folder`. Nothing made is committed here.
+- What's kept in `.assetcraft/` is committed in the games, for good. Keep it small, and
+  never write a path or anything else of this computer in it.
 - `clean` deletes nothing without `--yes`, and only what assetcraft made. Saved
   voices always stay.
 - A new model needs a license that allows commercial use, and its source and

@@ -15,7 +15,7 @@ import yaml
 from PIL import Image, ImageDraw
 
 from . import animate, effect
-from .assets import HOME, SIZES, asset_folder
+from .assets import HOME, SIZES, asset_folder, log_made
 
 KINDS = ("sprite", "chips", "animation", "effect", "sheet")  # what a thing is: one of these, and where it comes from
 WHEN = {"at", "until", "fade", "then", "count"}
@@ -376,6 +376,7 @@ def make(path, out=None):
     for i, p in enumerate(drawings):
         grid.paste(p, (i % cols * side, i // cols * side))
     grid.save(sheet, lossless=True, method=6)
+    log_made(target, {"kind": "scene", "scene": str(path.resolve())})
     look = HOME / "previews" / f"{thing}-{what}-frames.png"
     look.parent.mkdir(parents=True, exist_ok=True)
     numbered(pages, reach, (left, top)).save(look)

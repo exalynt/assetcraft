@@ -22,7 +22,7 @@ assetcraft effect preview status/frozen --on .assets/robot/robot.png --name robo
 
 1. Look first at what the game has: its `stage/effects.ts` or `game/effects.ts`, and `art/effects/`. Its own blast or spark may only need a color.
 2. Preview two or three, over the game's art with `--bg` when there's a picture of it. Read the `-frames.png` it prints yourself, then give the user links to the moving `.webp` files, which play in a VS Code tab. They go to `.assets/<thing>/`, for `--name <thing>/<what>`, with everything else made for that character, object or place: look in `.assets/` first and use the name that's there.
-3. Let the user pick before it goes in the game.
+3. Let the user pick before it goes in the game. Then accept that one, as below, which makes its sheet.
 
 What to watch for:
 
@@ -36,7 +36,7 @@ What to watch for:
 
 ## On a character's animation
 
-When the user asks for an effect on an animation made with `assetcraft-pixel-animation`, add it there with `assetcraft animate fx`, so it starts on the right frame and they see both in one file. Choose it yourself from `list` and a `preview` in the scratchpad (`-o`), and show only the animation.
+When the user asks for an effect on an animation made with `assetcraft-pixel-animation`, or picked one from `assetcraft-recommend`'s list, add it there with `assetcraft animate fx`, so it starts on the right frame and they see both in one file. Choose it yourself from `list` and a `preview` in the scratchpad (`-o`), and show only the animation.
 
 ## On a sprite's own pixels
 
@@ -46,24 +46,13 @@ With `--on`, an effect recolors, outlines, covers or breaks up the sprite it's g
 - **It's one still pose.** For a character that keeps moving, use an effect without `--on`, or color it in the game.
 - **They were drawn for a character of 24x38.** What follows the outline fits any size. What's drawn at a fixed place or size doesn't: on one of 84x79, `holy/halo` was at its waist, and `holy/divine-shield` and `lightning/charge-up` only reached its legs. Some have an option for it, such as the shield's `radius`. Look at the frames before showing them.
 
-## When it's finished
+## When they like it, or it's finished
 
-Once the picks are in the game and the user says it's done, clear away the rest. Offer it then, and not while they're still choosing.
-
-```bash
-assetcraft clean                    # what's left of everything made here, and in ComfyUI
-assetcraft clean robot              # what would go: all of .assets/robot/. It marks the files the game has a copy of
-assetcraft clean robot --yes        # delete it
-assetcraft clean --comfyui --yes    # delete the copies ComfyUI keeps of what was sent and made, for every repository
-```
-
-- **Run it without `--yes` first**, tell the user what would go and which files the game doesn't have, and add `--yes` only once they agree. Git has none of it, so it can't be undone.
-- `.assets/<thing>/` goes whole, whichever skill made what's in it. Copy anything still wanted into the game first, and the line of `prompts.jsonl` that made it if they may want it again.
-- Saved voices, the models and what others made in ComfyUI always stay.
+`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the game and keeps what it's made from, so it can be changed later, and `assetcraft clean` clears away what's left. Use that skill when the user likes a version, wants one dropped, or says the thing is done. Never copy a file into the game yourself, or delete versions by hand.
 
 ## A sheet, which is the usual way
 
-The games load `.webp` sheets by the size of a frame, and `sheet` makes one and prints `w`, `h`, `frames`, how long it lasts and its origin, for `load.spritesheet`, `anims.create` and `setOrigin`. Put the command it prints in the game's README, beside its art, so the sheet can be made again.
+The games load `.webp` sheets by the size of a frame, and `sheet` makes one and prints `w`, `h`, `frames`, how long it lasts and its origin, for `load.spritesheet`, `anims.create` and `setOrigin`. `assetcraft accept .assets/<thing>/<what>.webp --to <game's file>` makes the same sheet from a preview they picked, prints the same, and keeps its settings, so it can be made again. Use `sheet` by itself only for an effect with no preview.
 
 Keep it small: the games' own blasts are 2 to 22 KB. `--fps 12` suits the art, and glow takes the most room (one blast was 205 KB with it and 67 KB without). Past about 150 KB, cut it down or run it live.
 
