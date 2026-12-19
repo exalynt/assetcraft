@@ -6,6 +6,10 @@ the `assetcraft` command, whose code is in `assetcraft/`, and they're in the pac
 - `cli.py` sends `animate`, `effect`, `parts`, `overlay`, `scene`, `backdrop`, `ui`, `loop`, `level`, `accept`, `reopen` and `clean` to their own modules,
   `install`, `update`, `remove`, `check`, `agents` and `version` to `install.py`, and everything
   else to `assets.py`. Before anything else, it says when the skills installed are from another version.
+- `command.py` is what every command is made with. Each module reads its line with a Typer app, and
+  hands what it read to the function that does the work, as attributes by the names they've always
+  had, such as `a.name`. So a new option is a parameter of the Typer command, with the name the work
+  reads, and nothing else changes. `install.py` keeps argparse, since it uses only the standard library.
 - `assets.py` has the pictures, sounds, voices and music, the ComfyUI API, the
   palette code, the standard sizes, and where files go. The others use it.
 - `animate.py` is Wan. Read `docs/animation.md` before changing it.
@@ -51,6 +55,9 @@ in it goes in those skills too. No code reads it.
 - Skills are for any agent that loads them, so nothing in one is for a single agent: no tool
   names, and no paths of an agent's own. Asking for a skill by its slash command is fine, with
   how to ask without one.
+- A command line that works keeps working: a skill, a game's notes or the user's habit may have it.
+  An option that takes several values after it, such as `--paint a.png b.png`, is named in
+  `command.start`, since Typer's options take one each.
 - A skill and the command change together, and ship together. Never write a path to this
   repository or to a script in a skill: only `assetcraft ...`. `docs/` is the exception.
 - Everything runs on the user's own PC, in ComfyUI and pixelfx. Never add or

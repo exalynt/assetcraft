@@ -14,12 +14,14 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import Annotated, Literal
 
 import numpy as np
+import typer
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-from . import assets, effect, parts
+from . import assets, command, effect, parts
 from .assets import asset_folder, fit_size, nearest, on_square, pick_palette, run, upload_hashed
 
 WORK = assets.HOME / "takes"
@@ -614,77 +616,101 @@ def cmd_list(a):
             print(f"{name}: take {now.name} of {len(takes(name))}, {s['kind']}, {s['size']}x{s['size']}, seed {s['seed']}. {s['does']}")
 
 
+app = command.app(__doc__)
+Kind = Literal[tuple(KINDS)]
+Size = Annotated[int | None, typer.Option("--size", parser=command.one_of(SIZES), metavar="SIZE", help="the finished frame, with room for the movement")]
+Strong = Annotated[bool | None, typer.Option("--strong/--no-strong", help="bigger, snappier movement, and slower to make (default: only attacks)")]
+
+
+@app.command("make", help="one clip from Wan, cleaned and timed")
+def make_command(
+    sprite: Annotated[str, typer.Argument(help="a finished sprite on transparency, or a frame of "
+                                               "another animation, such as goblin/turn@24", show_default=False)],
+    name: Annotated[str, typer.Option("--name", help="<character>/<move>, such as wrecker/smash")],
+    kind: Annotated[Kind, typer.Option("--kind", help="attack: wind-up, hit and back. action: back to the start, such as a wave. "
+                                                       "change: ends in another pose, such as a turn. loop: a walk or a hover")],
+    character: Annotated[str, typer.Option("--character", help="what it looks like, with each part that has to stay")],
+    does: Annotated[str, typer.Option("--does", help="the whole movement, step by step")],
+    facing: Annotated[str, typer.Option("--facing", help='such as left, or "us"')] = "left",
+    crop: Annotated[str | None, typer.Option("--crop", help="x,y,w,h of one frame, when the picture is a sheet")] = None,
+    size: Size = 128,
+    frames: Annotated[int, typer.Option("--frames", help="how many Wan draws: 25, 29 or 33")] = 25,
+    drawings: Annotated[int | None, typer.Option("--drawings", help="how many are kept (default: 12, or 8 for a loop)")] = None,
+    seed: Annotated[int, typer.Option("--seed")] = 1,
+    strong: Strong = None,
+    pieces: Annotated[bool, typer.Option("--pieces", help="keep what comes off it, such as something thrown")] = False,
+):
+    command.run(cmd_make, locals(), cmd="make")
+
+
+@app.command("again", help="another take of the same animation, changing only what's given")
+def again(
+    name: Annotated[str, typer.Argument(show_default=False)],
+    character: Annotated[str | None, typer.Option("--character")] = None,
+    does: Annotated[str | None, typer.Option("--does")] = None,
+    facing: Annotated[str | None, typer.Option("--facing")] = None,
+    kind: Annotated[Kind | None, typer.Option("--kind")] = None,
+    size: Annotated[int | None, typer.Option("--size", parser=command.one_of(SIZES), metavar="SIZE")] = None,
+    frames: Annotated[int | None, typer.Option("--frames")] = None,
+    drawings: Annotated[int | None, typer.Option("--drawings")] = None,
+    seed: Annotated[int | None, typer.Option("--seed")] = None,
+    strong: Annotated[bool | None, typer.Option("--strong/--no-strong")] = None,
+    pieces: Annotated[bool | None, typer.Option("--pieces/--no-pieces")] = None,
+):
+    command.run(cmd_make, locals(), cmd="again")
+
+
+@app.command("retime", help="other drawings or lengths from the same clip, in a second or two")
+def retime(
+    name: Annotated[str, typer.Argument(show_default=False)],
+    keep: Annotated[str | None, typer.Option("--keep", help=f"FRAME:TICKS,... in order. A tick is {TICK} ms")] = None,
+    drop: Annotated[str | None, typer.Option("--drop", help="frames to leave out, such as 14,15")] = None,
+    speed: Annotated[float | None, typer.Option("--speed", help="1.25 is a quarter faster")] = None,
+    drawings: Annotated[int | None, typer.Option("--drawings", help="choose this many again")] = None,
+    auto: Annotated[bool, typer.Option("--auto", help="back to the timing it chose itself")] = False,
+    take: Annotated[int | None, typer.Option("--take", help="go back to an earlier clip")] = None,
+):
+    command.run(cmd_retime, locals(), cmd="retime")
+
+
+@app.command("touchup", help="the drawings as an Aseprite file, to fix by hand or with its MCP, and back")
+def touchup(
+    name: Annotated[str, typer.Argument(show_default=False)],
+    done: Annotated[bool, typer.Option("--done", help="take the fixed file back")] = False,
+):
+    command.run(cmd_touchup, locals(), cmd="touchup")
+
+
+@app.command("fx", help="add an effect from assetcraft-pixel-effects")
+def fx(
+    name: Annotated[str, typer.Argument(show_default=False)],
+    effect: Annotated[str | None, typer.Argument(help="such as impacts/blunt-hit", show_default=False)] = None,
+    at: Annotated[int | None, typer.Option("--at", help="Wan's frame that it starts on, as numbered in frames.png")] = None,
+    pos: Annotated[str | None, typer.Option("--pos", help="x,y of its origin, in the sprite's pixels")] = None,
+    behind: Annotated[bool, typer.Option("--behind", help="behind the character")] = False,
+    opts: Annotated[str | None, typer.Option("--opts", help="the effect's options as JSON")] = None,
+    fps: Annotated[int, typer.Option("--fps")] = 12,
+    start: Annotated[float, typer.Option("--start", help="seconds of it to skip")] = 0,
+    seconds: Annotated[float | None, typer.Option("--seconds", help="how much of it to take")] = None,
+    fade: Annotated[float | None, typer.Option("--fade", help="after --seconds, hurry through the rest in this many "
+                                                              "more, thinning out, instead of stopping dead")] = None,
+    clear: Annotated[bool, typer.Option("--clear", help="take off the effects it has")] = False,
+):
+    command.run(cmd_fx, locals(), cmd="fx")
+
+
+@app.command("sheet", help="the approved animation as a game's sheet, at 1x")
+def sheet(
+    name: Annotated[str, typer.Argument(show_default=False)],
+    output: Annotated[Path, typer.Option("-o", "--output")],
+):
+    command.run(cmd_sheet, locals(), cmd="sheet")
+
+
+@app.command("list", help="what's been made for this repository")
+def list_command():
+    command.run(cmd_list, {}, cmd="list")
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = p.add_subparsers(dest="cmd", required=True)
-
-    sp = sub.add_parser("make", help="one clip from Wan, cleaned and timed")
-    sp.add_argument("sprite", help="a finished sprite on transparency, or a frame of another animation, such as goblin/turn@24")
-    sp.add_argument("--name", required=True, help="<character>/<move>, such as wrecker/smash")
-    sp.add_argument("--kind", choices=KINDS, required=True,
-                    help="attack: wind-up, hit and back. action: back to the start, such as a wave. "
-                         "change: ends in another pose, such as a turn. loop: a walk or a hover")
-    sp.add_argument("--character", required=True, help="what it looks like, with each part that has to stay")
-    sp.add_argument("--does", required=True, help="the whole movement, step by step")
-    sp.add_argument("--facing", default="left", help='such as left, or "us"')
-    sp.add_argument("--crop", help="x,y,w,h of one frame, when the picture is a sheet")
-    sp.add_argument("--size", type=int, choices=SIZES, default=128, help="the finished frame, with room for the movement")
-    sp.add_argument("--frames", type=int, default=25, help="how many Wan draws: 25, 29 or 33")
-    sp.add_argument("--drawings", type=int, help="how many are kept (default: 12, or 8 for a loop)")
-    sp.add_argument("--seed", type=int, default=1)
-    sp.add_argument("--strong", action=argparse.BooleanOptionalAction, help="bigger, snappier movement, and slower to make (default: only attacks)")
-    sp.add_argument("--pieces", action="store_true", help="keep what comes off it, such as something thrown")
-    sp.set_defaults(fn=cmd_make)
-
-    sp = sub.add_parser("again", help="another take of the same animation, changing only what's given")
-    sp.add_argument("name")
-    for option in ("--character", "--does", "--facing"):
-        sp.add_argument(option)
-    sp.add_argument("--kind", choices=KINDS)
-    sp.add_argument("--size", type=int, choices=SIZES)
-    for option in ("--frames", "--drawings", "--seed"):
-        sp.add_argument(option, type=int)
-    sp.add_argument("--strong", action=argparse.BooleanOptionalAction)
-    sp.add_argument("--pieces", action=argparse.BooleanOptionalAction)
-    sp.set_defaults(fn=cmd_make)
-
-    sp = sub.add_parser("retime", help="other drawings or lengths from the same clip, in a second or two")
-    sp.add_argument("name")
-    sp.add_argument("--keep", help=f"FRAME:TICKS,... in order. A tick is {TICK} ms")
-    sp.add_argument("--drop", help="frames to leave out, such as 14,15")
-    sp.add_argument("--speed", type=float, help="1.25 is a quarter faster")
-    sp.add_argument("--drawings", type=int, help="choose this many again")
-    sp.add_argument("--auto", action="store_true", help="back to the timing it chose itself")
-    sp.add_argument("--take", type=int, help="go back to an earlier clip")
-    sp.set_defaults(fn=cmd_retime)
-
-    sp = sub.add_parser("touchup", help="the drawings as an Aseprite file, to fix by hand or with its MCP, and back")
-    sp.add_argument("name")
-    sp.add_argument("--done", action="store_true", help="take the fixed file back")
-    sp.set_defaults(fn=cmd_touchup)
-
-    sp = sub.add_parser("fx", help="add an effect from assetcraft-pixel-effects")
-    sp.add_argument("name")
-    sp.add_argument("effect", nargs="?", help="such as impacts/blunt-hit")
-    sp.add_argument("--at", type=int, help="Wan's frame that it starts on, as numbered in frames.png")
-    sp.add_argument("--pos", help="x,y of its origin, in the sprite's pixels")
-    sp.add_argument("--behind", action="store_true", help="behind the character")
-    sp.add_argument("--opts", help="the effect's options as JSON")
-    sp.add_argument("--fps", type=int, default=12)
-    sp.add_argument("--start", type=float, default=0, help="seconds of it to skip")
-    sp.add_argument("--seconds", type=float, help="how much of it to take")
-    sp.add_argument("--fade", type=float, help="after --seconds, hurry through the rest in this many more, thinning out, instead of stopping dead")
-    sp.add_argument("--clear", action="store_true", help="take off the effects it has")
-    sp.set_defaults(fn=cmd_fx)
-
-    sp = sub.add_parser("sheet", help="the approved animation as a game's sheet, at 1x")
-    sp.add_argument("name")
-    sp.add_argument("-o", "--output", type=Path, required=True)
-    sp.set_defaults(fn=cmd_sheet)
-
-    sp = sub.add_parser("list", help="what's been made for this repository")
-    sp.set_defaults(fn=cmd_list)
-
-    a = p.parse_args()
-    a.fn(a)
-
+    command.start(app, "animate")

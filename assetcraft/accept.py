@@ -22,12 +22,14 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Annotated, Literal
 
 import numpy as np
+import typer
 import yaml
 from PIL import Image
 
-from . import animate, effect, overlay
+from . import animate, command, effect, overlay
 from .animate import repo
 from .assets import HOME, SIZES, asset_folder, free_name, log, size
 
@@ -694,39 +696,62 @@ def show_all(root):
                 print(f"  not yet   {kind} {', '.join(names)}")
 
 
+Kind = Annotated[Literal[KINDS] | None, typer.Option("--kind", help="when two have the same name, such as an animation and its sound")]
+accept_app, reopen_app = command.app(), command.app()
+
+
+@accept_app.command(help=command.text(__doc__))
+def accept_command(
+    what: Annotated[str | None, typer.Argument(help="<thing>/<what>, such as troll/club, or a file in .assets/. Without it, lists everything",
+                                                  show_default=False)] = None,
+    to: Annotated[str | None, typer.Option("--to", help="the game's file. For an overlay on several animations, with {move} in it. "
+                                                           "Not needed to replace the one accepted before")] = None,
+    name: Annotated[str | None, typer.Option("--as", help="another name for it, to have two versions in the game, such as growl-low")] = None,
+    kind: Kind = None,
+    size: Annotated[int | None, typer.Option("--size", parser=command.one_of(SIZES), metavar="SIZE",
+                                                help="an effect's square frame (default: the smallest standard one it fits)")] = None,
+    big: Annotated[bool, typer.Option("--big", help=f"even if what it's made from is over {MOST // 1_000_000} MB")] = False,
+    yes: Annotated[bool, typer.Option("--yes", help="also delete the versions that weren't picked")] = False,
+):
+    command.run(accept_all, locals())
+
+
+@reopen_app.command(help=command.text(__doc__))
+def reopen_command(
+    what: Annotated[str, typer.Argument(help="<thing>/<what>, such as troll/club, or only the thing, for all of it", show_default=False)],
+    kind: Kind = None,
+):
+    command.run(reopen_all, locals())
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    if sys.argv[0].endswith("reopen"):
-        p.add_argument("what", help="<thing>/<what>, such as troll/club, or only the thing, for all of it")
-        p.add_argument("--kind", choices=KINDS, help="when two have the same name, such as an animation and its sound")
-        a = p.parse_args()
-        root = repo()
-        thing, _, what = a.what.partition("/")
-        found = [(f, r) for f, r in records(root, thing) if what in ("", f.name) and a.kind in (None, r["kind"])]
-        if not found:
-            sys.exit(f"No {a.what} is accepted here. `assetcraft accept` lists what is.")
-        if what and len(found) > 1:
-            sys.exit(f"{a.what} is {' and '.join(r['kind'] for _, r in found)}. Say which with --kind.")
-        # The animations first, since overlays and scenes need them. One that starts from a frame of another needs nothing: it has its own sprite.
-        failed = False
-        for folder, record in sorted(found, key=lambda f: KINDS.index(f[1]["kind"])):
-            try:
-                reopen(root, folder, record)
-            except SystemExit as e:  # the others can still come back
-                print(e)
-                failed = True
-        sys.exit(failed)
-    p.add_argument("what", nargs="?", help="<thing>/<what>, such as troll/club, or a file in .assets/. Without it, lists everything")
-    p.add_argument("--to", help="the game's file. For an overlay on several animations, with {move} in it. Not needed to replace the one accepted before")
-    p.add_argument("--as", dest="name", help="another name for it, to have two versions in the game, such as growl-low")
-    p.add_argument("--kind", choices=KINDS, help="when two have the same name, such as an animation and its sound")
-    p.add_argument("--size", type=int, choices=SIZES, help="an effect's square frame (default: the smallest standard one it fits)")
-    p.add_argument("--big", action="store_true", help=f"even if what it's made from is over {MOST // 1_000_000} MB")
-    p.add_argument("--yes", action="store_true", help="also delete the versions that weren't picked")
-    a = p.parse_args()
+    name = sys.argv[0].removeprefix("assetcraft ")
+    command.start(reopen_app if name == "reopen" else accept_app, name)
+
+
+def reopen_all(a):
+    root = repo()
+    thing, _, what = a.what.partition("/")
+    found = [(f, r) for f, r in records(root, thing) if what in ("", f.name) and a.kind in (None, r["kind"])]
+    if not found:
+        sys.exit(f"No {a.what} is accepted here. `assetcraft accept` lists what is.")
+    if what and len(found) > 1:
+        sys.exit(f"{a.what} is {' and '.join(r['kind'] for _, r in found)}. Say which with --kind.")
+    # The animations first, since overlays and scenes need them. One that starts from a frame of another needs nothing: it has its own sprite.
+    failed = False
+    for folder, record in sorted(found, key=lambda f: KINDS.index(f[1]["kind"])):
+        try:
+            reopen(root, folder, record)
+        except SystemExit as e:  # the others can still come back
+            print(e)
+            failed = True
+    sys.exit(failed)
+
+
+def accept_all(a):
     root = repo()
     if a.what:
         return accept(root, a)
     if a.to or a.yes:
-        p.error("say what's accepted.")
+        command.wrong("say what's accepted.")
     show_all(root)

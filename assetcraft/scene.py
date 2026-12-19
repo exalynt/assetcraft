@@ -9,12 +9,14 @@ import json
 import math
 import sys
 from pathlib import Path
+from typing import Annotated
 
 import numpy as np
+import typer
 import yaml
 from PIL import Image, ImageDraw
 
-from . import animate, effect
+from . import animate, command, effect
 from .assets import HOME, SIZES, asset_folder, log_made
 
 KINDS = ("sprite", "chips", "animation", "effect", "sheet")  # what a thing is: one of these, and where it comes from
@@ -419,10 +421,21 @@ def numbered(pages, reach, corner):
     return sheet
 
 
+app = command.app()
+
+
+@app.command(help=command.text(__doc__))
+def scene(
+    scene: Annotated[list[Path], typer.Argument(help="the scene's YAML file. The pictures it names are found from its folder", show_default=False)],
+    out: Annotated[Path | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")] = None,
+):
+    command.run(make_all, locals())
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("scene", type=Path, nargs="+", help="the scene's YAML file. The pictures it names are found from its folder")
-    p.add_argument("-o", "--out", type=Path, help="another folder (default: <repo>/.assets/<thing>)")
-    a = p.parse_args()
+    command.start(app, "scene")
+
+
+def make_all(a):
     for path in a.scene:
         make(path, a.out)

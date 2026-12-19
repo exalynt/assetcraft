@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: 24
       # For the tests' own Python below. assetcraft gets its own from uv.
-      - run: pip install numpy pillow pyyaml scipy
+      - run: pip install numpy pillow pyyaml scipy "typer>=0.29,<0.30"
       - uses: astral-sh/setup-uv@v7
       - run: uv tool install --python 3.11 .
       - run: ~/.local/bin/assetcraft install --agent claude --agent codex

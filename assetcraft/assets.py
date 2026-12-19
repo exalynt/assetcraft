@@ -18,6 +18,11 @@ import urllib.parse
 import urllib.request
 import uuid
 from pathlib import Path
+from typing import Annotated, Literal
+
+import typer
+
+from . import command
 
 BASE = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188")
 # What's kept between runs: saved voices, each clip Wan made, and pages of frames for an agent to look at.
@@ -782,112 +787,149 @@ def cmd_profile_delete(args):
 
 # ---------------------------------------------------------------- CLI
 
+app = command.app(__doc__)
+# Each has its own module, which cli.py goes to before this app sees the line. They're here to be in the help.
+GROUPS = (
+    ("animate", "move a sprite with Wan, time it, touch it up and export it"),
+    ("effect", "find, preview and export pixelfx's ready-made effects"),
+    ("parts", "move the parts of one picture, without a GPU"),
+    ("overlay", "put your own art on a character, so it moves with its animations"),
+    ("backdrop", "make a background repeat sideways, and watch its layers go by"),
+    ("ui", "a button's states, panels that stretch, and a shine, from one drawing"),
+    ("loop", "make music or ambience repeat without a gap"),
+    ("level", "say how loud sounds are, or make a copy louder or quieter"),
+    ("accept", "put a finished one in the game, and keep what it's made from in the repository"),
+    ("reopen", "bring an accepted one back, to change it"),
+    ("clean", "clear away what's left once something is finished, here and in ComfyUI"),
+    ("install", "copy the skills to your agents; also update, remove, check, agents and version"),
+)
+for group, what in GROUPS:
+    app.command(group, help=what, rich_help_panel="More, each with its own --help", add_help_option=False)(lambda: None)
+voice_profile = command.app("save, list and delete character voices")
+app.add_typer(voice_profile, name="voice-profile")
+Out = Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")]
+Name = Annotated[str, typer.Option("--name", help="<thing>/<what>, such as robot/smash")]
+N = Annotated[int, typer.Option("-n", help="how many to make")]
+Seed = Annotated[int, typer.Option("--seed", help="first seed; the rest count up")]
+Format = Annotated[Literal["mp3", "flac", "opus"], typer.Option("--format", help="mp3 plays in VS Code, and is what the games ship (default)")]
+Level = Annotated[float | None, typer.Option("--level", parser=command.parser(lufs), metavar="LUFS",
+                                                help=f"how loud it comes out, in LUFS (default: {LEVEL:g}, the same for every sound), or off, "
+                                                     "for as loud as the model made it")]
+
+
+@app.command("status", help="are the skills current, is ComfyUI up, GPU memory, are the models there")
+def status():
+    command.run(cmd_status, {}, cmd="status")
+
+
+@app.command("unload", help="free the GPU now")
+def unload():
+    command.run(cmd_unload, {}, cmd="unload")
+
+
+@app.command("image", help="FLUX.2 klein 4B, with the pixel-art LoRA by default")
+def image(
+    prompt: Annotated[str, typer.Argument(show_default=False)],
+    name: Name, out: Out = None, n: N = 1, seed: Seed = 1,
+    width: Annotated[int | None, typer.Option("-W", "--width")] = None,
+    height: Annotated[int | None, typer.Option("-H", "--height")] = None,
+    lora: Annotated[float, typer.Option("--lora", help="pixel-art LoRA strength, 0 turns it off")] = 1.0,
+    ref: Annotated[list[str], typer.Option("--ref", help="reference image; repeat for image 1, image 2...")] = [],  # noqa: B006
+    keep_box: Annotated[str | None, typer.Option("--keep-box", help="x,y,w,h: change only this box of the first --ref")] = None,
+    keep_mask: Annotated[str | None, typer.Option("--keep-mask", help="image, white where the first --ref may change")] = None,
+    threshold: Annotated[int, typer.Option("--threshold", help="with --keep-*, how much a pixel must change to be taken from the edit (0-255)")] = 40,
+):
+    command.run(cmd_image, locals(), cmd="image")
+
+
+@app.command("cutout", help="make an image's background transparent (BiRefNet)")
+def cutout(
+    input: Annotated[list[str], typer.Argument(show_default=False)],
+    output: Annotated[str, typer.Option("-o", "--output", help="a file, or a folder for several inputs")],
+):
+    command.run(cmd_cutout, locals(), cmd="cutout")
+
+
+@app.command("pixelate", help="snap images to a true pixel grid; several share one palette")
+def pixelate(
+    input: Annotated[list[str], typer.Argument(show_default=False)],
+    output: Annotated[str, typer.Option("-o", "--output", help="a file, or a folder for several inputs")],
+    size: Annotated[int | None, typer.Option("--size", parser=command.one_of(SIZES), metavar="SIZE",
+                                                help="for a sprite: the finished square frame, with the subject standing in its middle")] = None,
+    tall: Annotated[int | None, typer.Option("--tall", help="with --size, how many pixels tall the (first) subject is (default: it fills the frame)")] = None,
+    width: Annotated[int | None, typer.Option("-w", "--width", help="for a whole scene: how many pixels wide it becomes")] = None,
+    colors: Annotated[int, typer.Option("--colors")] = 32,
+    palette: Annotated[str | None, typer.Option("--palette", help="use these instead: comma-separated hex colors, or a finished sprite's file")] = None,
+    scale: Annotated[int, typer.Option("--scale", help="enlarge the result by whole pixels")] = 1,
+    transparent: Annotated[str | None, typer.Option("--transparent", help="remove the background: model (BiRefNet), auto "
+                                                                          "(the corners' color) or #rrggbb")] = None,
+    tolerance: Annotated[float, typer.Option("--tolerance", help="with auto or a color, the distance counted as background")] = 40,
+):
+    command.run(cmd_pixelate, locals(), cmd="pixelate")
+
+
+@app.command("sfx", help="Stable Audio 3 Small SFX")
+def sfx(
+    text: Annotated[str, typer.Argument(show_default=False)],
+    name: Name, out: Out = None, n: N = 1, seed: Seed = 1, format: Format = "mp3", level: Level = LEVEL,
+    duration: Annotated[float, typer.Option("-d", "--duration", help="seconds, from 1 to 120")] = 2.0,
+):
+    command.run(cmd_sfx, locals(), cmd="sfx")
+
+
+@app.command("voice", help="speech: a described voice, or a saved voice profile")
+def voice(
+    text: Annotated[list[str], typer.Argument(help="what to say; several lines make several files", show_default=False)],
+    name: Name,
+    voice: Annotated[str | None, typer.Option("--voice", help="description of the speaker (Qwen3-TTS VoiceDesign; varies per request)")] = None,
+    profile: Annotated[str | None, typer.Option("--profile", help="saved voice profile name (Qwen3-TTS Base; the same voice every time)")] = None,
+    language: Annotated[str, typer.Option("--language", help="English (default), Auto, or another Qwen3-TTS language")] = "English",
+    keep_loaded: Annotated[bool, typer.Option("--keep-loaded", help="keep the voice model in memory after this run")] = False,
+    out: Out = None, n: N = 1, seed: Seed = 1, format: Format = "mp3", level: Level = LEVEL,
+):
+    command.run(cmd_voice, locals(), cmd="voice")
+
+
+@voice_profile.command("create", help="save a voice from a clip made by `voice --voice`")
+def profile_create(
+    name: Annotated[str, typer.Argument(help="character name, e.g. 'Wizard shopkeeper'", show_default=False)],
+    source: Annotated[str, typer.Option("--from", help="the picked audition clip")],
+    transcript: Annotated[str | None, typer.Option("--transcript", help="exact words in the clip (default: read from prompts.jsonl)")] = None,
+    consented: Annotated[bool, typer.Option("--consented", help="the clip is a real person who agreed in writing to being cloned")] = False,
+):
+    command.run(cmd_profile_create, locals(), cmd="voice-profile", action="create")
+
+
+@voice_profile.command("list")
+def profile_list():
+    command.run(cmd_profile_list, {}, cmd="voice-profile", action="list")
+
+
+@voice_profile.command("delete")
+def profile_delete(name: Annotated[str, typer.Argument(show_default=False)]):
+    command.run(cmd_profile_delete, locals(), cmd="voice-profile", action="delete")
+
+
+@app.command("music", help="ACE-Step 1.5 Turbo")
+def music(
+    text: Annotated[str, typer.Argument(help="style, instruments, mood", show_default=False)],
+    name: Name, out: Out = None, n: N = 1, seed: Seed = 1, format: Format = "mp3", level: Level = LEVEL,
+    duration: Annotated[float, typer.Option("-d", "--duration", help="seconds")] = 30.0,
+    lyrics: Annotated[str | None, typer.Option("--lyrics", help="lyrics text or a file of them; without, it's instrumental")] = None,
+    bpm: Annotated[int, typer.Option("--bpm")] = 110,
+    key: Annotated[str, typer.Option("--key", help='e.g. "A minor"')] = "C major",
+):
+    command.run(cmd_music, locals(), cmd="music")
+
+
+@app.command("encode", help="re-encode audio, e.g. a WAV or FLAC to MP3")
+def encode(
+    input: Annotated[str, typer.Argument(show_default=False)],
+    format: Annotated[Literal["mp3", "opus", "flac"], typer.Option("--format")] = "mp3",
+    output: Annotated[str | None, typer.Option("-o", "--output", help="default: the input with the new extension")] = None,
+):
+    command.run(cmd_encode, locals(), cmd="encode")
+
+
 def main():
-    p = argparse.ArgumentParser(prog="assetcraft", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                                epilog="More, each with its own --help:\n"
-                                       "  assetcraft animate    move a sprite with Wan, time it, touch it up and export it\n"
-                                       "  assetcraft effect     find, preview and export pixelfx's ready-made effects\n"
-                                       "  assetcraft parts      move the parts of one picture, without a GPU\n"
-                                       "  assetcraft overlay    put your own art on a character, so it moves with its animations\n"
-                                       "  assetcraft backdrop   make a background repeat sideways, and watch its layers go by\n"
-                                       "  assetcraft ui         a button's states, panels that stretch, and a shine, from one drawing\n"
-                                       "  assetcraft loop       make music or ambience repeat without a gap\n"
-                                       "  assetcraft level      say how loud sounds are, or make a copy louder or quieter\n"
-                                       "  assetcraft accept     put a finished one in the game, and keep what it's made from in the repository\n"
-                                       "  assetcraft reopen     bring an accepted one back, to change it\n"
-                                       "  assetcraft clean      clear away what's left once something is finished, here and in ComfyUI\n"
-                                       "  assetcraft install    copy the skills to your agents; also update, remove, check, agents and version")
-    sub = p.add_subparsers(dest="cmd", required=True)
-
-    def outputs(sp, audio=False):
-        sp.add_argument("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")
-        sp.add_argument("--name", required=True, help="<thing>/<what>, such as robot/smash")
-        sp.add_argument("-n", type=int, default=1, help="how many to make")
-        sp.add_argument("--seed", type=int, default=1, help="first seed; the rest count up")
-        if audio:
-            sp.add_argument("--format", choices=["mp3", "flac", "opus"], default="mp3",
-                            help="mp3 plays in VS Code, and is what the games ship (default)")
-            sp.add_argument("--level", type=lufs, default=LEVEL,
-                            help=f"how loud it comes out, in LUFS (default: {LEVEL:g}, the same for every sound), or off, for as loud as the model made it")
-
-    sub.add_parser("status", help="are the skills current, is ComfyUI up, GPU memory, are the models there").set_defaults(fn=cmd_status)
-    sub.add_parser("unload", help="free the GPU now").set_defaults(fn=cmd_unload)
-
-    sp = sub.add_parser("image", help="FLUX.2 klein 4B, with the pixel-art LoRA by default")
-    sp.add_argument("prompt")
-    outputs(sp)
-    sp.add_argument("-W", "--width", type=int)
-    sp.add_argument("-H", "--height", type=int)
-    sp.add_argument("--lora", type=float, default=1.0, help="pixel-art LoRA strength, 0 turns it off")
-    sp.add_argument("--ref", action="append", default=[], help="reference image; repeat for image 1, image 2...")
-    sp.add_argument("--keep-box", help="x,y,w,h: change only this box of the first --ref")
-    sp.add_argument("--keep-mask", help="image, white where the first --ref may change")
-    sp.add_argument("--threshold", type=int, default=40,
-                    help="with --keep-*, how much a pixel must change to be taken from the edit (0-255)")
-    sp.set_defaults(fn=cmd_image)
-
-    sp = sub.add_parser("cutout", help="make an image's background transparent (BiRefNet)")
-    sp.add_argument("input", nargs="+")
-    sp.add_argument("-o", "--output", required=True, help="a file, or a folder for several inputs")
-    sp.set_defaults(fn=cmd_cutout)
-
-    sp = sub.add_parser("pixelate", help="snap images to a true pixel grid; several share one palette")
-    sp.add_argument("input", nargs="+")
-    sp.add_argument("-o", "--output", required=True, help="a file, or a folder for several inputs")
-    sp.add_argument("--size", type=int, choices=SIZES, help="for a sprite: the finished square frame, with the subject standing in its middle")
-    sp.add_argument("--tall", type=int, help="with --size, how many pixels tall the (first) subject is (default: it fills the frame)")
-    sp.add_argument("-w", "--width", type=int, help="for a whole scene: how many pixels wide it becomes")
-    sp.add_argument("--colors", type=int, default=32)
-    sp.add_argument("--palette", help="use these instead: comma-separated hex colors, or a finished sprite's file")
-    sp.add_argument("--scale", type=int, default=1, help="enlarge the result by whole pixels")
-    sp.add_argument("--transparent", help="remove the background: model (BiRefNet), auto (the corners' color) or #rrggbb")
-    sp.add_argument("--tolerance", type=float, default=40, help="with auto or a color, the distance counted as background")
-    sp.set_defaults(fn=cmd_pixelate)
-
-    sp = sub.add_parser("sfx", help="Stable Audio 3 Small SFX")
-    sp.add_argument("text")
-    outputs(sp, audio=True)
-    sp.add_argument("-d", "--duration", type=float, default=2.0, help="seconds, from 1 to 120")
-    sp.set_defaults(fn=cmd_sfx)
-
-    sp = sub.add_parser("voice", help="speech: a described voice, or a saved voice profile")
-    sp.add_argument("text", nargs="+", help="what to say; several lines make several files")
-    sp.add_argument("--voice", help="description of the speaker (Qwen3-TTS VoiceDesign; varies per request)")
-    sp.add_argument("--profile", help="saved voice profile name (Qwen3-TTS Base; the same voice every time)")
-    sp.add_argument("--language", default="English", help="English (default), Auto, or another Qwen3-TTS language")
-    sp.add_argument("--keep-loaded", action="store_true", help="keep the voice model in memory after this run")
-    outputs(sp, audio=True)
-    sp.set_defaults(fn=cmd_voice)
-
-    vp = sub.add_parser("voice-profile", help="save, list and delete character voices")
-    vsub = vp.add_subparsers(dest="action", required=True)
-    sp = vsub.add_parser("create", help="save a voice from a clip made by `voice --voice`")
-    sp.add_argument("name", help="character name, e.g. 'Wizard shopkeeper'")
-    sp.add_argument("--from", dest="source", required=True, help="the picked audition clip")
-    sp.add_argument("--transcript", help="exact words in the clip (default: read from prompts.jsonl)")
-    sp.add_argument("--consented", action="store_true",
-                    help="the clip is a real person who agreed in writing to being cloned")
-    sp.set_defaults(fn=cmd_profile_create)
-    vsub.add_parser("list").set_defaults(fn=cmd_profile_list)
-    sp = vsub.add_parser("delete")
-    sp.add_argument("name")
-    sp.set_defaults(fn=cmd_profile_delete)
-
-    sp = sub.add_parser("music", help="ACE-Step 1.5 Turbo")
-    sp.add_argument("text", help="style, instruments, mood")
-    outputs(sp, audio=True)
-    sp.add_argument("-d", "--duration", type=float, default=30.0, help="seconds")
-    sp.add_argument("--lyrics", help="lyrics text or a file of them; without, it's instrumental")
-    sp.add_argument("--bpm", type=int, default=110)
-    sp.add_argument("--key", default="C major", help='e.g. "A minor"')
-    sp.set_defaults(fn=cmd_music)
-
-    sp = sub.add_parser("encode", help="re-encode audio, e.g. a WAV or FLAC to MP3")
-    sp.add_argument("input")
-    sp.add_argument("--format", choices=["mp3", "opus", "flac"], default="mp3")
-    sp.add_argument("-o", "--output", help="default: the input with the new extension")
-    sp.set_defaults(fn=cmd_encode)
-
-    args = p.parse_args()
-    args.fn(args)
-
+    command.start(app, "")

@@ -12,10 +12,13 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Annotated
 
 import numpy as np
+import typer
 from PIL import Image, ImageDraw
 
+from . import command
 from .assets import log, oklab, out_dir
 
 STATES = ("normal", "hover", "pressed", "disabled")
@@ -229,24 +232,38 @@ def two(text):
     return tuple(map(int, text.split("x")))
 
 
+app = command.app(__doc__)
+Input = Annotated[Path, typer.Argument(help="a finished drawing, from pixelate", show_default=False)]
+Name = Annotated[str, typer.Option("--name", help="<thing>/<what>, such as menu/button")]
+Out = Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")]
+Corners = Annotated[str | None, typer.Option("--corners", parser=command.parser(four), metavar="L,R,T,B",
+                                                help="how many pixels of each side never stretch (default: it finds them)")]
+
+
+@app.command("button", help="its four states, on one sheet")
+def button(
+    input: Input, name: Name, out: Out = None, corners: Corners = None,
+    whole: Annotated[bool, typer.Option("--whole", help="keep its size and shape, for a round or an icon button")] = False,
+    press: Annotated[int | None, typer.Option("--press", help="how many pixels it goes down when pressed")] = None,
+):
+    command.run(cmd_button, locals(), cmd="button")
+
+
+@app.command("panel", help="a panel, a frame or a bar that stretches")
+def panel(input: Input, name: Name, out: Out = None, corners: Corners = None):
+    command.run(cmd_panel, locals(), cmd="panel")
+
+
+@app.command("shine", help="light that runs over a button, a logo or an icon")
+def shine(
+    input: Input, name: Name, out: Out = None, corners: Corners = None,
+    size: Annotated[str | None, typer.Option("--size", parser=command.parser(two), metavar="WxH", help="stretch it to this first")] = None,
+    frames: Annotated[int, typer.Option("--frames")] = 10,
+    band: Annotated[int | None, typer.Option("--band", help="how wide the light is, in pixels")] = None,
+    rest: Annotated[int, typer.Option("--rest", help="ms before it comes again")] = 1500,
+):
+    command.run(cmd_shine, locals(), cmd="shine")
+
+
 def main():
-    p = argparse.ArgumentParser(prog="assetcraft ui", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = p.add_subparsers(dest="cmd", required=True)
-    for name, fn, text in (("button", cmd_button, "its four states, on one sheet"), ("panel", cmd_panel, "a panel, a frame or a bar that stretches"),
-                           ("shine", cmd_shine, "light that runs over a button, a logo or an icon")):
-        s = sub.add_parser(name, help=text)
-        s.set_defaults(fn=fn)
-        s.add_argument("input", type=Path, help="a finished drawing, from pixelate")
-        s.add_argument("--name", required=True, help="<thing>/<what>, such as menu/button")
-        s.add_argument("-o", "--out", help="another folder (default: <repo>/.assets/<thing>)")
-        s.add_argument("--corners", type=four, metavar="L,R,T,B", help="how many pixels of each side never stretch (default: it finds them)")
-        if name == "button":
-            s.add_argument("--whole", action="store_true", help="keep its size and shape, for a round or an icon button")
-            s.add_argument("--press", type=int, help="how many pixels it goes down when pressed")
-        if name == "shine":
-            s.add_argument("--size", type=two, metavar="WxH", help="stretch it to this first")
-            s.add_argument("--frames", type=int, default=10)
-            s.add_argument("--band", type=int, help="how wide the light is, in pixels")
-            s.add_argument("--rest", type=int, default=1500, help="ms before it comes again")
-    a = p.parse_args()
-    a.fn(a)
+    command.start(app, "ui")
