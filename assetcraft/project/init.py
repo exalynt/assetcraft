@@ -10,7 +10,7 @@ from ..animation import overlay
 from ..animation.takes import WORK
 from ..game.sources import rewritten
 from ..shared.docs import files, new_doc, read
-from ..shared.files import assets, ignore_drafts, older, repo
+from ..shared.files import WAS_SEQUENCE, assets, ignore_drafts, older, repo
 
 # What can be said of everything in a collection. It's all optional, so it starts as comments.
 STYLE = """# Any of these that say something, without the #:
@@ -27,7 +27,7 @@ STYLE = """# Any of these that say something, without the #:
 def init(a):
     root = repo()
     for place in older(root):
-        bring_over(root, place)
+        renamed_kind(root, place) if place.name == WAS_SEQUENCE else bring_over(root, place)
     ignore_drafts(root)
     docs = read(root)
     if have := docs.of("collection"):
@@ -67,8 +67,22 @@ def bring_over(root, place):
             path.write_text(now)
 
 
+def renamed_kind(root, place):
+    """What's kept of an object's sequences, from when they were called scenes."""
+    to = place.with_name("sequence")
+    if taken := [p.name for p in place.iterdir() if (to / p.name).exists()]:
+        sys.exit(f"{', '.join(taken)} can't move to {to.relative_to(root)}, which has that already.")
+    to.mkdir(exist_ok=True)
+    for path in list(place.iterdir()):
+        shutil.move(path, to / path.name)
+    place.rmdir()
+    for path in to.glob("*/source.json"):
+        path.write_text(path.read_text().replace(f'"kind": "{WAS_SEQUENCE}"', '"kind": "sequence"'))
+    print(f"moved: {to.relative_to(root)}, from {place.relative_to(root)}")
+
+
 def say_where(root, place, path, to):
-    """A scene's or a rig's paths are from its own folder, which is going somewhere else."""
+    """A sequence's or a rig's paths are from its own folder, which is going somewhere else."""
     try:
         spec = yaml.safe_load(path.read_text())
     except yaml.YAMLError:

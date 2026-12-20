@@ -1,6 +1,6 @@
 ---
 name: assetcraft-pixel-animation
-description: Animate a pixel-art character or object from one sprite with Wan 2.2 in ComfyUI, free on the user's own GPU - attacks, walks, flying, turns, waves, jumps, hits, deaths - then clean it to true pixels at a standard frame size, time it, touch up its pixels (in Aseprite, if it's there), put other art on it that moves along, take parts off it, put several things in one scene, and export the game's sheet. Use whenever the user wants a sprite to move, wants a change to an animation, wants something added to an animated character that moves with it (clothes, gear, marks, damage), wants something to come off, fall, spill, break or scatter, or wants an animated character that doesn't exist yet (assetcraft-pixel-generation draws its starting pose first). For explosions, dust and magic on their own, use assetcraft-pixel-effects.
+description: Animate a pixel-art character or object from one sprite with Wan 2.2 in ComfyUI, free on the user's own GPU - attacks, walks, flying, turns, waves, jumps, hits, deaths - then clean it to true pixels at a standard frame size, time it, touch up its pixels (in Aseprite, if it's there), put other art on it that moves along, take parts off it, put several things on one timeline, and export the game's sheet. Use whenever the user wants a sprite to move, wants a change to an animation, wants something added to an animated character that moves with it (clothes, gear, marks, damage), wants something to come off, fall, spill, break or scatter, or wants an animated character that doesn't exist yet (assetcraft-pixel-generation draws its starting pose first). For explosions, dust and magic on their own, use assetcraft-pixel-effects.
 ---
 
 # Animating pixel art with Wan
@@ -19,7 +19,7 @@ assetcraft animate fx troll/club impacts/blunt-hit --at 13 --pos 26,116      # o
 assetcraft accept troll/club --to ui/src/games/<id>/art/troll-club.webp       # only once it's approved: see assetcraft-accept
 assetcraft animate list
 assetcraft overlay troll/hat --attach hat.png --at 63,45     # only when the user asks: art that moves with all of its animations, without a GPU
-assetcraft scene .assetcraft/assets/troll/drops-club.yaml               # only when the user asks: sprites, animations, effects and loose parts on one timeline
+assetcraft sequence .assetcraft/assets/troll/drops-club.yaml            # only when the user asks: sprites, animations, effects and loose parts on one timeline
 ```
 
 **Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole game, its level or other groups, and the object itself say about how things look, move and sound. Its `move` says how things move here, its `look` is the `--character`, and its `never` what to leave out. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
@@ -27,7 +27,7 @@ assetcraft scene .assetcraft/assets/troll/drops-club.yaml               # only w
 ## What the user wants
 
 - **One clip for each animation asked for, then change it as they say.** Never a batch of seeds to choose from: they want quick rounds, not a long wait. Asked for three movements, make them one after another and show each as it's done.
-- **Two files for each, and nothing else**: the animation, `.assetcraft/assets/<character>/<move>.webp`, and its sprite sheet, `<move>-sheet.webp`, with every drawing in order at 1x. Only that movement is in them: no background, no scene, no comparison side by side, no movements joined together. The script writes both, and a new version replaces them. The character's picture, sounds and voice are in the same folder, so use the name that `assetcraft list` has, and put nothing there the user didn't ask for. What it works with is in `~/.local/share/assetcraft/takes/<repo>/`, for you to read and not to show.
+- **Two files for each, and nothing else**: the animation, `.assetcraft/assets/<character>/<move>.webp`, and its sprite sheet, `<move>-sheet.webp`, with every drawing in order at 1x. Only that movement is in them: no background, no comparison side by side, no movements joined together. The script writes both, and a new version replaces them. The character's picture, sounds and voice are in the same folder, so use the name that `assetcraft list` has, and put nothing there the user didn't ask for. What it works with is in `~/.local/share/assetcraft/takes/<repo>/`, for you to read and not to show.
 - **Effects and overlays only when they ask.** Picking one from `assetcraft-recommend`'s list is asking. An overlay adds two files for each movement, as below.
 - **Snappy rather than smooth**, with few drawings and long holds. Wan's own timing is too smooth for pixel art.
 - **Standard sizes and a true pixel look**, as below.
@@ -56,7 +56,7 @@ assetcraft scene .assetcraft/assets/troll/drops-club.yaml               # only w
 - Don't name fire, rockets or smoke, not even for something that flies, or Wan draws them. Add them with `fx` if they're asked for.
 - To start from another animation's pose, give `make` a frame of it: `goblin/turn@24` starts a side-on walk from the end of a turn, so he keeps his proportions.
 - For something thrown or dropped, add `--pieces`, or the cleanup takes it for a stray bit.
-- For something that comes off the character and has to stay itself, don't have Wan draw it coming off. Take it off the sprite first with `assetcraft parts cut`, below, give `make` the picture of the rest, and put the piece back in with `assetcraft scene`, or have the game move it.
+- For something that comes off the character and has to stay itself, don't have Wan draw it coming off. Take it off the sprite first with `assetcraft parts cut`, below, give `make` the picture of the rest, and put the piece back in with `assetcraft sequence`, or have the game move it.
 - Timing: an attack keeps about 12 drawings, with the wind-up and the hit held about 280 ms each and at most one drawing between them. A loop keeps 8. `--drawings` changes it.
 
 ## Standard sizes
@@ -198,12 +198,12 @@ assetcraft parts cut dwarf.yaml --only lantern   # take just this off
 - It can't know what was behind a part. `fill: [x, y]` on the part behind paints what's covered in the color at that point, if its shape runs on under there. Otherwise it's a hole.
 - The edge is cut clean. If it should look torn, worn or finished, draw that on the pictures.
 
-## Scenes: several things on one timeline
+## Sequences: several things on one timeline
 
-`assetcraft scene` makes one animation and its sheet out of sprites, animations, effects, a game's own sheets and loose parts. Use it when things have to happen together or after each other: coins that fly out of a chest, a hat that falls off, a crate that breaks, a character that falls down and fades away. It needs no GPU, and takes a second or two.
+`assetcraft sequence` makes one animation and its sheet out of sprites, animations, effects, a game's own sheets and loose parts. Use it when things have to happen together or after each other: coins that fly out of a chest, a hat that falls off, a crate that breaks, a character that falls down and fades away. It needs no GPU, and takes a second or two.
 
 ```bash
-assetcraft scene .assetcraft/assets/dwarf/drops-lantern.yaml      # writes .assetcraft/assets/<object>/<asset>.webp and <asset>-sheet.webp, for its name
+assetcraft sequence .assetcraft/assets/dwarf/drops-lantern.yaml   # writes .assetcraft/assets/<object>/<asset>.webp and <asset>-sheet.webp, for its name
 ```
 
 ```yaml
@@ -230,12 +230,12 @@ things:                                   # back to front: what's later is in fr
 - `throw`: `to` is the x where it comes down, `high` how far up it goes first, `spin` a quarter turn every so many frames (negative is the other way), `flat: true` ends it on its long side. `bounce` (0.38) and `pull` (1.1) are how lively and how heavy it is. With nothing in it but `{}`, it drops.
 - `lands` plays an effect or a sheet wherever it hits the floor. `then` plays one in its place when it's gone, and one from `effect list --on` plays on it, as it lies there. Both take a name, or the settings of an effect or a sheet.
 - `fade: 8` breaks it up over its last 8 frames.
-- `count: 12` makes 12 of it. Any number in `at`, `until`, `pos` and `throw` can then be `[low, high]`, and each one gets its own. `seed` on the scene changes the picks.
+- `count: 12` makes 12 of it. Any number in `at`, `until`, `pos` and `throw` can then be `[low, high]`, and each one gets its own. `seed` on the sequence changes the picks.
 
-**For the whole scene:** `frames` is how long it is, when nothing in it ends. A frame is 62 ms, unless `ms` says. `ground` is the floor, at the first sprite's feet unless you say. `size` is the standard square, and the smallest that fits without it.
+**For the whole sequence:** `frames` is how long it is, when nothing in it ends. A frame is 62 ms, unless `ms` says. `ground` is the floor, at the first sprite's feet unless you say. `size` is the standard square, and the smallest that fits without it.
 
 - **Look at the page it prints**, with every frame numbered as `at` and `until` count them. Change one number, and run it again.
-- **In the game**, it says where the sprite's own frame is in the bigger one, so the scene can take the sprite's place without a jump. It prints each drawing's duration, and the frames where things land, for sounds. Everything is in the one sheet, effects too.
-- **Keep the `.yaml` and its pictures** until the scene is accepted. It makes the same scene again every time. After that, `assetcraft scene dwarf/drops-lantern` puts them back to change.
+- **In the game**, it says where the sprite's own frame is in the bigger one, so the sequence can take the sprite's place without a jump. It prints each drawing's duration, and the frames where things land, for sounds. Everything is in the one sheet, effects too.
+- **Keep the `.yaml` and its pictures** until the sequence is accepted. It makes the same one again every time. After that, `assetcraft sequence dwarf/drops-lantern` puts them back to change.
 - **Nothing drawn in that belongs to the floor.** Some effects have a shadow under them, such as `pickups/coin-spin`, and it flies along when they're thrown. Erase it from the sheet first.
 - **What it can't do:** it places, throws and plays. What's thrown turns only by quarters, and doesn't hit anything but the floor. For a body that moves, use `make` first. If each time should be different, or things should bounce off the level, give the game the cut pictures and let it throw them.

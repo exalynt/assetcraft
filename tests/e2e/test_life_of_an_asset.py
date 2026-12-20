@@ -14,7 +14,7 @@ SIX = {"robot/robot", "robot/slide", "robot/drops", "robot/hat", "robot/burn", "
 
 @pytest.fixture(scope="module")
 def drafts(new_game):
-    """A sprite drawn from a large picture, an animation with two takes, an overlay, an effect, a scene and two versions of a sound."""
+    """A sprite drawn from a large picture, an animation with two takes, an overlay, an effect, a sequence and two versions of a sound."""
     game = new_game("drafts")
     idea = np.zeros((300, 300, 4), "uint8")
     idea[40:260, 60:240] = np.dstack([np.random.default_rng(1).integers(0, 255, (220, 180, 3)), np.full((220, 180), 255)])
@@ -31,7 +31,7 @@ def drafts(new_game):
     game.run("effect preview spawn/dissolve-burn --on robot/slide@0 --name robot/burn --fps 12")
     game.write(".assetcraft/assets/robot/drops.yaml",
                "{name: robot/drops, things: [{animation: robot/slide}, {sprite: robot.png, throw: {to: 60, high: 10}, lands: impacts/blunt-hit}]}\n")
-    game.run("scene .assetcraft/assets/robot/drops.yaml")
+    game.run("sequence .assetcraft/assets/robot/drops.yaml")
     return game
 
 
@@ -70,7 +70,7 @@ def test_what_another_draft_is_made_from_stays_until_that_is_done(drafts, tmp_pa
     game.run("accept robot/slide --kind animation --to art/slide.webp")
     assert sprite.exists() and not (game.data / "takes/game/robot/slide").exists()
     game.run("accept robot/drops --to art/drops.webp")
-    assert not sprite.exists(), "the scene was the last that needed it"
+    assert not sprite.exists(), "the sequence was the last that needed it"
 
 
 def test_accepted_only_what_they_are_made_from_is_left(accepted):
@@ -104,7 +104,7 @@ def test_thrown_away_it_is_the_accepted_one_again(elsewhere):
 def test_accepted_as_it_is_it_is_the_same_one(elsewhere):
     elsewhere.run("animate retime robot/slide --speed 1")
     elsewhere.run("accept robot/slide")
-    elsewhere.run("scene robot/drops")
+    elsewhere.run("sequence robot/drops")
     assert (elsewhere.assets("robot") / "drops/robot.png").exists() and not elsewhere.changes(".assetcraft/assets")
     elsewhere.run("accept robot/drops")
     elsewhere.run("overlay robot/hat --at 28,26")

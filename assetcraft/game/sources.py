@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from ..animation.scene import scene_pictures
+from ..animation.sequence import sequence_pictures
 from ..animation.takes import sprite_of
 from ..effects.own import code_of, is_own
 from ..shared.files import HOME, KINDS, assets, digest, portable
@@ -26,7 +26,7 @@ def records(root, object=None):
 
 
 def is_accepted(root, object, kind, what):
-    """Whether it's in the game. One that's only kept for a scene that plays it has no place there."""
+    """Whether it's in the game. One that's only kept for a sequence that plays it has no place there."""
     path = home_of(root, object, kind, what) / "source.json"
     return path.is_file() and "to" in json.loads(path.read_text())
 
@@ -103,7 +103,7 @@ class Keeper:
 
 
 def rewritten(text, names, spec):
-    """The scene's file with other paths in it, and its comments, or without them if that can't be done safely."""
+    """The sequence's file with other paths in it, and its comments, or without them if that can't be done safely."""
     for old in sorted(names, key=len, reverse=True):
         text = re.sub(rf"(?<![\w./@-]){re.escape(old)}(?![\w./@-])", lambda _, new=names[old]: new, text)
     try:
@@ -111,15 +111,15 @@ def rewritten(text, names, spec):
             return text
     except yaml.YAMLError:
         pass
-    print("note: the scene's comments aren't kept, since its paths had to change")
+    print("note: the sequence's comments aren't kept, since its paths had to change")
     return yaml.safe_dump(spec, sort_keys=False)
 
 
-def save_scene(root, item, path, here):
-    """Its file, and every picture in it in a folder of the scene's name. Returns the animations it plays."""
+def save_sequence(root, item, path, here):
+    """Its file, and every picture in it in a folder of the sequence's name. Returns the animations it plays."""
     spec = yaml.safe_load(path.read_text())
     names, pictures = {}, here / item.what
-    for t, key in scene_pictures(spec):
+    for t, key in sequence_pictures(spec):
         old = t[key]
         if old in names.values():  # settings used twice, with a YAML alias
             continue

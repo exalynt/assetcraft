@@ -39,7 +39,12 @@ def ending(frames, end, count, loop):
 
 
 def frames_of(effect, *, code=None, opts=None, fps=15, start=0, seconds=None, fade=None, on=None):
-    """The effect's frames on transparency, cut to the part and the size that's asked for, and where its origin is.
+    """The effect's frames on transparency, cut to the part and the size that's asked for, and where its origin is."""
+    return cut_to(effect, code=code, opts=opts, fps=fps, start=start, seconds=seconds, fade=fade, on=on)[:3]
+
+
+def cut_to(effect, *, code=None, opts=None, fps=15, start=0, seconds=None, fade=None, on=None):
+    """The same, and where its whole picture is, before it was cut to what there is to see: left, top, width and height.
 
     `code` is the file of one of the game's own, when it isn't the one in the drafts as it is now.
     """
@@ -65,7 +70,7 @@ def frames_of(effect, *, code=None, opts=None, fps=15, start=0, seconds=None, fa
         while not frames[-1].getchannel("A").getbbox():
             frames.pop()
     box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
-    return [f.crop(box) for f in frames], (pivot[0] - box[0], pivot[1] - box[1]), loop
+    return [f.crop(box) for f in frames], (pivot[0] - box[0], pivot[1] - box[1]), loop, (-box[0], -box[1], *frames[0].size)
 
 
 def find(words, on=False):
@@ -111,7 +116,7 @@ def make_previews(effects, name, *, out=None, bg="#16141f", scale=3, **how):
     d, name = out_dir(name, out)
     STILLS.mkdir(parents=True, exist_ok=True)
     for effect in map(named, effects):
-        frames, pivot, loop = frames_of(effect, **how)
+        frames, pivot, loop, whole = cut_to(effect, **how)
         own = {"code": snapshot(d, code_of(effect))} if is_own(effect) else {}
         w, h = frames[0].size
         if Path(bg).is_file():
@@ -140,7 +145,7 @@ def make_previews(effects, name, *, out=None, bg="#16141f", scale=3, **how):
         # What the game would have, which `assetcraft canvas` shows. `accept` makes it again.
         facts = None
         if draft_folder_of(moving) and max(w, h) <= SIZES[-1]:
-            sheet, facts = sheet_of(framed(frames, pivot)[0], loop, how["fps"])
+            sheet, facts = game_sheet(frames, pivot, loop, whole, how["fps"])
             sheet.save(moving.with_name(f"{moving.stem}-sheet.webp"), lossless=True)
         log(d, {"kind": "effect", "what": name, "file": moving.name, "effect": effect, **own, **how, "sheet": facts})
         print(moving, f"{len(frames)} frames of {w}x{h},", "a loop" if loop else "plays once")
@@ -148,7 +153,7 @@ def make_previews(effects, name, *, out=None, bg="#16141f", scale=3, **how):
 
 
 def framed(frames, pivot, size=None):
-    """The same in the standard frame that's asked for, or the smallest it fits. A scene stays as it is."""
+    """The same in the standard frame that's asked for, or the smallest it fits. A whole screen stays as it is."""
     w, h = frames[0].size
     if not size and (w, h) in SCENES:
         return frames, pivot
@@ -171,12 +176,19 @@ def sheet_of(frames, loop, fps, max_width=2048):
     return sheet, {"w": w, "h": h, "frames": len(frames), "ms": round(1000 / fps), "loop": loop}
 
 
+def game_sheet(frames, pivot, loop, whole, fps, size=None, max_width=2048):
+    """The same in a standard frame, and where its origin and its whole picture are in that."""
+    frames, at = framed(frames, pivot, size)
+    sheet, facts = sheet_of(frames, loop, fps, max_width)
+    dx, dy = at[0] - pivot[0], at[1] - pivot[1]
+    return sheet, facts | {"origin": [round(at[0]), round(at[1])], "own": [whole[0] + dx, whole[1] + dy, *whole[2:]]}
+
+
 def write_sheet(effect, path, shown, *, code=None, size=None, max_width=2048, **how):
     """The game's sheet, at `path`. `shown` is where it's going to be, to print. Returns what has to be known to play it."""
-    frames, pivot, loop = frames_of(effect, code=code, **how)
-    frames, pivot = framed(frames, pivot, size)
-    w, h = frames[0].size
-    sheet, facts = sheet_of(frames, loop, how["fps"], max_width)
+    frames, pivot, loop, whole = cut_to(effect, code=code, **how)
+    sheet, facts = game_sheet(frames, pivot, loop, whole, how["fps"], size, max_width)
+    (w, h), pivot = (facts["w"], facts["h"]), facts["origin"]
     path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(path, lossless=True, method=6)
     print(shown, f"{path.stat().st_size / 1024:.0f} KB, {sheet.width}x{sheet.height}")

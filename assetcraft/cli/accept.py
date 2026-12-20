@@ -1,6 +1,6 @@
 """Puts a finished asset in the game, and clears its other versions away.
 
-  assetcraft accept <object>/<asset> --to <game's file>   an animation, overlay or scene, or anything else there's one version of
+  assetcraft accept <object>/<asset> --to <game's file>   an animation, overlay or sequence, or anything else there's one version of
   assetcraft accept <file in .assetcraft/assets/> --to .. that version of a picture, effect or sound
   assetcraft accept                                       what there is, as `assetcraft list` says it
 

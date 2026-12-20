@@ -12,7 +12,7 @@ def line_of(root, asset):
     """One asset, in a line of a list."""
     said = [", ".join(asset.files)] if asset.accepted else []
     if asset.drafts or asset.kind and asset.status == "draft":
-        n = 1 if asset.kind in ("animation", "overlay", "scene") else len(versions(root, asset))
+        n = 1 if asset.kind in ("animation", "overlay", "sequence") else len(versions(root, asset))
         said.append(f"{n} version{'s' if n != 1 else ''} to choose from" if n > 1 else "being worked on")
     if not asset.entry:
         said.append("not in its doc")
@@ -144,9 +144,9 @@ def show_asset(root, x):
         print("  in the game:", ", ".join(d["game"]))
         for step in d["made"]:
             print("  made with:", json.dumps(step))
-        if x.kind in ("animation", "overlay", "scene"):
+        if x.kind in ("animation", "overlay", "sequence"):
             change = {"animation": f"assetcraft animate retime, again, touchup or fx {x.name}", "overlay": f"assetcraft overlay {x.name} --at, --paint ...",
-                      "scene": f"assetcraft scene {x.name}, which puts its file back to change"}[x.kind]
+                      "sequence": f"assetcraft sequence {x.name}, which puts its file back to change"}[x.kind]
             print("  to change it:", change)
         else:
             print("  what's kept of it:", home_of(root, x.object, x.kind, x.id).relative_to(root))

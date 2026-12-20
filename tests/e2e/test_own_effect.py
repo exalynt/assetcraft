@@ -1,4 +1,4 @@
-"""An effect of the game's own: written, put on an animation and in a scene, accepted, and changed again later."""
+"""An effect of the game's own: written, put on an animation and in a sequence, accepted, and changed again later."""
 import shutil
 
 import pytest
@@ -31,7 +31,7 @@ class TestWritingOne:
 
 @pytest.fixture(scope="module")
 def made(new_game):
-    """The effect, on an animation and in a scene, and changed after they were made. `picked` is what the first looked like."""
+    """The effect, on an animation and in a sequence, and changed after they were made. `picked` is what the first looked like."""
     game = new_game("slime")
     slime = blocks(((90, 200, 80), (20, 40, 44, 60)))
     slime.save(game.root / "slime.png")
@@ -41,7 +41,7 @@ def made(new_game):
     game.run("animate fx slime/hop slime/burst.js --at 2 --pos 32,60")
     game.write(".assetcraft/assets/slime/drops.yaml",
                "{name: slime/drops, things: [{sprite: ../../../slime.png, until: 12, throw: {to: 40, high: 8}, lands: slime/burst.js}]}\n")
-    game.run("scene .assetcraft/assets/slime/drops.yaml")
+    game.run("sequence .assetcraft/assets/slime/drops.yaml")
     game.run("effect sheet slime/burst.js -o picked.webp --fps 12")
     shutil.copy(game.assets("slime") / "hop.webp", game.root / "hop.webp")
     game.replace(CODE, r"burst\(14", "burst(40")
@@ -52,7 +52,7 @@ def made(new_game):
 def accepted(made, tmp_path_factory):
     """All three accepted, the changed code thrown away, and committed."""
     game = made.copy(tmp_path_factory.mktemp("accepted"))
-    game.run("scene .assetcraft/assets/slime/drops.yaml")
+    game.run("sequence .assetcraft/assets/slime/drops.yaml")
     game.run("accept slime/hop --to art/hop.webp")
     game.run("accept slime/drops --to art/drops.webp")
     game.run("accept .assetcraft/assets/slime/burst.webp --to art/burst.webp")
@@ -100,7 +100,7 @@ def test_each_is_the_same_again_from_what_git_has(accepted, tmp_path):
     game.run("animate retime slime/hop --speed 1")
     assert same(game.assets("slime") / "hop.webp", game.root / "hop.webp")
     game.run("accept slime/hop")
-    game.run("scene slime/drops")
+    game.run("sequence slime/drops")
     game.run("accept slime/drops")
     assert "as it was accepted" in game.run("effect new slime/burst")
     game.run("effect preview slime/burst.js --name slime/burst --fps 12")
@@ -112,7 +112,7 @@ def test_each_is_the_same_again_from_what_git_has(accepted, tmp_path):
 def test_under_another_name_it_is_all_still_the_same(accepted, tmp_path):
     game = accepted.copy(tmp_path)
     # A draft of each.
-    for line in ("animate retime slime/hop --speed 1", "scene slime/drops", "effect new slime/burst",
+    for line in ("animate retime slime/hop --speed 1", "sequence slime/drops", "effect new slime/burst",
                  "effect preview slime/burst.js --name slime/burst --fps 12"):
         game.run(line)
     game.run("rename object:slime object:blob")
@@ -121,7 +121,7 @@ def test_under_another_name_it_is_all_still_the_same(accepted, tmp_path):
     game.run("animate retime blob/hop --speed 1")
     assert same(game.assets("blob") / "hop.webp", game.root / "hop.webp")
     game.run("accept blob/hop")
-    game.run("scene blob/drops")
+    game.run("sequence blob/drops")
     game.run("accept blob/drops")
     game.run("accept blob/burst")
     assert not game.changes("art") and not game.drafts() and not game.assets("slime").exists()

@@ -74,20 +74,20 @@ a new pixelfx can replace the old one, and the code is kept with the game.
   `tools` to a temporary folder, with the effect in it, under `game/`.
 - **What's made with one keeps its code:** a preview in `.code/` beside it, an
   animation in its take, and what's accepted with the rest that's kept of it. Otherwise
-  changing the code would change what was already picked. A scene reads the file, as
+  changing the code would change what was already picked. A sequence reads the file, as
   it does its pictures, and has to be made again before it's accepted.
 - **Its limits.** The code can come from any repository. Node's permissions keep it
   from other files and programs, and the user's variables are taken out first. Node
   24 can't keep it off the network (25 can, checked in its docs and not here).
 
-## Scenes
+## Sequences
 
-`assetcraft scene` has one coordinate system, the pixels of the sprite's own frame,
+`assetcraft sequence` has one coordinate system, the pixels of the sprite's own frame,
 so what `parts cut` made lies where it was with no positions to give.
 
 - **An animation goes back where its picture was.** `animate make` puts a sprite in
   the middle of its frame, and a sprite without an arm has another middle. If the
-  take's first picture is in the scene, the animation is moved to lie over it.
+  take's first picture is in the sequence, the animation is moved to lie over it.
 - **Only quarter turns.** Any other angle makes new pixels at this size.
 - **What a throw says** is where it lands and how high it goes, not its speed. Those
   can be read off a picture.

@@ -79,6 +79,12 @@ work without it.
 touched up in it, by you, or by your agent through its MCP server. Without it, your
 agent fixes them in a PNG. [docs/aseprite.md](docs/aseprite.md) has how to set it up.
 
+### From a version where a sequence was a scene
+
+`assetcraft scene <file>.yaml` is `assetcraft sequence <file>.yaml` now, and the files are the same.
+Run `assetcraft init` in each game, and it moves what's kept of those you accepted. A draft of one
+has to be made again before it's accepted.
+
 ### From a version before 0.3.0
 
 Drafts used to be in `.assets/`, and what accepted assets are made from in
@@ -133,7 +139,7 @@ assetcraft overlay robot/hat --attach hat.png --at 64,30
 assetcraft effect preview status/frozen --on .assetcraft/assets/robot/robot.png --name robot/frozen
 assetcraft effect new robot/sparks                                  # one of the game's own, when none of the 244 fits
 assetcraft parts cut robot.yaml --only arm
-assetcraft scene robot-drops-arm.yaml
+assetcraft sequence robot-drops-arm.yaml
 assetcraft backdrop repeat .assetcraft/assets/swamp/hills-s1.png
 assetcraft ui button .assetcraft/assets/menu/button-drawing.png --name menu/button
 assetcraft loop .assetcraft/assets/swamp/theme-s1.mp3
@@ -287,7 +293,7 @@ keeps. The game doesn't load it. With it, the asset can be changed on any comput
 | Accepted               | What's kept                                          | Size                     |
 | ---------------------- | ---------------------------------------------------- | ------------------------ |
 | An animation           | Every drawing, also those it doesn't use, its sprite and settings | about 50 KB at 128x128 |
-| An overlay or a scene  | Its settings and its art                             | a few KB                 |
+| An overlay or a sequence | Its settings and its art                             | a few KB                 |
 | A picture, an effect or a sound | How it was made: the words, the seed and the options | about 1 KB      |
 | An effect of the game's own | Its code too                                    | about 10 KB              |
 
@@ -308,9 +314,9 @@ assetcraft clean --comfyui --yes    # take assetcraft's files off ComfyUI's list
 What was never accepted is gone for good then, since git ignores drafts, so it names that
 first. What's accepted, saved voices, the models and what you made in ComfyUI yourself stay.
 
-## Scenes
+## Sequences
 
-A scene puts several things on one timeline, and makes one animation and one sheet
+A sequence puts several things on one timeline, and makes one animation and one sheet
 of them: sprites, animations, effects, a game's own sheets, and loose parts that
 are thrown, bounce and lie still. It's a short file that says what's in it, from
 back to front, and from which frame to which. It uses no GPU, and takes a second or

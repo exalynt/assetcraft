@@ -1,6 +1,6 @@
 """Puts sprites, animations, effects and loose parts on one timeline, and makes one animation and its sheet of them.
 
-It knows nothing about what the scene is for. Pixels are never scaled, and what's thrown turns only by quarters, so they stay whole.
+It knows nothing about what the sequence is for. Pixels are never scaled, and what's thrown turns only by quarters, so they stay whole.
 """
 import functools
 import json
@@ -27,8 +27,8 @@ WHERE = {"pos", "throw", "lands"}
 OWN = {"sprite": set(), "chips": {"chip"}, "animation": {"grounded"}, "effect": {"opts", "start", "seconds", "fade_out"},
        "sheet": {"frame", "use", "ms", "loop", "origin"}}
 THROW = {"to", "high", "spin", "bounce", "pull", "flat"}
-SCENE = {"name", "things", "frames", "ms", "size", "ground", "seed"}
-MS = 2 * TICK  # a frame, unless the scene says: one of Wan's
+KNOWN = {"name", "things", "frames", "ms", "size", "ground", "seed"}
+MS = 2 * TICK  # a frame, unless the sequence says: one of Wan's
 PULL = 1.1  # how much faster something falls with each frame of that length, in pixels a frame
 LONGEST = 400  # frames
 
@@ -49,19 +49,19 @@ class Track:
         self.settled, self.hits = length, []
 
 
-class Scene:
+class Sequence:
     def __init__(self, path, spec):
-        only("The scene", spec, SCENE)
+        only("The sequence", spec, KNOWN)
         self.folder, self.spec = path.parent, spec
         self.ms, self.seed = spec.get("ms", MS), spec.get("seed", 1)
-        self.things = spec.get("things") or sys.exit("The scene has no things.")
+        self.things = spec.get("things") or sys.exit("The sequence has no things.")
         for i, t in enumerate(self.things, 1):
             kind = [k for k in KINDS if k in only(f"Thing {i}", t, set(KINDS) | WHEN | WHERE | set().union(*OWN.values()))]
             if len(kind) != 1:
                 sys.exit(f"Thing {i} has to be one of {', '.join(KINDS)}.")
             only(f"Thing {i}, {t[kind[0]]},", t, {kind[0]} | WHEN | WHERE | OWN[kind[0]])
         self.stills = [self.picture(t[k]) for t in self.things for k in ("sprite", "chips") if k in t]
-        # Every position is in the pixels of the sprite's own frame, so that's what the scene is built around.
+        # Every position is in the pixels of the sprite's own frame, so that's what the sequence is built around.
         self.frame = self.stills[0].size if self.stills else next(
             (f[0].size for t in self.things if "animation" in t for f in [self.take(t["animation"])[0]]), (0, 0))
         self.ground = spec.get("ground", self.stills[0].getbbox()[3] if self.stills else self.frame[1] - self.frame[1] // 16)
@@ -71,15 +71,15 @@ class Scene:
             for _ in range(t.get("count", 1)):
                 self.add(t, rng)
         ends = [at + t.settled for _, at, gone, t in self.layers if t.settled is not None and gone is None] + [g for _, _, g, _ in self.layers if g]
-        self.length = spec.get("frames") or max(ends, default=0) or sys.exit("Nothing in the scene ends, so say how many `frames` it has.")
+        self.length = spec.get("frames") or max(ends, default=0) or sys.exit("Nothing in the sequence ends, so say how many `frames` it has.")
         if "frames" not in spec and not any(True for _ in self.drawn(self.length)):
             self.length += 1  # when everything's gone, it ends on an empty frame, since a game may hold the last one
         if self.length > LONGEST:
-            sys.exit(f"The scene is {self.length} frames long. {LONGEST} is the most.")
+            sys.exit(f"The sequence is {self.length} frames long. {LONGEST} is the most.")
 
     # ---------------------------------------------------------------- where the pictures come from
 
-    @functools.cache  # noqa: B019 (there's one scene to a run)
+    @functools.cache  # noqa: B019 (there's one sequence to a run)
     def picture(self, source):
         """A picture where it lies in its own frame, so what `assetcraft parts cut` made fits together again."""
         if "@" in source:
@@ -95,13 +95,13 @@ class Scene:
 
     @functools.cache  # noqa: B019
     def take(self, name):
-        """An animation's drawings, frame by frame of the scene, how far it is from the picture it was made from, and whether it's a loop."""
+        """An animation's drawings, frame by frame of the sequence, how far it is from the picture it was made from, and whether it's a loop."""
         d, s = open_take(name)
         drawings = np.load(d / "drawings.npy")
         ticks = [f for f, n in s["plan"] for _ in range(n)]
         count = max(1, round(len(ticks) * TICK / self.ms))
         pics = [Image.fromarray(drawings[ticks[min(len(ticks) - 1, int(i * self.ms / TICK))]]) for i in range(count)]
-        # `animate make` puts its sprite in the middle. If that's a picture of this scene, the animation goes where the picture is.
+        # `animate make` puts its sprite in the middle. If that's a picture of this sequence, the animation goes where the picture is.
         first = Image.open(d / "sprite.png").convert("RGBA")
         box = first.getbbox()
         for still in self.stills:
@@ -233,7 +233,7 @@ class Scene:
 
     def thrown(self, name, pics, corner, loop, how):
         """It goes up, comes down, bounces and lies still."""
-        a = self.ms / MS  # a scene with shorter frames moves less in each
+        a = self.ms / MS  # a sequence with shorter frames moves less in each
         pull, bounce, spin = how.get("pull", PULL) * a * a, how.get("bounce", 0.38), how.get("spin", 0)
         boxes = [b for p in pics if (b := p.getbbox())]  # what's seen of it lands, not the empty frame around it
         box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
@@ -323,17 +323,17 @@ def faded(show, length, count, seed):
 
 # ---------------------------------------------------------------- what comes out
 
-def room(scene, shown):
+def room(sequence, shown):
     """The standard square it all fits, around the middle of the sprite's frame, so a game can line the two up and flip them."""
     boxes = [(x, y, x + p.width, y + p.height) for frame in shown for p, x, y in frame]
     if not boxes:
-        sys.exit("There's nothing to see in the scene.")
+        sys.exit("There's nothing to see in the sequence.")
     left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
     right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
-    w, h = scene.frame
+    w, h = sequence.frame
     middle = w // 2 if w else (left + right) // 2
     wide, tall = 2 * max(middle - left, right - middle), bottom - top
-    side = scene.spec.get("size") or next((s for s in SIZES if s >= max(wide, tall)), SIZES[-1])
+    side = sequence.spec.get("size") or next((s for s in SIZES if s >= max(wide, tall)), SIZES[-1])
     if side not in SIZES:
         sys.exit(f"`size` is one of {', '.join(map(str, SIZES))}.")
     # The sprite's frame stays whole if there's room, and what's under its feet is in.
@@ -347,10 +347,10 @@ def make(path, out=None):
     except (OSError, yaml.YAMLError) as e:
         sys.exit(f"{path}: {e}")
     if not isinstance(spec, dict) or not NAME.fullmatch(str(spec.get("name"))):
-        sys.exit("The scene needs a `name`, <object>/<asset>, such as robot/smash.")
-    scene = Scene(path, spec)
-    shown = [list(scene.drawn(t)) for t in range(scene.length)]
-    side, left, top, reach = room(scene, shown)
+        sys.exit("The sequence needs a `name`, <object>/<asset>, such as robot/smash.")
+    sequence = Sequence(path, spec)
+    shown = [list(sequence.drawn(t)) for t in range(sequence.length)]
+    side, left, top, reach = room(sequence, shown)
     pages, cut = [], []
     for t, frame in enumerate(shown):
         page = Image.new("RGBA", (side, side))
@@ -375,7 +375,7 @@ def make(path, out=None):
     folder.mkdir(parents=True, exist_ok=True)
     k = max(1, SHOWN // side)
     big = [p.resize((side * k, side * k), Image.NEAREST) for p in drawings]
-    times = [n * scene.ms for n in lengths]
+    times = [n * sequence.ms for n in lengths]
     target, sheet = folder / f"{what}.webp", folder / f"{what}-sheet.webp"
     big[0].save(target, save_all=True, append_images=big[1:], duration=[*times[:-1], times[-1] + 600], loop=0, lossless=True, method=4)
     cols = min(len(drawings), 2048 // side)
@@ -383,19 +383,20 @@ def make(path, out=None):
     for i, p in enumerate(drawings):
         grid.paste(p, (i % cols * side, i // cols * side))
     grid.save(sheet, lossless=True, method=6)
-    log_made(target, {"kind": "scene", "scene": str(path.resolve()), "parts": parts_of(path, spec),
-                      "sheet": {"w": side, "h": side, "frames": len(drawings), "ms": times, "loop": False}})
+    log_made(target, {"kind": "sequence", "sequence": str(path.resolve()), "parts": parts_of(path, spec),
+                      "sheet": {"w": side, "h": side, "frames": len(drawings), "ms": times, "loop": False, "tick": sequence.ms,
+                                **({"own": [-left, -top, *sequence.frame]} if sequence.frame[0] else {})}})
     look = HOME / "previews" / f"{object}-{what}-frames.png"
     look.parent.mkdir(parents=True, exist_ok=True)
     numbered(pages, reach, (left, top)).save(look)
 
-    print(target, f"{scene.length} frames of {scene.ms} ms, {scene.length * scene.ms} ms, {target.stat().st_size // 1024} KB")
+    print(target, f"{sequence.length} frames of {sequence.ms} ms, {sequence.length * sequence.ms} ms, {target.stat().st_size // 1024} KB")
     print(sheet, f"{len(drawings)} frames of {side}x{side}, {cols} to a row, {sheet.stat().st_size // 1024} KB")
     print("durations:", json.dumps(times))
-    if scene.frame[0]:
-        print(f"the sprite's own {scene.frame[0]}x{scene.frame[1]} frame is at {-left},{-top} in it")
+    if sequence.frame[0]:
+        print(f"the sprite's own {sequence.frame[0]}x{sequence.frame[1]} frame is at {-left},{-top} in it")
     landed = {}
-    for name, at, gone, track in scene.layers:
+    for name, at, gone, track in sequence.layers:
         landed.setdefault(name, []).append([at + k for k, _ in track.hits if gone is None or at + k < gone])
     for name, each in landed.items():
         hits = [k for one in each for k in one]
@@ -429,8 +430,8 @@ def numbered(pages, reach, corner):
 
 # ---------------------------------------------------------------- its file
 
-def scene_pictures(spec):
-    """Each place in a scene that names a picture, or the code of an effect of the game's own: the settings it's in, and the key."""
+def sequence_pictures(spec):
+    """Each place in a sequence that names a picture, or the code of an effect of the game's own: the settings it's in, and the key."""
     todo = [*spec.get("things", [])]
     while todo:
         t = todo.pop()
@@ -440,21 +441,21 @@ def scene_pictures(spec):
 
 
 def parts_of(path, spec):
-    """The scene's file and the effects' code, as they were when it was made: changed since, it's another scene."""
-    codes = {t[key] for t, key in scene_pictures(spec) if is_own(t[key])}
-    return {"scene": digest(path), **{code: digest(code_of(code, path.parent)) for code in sorted(codes)}}
+    """The sequence's file and the effects' code, as they were when it was made: changed since, it's another sequence."""
+    codes = {t[key] for t, key in sequence_pictures(spec) if is_own(t[key])}
+    return {"sequence": digest(path), **{code: digest(code_of(code, path.parent)) for code in sorted(codes)}}
 
 
 def back_to_drafts(name):
-    """The file of a scene by its name: the one being worked on, or the accepted one, with its pictures beside it."""
+    """The file of a sequence by its name: the one being worked on, or the accepted one, with its pictures beside it."""
     object, what = name.split("/")
     folder = assets(repo()) / object
-    kept = folder / "scene" / what
+    kept = folder / "sequence" / what
     path = folder / f"{what}.yaml"
     if path.is_file():
         return path
     if not (kept / f"{what}.yaml").is_file():
-        sys.exit(f"There's no scene {name}. `assetcraft list` has what there is.")
+        sys.exit(f"There's no sequence {name}. `assetcraft list` has what there is.")
     folder = asset_folder(object)
     files = [p.relative_to(kept) for p in kept.rglob("*") if p.is_file() and p.name != "source.json"]
     if taken := [f for f in files if (folder / f).exists() and (folder / f).read_bytes() != (kept / f).read_bytes()]:
@@ -462,10 +463,10 @@ def back_to_drafts(name):
     for f in files:
         (folder / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(kept / f, folder / f)
-    print("the scene's file, to change:", path)
+    print("the sequence's file, to change:", path)
     return path
 
 
 def make_all(a):
-    for path in a.scene:
+    for path in a.sequence:
         make(back_to_drafts(str(path)) if NAME.fullmatch(str(path)) and not path.is_file() else path, a.out)

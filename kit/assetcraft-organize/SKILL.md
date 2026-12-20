@@ -87,7 +87,7 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 - **`name` and `description` are needed** in each. `kind` is too, in a group: what groups like it are called, in one word of the user's own, such as `level`, `scene` or `role`.
 - **`theme`, `look`, `colors`, `move`, `sound`, `music` and `never` go in any of them**, for all that belongs to it. Only the ones that say something.
 - **`colors` is what `--palette` takes**: a finished picture, by its path from the top of the repository, or a list of hex colors in quotes: `['#203010', '#80a040']`. When no one sprite has them all, make a small picture with one pixel for each, and keep it with the art.
-- **An asset's `type`** is `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a scene is an `animation`.
+- **An asset's `type`** is `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a sequence is an `animation`.
 - **Never write `status` yourself.** assetcraft does, as things are made and accepted. An asset with none is still to be made.
 - **Quote a value that has `: ` or ` #` in it**, or put it under `>-`.
 - **No other fields.** Whatever more there is to say goes under the frontmatter, in any shape, such as the sprite and the crop that animations start from, or which moment in the code plays it. Don't say anything there that a field says, or that `show` can tell: sizes, how many versions there are, which files the game has.

@@ -17,11 +17,11 @@ FIELDS = {"collection": (), "group": ("kind", "within"), "object": ("within", "g
 ENTRY = ("id", "type", "status", "description", "with")
 FOLDERS = {"collection": "collections", "group": "groups", "object": "objects"}  # where one is put when it's made here
 # What each kind of file that's made can be called. The first is what it's taken for, unless its doc says.
-TYPES_OF = {"animation": ("animation",), "overlay": ("animation",), "scene": ("animation",), "picture": ("sprite", "backdrop", "ui"),
+TYPES_OF = {"animation": ("animation",), "overlay": ("animation",), "sequence": ("animation",), "picture": ("sprite", "backdrop", "ui"),
             "effect": ("effect",), "sfx": ("sfx",), "music": ("music",), "voice": ("voice",), "sound": ("sfx", "music", "voice")}
 
-# What prompts.jsonl calls the ways a picture is made. The others are called what they are.
-LOGGED = dict.fromkeys(("image", "pixelate", "cutout", "cut", "repeat", "scroll", "ui"), "picture")
+# What prompts.jsonl calls the ways a picture is made, and what it called a sequence before. The others are called what they are.
+LOGGED = dict.fromkeys(("image", "pixelate", "cutout", "cut", "repeat", "scroll", "ui"), "picture") | {"scene": "sequence"}
 
 ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 HEX = re.compile(r"#[0-9a-fA-F]{6}")

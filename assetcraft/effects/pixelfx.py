@@ -74,7 +74,7 @@ def play_on(effect, on, fps, opts, code=None):
     """Every frame of the effect on a sprite of the game's, with the sprite in it. Its origin is the middle of the sprite's feet."""
     if not uses_sprite(effect, code):
         sys.exit(f"{effect} doesn't draw on a character. `assetcraft effect list --on` has those that do, and `assetcraft animate fx` adds any other.")
-    sprite = sprite_of(on) if isinstance(on, str) else on.pic  # a scene has the picture itself
+    sprite = sprite_of(on) if isinstance(on, str) else on.pic  # a sequence has the picture itself
     a = np.asarray(sprite.crop(sprite.getbbox())).astype("uint32")
     h, w = a.shape[:2]
     colors = np.where(a[..., 3] > 0, 255 << 24 | a[..., 2] << 16 | a[..., 1] << 8 | a[..., 0], 0)

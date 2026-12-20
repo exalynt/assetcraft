@@ -1,4 +1,4 @@
-"""pixelfx's effects, as sheets, on a sprite and in a scene."""
+"""pixelfx's effects, as sheets, on a sprite and in a sequence."""
 import json
 import re
 
@@ -53,35 +53,35 @@ def test_faded_out_it_ends_empty(game):
     assert len(fade) > len(cut) and fade[-1][..., 3].sum() < cut[-1][..., 3].sum() / 10
 
 
-class TestScene:
+class TestSequence:
     @pytest.fixture
-    def scene(self, robot):
+    def sequence(self, robot):
         """A robot drops its arm, which lands, and falls to dust."""
         robot.write("robot.yaml", "{image: robot.png, parts: {arm: {shape: [44, 30, 54, 40]}}}\n")
         robot.run("parts cut robot.yaml")
-        robot.write("scene.yaml", """name: robot/drops-arm
+        robot.write("drops.yaml", """name: robot/drops-arm
 things:
   - {sprite: robot-rest.png, until: 30, then: {effect: spawn/dissolve-burn, opts: {light: 0}}}
   - {sprite: robot-arm.png, until: 4}
   - {sprite: robot-arm.png, at: 4, until: 34, fade: 6, throw: {to: 70, high: 10, spin: 3}, lands: impacts/blunt-hit}
   - {chips: robot.png, count: 5, at: [4, 8], until: 20, throw: {to: [0, 64], high: [4, 20]}}
 """)
-        robot.said = robot.run("scene scene.yaml")
+        robot.said = robot.run("sequence drops.yaml")
         robot.sheet = robot.assets("robot") / "drops-arm-sheet.webp"
         return robot
 
-    def test_it_says_what_happens(self, scene):
-        assert re.search("^robot-arm.png lands in frames", scene.said, re.M) and re.search("^it ends empty", scene.said, re.M)
-        assert "CUT OFF" not in scene.said
+    def test_it_says_what_happens(self, sequence):
+        assert re.search("^robot-arm.png lands in frames", sequence.said, re.M) and re.search("^it ends empty", sequence.said, re.M)
+        assert "CUT OFF" not in sequence.said
 
-    def test_it_starts_as_the_whole_sprite(self, scene):
-        side = int(re.search(r"frames of (\d+)x", scene.said)[1])
-        x, y = map(int, re.search(r"frame is at (-?\d+),(-?\d+)", scene.said).groups())
-        first, robot = pixels(scene.sheet)[:side, :side][y:y + 64, x:x + 64], pixels(scene.root / "robot.png")
+    def test_it_starts_as_the_whole_sprite(self, sequence):
+        side = int(re.search(r"frames of (\d+)x", sequence.said)[1])
+        x, y = map(int, re.search(r"frame is at (-?\d+),(-?\d+)", sequence.said).groups())
+        first, robot = pixels(sequence.sheet)[:side, :side][y:y + 64, x:x + 64], pixels(sequence.root / "robot.png")
         solid = robot[..., 3] > 0  # a clear pixel can have any color
         assert ((first[..., 3] > 0) == solid).all() and (first[solid] == robot[solid]).all()
 
-    def test_made_again_it_is_the_same(self, scene):
-        before = scene.sheet.rename(scene.root / "before.webp")
-        scene.run("scene scene.yaml")
-        assert same(before, scene.sheet)
+    def test_made_again_it_is_the_same(self, sequence):
+        before = sequence.sheet.rename(sequence.root / "before.webp")
+        sequence.run("sequence drops.yaml")
+        assert same(before, sequence.sheet)

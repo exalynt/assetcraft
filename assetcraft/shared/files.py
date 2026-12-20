@@ -20,7 +20,8 @@ HOME = Path(os.environ.get("ASSETCRAFT_HOME", Path.home() / ".local" / "share" /
 
 
 NAME = re.compile(r"[a-z0-9-]+/[a-z0-9-]+")  # <object>/<asset>
-KINDS = ("animation", "overlay", "scene", "picture", "effect", "sfx", "music", "voice", "sound")  # sound: nothing says how it was made
+KINDS = ("animation", "overlay", "sequence", "picture", "effect", "sfx", "music", "voice", "sound")  # sound: nothing says how it was made
+WAS_SEQUENCE = "scene"  # what a sequence was called
 IGNORE = "\n".join(["# What's being tried. The folders have what accepted assets are made from, for git to keep.", "/assets/*/*",
                     *(f"!/assets/*/{kind}/" for kind in KINDS)]) + "\n"
 
@@ -45,8 +46,8 @@ def assets(root):
 
 
 def older(root):
-    """The folders from an assetcraft before 0.3, which `assetcraft init` moves."""
-    return [d for d in (root / ".assets", root / ".assetcraft" / "sources") if d.is_dir()]
+    """The folders from an older assetcraft, which `assetcraft init` moves: from before 0.3, and from when a sequence was called a scene."""
+    return [d for d in (root / ".assets", root / ".assetcraft" / "sources", *sorted(assets(root).glob(f"*/{WAS_SEQUENCE}"))) if d.is_dir()]
 
 
 def ignore_drafts(root):
@@ -57,6 +58,10 @@ def ignore_drafts(root):
         before = path.read_text() if path.exists() else ""
         path.write_text(before + ("\n" if before and not before.endswith("\n") else "") + IGNORE)
         print(f"note: {path.relative_to(root)} has git leave out what's being tried. Commit it with the game")
+    path, was = root / ".assetcraft" / ".gitignore", f"!/assets/*/{WAS_SEQUENCE}/"
+    if path.is_file() and was in (lines := path.read_text().splitlines()):
+        path.write_text("\n".join(line.replace(was, "!/assets/*/sequence/") for line in lines) + "\n")
+        print(f"note: {path.relative_to(root)} has git keep what sequences are made from, which were called scenes. Commit it with the game")
 
 
 def asset_folder(object):

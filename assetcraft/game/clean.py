@@ -12,7 +12,7 @@ from ..animation import overlay
 from ..animation.takes import WORK
 from ..shared.comfyui import JOB, call
 from ..shared.docs import thrown_away
-from ..shared.files import HOME, KINDS, NAME, assets, digest, repo, size
+from ..shared.files import HOME, KINDS, NAME, WAS_SEQUENCE, assets, digest, repo, size
 from .made import LOG, drop_codes, items, logged, overlays_of, stays_for_others
 from .sources import drafts_of, is_accepted
 
@@ -40,8 +40,8 @@ def files_of(root, object, kind, what):
         found.append(WORK / root.name / object / what)
     elif kind == "overlay":
         found += overlay.files_of(object, what)
-    elif kind == "scene":
-        file = Path(logged(folder).get(f"{what}.webp", {}).get("scene", folder / f"{what}.yaml"))
+    elif kind == "sequence":
+        file = Path(logged(folder).get(f"{what}.webp", {}).get("sequence", folder / f"{what}.yaml"))
         if file.parent == folder:
             found += [file, folder / what, *cut_for(folder, file)]
     found += [HOME / "previews" / f"{object}-{p.stem}-frames.png" for p in found if p.suffix == ".webp"]
@@ -49,13 +49,13 @@ def files_of(root, object, kind, what):
 
 
 def cut_for(folder, file):
-    """The pieces that `assetcraft parts cut` made for a scene."""
+    """The pieces that `assetcraft parts cut` made for a sequence."""
     log_of = logged(folder)
     return [p for p in in_yaml(file) if p.parent == folder and log_of.get(p.name, {}).get("kind") == "cut"]
 
 
 def in_yaml(file):
-    """The files that a scene or a rig names, from its own folder."""
+    """The files that a sequence or a rig names, from its own folder."""
     try:
         todo = [yaml.safe_load(file.read_text())]
     except (OSError, UnicodeDecodeError, yaml.YAMLError):
@@ -151,7 +151,7 @@ def clean(root, object, wanted, yes):
     going = [p for kind, what in drafts for p in files_of(root, object, kind, what)]
     folder = assets(root) / object
     if not wanted:  # and whatever else is beside them, such as a rig
-        others = [p for p in folder.iterdir() if p.name != LOG and not (p.is_dir() and p.name in KINDS)] if folder.is_dir() else []
+        others = [p for p in folder.iterdir() if p.name != LOG and not (p.is_dir() and p.name in (*KINDS, WAS_SEQUENCE))] if folder.is_dir() else []
         going += [d / object for d in (WORK / root.name, overlay.WORK / root.name) if (d / object).is_dir()] + others
     going = list(dict.fromkeys(going))
     if not going:

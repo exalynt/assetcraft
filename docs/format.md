@@ -174,7 +174,7 @@ Each **asset** has:
 | Field | Is |
 | --- | --- |
 | `id` (needed) | Its ID, the same as in `--name toad/croak`. Each asset of an object has its own, so a sound that goes with `jump` is `jump-sound`, say |
-| `type` (needed) | `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a scene is an `animation` |
+| `type` (needed) | `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a sequence is an `animation` |
 | `status` | `draft` or `accepted`. **assetcraft writes it.** Without one, it's still to be made |
 | `description` | What it is, in enough detail to make it |
 | `with` | Another asset it belongs to, or a list of them, such as the animation a sound goes with |

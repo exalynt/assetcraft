@@ -23,7 +23,7 @@ NO_CODE = "That's an effect's code. Accept a preview of it, from `assetcraft eff
 
 @dataclass(frozen=True)
 class Item:
-    """One draft's file, or everything an animation, an overlay or a scene has."""
+    """One draft's file, or everything an animation, an overlay or a sequence has."""
     object: str
     kind: str
     what: str
@@ -76,7 +76,7 @@ def overlays_of(object):
 
 
 def items(root, object):
-    """What each of an object's drafts is. A file that can't be told, such as a scene's YAML, isn't here."""
+    """What each of an object's drafts is. A file that can't be told, such as a sequence's YAML, isn't here."""
     folder = assets(root) / object
     log_of, moves = logged(folder), animations(object)
     worn = {f"{m}-{o}": o for m in moves for o in overlays_of(object)} | {f"{object}-{o}": o for o in overlays_of(object)}
@@ -134,7 +134,7 @@ def find(root, text, kind=None):
         sys.exit(f"There's no {text} here. `assetcraft list` has what there is.")
     if len(kinds) > 1:
         sys.exit(f"{text} is {' and '.join(kinds)}. Say which with --kind.")
-    if kinds[0] in ("animation", "overlay", "scene"):
+    if kinds[0] in ("animation", "overlay", "sequence"):
         return Item(object, kinds[0], what)
     log_of = logged(assets(root) / object)
     files = [i for i in hits if not to_look_at(i.path, log_of) and i.path.suffix != ".js"]

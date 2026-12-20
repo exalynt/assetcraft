@@ -79,7 +79,7 @@ assetcraft effect where impacts/hit-spark                      # the code of one
 assetcraft effect where                                        # pixelfx's folder: docs/AUTHORING.md in it says how to write one
 ```
 
-- **`slime/burst.js` is its name wherever an effect goes:** `preview`, `sheet`, `--on`, `assetcraft animate fx` and a scene. The `.js` is what makes it the game's own.
+- **`slime/burst.js` is its name wherever an effect goes:** `preview`, `sheet`, `--on`, `assetcraft animate fx` and a sequence. The `.js` is what makes it the game's own.
 - **Where AUTHORING.md runs pixelfx's tools** or writes to `src/fx/`, use these commands instead. Never change anything in pixelfx's folder.
 - **It's one file, and imports only from pixelfx**, as from `src/fx/<category>/`: `"../../core/index.js"`, or another effect's, such as `"../fire/_lib.js"`. In a copy of one of pixelfx's, change `"./_lib.js"` to that.
 - **Each preview keeps the code it was made with**, so the one they pick is the one they get, even after more changes. So does an animation: after changing the code, put it on again, with `animate fx <name> --clear <effect>.js` and the same `--at` and `--pos`.

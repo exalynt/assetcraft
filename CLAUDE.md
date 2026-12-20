@@ -20,8 +20,8 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   and makes a take again from what's kept of an accepted one, whenever something opens it.
   - `overlay.py` follows the body through an animation, so any art can go along. It
     has no art of its own, and knows nothing about what it's for.
-  - `scene.py` puts sprites, animations, effects and loose parts on one timeline. It
-    places, throws and plays them, and knows nothing about what a scene is for. Keep
+  - `sequence.py` puts sprites, animations, effects and loose parts on one timeline. It
+    places, throws and plays them, and knows nothing about what a sequence is for. Keep
     it to that: a movement belongs in `animate.py`, and a look in an effect.
 - `effects/` runs pixelfx, in `pixelfx.py`, with `on_sprite.mjs` for an effect on a sprite. `effect.py` finds, shows and exports them.
   `own.py` is for those a game has of its own, `<object>/<effect>.js` among the drafts, or with what's accepted. What's made with one keeps a copy of its code.

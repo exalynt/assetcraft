@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 from PIL import Image
 
-from ..animation import overlay, scene
+from ..animation import overlay, sequence
 from ..animation import takes as clips
 from ..animation.export import game_sheet
 from ..animation.takes import same_take, save_animation, sprite_of
@@ -21,7 +21,7 @@ from ..shared.docs import read, settled
 from ..shared.files import HOME, assets, digest, portable, size
 from .clean import files_of, remove, show
 from .made import SOUNDS, find, items, logged, type_of
-from .sources import Keeper, home_of, originals, save_scene
+from .sources import Keeper, home_of, originals, save_sequence
 
 MOST = 1_000_000  # bytes of sources for one asset, without --big
 
@@ -79,14 +79,14 @@ def stage(root, item, to, a, here, large, made, before):
             out[game_path(root, to.replace("{move}", move or ""), [path.suffix])] = path
         return {}, out
 
-    if item.kind == "scene":
+    if item.kind == "sequence":
         entry = logged(folder)[f"{item.what}.webp"]
-        file, sheet = Path(entry["scene"]), folder / f"{item.what}-sheet.webp"
+        file, sheet = Path(entry.get("sequence", folder / f"{item.what}.yaml")), folder / f"{item.what}-sheet.webp"
         if not file.is_file() or not sheet.is_file():
             sys.exit(f"{file if sheet.is_file() else sheet} is gone, so {item} can't be accepted.")
-        if entry.get("parts") != scene.parts_of(file, yaml.safe_load(file.read_text())):
-            sys.exit(f"It has changed since its sheet was made. Run `assetcraft scene {portable(root, str(file))}`, and look at it again.")
-        return {"animations": save_scene(root, item, file, here), "sheet": entry.get("sheet")}, {game_path(root, to, [".webp"]): sheet}
+        if entry.get("parts") != sequence.parts_of(file, yaml.safe_load(file.read_text())):
+            sys.exit(f"It has changed since its sheet was made. Run `assetcraft sequence {portable(root, str(file))}`, and look at it again.")
+        return {"animations": save_sequence(root, item, file, here), "sheet": entry.get("sheet")}, {game_path(root, to, [".webp"]): sheet}
 
     keeper = Keeper(root, folder, here, large)
     entry = logged(folder).get(item.path.name)
@@ -141,7 +141,7 @@ def accept(root, a):
     name = a.name or item.what
     if not re.fullmatch(r"[a-z0-9-]+", name):
         sys.exit("--as is one short name, such as growl-low.")
-    if a.name and item.kind in ("animation", "overlay", "scene"):
+    if a.name and item.kind in ("animation", "overlay", "sequence"):
         sys.exit(f"--as is for a picture, an effect or a sound. Make this {item.kind} under the other name.")
     place = home_of(root, item.object, item.kind, name)
     before = json.loads((place / "source.json").read_text()) if (place / "source.json").exists() else {}
@@ -160,7 +160,7 @@ def accept(root, a):
         extra, files = stage(root, item, to, a, here, large, made, before)
         for path, new in files.items():
             replaceable(root, path, new, before.get("game", {}))
-        # A scene can only be made again with the animations it plays.
+        # A sequence can only be made again with the animations it plays.
         also = []
         for played in extra.get("animations", []):
             object, what = played.split("/")
@@ -169,7 +169,7 @@ def accept(root, a):
                 save_animation(root, played, Path(tmp) / f"also{len(also)}")
                 also.append((played, Path(tmp) / f"also{len(also)}", kept))
             elif not same_take(clips.open_take(played)[0], kept):
-                sys.exit(f"The scene plays {played} as it is now, which isn't the accepted version. Accept that first.")
+                sys.exit(f"The sequence plays {played} as it is now, which isn't the accepted version. Accept that first.")
         today = datetime.date.today().isoformat()
         record = {"name": f"{item.object}/{name}", "kind": item.kind, "accepted": today, "to": str(Path(to).relative_to(root)), "from": item.what,
                   "game": {str(p.relative_to(root)): digest(new) for p, new in files.items()}, **{k: v for k, v in extra.items() if v}}
@@ -189,7 +189,7 @@ def accept(root, a):
         put(here, place)
         for played, folder, kept in also:
             put(folder, kept)
-            print(f"{played}, which it plays, isn't accepted itself, so what it's made from is kept for the scene")
+            print(f"{played}, which it plays, isn't accepted itself, so what it's made from is kept for the sequence")
         mine = originals(root, item.object, name)
         shutil.rmtree(mine, ignore_errors=True)  # of the version accepted before
         if any(large.iterdir()):

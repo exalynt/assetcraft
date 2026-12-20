@@ -11,7 +11,7 @@ Versions are tried in `.assetcraft/assets/<object>/`, which git ignores: those a
 # Run it in the game's repository.
 assetcraft list                                                          # what's to make, a draft or accepted
 assetcraft canvas                                                        # for the user: everything in their browser, to compare and accept
-assetcraft accept troll/club --to art/troll-club.webp                    # an animation, an overlay or a scene, by name
+assetcraft accept troll/club --to art/troll-club.webp                    # an animation, an overlay or a sequence, by name
 assetcraft accept .assetcraft/assets/troll/roar-s2.mp3 --to art/roar.mp3 # a picture, an effect or a sound, by the version they picked
 assetcraft accept troll/club                                             # a newer one, in the place of the one before
 assetcraft show troll/club                                               # how the accepted one was made, and how to change it
@@ -53,7 +53,7 @@ Liking one thing accepts that one, and not the rest. If it isn't clear which ver
 - Accepting puts a file in the game and changes none of its code. Wire it in if they asked for that.
 - It refuses to write over a file that git doesn't have as it is now. Don't delete that file to get past it: ask.
 - If what it's made from is over 1 MB, it stops, since git keeps that for good. Tell the user the size, and add `--big` only if they agree.
-- Accept an animation before the overlays and scenes that use it.
+- Accept an animation before the overlays and sequences that use it.
 - An effect's code in `.assetcraft/` is JavaScript. If the game's linter complains about it, have it skip that folder.
 - Don't commit unless the user asks. `.assetcraft/` goes in the same commit as the art, so say so.
 
@@ -65,13 +65,13 @@ Work on it as if it had never been finished: there's nothing to bring back first
 | --- | --- |
 | An animation | `animate retime`, `again`, `touchup` and `fx` by its name. Every drawing is kept |
 | An overlay | `assetcraft overlay troll/hat`, with what's different. It prints where its art is |
-| A scene | `assetcraft scene troll/fall` puts its file back, with its pictures. Change that, and run it again |
+| A sequence | `assetcraft sequence troll/fall` puts its file back, with its pictures. Change that, and run it again |
 | An effect | `assetcraft show` has its name and options: preview it again with others, under the same name. For one of the game's own, `assetcraft effect new` puts its code back |
 | A picture | `assetcraft show` has the prompt, the seed and every step. Edit the game's file with `--ref`, or make it again |
 | A sound, music or a spoken line | `assetcraft show` has the words and the seed. Make more, under the same name |
 | A button, a panel or a layer of a background | `assetcraft show` has where its drawing is, and the options |
 
-- After an animation is changed and accepted, `assetcraft overlay <object>` makes its overlays again, and those have to be accepted too. A scene that plays it has to be made and accepted again as well.
+- After an animation is changed and accepted, `assetcraft overlay <object>` makes its overlays again, and those have to be accepted too. A sequence that plays it has to be made and accepted again as well.
 - A large picture that something was drawn from is kept on this computer only. Elsewhere, its prompt and seed make it again.
 - A spoken line needs its saved voice, which is only on this computer: tell the user to back up `~/.local/share/assetcraft/voices/` if the game uses one.
 - **assetcraft keeps no older versions.** If they may want to go back to an accepted one, it has to be in git: say so before accepting over one that isn't committed, and leave the commit to them.

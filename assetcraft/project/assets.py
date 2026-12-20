@@ -48,7 +48,7 @@ class Object:
 
 def versions(root, asset):
     """The drafts to choose from, without the pages they're shown on and the code they're made with."""
-    if asset.kind in ("animation", "overlay", "scene"):
+    if asset.kind in ("animation", "overlay", "sequence"):
         return [p for p in asset.drafts if not p.stem.endswith("-sheet")]
     log_of = logged(assets(root) / asset.object)
     return [p for p in asset.drafts if not to_look_at(p, log_of) and p.suffix != ".js"]
@@ -70,7 +70,7 @@ def assets_of(root, docs, id):
         type = type_of(root, item) if item.path or kind != "picture" else "sprite"
         made[kind, what] = Asset(id, what, type, kind, drafts=paths)
     for folder, record in records(root, id):
-        if "to" not in record:  # only kept for a scene
+        if "to" not in record:  # only kept for a sequence
             continue
         kind, what = record["kind"], folder.name
         steps = record.get("recipe") or [{}]

@@ -14,7 +14,7 @@ from ..install.pixelfx import PIXELFX
 from ..shared.files import assets, draft_folder_of, game_here, repo
 
 NAME = re.compile(r"[a-z0-9-]+/[a-z0-9-]+\.js")
-CODES = ".code"  # in the object's drafts. No scene can have a folder called that
+CODES = ".code"  # in the object's drafts. No sequence can have a folder called that
 
 
 def is_own(effect):
@@ -42,7 +42,7 @@ def named(text):
 
 
 def code_of(effect, beside=None):
-    """The file with its code. A scene names one as it does its pictures too: by where it is from the scene's own folder."""
+    """The file with its code. A sequence names one as it does its pictures too: by where it is from the sequence's own folder."""
     if beside and (beside / effect).is_file():
         return beside / effect
     name = named(effect)

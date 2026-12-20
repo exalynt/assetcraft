@@ -17,7 +17,7 @@ OWN = {
     "effect": "find, preview and export pixelfx's ready-made effects",
     "parts": "move the parts of one picture, without a GPU",
     "overlay": "put your own art on a character, so it moves with its animations",
-    "scene": "put sprites, animations, effects and loose parts on one timeline",
+    "sequence": "put sprites, animations, effects and loose parts on one timeline",
     "backdrop": "make a background repeat sideways, and watch its layers go by",
     "ui": "a button's states, panels that stretch, and a shine, from one drawing",
     "loop": "make music or ambience repeat without a gap",

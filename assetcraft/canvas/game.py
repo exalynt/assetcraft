@@ -15,7 +15,7 @@ from ..shared.files import assets
 from .shown import animation_facts, guessed, shown, take_of, worn_facts
 
 SOUNDS = ("sfx", "music", "voice")
-BY_NAME = ("animation", "overlay", "scene")  # these are accepted by their name, and the others by the version's file
+BY_NAME = ("animation", "overlay", "sequence")  # these are accepted by their name, and the others by the version's file
 
 
 def palette_of(root, over):
@@ -116,7 +116,7 @@ def asset_of(root, asset, log_of, moves, palette, used):
     for name, path, facts in drafts_of(root, asset, log_of, moves) if asset.drafts else ():
         pick = asset.name if asset.kind in BY_NAME else next(
             str(p.relative_to(root)) for p in asset.drafts if p.stem == name)
-        add(path.name, asset.id if asset.kind in ("animation", "scene") else name, path, facts, draft=True, pick=pick)
+        add(path.name, asset.id if asset.kind in ("animation", "sequence") else name, path, facts, draft=True, pick=pick)
     to = asset.accepted["to"] if asset.accepted else None
     return {"id": key, "object": asset.object, "name": asset.id, "type": asset.type, "kind": asset.kind, "status": asset.status,
             "working": bool(asset.drafts), "description": str((asset.entry or {}).get("description") or ""), "items": items,
