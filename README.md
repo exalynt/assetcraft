@@ -256,7 +256,8 @@ looks and sounds like one thing:
 
 - **Drag things beside each other**, such as an enemy onto the backdrop it walks in. Everything
   is at its true size, and zooms in whole steps, so pixels stay pixels. Animations and effects play.
-- **Search the sidebar, and click an asset** to put it on the canvas or take it off.
+- **Search the sidebar, and click an asset** to put it on the canvas or take it off. The buttons
+  under the search show only some types, or only the scenes.
 - **Sort it** by collection, object or type, or by any kind of group your game has, such as
   its levels. *Tidy* lines everything up again.
 - **Show sprite sheets** under their animations, with the frame that's playing lit.
@@ -292,7 +293,9 @@ script:
       - {shows: object:volt#heavy-sound}
 ```
 
-On the canvas, open it from the sidebar, or with `assetcraft canvas --scene <id>`:
+Every scene has an `id`, which is what commands and your agent call it, and a `name` for people. On the
+canvas, the *Scenes* button shows only those, and the search finds one by its name, its ID, what's said
+of it, or anyone who's in it. Or open it with `assetcraft canvas --scene <id>`. Then:
 
 - **Play it**, with its sounds, stop it anywhere, and drag the bar to look at any moment. It shows
   the newest of everything, or only what's accepted, as the game has it.

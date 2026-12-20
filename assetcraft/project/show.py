@@ -3,7 +3,8 @@ import json
 import sys
 
 from ..game.sources import home_of
-from ..scenes.scene import objects_in, the_scene, worked_out
+from ..scenes.scene import the_scene, worked_out
+from ..scenes.script import objects_in
 from ..shared.docs import HEX, STYLE
 from ..shared.files import repo
 from .assets import all_of, details, versions
@@ -36,7 +37,7 @@ def list_all(a):
         assets = [x for x in o.assets if a.type in (None, x.type) and a.status in (None, x.status)]
         if assets or not (a.type or a.status):
             found.append((o, over, groups, assets))
-    scenes = [d for d in docs.of("scene") if not (a.group or a.type or a.status)
+    scenes = [d for d in docs.of("scene") if not a.group and not a.status and a.type in (None, "scene")
               and (not a.collection or docs.collection_of(d) is docs.all[f"collection:{a.collection.removeprefix('collection:')}"])]
     if a.json:
         return print(json.dumps({
@@ -53,7 +54,7 @@ def list_all(a):
     for d in scenes:
         shows = d.data.get("objects")
         print(f"{d.ref}, {d.name}: {len(shows) if isinstance(shows, list) else 0} in it" + (", with a script" if d.data.get("script") else ""))
-    if not found:
+    if not found and not scenes:
         print("There's nothing like that here." if a.collection or a.group or a.type or a.status else f"{root.name} has no objects yet.")
     if docs.wrong:
         print(f"\n{len(docs.wrong)} of its docs can't be read. Run: assetcraft validate")

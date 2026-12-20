@@ -2,13 +2,22 @@ import { useMemo, useRef, useState } from "react";
 import { Details } from "./Details.tsx";
 import { Frames, Wave } from "./Frames.tsx";
 import { KindIcon, KINDS, Line, NAMES } from "./kinds.tsx";
-import { isShown, sections, TYPES, waysToSort, type Section } from "./layout.ts";
+import { isShown, said, scenesFor, sections, TYPES, waysToSort, type Section } from "./layout.ts";
 import { add, remove, set, sortBy, useCanvas } from "./store.ts";
 import { openScene, toBoard, useScene } from "./scene.ts";
 import { DRAGGED } from "./Stage.tsx";
-import type { Asset, AssetType, Entry } from "./types.ts";
+import type { Asset, Entry, Scene, Wanted } from "./types.ts";
 
-const pickType = (type: AssetType) => set((s) => ({ only: s.only.includes(type) ? s.only.filter((t) => t !== type) : [...s.only, type] }));
+const pickType = (type: Wanted) => set((s) => ({ only: s.only.includes(type) ? s.only.filter((t) => t !== type) : [...s.only, type] }));
+
+const SCENES = "scenes";
+const foldOrNot = (key: string) =>
+  set((s) => {
+    const next = { ...s.folded };
+    if (next[key]) delete next[key];
+    else next[key] = true;
+    return { folded: next };
+  });
 
 export function Sidebar() {
   const open = useCanvas((s) => s.open);
@@ -33,7 +42,7 @@ function Rail({ seek }: { seek: () => void }) {
       <button type="button" className="tool round" aria-label="Open the sidebar" title="Open the sidebar" onClick={() => set({ open: true })}>
         <Line name="panelOpen" />
       </button>
-      <button type="button" className="tool round" aria-label="Search all assets" title="Search all assets" onClick={seek}>
+      <button type="button" className="tool round" aria-label="Search assets and scenes" title="Search assets and scenes" onClick={seek}>
         <Line name="search" />
       </button>
       <hr />
@@ -49,6 +58,15 @@ function Rail({ seek }: { seek: () => void }) {
           <KindIcon type={t} size={25} />
         </button>
       ))}
+      <button
+        type="button"
+        className={`tool round scenic${only.includes("scene") ? " on" : ""}`}
+        aria-label="Find Scenes"
+        title="Scenes"
+        onClick={() => set({ open: true, only: ["scene"] })}
+      >
+        <Line name="scene" size={25} />
+      </button>
     </nav>
   );
 }
@@ -62,7 +80,6 @@ function useFound(): { section: Section; assets: Asset[] }[] {
   const show = useCanvas((s) => s.layout.show);
   return useMemo(() => {
     if (!game) return [];
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const objects = new Map(game.objects.map((o) => [o.id, o]));
     const groups = new Map(game.groups.map((g) => [g.id, g.name]));
     const collections = new Map(game.collections.map((c) => [c.id, c.name]));
@@ -81,8 +98,7 @@ function useFound(): { section: Section; assets: Asset[] }[] {
         collections.get(o.collection ?? ""),
         ...o.groups.map((g) => groups.get(g)),
       ];
-      const text = about.join(" ").toLowerCase();
-      return words.every((w) => text.includes(w));
+      return said(query, about);
     };
     return sections(game, by, NAMES)
       .map((section) => ({ section, assets: section.assets.filter(fits) }))
@@ -96,6 +112,7 @@ function Library({ focus }: { focus: boolean }) {
   const only = useCanvas((s) => s.only);
   const by = useCanvas((s) => s.layout.by);
   const found = useFound();
+  const scenes = useMemo(() => (game ? scenesFor(game, query, only) : []), [game, query, only]);
   const scene = useScene((s) => !!s.id);
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -112,8 +129,8 @@ function Library({ focus }: { focus: boolean }) {
           <input
             ref={input}
             type="search"
-            aria-label="Search all assets"
-            placeholder="Search all assets"
+            aria-label="Search assets and scenes"
+            placeholder="Search assets and scenes"
             value={query}
             autoFocus={focus}
             onChange={(e) => set({ query: e.target.value })}
@@ -139,6 +156,10 @@ function Library({ focus }: { focus: boolean }) {
               {NAMES[t]}
             </button>
           ))}
+          <button type="button" className="scenic" aria-pressed={only.includes("scene")} onClick={() => pickType("scene")}>
+            <Line name="scene" size={22} />
+            Scenes
+          </button>
         </div>
         {game && (
           <label className="by">
@@ -154,11 +175,19 @@ function Library({ focus }: { focus: boolean }) {
         )}
       </div>
       <div className="list">
-        <Scenes />
+        {scenes.length > 0 && <Scenes scenes={scenes} />}
         {found.map(({ section, assets }) => (
           <Group key={section.id} section={section} assets={assets} />
         ))}
-        {game && !found.length && <p className="none">{query ? `Nothing matches “${query}”.` : "There's nothing like that yet."}</p>}
+        {game && !found.length && !scenes.length && (
+          <p className="none">
+            {query
+              ? `Nothing matches “${query}”.`
+              : only.join() === "scene"
+                ? "There are no scenes yet. Ask your agent to show some of the game's objects together."
+                : "There's nothing like that yet."}
+          </p>
+        )}
       </div>
       {!scene && <Details />}
     </aside>
@@ -170,18 +199,11 @@ function Group({ section, assets }: { section: Section; assets: Asset[] }) {
   const folded = useCanvas((s) => !s.query && !!s.folded[key]);
   const { mine, on } = useOn(assets);
   const full = on.length === mine.length;
-  const fold = () =>
-    set((s) => {
-      const next = { ...s.folded };
-      if (next[key]) delete next[key];
-      else next[key] = true;
-      return { folded: next };
-    });
   const all = () => (full ? remove(on) : add(mine.filter((id) => !on.includes(id))));
   return (
     <section>
       <div className="group">
-        <button type="button" className="fold" aria-expanded={!folded} onClick={fold}>
+        <button type="button" className="fold" aria-expanded={!folded} onClick={() => foldOrNot(key)}>
           <Line name="turn" size={16} />
           <span className="name">{section.name}</span>
           <span className="count">{assets.length}</span>
@@ -197,35 +219,39 @@ function Group({ section, assets }: { section: Section; assets: Asset[] }) {
   );
 }
 
-/* The game's scenes, before its assets, while nothing else is looked for. */
-function Scenes() {
-  const scenes = useCanvas((s) => s.game?.scenes);
-  const query = useCanvas((s) => s.query.toLowerCase().trim());
-  const only = useCanvas((s) => s.only.length);
-  const id = useScene((s) => s.id);
-  const found = only ? [] : (scenes ?? []).filter((s) => `${s.name} ${s.id} ${s.description} scene`.toLowerCase().includes(query));
-  if (!found.length) return null;
+/* The game's scenes, before its assets. */
+function Scenes({ scenes }: { scenes: Scene[] }) {
+  const folded = useCanvas((s) => !s.query && !!s.folded[SCENES]);
+  const open = useScene((s) => s.id);
   return (
     <section aria-label="Scenes" className="scenes">
-      <h3>
-        Scenes <span className="count">{found.length}</span>
-      </h3>
-      {found.map((s) => (
-        <button
-          key={s.id}
-          type="button"
-          className={`row on${s.id === id ? " picked" : ""}`}
-          aria-current={s.id === id}
-          title={s.description}
-          onClick={() => openScene(s.id)}
-        >
-          <span className="thumb">
-            <Line name="scene" />
-          </span>
-          <span className="name">{s.name}</span>
-          {s.newest.wrong.length > 0 && <span className="todo">can't play</span>}
+      <div className="group">
+        <button type="button" className="fold" aria-expanded={!folded} onClick={() => foldOrNot(SCENES)}>
+          <Line name="turn" size={16} />
+          <span className="name">Scenes</span>
+          <span className="count">{scenes.length}</span>
         </button>
-      ))}
+      </div>
+      {!folded &&
+        scenes.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className={`row on${s.id === open ? " picked" : ""}`}
+            aria-current={s.id === open}
+            title={s.description}
+            onClick={() => openScene(s.id)}
+          >
+            <span className="thumb">
+              <Line name="scene" />
+            </span>
+            <span className="name">
+              {s.name}
+              <small>{s.id}</small>
+            </span>
+            {s.newest.wrong.length > 0 && <span className="todo">can't play</span>}
+          </button>
+        ))}
     </section>
   );
 }

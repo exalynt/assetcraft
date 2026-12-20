@@ -25,7 +25,7 @@ import {
   type Pos,
   type Show,
 } from "./layout.ts";
-import type { Asset, AssetType, Entry, Game } from "./types.ts";
+import type { Asset, Entry, Game, Wanted } from "./types.ts";
 
 /* Only whole steps, so that a pixel of the art is always as large as the one beside it. */
 export const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 6, 8];
@@ -44,7 +44,7 @@ type State = {
   dragging: boolean;
   open: boolean;
   query: string;
-  only: AssetType[];
+  only: Wanted[];
   folded: Record<string, true>;
   playing: string | null;
   asking: Asking | null;

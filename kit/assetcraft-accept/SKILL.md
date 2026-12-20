@@ -41,7 +41,7 @@ Liking one thing accepts that one, and not the rest. If it isn't clear which ver
 
 - It runs until it's stopped, so start it in the background, or have the user run it in a terminal of their own. It prints its address, and one that's open already is opened again. New versions appear in it by themselves, so start it once.
 - It's for the user's eyes. To look at a file yourself, open the file.
-- **It plays the game's scenes too**: parts of the game with several objects in them, with the newest drafts or only with what's accepted. `assetcraft-scenes` makes them. Saving there writes where things stand in the scene's file.
+- **It plays the game's scenes too**: parts of the game with several objects in them, with the newest drafts or only with what's accepted. They're in its sidebar, and its search finds them by name, ID or who's in them. `assetcraft-scenes` makes them. Saving there writes where things stand in the scene's file.
 - They can accept a version or throw drafts away there too. So run `assetcraft list` before you go on from what you remember.
 
 ## Accepting

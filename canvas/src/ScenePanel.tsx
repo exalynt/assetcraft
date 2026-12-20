@@ -84,7 +84,7 @@ function MadeOf({ object, clicked, placed }: { object: string; clicked: string; 
   const tried = useScene((s) => (placed ? s.over[placed.key] : undefined));
   const all = game.assets.filter((a) => a.object === object && (a.items.length > 0 || a.listed)).sort((a, b) => TYPES.indexOf(a.type) - TYPES.indexOf(b.type));
   const [known, more] = [all.filter((a) => a.listed), all.filter((a) => !a.listed)];
-  const also = game.scenes.filter((s) => s.id !== id && s.newest.objects?.some((o) => o.object === object));
+  const also = game.scenes.filter((s) => s.id !== id && s.uses.includes(object));
   const rows = (assets: Asset[]) => assets.map((a) => <Part key={a.id} asset={a} clicked={a.id === clicked} placed={placed} tried={tried?.shows} />);
   return (
     <>

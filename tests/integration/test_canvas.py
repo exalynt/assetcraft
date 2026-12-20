@@ -124,6 +124,7 @@ def test_a_scene_is_played_with_what_is_tried_in_it_and_nothing_is_written(canva
     path = game.write(".assetcraft/scenes/duel.md", DUEL)
     [duel] = json.loads(canvas.get("/api/game"))["scenes"]
     [track] = duel["newest"]["script"]["tracks"]
+    assert (duel["name"], duel["uses"], duel["collection"]) == ("The duel", ["robot"], "robots")
     assert (duel["id"], track["points"], track["w"]) == ("duel", [[0, 8, 16]], 64) and canvas.get(f"/file/{track['file']}")
     tried = canvas.post("/api/scene", {"scene": "duel", "mode": "newest", "over": {"robot": {"at": [50, 80]}}})
     assert tried["script"]["tracks"][0]["points"] == [[0, 18, 16]] and path.read_text() == DUEL

@@ -221,6 +221,7 @@ script:
 
 | Field | Is |
 | --- | --- |
+| `id`, `name`, `description` (needed) | As in every doc. The canvas finds a scene by them, and by the objects in it |
 | `size` (needed) | How wide and high it is, in the game's own pixels |
 | `objects` (needed) | What's in it from the start, from back to front |
 | `script` | What happens: steps, one after the other. Without one, everything stands there and plays by itself |
@@ -293,7 +294,7 @@ are never in git, so a version you didn't accept is gone for good.
 | Command | Does |
 | --- | --- |
 | `assetcraft init [name]` | Starts a game's collection for you to fill in, and moves what an older assetcraft left in `.assets/` |
-| `assetcraft list` | Every object and its assets, and the scenes. `--collection`, `--group`, `--type` and `--status` narrow it down |
+| `assetcraft list` | Every object and its assets, and the scenes. `--collection`, `--group`, `--type` and `--status` narrow it down, and `--type scene` is only the scenes |
 | `assetcraft show object:toad` | The toad, with everything from its collection and groups that it has to fit. Also takes a collection, a group, an asset or a scene, and `toad` or `toad/croak` |
 | `assetcraft validate` | What's wrong in the docs, such as a reference to nothing, an ID used twice or a field that isn't one. Exits 1 if anything is |
 | `assetcraft canvas` | All of it in the browser, to see beside each other. Sorts by collection, by each `kind` of group, by object and by type. `--scene pond-fight` opens it at a scene |

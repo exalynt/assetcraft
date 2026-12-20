@@ -262,7 +262,11 @@ export function SceneView() {
             <Line name="back" />
             Canvas
           </button>
-          <h1>{scene.name}</h1>
+          <h1 title={scene.description}>
+            {scene.name}
+            {/* What an agent and the commands call it. */}
+            <small>scene:{scene.id}</small>
+          </h1>
           <Unsaved />
           <div role="group" aria-label="Show" className="switch">
             {MODES.map((m) => (

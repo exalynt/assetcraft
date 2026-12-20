@@ -58,7 +58,20 @@ def test_it_is_in_the_list_and_its_objects_say_so(duel):
     assert "seen in: scene:duel" in duel.run("show robot")
 
 
+def test_the_list_can_be_only_the_scenes(duel):
+    assert duel.run("list --type scene") == "scene:duel, The duel: 2 in it, with a script\n"
+    (duel.root / ".assetcraft/scenes/duel.md").unlink()
+    assert "There's nothing like that here." in duel.run("list --type scene")
+
+
+def test_two_scenes_cannot_have_one_id(duel):
+    duel.write(".assetcraft/scenes/other.md", DUEL)
+    assert "scene:duel is .assetcraft/scenes/duel.md already" in duel.refuses("validate")
+
+
 @pytest.mark.parametrize("old, new, says", [
+    ("^id: duel\n", "", "its `id` has to be lowercase words"), ("^id: duel", "id: The Duel", "its `id` has to be lowercase words"),
+    ("^name: .*\n", "", "it needs a `name`"), ("^description: .*\n", "", "it needs a `description`"),
     ("size:", "big:", "needs a `size`"), ("robot.there", "robot.gone", "no cue `gone`"),
     ("object:robot#slide, at", "object:robot#hop, at", "no object:robot#hop"),
     ("^description", "look: grim\ndescription", "`look` isn't a field of a scene"),

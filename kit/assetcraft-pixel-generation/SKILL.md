@@ -42,6 +42,7 @@ assetcraft unload                                   # free the GPU now
 - Pictures are `<asset>-s<seed>.png`, and several at once also get `<asset>-choices.png`, with all of them side by side. `pixelate` and `cutout` write where `-o` says, so give them the same folder. `prompts.jsonl` there has what made each: the prompt, seed and size make the same output again.
 - Look at pictures yourself with Read, then show them to the user as markdown links relative to the workspace, which VS Code opens in a tab. For several, link the choices first.
 - When they've picked, accept that one, as below. For a sprite, that's the finished one from `pixelate`, and not the big picture.
+- To see one at its true size with the game's other things, such as a character in front of its background, put it in a scene: `assetcraft-scenes`.
 
 ## When they like it, or it's finished
 

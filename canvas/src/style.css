@@ -264,6 +264,15 @@ p {
   font-size: 12px;
   font-weight: 500;
 }
+.types .scenic {
+  grid-column: 1 / -1;
+  height: 34px;
+  flex-direction: row;
+  gap: 8px;
+}
+.scenic .icon {
+  color: var(--link);
+}
 .types button:hover {
   border-color: #3f5777;
 }
@@ -783,6 +792,13 @@ p {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.screen h1 small {
+  margin-left: 10px;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 400;
+  user-select: text;
+}
 .unsaved {
   display: flex;
   gap: 6px;
@@ -909,14 +925,10 @@ p {
 .inside h2 {
   padding-right: 34px;
 }
-:is(.inside, .scenes) h3 {
+.inside h3 {
   margin: 8px 0 0;
   font-size: 14px;
   font-weight: 700;
-}
-.scenes h3 {
-  margin: 8px 6px 4px;
-  font-size: 14.5px;
 }
 .scenes .thumb {
   color: var(--link);

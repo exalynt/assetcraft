@@ -53,6 +53,7 @@ The model can't play a tune again that it made before, so tracks share a sound, 
 
 All music comes out equally loud, at -23 LUFS, and so does every sound effect and spoken line. So at the same volume, music is as loud as what it plays under: **the game sets its volume, where it plays it**. When you put it in the code, start at 0.3 to 0.5 under effects and voices, say it's a guess, and let the user change it by ear. A loop is as loud as the piece it's from.
 
+- **To let the user hear it under a fight, or a place's other sounds**, put it in a scene, with `assetcraft-scenes`. A scene has volumes of its own, to try some out, and the game's stay as they are.
 - **"Too loud" or "too quiet"** is most often about its volume in the game, so change it there. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
 - **You can't hear them, but `assetcraft level <files>` measures any sound**, also one from elsewhere. Without `--to` it changes nothing.
 - **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change the volume in the code by the difference: half for each 6 dB that the new one is louder.

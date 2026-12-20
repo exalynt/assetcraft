@@ -11,6 +11,7 @@ It's like a very simple game loop: several things act at once, each can have a q
 
 ```bash
 # Run it in the game's repository. None of it uses the GPU.
+assetcraft list --type scene              # the scenes there are, by ID and name
 assetcraft show toad                      # what an object has to show: its animations, overlays, effects and sounds
 assetcraft validate                       # what's wrong in a scene. Run it after every change to one
 assetcraft show scene:pond-fight          # who's in it, and what happens when, in ms
@@ -52,12 +53,13 @@ script:
 ---
 ```
 
+- **`id`, `name` and `description` are needed.** The ID is lowercase words joined by hyphens, and the game has only one scene with it: it's what every command takes, and `scene:pond-fight` names it anywhere. The name is what the user calls it, and the description says what's seen. Make all three say which moment of the game it is, not `test` or `scene-2`: the user finds it on the canvas by them, and by who's in it.
 - **`size`** is the game's screen, or the part of it that's shown, in the game's own pixels. Take it from the game's code or its backdrop.
 - **`objects`** is what's in it from the start, **from back to front**, so the backdrop comes first. Each `shows` an asset, which is what it goes back to whenever it isn't doing something else.
 - **`at`** is where it stands: the middle of the bottom of its own frame. An effect is put by its origin, and without `at` it fills the scene, as rain does. A backdrop needs none.
 - **`flip: true`** mirrors it. Art that faces right walks left that way. It stays mirrored until it's told otherwise: walking left doesn't turn it around.
 - **`wears: {damage: 2}`** puts version 2 of an overlay on it, and it stays on through everything it does next. `0` takes it off.
-- **An `id`** is only needed when the script has to tell two of the same object apart. Without one, the script uses the object's own.
+- **An `id` of an object** is only needed when the script has to tell two of the same object apart. Without one, the script uses the object's own.
 - **A sound among the `objects`** plays all the time, as ambience or music. `volume` is from 0 to 1, and all of assetcraft's sounds are equally loud at 1.
 - **`repeat: true`** starts it over. Without it, it stops on its last moment.
 
@@ -110,11 +112,11 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 
 ## The steps
 
-1. **`assetcraft show`** for each object that's to be in it. Use only what's there, and never make art for a scene without being asked. What isn't made yet can be in it all the same: it's an outline with its name, which shows what's still missing.
+1. **Look for one that's there already**, with `assetcraft list --type scene`, and change that when it's the same moment of the game. Then **`assetcraft show`** for each object that's to be in it. Use only what's there, and never make art for a scene without being asked. What isn't made yet can be in it all the same: it's an outline with its name, which shows what's still missing.
 2. **Set the stage first**: the backdrop, and who stands where. Put feet on the floor that's drawn, and look at how far an attack reaches to see how close two fighters have to be.
 3. **Then the script, a step at a time**: who comes in, what they do, what answers it. Keep it under about 20 s. Two short scenes say more than one long one.
 4. **`validate`, then look at it yourself**: read the page that `assetcraft scene preview` prints. Check that feet stay on the floor, that each hit touches what it hits, that nobody slides while standing, and that whoever goes left faces left. Fix that before the user sees it.
-5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself.
+5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself, and has all scenes under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
 
 `note:` lines say what isn't shown as it will be, such as an asset that isn't made. They aren't mistakes.
 

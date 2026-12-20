@@ -12,6 +12,7 @@ from ..animation.sequence import sequence_pictures
 from ..game.made import logged
 from ..game.sources import home_of
 from ..project.assets import all_of, versions
+from ..scenes.script import objects_in
 from ..scenes.timeline import MODES, played
 from ..shared.docs import HEX
 from ..shared.files import assets
@@ -176,10 +177,12 @@ def assets_in(root, objects, docs, only=None):
     return out
 
 
-def scene_of(root, doc, stock, over=None):
+def scene_of(root, docs, doc, stock):
     """A scene with all that's needed to play it: with the newest drafts, and as the game has it."""
-    ways = {mode: played(root, doc, stock, mode, over) for mode in MODES}
-    return {"id": doc.id, "name": doc.name, "description": str(doc.data.get("description") or ""), **ways}
+    ways = {mode: played(root, doc, stock, mode) for mode in MODES}
+    over = docs.collection_of(doc)
+    return {"id": doc.id, "name": doc.name, "description": str(doc.data.get("description") or ""), "collection": over and over.id,
+            "uses": sorted(objects_in(doc)), **ways}
 
 
 def game_of(root):
@@ -192,7 +195,7 @@ def game_of(root):
         out["objects"].append({"id": o.id, "name": o.doc.name if o.doc else o.id.replace("-", " ").capitalize(), "collection": over and over.id,
                                "groups": [g.id for g in docs.groups_of(o.doc)], "palette": palette_of(root, docs.over(o.doc))})
     out["assets"] = assets_in(root, objects, docs)
-    out["scenes"] = [scene_of(root, d, out["assets"]) for d in docs.of("scene")]
+    out["scenes"] = [scene_of(root, docs, d, out["assets"]) for d in docs.of("scene")]
     return out
 
 

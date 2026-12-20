@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { bounds, boxOf, empty, entriesOf, followed, freePlace, here, hits, openSheet, sections, shutSheet, tidied, waysToSort, type Layout } from "./layout.ts";
-import type { Asset, AssetType, Game, Item } from "./types.ts";
+import {
+  bounds,
+  boxOf,
+  empty,
+  entriesOf,
+  followed,
+  freePlace,
+  here,
+  hits,
+  openSheet,
+  scenesFor,
+  sections,
+  shutSheet,
+  tidied,
+  waysToSort,
+  type Layout,
+} from "./layout.ts";
+import type { Asset, AssetType, Game, Item, Scene } from "./types.ts";
 
 const NAMES = { sprite: "Sprites", animation: "Animations", effect: "Effects", backdrop: "Backdrops", ui: "UI", sfx: "SFX", music: "Music", voice: "Voice" };
 const VIEW = { x: 0, y: 0, w: 600, h: 400 };
@@ -118,5 +134,21 @@ describe("a free place", () => {
   it("is below everything when the view is full", () => {
     const l = { ...empty("object"), pos: { [toad.id]: { x: 0, y: 0 } } };
     expect(freePlace([toad, imp], l, imp, { x: 0, y: 0, w: 60, h: 60 }, { x: 0, y: 0 }).y).toBeGreaterThan(bounds([toad], l)!.h);
+  });
+});
+
+describe("looking for scenes", () => {
+  const scene = (id: string, name: string, uses: string[]): Scene => {
+    const nothing = { wrong: [], notes: [] };
+    return { id, name, description: "Mud everywhere.", collection: "bog", uses, newest: nothing, accepted: nothing };
+  };
+  const g: Game = { ...game(TOAD, IMP), scenes: [scene("pond-fight", "Trouble at the pond", ["toad", "menu"]), scene("mine-start", "Into the dark", ["imp"])] };
+  const ids = (query: string, ...only: ("scene" | AssetType)[]) => scenesFor(g, query, only).map((s) => s.id);
+  it("finds them by ID, name, description, collection, and who's in them", () => {
+    expect(["pond-fight", "TROUBLE", "mud pond", "toad", "menu trouble"].map((q) => ids(q))).toEqual(Array(5).fill(["pond-fight"]));
+    expect([ids(""), ids(" scene "), ids("bog"), ids("castle")]).toEqual([ids(""), ids(""), ids(""), []]);
+  });
+  it("shows them alone, beside a type, or not at all", () => {
+    expect([ids("", "scene").length, ids("", "sprite", "scene").length, ids("", "sprite").length]).toEqual([2, 2, 0]);
   });
 });

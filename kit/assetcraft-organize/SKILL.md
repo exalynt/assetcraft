@@ -20,7 +20,7 @@ An asset is a `draft` while versions of it are being tried, and `accepted` once 
 # Run it in the game's repository. None of it uses the GPU.
 assetcraft init "Bog and Ember"          # starts .assetcraft/ and the game's collection, to fill in. Moves what an older assetcraft left
 assetcraft list                          # every object and its assets: to make, draft or accepted. And the scenes
-assetcraft list --group swamp --status draft     # also --collection and --type
+assetcraft list --group swamp --status draft     # also --collection and --type. --type scene is only the scenes
 assetcraft canvas                        # all of it in the user's browser, sorted by any kind of group. Runs until it's stopped
 assetcraft show toad                     # one object, with all it has to fit from its collection and groups. Also group:swamp, scene:pond-fight, or toad/croak
 assetcraft validate                      # what's wrong in the docs. Run it after every change to one
@@ -86,7 +86,7 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 ```
 
 - **Everything is named by its type and its ID**, the same everywhere: `collection:bog-and-ember`, `group:swamp`, `object:toad`, and an asset as `object:toad#croak`. IDs are lowercase words joined by hyphens. In a command that takes `--name`, the toad's croak is `toad/croak`.
-- **`name` and `description` are needed** in each. `kind` is too, in a group: what groups like it are called, in one word of the user's own, such as `level`, `chapter` or `role`.
+- **`id`, `name` and `description` are needed** in each, scenes too. `kind` is too, in a group: what groups like it are called, in one word of the user's own, such as `level`, `chapter` or `role`.
 - **`theme`, `look`, `colors`, `move`, `sound`, `music` and `never` go in any of them**, for all that belongs to it. Only the ones that say something.
 - **`colors` is what `--palette` takes**: a finished picture, by its path from the top of the repository, or a list of hex colors in quotes: `['#203010', '#80a040']`. When no one sprite has them all, make a small picture with one pixel for each, and keep it with the art.
 - **An asset's `type`** is `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a sequence is an `animation`.

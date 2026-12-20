@@ -61,5 +61,6 @@ Its corners never change. One column and one row between them repeat, so the she
 - **Coins, level-ups, confetti, screen transitions**: `assetcraft effect list ui`, and `transitions`.
 - **Sounds**: hover, press, back and not allowed, from one source, such as wood. Short and quiet, since they're heard hundreds of times. `assetcraft-sound-effects`.
 - **Music**: `assetcraft-sound-music` has what suits a title and a menu.
+- **All of it together, as the player sees it**: put the backdrop, the buttons and the music in a scene, with `assetcraft-scenes`.
 
 Where things go, what a pixel size is, and what to do about the GPU are in `assetcraft-pixel-generation`. Once the user likes one, or it's finished, use `assetcraft-accept`.

@@ -30,6 +30,7 @@ To fix one line, make it again with another `--seed`, or change its punctuation.
 
 Every line comes out equally loud, a whisper as much as a shout, at -23 LUFS, and so does every sound effect and piece of music. **The game sets the volume of each, where it plays it.** When you put lines in the code, start them at 1, with the music lower while they're spoken, say it's a guess, and let the user change it by ear.
 
+- **To let the user hear a line in time with what happens**, put it in a scene, with `assetcraft-scenes`. A scene has volumes of its own, to try some out, and the game's stay as they are.
 - **"Too loud" or "too quiet"** is most often about its volume in the game, so change it there. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
 - **You can't hear them, but `assetcraft level <files>` measures any sound**, also one from elsewhere. Without `--to` it changes nothing.
 - **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change the volume in the code by the difference: half for each 6 dB that the new one is louder.

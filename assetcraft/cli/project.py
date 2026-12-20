@@ -23,7 +23,7 @@ def init_command(
 def list_command(
     collection: Annotated[str | None, typer.Option("--collection", metavar="ID")] = None,
     group: Annotated[str | None, typer.Option("--group", metavar="ID")] = None,
-    type: Annotated[Literal[TYPES] | None, typer.Option("--type")] = None,
+    type: Annotated[Literal[(*TYPES, "scene")] | None, typer.Option("--type", help="of an asset, or scene for only the scenes")] = None,
     status: Annotated[Literal[STATES] | None, typer.Option("--status")] = None,
     json: Json = False,
 ):

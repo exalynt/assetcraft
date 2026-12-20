@@ -23,6 +23,15 @@ def as_list(value):
     return value if isinstance(value, list) else [value]
 
 
+def objects_in(doc):
+    """The objects it shows anything of, also while what's written of it isn't right yet."""
+    objects, script = doc.data.get("objects"), doc.data.get("script")
+    shows = [p.get("shows") for p in (objects if isinstance(objects, list) else []) if isinstance(p, dict)]
+    for step in script if isinstance(script, list) else []:
+        shows += [a.get("shows") for a in as_list(step.get("add") or []) if isinstance(a, dict)] if isinstance(step, dict) else []
+    return {m[1] for s in shows if isinstance(s, str) and (m := ASSET.fullmatch(s))}
+
+
 def whole(value):
     return isinstance(value, int) and not isinstance(value, bool)
 

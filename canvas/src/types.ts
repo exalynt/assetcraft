@@ -1,5 +1,7 @@
 /* What `assetcraft canvas` sends. See assetcraft/canvas/game.py. */
 export type AssetType = "sprite" | "animation" | "effect" | "backdrop" | "ui" | "sfx" | "music" | "voice";
+/* What the sidebar can be narrowed down to. */
+export type Wanted = AssetType | "scene";
 export type Status = "to make" | "draft" | "accepted";
 
 /* A sheet at its true size: a frame of w by h, in so many columns and rows. Each step is a frame and how many ms it's shown. A still one has none. */
@@ -93,7 +95,8 @@ export type Played = {
   script?: Script;
 };
 export type Mode = "newest" | "accepted";
-export type Scene = { id: string; name: string; description: string } & Record<Mode, Played>;
+/* `uses` is every object it shows anything of, also those that only come on in its script. */
+export type Scene = { id: string; name: string; description: string; collection: string | null; uses: string[] } & Record<Mode, Played>;
 /* What's tried of an object in place of what the scene's doc says. Only where it stands can be saved. */
 export type Tried = { at?: [number, number]; shows?: string; wears?: Record<string, number>; flip?: boolean };
 

@@ -2,7 +2,7 @@
  * Where things are on the canvas. It's all in the game's own pixels, and none of
  * it knows about React or the page, so it can be tested by itself.
  */
-import type { Asset, AssetType, Entry, Game } from "./types.ts";
+import type { Asset, AssetType, Entry, Game, Scene, Wanted } from "./types.ts";
 
 export type Pos = { x: number; y: number };
 export type Box = Pos & { w: number; h: number };
@@ -64,6 +64,23 @@ export function waysToSort(game: Game): { by: By; name: string }[] {
     { by: "type", name: "Type" },
     ...(game.collections.length === 1 ? [{ by: "collection", name: "Collection" }] : []),
   ];
+}
+
+/* Whether all the words that are searched for are somewhere in what's said of it. */
+export function said(query: string, about: (string | null | undefined)[]): boolean {
+  const text = about.join(" ").toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+
+/* The scenes that are looked for, by their ID, their name and what's said of them, and by whoever is in them. */
+export function scenesFor(game: Game, query: string, only: Wanted[]): Scene[] {
+  if (only.length && !only.includes("scene")) return [];
+  const names = new Map(game.objects.map((o) => [o.id, o.name]));
+  const within = (s: Scene) => game.collections.find((c) => c.id === s.collection)?.name;
+  return game.scenes.filter((s) => said(query, [s.id, s.name, s.description, "scenes", within(s), ...s.uses.flatMap((o) => [o, names.get(o)])]));
 }
 
 export type Section = { id: string; name: string; type?: AssetType; assets: Asset[] };
