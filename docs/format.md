@@ -1,4 +1,4 @@
-# The format: collections, groups, objects and assets
+# The format: collections, groups, objects, assets and scenes
 
 What a game's assets are is written down in its repository, in `.assetcraft/`, as
 Markdown files with a few fields at the top. You and your agent write them, and
@@ -10,6 +10,7 @@ assetcraft reads them.
 | **Group** | Any way you want to divide it up | The swamp, level 2, enemies, power-ups |
 | **Object** | One character, place, thing or screen | The toad, the swamp's scenery, the main menu |
 | **Asset** | One piece of an object, which the game loads | The toad's croak |
+| **Scene** | A preview of some part of the game, with any number of objects in it | The fight at the pond |
 
 An asset is a **draft** while you're trying versions of it, and **accepted** once you
 say one is good. Those are the only two states. An asset that's written down and
@@ -25,6 +26,7 @@ has neither is still to be made.
   groups/enemies.md
   objects/toad.md
   objects/swamp.md
+  scenes/pond-fight.md
   assets/                    assetcraft's own. Nothing in it is moved or renamed by hand
     toad/
       croak-s1.mp3           a draft: one of the versions you're choosing from
@@ -110,7 +112,7 @@ folder. "The top of the repository" then means the top of that folder.
 ## What makes a file a doc
 
 Its frontmatter, the part between the two lines of `---`, starts with what it is:
-`assetcraft: collection`, `group` or `object`. Then comes its `id`.
+`assetcraft: collection`, `group`, `object` or `scene`. Then comes its `id`.
 
 - **Where the file is, and what it's called, say nothing.** Move, rename and sort the
   docs in `.assetcraft/` as you like. Nothing breaks. The folders above are only where
@@ -118,14 +120,14 @@ Its frontmatter, the part between the two lines of `---`, starts with what it is
 - **An ID is lowercase words joined by hyphens**, such as `bog-toad`. There's one doc of
   each type with an ID, so a group and an object can both be `swamp`.
 - **Anything else is named by its reference**, its type and its ID, the same everywhere:
-  `collection:bog-and-ember`, `group:swamp`, `object:toad`. An asset is its object's
+  `collection:bog-and-ember`, `group:swamp`, `object:toad`, `scene:pond-fight`. An asset is its object's
   reference, `#` and its own ID: `object:toad#croak`.
 - **The body is yours.** Whatever more there is to say goes under the frontmatter, in any
   shape. No tool reads anything out of it, and nothing is said in both places.
 - Text can be Markdown. Use `>-` for longer text over several lines.
 
 To change an ID, run `assetcraft rename object:toad object:bog-toad`. It changes every
-doc that names it, and an object's files.
+doc that names it, scenes too, and an object's files.
 
 ## The fields
 
@@ -133,12 +135,12 @@ Every doc has these, and needs them:
 
 | Field | Is |
 | --- | --- |
-| `assetcraft` | `collection`, `group` or `object` |
+| `assetcraft` | `collection`, `group`, `object` or `scene` |
 | `id` | Its ID |
 | `name` | What people call it |
 | `description` | What it is, in a sentence or two |
 
-Any doc can have these, for everything that belongs to it. Use the ones that say something:
+Any of them but a scene can have these, for everything that belongs to it. Use the ones that say something:
 
 | Field | Says |
 | --- | --- |
@@ -158,7 +160,7 @@ A **group** also has:
 
 | Field | Is |
 | --- | --- |
-| `kind` (needed) | What groups like this one are called, in one word of your own, such as `level`, `scene` or `role`. assetcraft never takes it to mean anything. It's a heading to sort by |
+| `kind` (needed) | What groups like this one are called, in one word of your own, such as `level`, `chapter` or `role`. assetcraft never takes it to mean anything. It's a heading to sort by |
 | `within` | The collection it's in |
 
 An **object** also has:
@@ -178,9 +180,92 @@ Each **asset** has:
 | `status` | `draft` or `accepted`. **assetcraft writes it.** Without one, it's still to be made |
 | `description` | What it is, in enough detail to make it |
 | `with` | Another asset it belongs to, or a list of them, such as the animation a sound goes with |
+| `cues` | Moments of it that a scene can time other things by, each with the number of its frame: `{hit: 13}`. For an animation that's the number in its `frames.png`, for a sequence its own, and for anything else it counts the sheet's frames from 0 |
 
 What can be worked out isn't written down: an asset's size, its frames, its length, how
 many versions there are, and where the game loads it from.
+
+## Scenes
+
+A scene puts objects together as a player would see them, at the game's own size, and can play a
+short script of what they do: a fight, an arrival, damage that builds up until something breaks.
+The [canvas](../README.md#scenes) plays it. It's only for looking at. The game never loads it,
+it has no status, and it always shows the newest version of everything in it, or only what's
+accepted, if you ask for that.
+
+`scenes/pond-fight.md`:
+
+```markdown
+---
+assetcraft: scene
+id: pond-fight
+name: Fight at the pond
+description: The toad goes up to the frog and slaps it, and leaves.
+size: [427, 240]
+repeat: true
+objects: # from back to front
+  - {shows: object:pond#pond}
+  - {shows: object:toad#idle, at: [60, 226]}
+  - {shows: object:frog#idle, at: [300, 226], flip: true}
+script:
+  - toad: {play: walk, to: [240, 226], ms: 1600}
+  - toad: {play: slap}
+    frog: {play: hurt, after: toad.hit, wears: {mud: 1}}
+    add:
+      - {shows: object:pond#splash, at: [270, 190], after: toad.hit}
+      - {shows: object:toad#slap-sound, after: toad.hit}
+  - wait: 500
+  - toad: {play: walk, flip: true, to: [60, 226], ms: 1600}
+---
+```
+
+| Field | Is |
+| --- | --- |
+| `size` (needed) | How wide and high it is, in the game's own pixels |
+| `objects` (needed) | What's in it from the start, from back to front |
+| `script` | What happens: steps, one after the other. Without one, everything stands there and plays by itself |
+| `repeat` | `true` starts the script over at its end. Otherwise it stops on its last moment |
+| `within` | The collection it's in, as for an object |
+
+Each of the **`objects`** has:
+
+| Field | Is |
+| --- | --- |
+| `shows` (needed) | The asset it shows whenever the script has it do nothing else. A sound plays all the time |
+| `at` | Where the middle of its bottom is, or an effect's origin. Without it, it stands in the middle of the scene's bottom, and an effect fills the scene |
+| `flip` | `true` mirrors it |
+| `wears` | Which version of its overlays is on it, such as `{damage: 2}` |
+| `id` | What the script calls it. Without one, that's its object's ID, so only a second one of the same object needs it |
+| `size` | For UI that stretches, or something that isn't made yet |
+| `volume` | A sound's, from 0 to 1 |
+
+In a **step** of the `script`, everything starts together, and the next step begins when every object
+in it is done. `wait: 500` is a pause. An object's ID says what it does, as one thing or as a list,
+which is a queue:
+
+| Field | Does |
+| --- | --- |
+| `play` | Plays another of its object's assets once |
+| `to`, with `ms` | Goes there, by whole pixels, in that time |
+| `at` | Puts it there at once |
+| `flip`, `wears` | Mirrors it, or changes what it wears, until that's changed again |
+| `after` | Waits so many ms, or for a cue of something that's playing in the same step, such as `toad.hit` |
+| `ms` | For how long. A loop and a still picture need it |
+| `stay` | `true` keeps its last frame, instead of going back to what it `shows` |
+
+`add` brings on one thing, or a list of them, that's gone when it's over. It doesn't hold the next
+step up, unless it's alone in its own:
+
+| Field | Is |
+| --- | --- |
+| `shows` (needed) | The asset: most often an effect or a sound |
+| `at`, and `to` | Where it is, and where it goes, if it moves |
+| `follows` | An object it goes along with, `toad`, or a spot on it, `toad.head`, which `assetcraft overlay toad/head --point` finds |
+| `behind` | The object it's drawn behind. Otherwise it's in front |
+| `after`, `ms`, `flip`, `stay`, `volume` | As above. `stay` keeps it to the end |
+
+Nothing in a scene reacts to anything: there are no hits that count, no input and no physics. What
+isn't made yet is an outline with its name.
 
 ## Drafts and accepted ones
 
@@ -208,10 +293,12 @@ are never in git, so a version you didn't accept is gone for good.
 | Command | Does |
 | --- | --- |
 | `assetcraft init [name]` | Starts a game's collection for you to fill in, and moves what an older assetcraft left in `.assets/` |
-| `assetcraft list` | Every object and its assets. `--collection`, `--group`, `--type` and `--status` narrow it down |
-| `assetcraft show object:toad` | The toad, with everything from its collection and groups that it has to fit. Also takes a collection, a group or an asset, and `toad` or `toad/croak` |
+| `assetcraft list` | Every object and its assets, and the scenes. `--collection`, `--group`, `--type` and `--status` narrow it down |
+| `assetcraft show object:toad` | The toad, with everything from its collection and groups that it has to fit. Also takes a collection, a group, an asset or a scene, and `toad` or `toad/croak` |
 | `assetcraft validate` | What's wrong in the docs, such as a reference to nothing, an ID used twice or a field that isn't one. Exits 1 if anything is |
-| `assetcraft canvas` | All of it in the browser, to see beside each other. Sorts by collection, by each `kind` of group, by object and by type |
+| `assetcraft canvas` | All of it in the browser, to see beside each other. Sorts by collection, by each `kind` of group, by object and by type. `--scene pond-fight` opens it at a scene |
+| `assetcraft scene preview pond-fight` | The scene as a moving `.webp`, and a page of its moments |
+| `assetcraft scene place pond-fight toad=140,226` | Writes where the toad starts, and leaves the rest of the file as it is. It's what Save does on the canvas |
 | `assetcraft rename <old> <new>` | Changes an ID everywhere |
 
 `list`, `show` and `validate` take `--json`. Nothing here needs a GPU. There's no command to

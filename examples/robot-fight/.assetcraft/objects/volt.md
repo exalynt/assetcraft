@@ -41,16 +41,19 @@ assets:
   - id: light
     type: animation
     status: draft
+    cues: {hit: 9}
     description: >-
       128x128. One fast, straight punch to the right with its back fist, and back.
   - id: heavy
     type: animation
     status: draft
+    cues: {hit: 8}
     description: >-
       128x128. It winds up, then swings its back leg into one powerful high kick to the right, and sets it down again.
   - id: shoot
     type: animation
     status: draft
+    cues: {fire: 4}
     description: >-
       128x128. It braces, levels its pistol to the right, recoils once, and lowers it. No flash or shot drawn.
   - id: hurt
@@ -75,6 +78,11 @@ assets:
     status: draft
     description: >-
       An overlay in 3 stages on every move: scratches and soot, then dents and cracks, then torn plating with painted wiring.
+  - id: barrel
+    type: animation
+    status: draft
+    description: >-
+      No art: where the end of its pistol is in each frame, for the muzzle flash.
   - id: destroyed
     type: animation
     status: draft

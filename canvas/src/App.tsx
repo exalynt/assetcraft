@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { watch } from "./api.ts";
+import { followHash, keepUp, useScene } from "./scene.ts";
+import { SceneView } from "./SceneView.tsx";
 import { Settle } from "./Settle.tsx";
 import { Sidebar } from "./Sidebar.tsx";
 import { Stage } from "./Stage.tsx";
@@ -12,6 +14,7 @@ export function App() {
   const flow = useCanvas((s) => !!s.flow);
   const gone = useCanvas((s) => s.gone);
   const name = useCanvas((s) => s.game?.name);
+  const scene = useScene((s) => s.id);
   const unread = useCanvas((s) => s.game?.wrong ?? 0);
 
   // Once React Flow is there, since the view is its to set.
@@ -30,7 +33,8 @@ export function App() {
           (stamp) => void refresh(stamp).catch(() => {}), // it's asked for again at the next change
           (is) => set({ gone: !is }),
         );
-        stop = () => (saving.stop(), unwatch());
+        const followed = [followHash(), keepUp()];
+        stop = () => (saving.stop(), unwatch(), followed.forEach((end) => end()));
       })
       .catch((e: Error) => setWrong(e.message));
     return () => {
@@ -46,7 +50,11 @@ export function App() {
     <ReactFlowProvider>
       <div className="app">
         <Sidebar />
-        <Stage onMoved={later} />
+        {/* React Flow stays there behind a scene, so that it's all as it was afterwards. */}
+        <div className="main">
+          <Stage onMoved={later} away={!!scene} />
+          {scene && <SceneView key={scene} />}
+        </div>
       </div>
       <Settle />
       {(wrong || gone || unread > 0) && (

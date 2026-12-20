@@ -1,7 +1,8 @@
-"""The game's docs: the collections, groups and objects that the Markdown in .assetcraft/ describes (see docs/format.md).
+"""The game's docs: the collections, groups, objects and scenes that the Markdown in .assetcraft/ describes (see docs/format.md).
 
 What a file is, is in its frontmatter: `assetcraft: object` and its `id`. Where it is and what it's called say nothing. People and agents
-write them. The only things written here are an asset's `status`, its entry when it has none, and an ID that's renamed.
+write them. The only things written here are an asset's `status`, its entry when it has none, an ID that's renamed, and where
+what's in a scene stands.
 """
 import re
 import sys
@@ -13,9 +14,10 @@ import yaml
 TYPES = ("sprite", "animation", "effect", "backdrop", "ui", "sfx", "music", "voice")
 STATUSES = ("draft", "accepted")
 STYLE = ("theme", "look", "colors", "move", "sound", "music", "never")  # what any doc can say of all that belongs to it
-FIELDS = {"collection": (), "group": ("kind", "within"), "object": ("within", "groups", "assets")}
-ENTRY = ("id", "type", "status", "description", "with")
-FOLDERS = {"collection": "collections", "group": "groups", "object": "objects"}  # where one is put when it's made here
+FIELDS = {"collection": (), "group": ("kind", "within"), "object": ("within", "groups", "assets"),
+          "scene": ("within", "size", "repeat", "objects", "script")}
+ENTRY = ("id", "type", "status", "description", "with", "cues")
+FOLDERS = {"collection": "collections", "group": "groups", "object": "objects", "scene": "scenes"}  # where one is put when it's made here
 # What each kind of file that's made can be called. The first is what it's taken for, unless its doc says.
 TYPES_OF = {"animation": ("animation",), "overlay": ("animation",), "sequence": ("animation",), "picture": ("sprite", "backdrop", "ui"),
             "effect": ("effect",), "sfx": ("sfx",), "music": ("music",), "voice": ("voice",), "sound": ("sfx", "music", "voice")}
@@ -217,7 +219,7 @@ def write(doc, change, same):
         now = None
     if now != wanted:
         doc.path.write_bytes(before)
-        print(f"note: {doc.path} couldn't be changed without harming it, so write this in it: {wanted.get('assets')}", file=sys.stderr)
+        print(f"note: {doc.path} couldn't be changed without harming it, so write this in it: {wanted.get('assets') or wanted.get('objects')}", file=sys.stderr)
     else:
         doc.data = now
 

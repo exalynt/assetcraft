@@ -1,11 +1,14 @@
-"""Changes an ID everywhere it's written: in the docs, and for an object, in its assets' files and folders too."""
+"""Changes an ID everywhere it's written: in the docs, and for an object, in the scenes' scripts and in its assets' files and folders too."""
 import re
 import shutil
 import sys
 
+import yaml
+
 from ..animation import overlay
 from ..animation.takes import WORK
 from ..game.made import LOG
+from ..scenes.script import ASSET
 from ..shared.docs import ID, edited, files, read, value_of
 from ..shared.files import HOME, assets, repo
 
@@ -14,7 +17,7 @@ def rename(a):
     root = repo()
     docs = read(root)
     (kind, _, old), (to, _, new) = a.old.rpartition(":"), a.new.rpartition(":")
-    kinds = ("collection", "group", "object")
+    kinds = ("collection", "group", "object", "scene")
     if kind not in kinds or to != kind or not ID.fullmatch(new):
         sys.exit("It's the old reference and then the new one, such as: assetcraft rename object:toad object:bog-toad")
     places = folders(root, old) if kind == "object" else []
@@ -23,6 +26,9 @@ def rename(a):
     if a.new in docs.all or kind == "object" and folders(root, new):
         sys.exit(f"There's a {a.new} already.")
     changed = []
+    if kind == "object":
+        for doc in docs.of("scene"):
+            say_in_script(doc, old, new)
     for path in files(root):  # its body too, since a reference is the same wherever it's written
         text = path.read_bytes().decode("utf-8")
         if (now := re.sub(rf"(?<![\w-]){kind}:{old}(?![\w-])", a.new, text)) != text:
@@ -43,6 +49,33 @@ def rename(a):
         for path in names_in(root):
             say_new(path, old, new)
     print("changed:", ", ".join(str(p.relative_to(root)) for p in changed) or "no docs", *(f"\nmoved: {p.with_name(new)}" for p in places))
+
+
+def say_in_script(doc, old, new):
+    """A scene's script calls an object by its ID, unless it has another there."""
+    objects = doc.data.get("objects")
+    if not any(isinstance(p, dict) and "id" not in p and (m := ASSET.fullmatch(str(p.get("shows")))) and m[1] == old
+               for p in (objects if isinstance(objects, list) else [])):
+        return
+
+    def named(node):
+        """Each place that has it: what a step does with it, and whatever waits for it, follows it or goes behind it."""
+        for step in node.value if isinstance(node, yaml.SequenceNode) else []:
+            for who, does in step.value if isinstance(step, yaml.MappingNode) else []:
+                if who.value == old:
+                    yield who
+                for act in does.value if isinstance(does, yaml.SequenceNode) else [does]:
+                    for key, value in act.value if isinstance(act, yaml.MappingNode) else []:
+                        if key.value in ("after", "follows", "behind") and str(value.value).partition(".")[0] == old:
+                            yield value
+
+    def change(text, node):
+        script = value_of(node, "script")
+        for n in sorted(named(script[1]) if script else [], key=lambda n: n.start_mark.index, reverse=True):
+            start, end = n.start_mark.index, n.end_mark.index
+            text = text[:start] + text[start:end].replace(old, new, 1) + text[end:]
+        return text
+    edited(doc.path, change)
 
 
 def folders(root, object):

@@ -104,3 +104,41 @@ def test_where_things_were_put_is_kept_out_of_the_game(canvas, game):
     canvas.post("/api/layout", {"open": False})
     assert json.loads(canvas.get("/api/layout")) == {"open": False}
     assert not game.changes() and (game.data / "canvas" / "game.json").is_file()
+
+
+DUEL = """---
+assetcraft: scene
+id: duel
+name: The duel
+description: It slides.
+size: [100, 90]
+objects:
+  - {shows: object:robot#slide, at: [40, 80]}
+script:
+  - robot: {play: slide}
+---
+"""
+
+
+def test_a_scene_is_played_with_what_is_tried_in_it_and_nothing_is_written(canvas, game):
+    path = game.write(".assetcraft/scenes/duel.md", DUEL)
+    [duel] = json.loads(canvas.get("/api/game"))["scenes"]
+    [track] = duel["newest"]["script"]["tracks"]
+    assert (duel["id"], track["points"], track["w"]) == ("duel", [[0, 8, 16]], 64) and canvas.get(f"/file/{track['file']}")
+    tried = canvas.post("/api/scene", {"scene": "duel", "mode": "newest", "over": {"robot": {"at": [50, 80]}}})
+    assert tried["script"]["tracks"][0]["points"] == [[0, 18, 16]] and path.read_text() == DUEL
+    assert canvas.refuses(canvas.post, "/api/scene", {"scene": "duel", "mode": "best", "over": {}}) == 400
+
+
+def test_where_things_stand_in_a_scene_is_saved_from_it(canvas, game):
+    path = game.write(".assetcraft/scenes/duel.md", DUEL)
+    assert canvas.post("/api/place", {"scene": "duel", "at": {"robot": [12, 80]}})["ok"]
+    assert path.read_text() == DUEL.replace("[40, 80]", "[12, 80]")
+    assert not canvas.post("/api/place", {"scene": "duel", "at": {"toad": [12, 80]}})["ok"]
+    assert canvas.refuses(canvas.post, "/api/place", {"scene": "duel", "at": {"robot": "left"}}) == 400
+    assert canvas.refuses(canvas.post, "/api/place", {"scene": "feud", "at": {}}) == 404
+
+
+def test_only_what_is_drawn_for_a_scene_is_given_from_outside_the_game(canvas):
+    for path in ("/file/.scene/0123456789abcdef0123.webp", "/file/.scene/../settings.json", "/file/.scene/settings.json"):
+        assert canvas.refuses(canvas.get, path) == 404

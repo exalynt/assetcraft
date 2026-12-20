@@ -3,7 +3,7 @@ export type AssetType = "sprite" | "animation" | "effect" | "backdrop" | "ui" | 
 export type Status = "to make" | "draft" | "accepted";
 
 /* A sheet at its true size: a frame of w by h, in so many columns and rows. Each step is a frame and how many ms it's shown. A still one has none. */
-export type Picture = { w: number; h: number; cols: number; rows: number; steps: [number, number][] };
+export type Picture = { w: number; h: number; cols: number; rows: number; steps: [number, number][]; loop?: boolean };
 export type Sound = { seconds: number; wave: number[] };
 
 /* One file of an asset: the accepted one, or a version that's being tried. */
@@ -17,6 +17,8 @@ export type Item = {
   sound?: Sound;
   colors: string[];
   off: string[];
+  /* An overlay's: the animation that it's on. */
+  on?: string;
 };
 
 export type Asset = {
@@ -24,12 +26,21 @@ export type Asset = {
   object: string;
   name: string;
   type: AssetType;
+  /* What made it, which an overlay and a sequence can only be told apart by. Null when there's nothing of it yet. */
+  kind: string | null;
   status: Status;
+  /* Whether its object's doc has it. */
+  listed: boolean;
   working: boolean;
   description: string;
   items: Item[];
   to: string | null;
   inGame: boolean;
+  /* The assets that its doc says it goes with, and those it's made from, as <object>/<asset>. */
+  with: string[];
+  from: string[];
+  /* Only an overlay without art has these: where its spot is. Nothing can wear one. */
+  points?: unknown;
 };
 
 export type GameObject = { id: string; name: string; collection: string | null; groups: string[]; palette: string[] };
@@ -40,8 +51,51 @@ export type Game = {
   groups: { id: string; name: string; kind: string }[];
   objects: GameObject[];
   assets: Asset[];
+  scenes: Scene[];
   wrong: number;
 };
+
+/*
+ * One picture or sheet in a scene, with all that's needed to show it at any moment, in ms. assetcraft/scenes/timeline.py works them out, and says what
+ * each of these is. `owner` is the object in the scene that it belongs to, and is null for what comes on by itself.
+ */
+export type Track = {
+  owner: string | null;
+  object: string;
+  asset: string;
+  file?: string;
+  stamp?: string;
+  todo?: string;
+  w: number;
+  h: number;
+  cols: number;
+  steps: [number, number][];
+  at: number;
+  until: number | null;
+  from: number;
+  every: number | null;
+  hold: boolean;
+  flip: boolean;
+  points: [number, number, number][];
+};
+export type Heard = { object: string; asset: string; name: string; file: string; stamp: string; at: number; until: number; loop: boolean; volume: number };
+export type Placed = { key: string; object: string; shows: string; at: [number, number]; flip: boolean; wears: Record<string, number>; sound: boolean };
+export type Script = { length: number; steps: number[]; says: [number, string][]; sounds: Heard[]; tracks: Track[] };
+
+/* A scene worked out. When something in its doc is wrong, there can be only that. */
+export type Played = {
+  wrong: string[];
+  notes: string[];
+  size?: [number, number];
+  repeat?: boolean;
+  objects?: Placed[];
+  still?: Track[];
+  script?: Script;
+};
+export type Mode = "newest" | "accepted";
+export type Scene = { id: string; name: string; description: string } & Record<Mode, Played>;
+/* What's tried of an object in place of what the scene's doc says. Only where it stands can be saved. */
+export type Tried = { at?: [number, number]; shows?: string; wears?: Record<string, number>; flip?: boolean };
 
 /* An item with what it belongs to, and the room it takes in the game's own pixels. */
 export type Entry = { id: string; item: Item; asset: Asset; object: GameObject; w: number; h: number };

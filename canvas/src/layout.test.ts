@@ -12,13 +12,14 @@ function asset(object: string, name: string, type: AssetType, versions: string[]
     picture: { w: size, h: size, cols: frames || 1, rows: 1, steps: Array.from({ length: frames }, (_, i) => [i, 100]) },
   }));
   const working = items.some((i) => i.draft);
-  return { id, object, name, type, status: working ? "draft" : "accepted", working, description: "", items, to: null, inGame: !working };
+  const about = { kind: type, listed: true, working, description: "", to: null, inGame: !working, with: [], from: [] };
+  return { id, object, name, type, status: working ? "draft" : "accepted", items, ...about };
 }
 
 function game(...assets: Asset[]): Game {
   const object = (id: string, groups: string[]) => ({ id, name: id, collection: "bog", groups, palette: [] });
   return {
-    ...{ name: "bog", stamp: "1", wrong: 0, collections: [{ id: "bog", name: "Bog" }], assets },
+    ...{ name: "bog", stamp: "1", wrong: 0, scenes: [], collections: [{ id: "bog", name: "Bog" }], assets },
     groups: [
       { id: "swamp", name: "The swamp", kind: "level" },
       { id: "mine", name: "The mine", kind: "level" },

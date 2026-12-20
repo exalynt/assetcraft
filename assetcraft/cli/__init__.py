@@ -1,6 +1,7 @@
 """Sends `assetcraft <command> ...` to the file here that reads its line, which has the same name.
 
-Each of those only says what can be asked for, and calls what does the work: pictures/, animation/, effects/, sound/, game/, project/, canvas/ or install/.
+Each of those only says what can be asked for, and calls what does the work: pictures/, animation/, effects/, sound/, game/, project/, scenes/, canvas/
+or install/.
 """
 import os
 import sys
@@ -18,6 +19,7 @@ OWN = {
     "parts": "move the parts of one picture, without a GPU",
     "overlay": "put your own art on a character, so it moves with its animations",
     "sequence": "put sprites, animations, effects and loose parts on one timeline",
+    "scene": "look at a part of the game with its objects in it, and say where they stand",
     "backdrop": "make a background repeat sideways, and watch its layers go by",
     "ui": "a button's states, panels that stretch, and a shine, from one drawing",
     "loop": "make music or ambience repeat without a gap",

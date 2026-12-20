@@ -341,6 +341,13 @@ def room(sequence, shown):
     return side, middle - side // 2, low - side, (left, top, right, bottom)
 
 
+def own_frame(path):
+    """Where the sprite's own frame is in the sequence's, or None when there's no sprite in it."""
+    sequence = Sequence(path, yaml.safe_load(path.read_text()))
+    _, left, top, _ = room(sequence, [list(sequence.drawn(t)) for t in range(sequence.length)])
+    return [-left, -top, *sequence.frame] if sequence.frame[0] else None
+
+
 def make(path, out=None):
     try:
         spec = yaml.safe_load(path.read_text())

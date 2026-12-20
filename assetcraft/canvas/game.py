@@ -5,14 +5,17 @@ import re
 from collections import Counter
 from pathlib import Path
 
+import yaml
 from PIL import Image
 
+from ..animation.sequence import sequence_pictures
 from ..game.made import logged
 from ..game.sources import home_of
 from ..project.assets import all_of, versions
+from ..scenes.timeline import MODES, played
 from ..shared.docs import HEX
 from ..shared.files import assets
-from .shown import animation_facts, guessed, shown, take_of, worn_facts
+from .shown import animation_facts, cues_of, guessed, shown, take_of, worn_facts
 
 SOUNDS = ("sfx", "music", "voice")
 BY_NAME = ("animation", "overlay", "sequence")  # these are accepted by their name, and the others by the version's file
@@ -42,38 +45,39 @@ def moves_facts(root, object):
 
 
 def drafts_of(root, asset, log_of, moves):
-    """Each version there is to choose from: its name, the file that's shown, what plays it, and the file or name to accept it by."""
+    """Each version there is to choose from: its name, the file that's shown, what plays it, and the animation that an overlay's is for."""
     for path in versions(root, asset):
         sheet = path.with_name(f"{path.stem}-sheet.webp")
-        entry, facts = log_of.get(path.name, {}), None
+        entry, facts, on = log_of.get(path.name, {}), None, None
         if asset.kind == "animation":
             take = take_of(root, asset.name)
             facts = take and animation_facts(take)
         elif asset.kind == "overlay":
-            move = moves.get(path.stem.removesuffix(f"-{asset.id}"))
+            move = moves.get(on := path.stem.removesuffix(f"-{asset.id}"))
             facts = move and (lambda w, h, move=move: worn_facts(move, w))
         else:
             facts = entry.get("sheet")
         if asset.kind in (*BY_NAME, "effect") and sheet.is_file():
-            yield path.stem, sheet, facts
+            yield path.stem, sheet, facts, on
         else:
-            yield path.stem, path, facts if path.stem.endswith("-sheet") else None  # a shine's sheet, which is the version itself
+            yield path.stem, path, facts if path.stem.endswith("-sheet") else None, on  # a shine's sheet, which is the version itself
 
 
 def accepted_of(root, asset, moves):
     """The same for the game's own files. An overlay can have one for each animation."""
     record, step = asset.accepted, (asset.accepted.get("recipe") or [{}])[0]
     for name in asset.files:
-        path, facts = root / name, record.get("sheet") or step.get("sheet")
+        path, facts, on = root / name, record.get("sheet") or step.get("sheet"), None
         if asset.kind == "animation":
             facts = animation_facts(home_of(root, asset.object, asset.kind, asset.id))
         elif asset.kind == "overlay":
             before, _, after = record["to"].partition("{move}")
-            move = moves.get(name[len(before):len(name) - len(after)]) if after else next(iter(moves.values()), None)
+            on = name[len(before):len(name) - len(after)] if after else next(iter(moves), None)
+            move = moves.get(on)
             facts = move and (lambda w, h, move=move: worn_facts(move, w))
         elif asset.kind == "effect" and not facts:
             facts = lambda w, h: guessed(w, h, step.get("fps"))  # noqa: E731
-        yield path, facts
+        yield path, facts, on
 
 
 def place_for(asset, used):
@@ -100,41 +104,95 @@ def asset_of(root, asset, log_of, moves, palette, used):
     key = f"{asset.object}/{asset.id}/{asset.type}"
     items = []
 
-    def add(id, name, path, facts, **more):
+    def add(id, name, path, facts, on, **more):
         try:
             look = shown(path, facts)
         except (OSError, ValueError, KeyError, SystemExit):  # it's just being written, or it's gone
             return
         if look:
+            if on:
+                more["on"] = on
+            if cues := cues_of((asset.entry or {}).get("cues"), facts if isinstance(facts, dict) else {}, look.get("picture", {}).get("steps", [])):
+                more["cues"] = cues
             items.append({"id": f"{key}@{id}", "name": name, "file": path.relative_to(root).as_posix(), "stamp": str(path.stat().st_mtime_ns), **look, **more,
                           "off": [c for c in look["colors"] if c not in palette] if palette else []})
 
     if asset.accepted:
         files = list(accepted_of(root, asset, moves))
-        for n, (path, facts) in enumerate(files):
-            add(f"accepted-{n}" if n else "accepted", path.stem if len(files) > 1 else asset.id, path, facts, draft=False)
-    for name, path, facts in drafts_of(root, asset, log_of, moves) if asset.drafts else ():
+        for n, (path, facts, on) in enumerate(files):
+            add(f"accepted-{n}" if n else "accepted", path.stem if len(files) > 1 else asset.id, path, facts, on, draft=False)
+    for name, path, facts, on in drafts_of(root, asset, log_of, moves) if asset.drafts else ():
         pick = asset.name if asset.kind in BY_NAME else next(
             str(p.relative_to(root)) for p in asset.drafts if p.stem == name)
-        add(path.name, asset.id if asset.kind in ("animation", "sequence") else name, path, facts, draft=True, pick=pick)
+        add(path.name, asset.id if asset.kind in ("animation", "sequence") else name, path, facts, on, draft=True, pick=pick)
     to = asset.accepted["to"] if asset.accepted else None
-    return {"id": key, "object": asset.object, "name": asset.id, "type": asset.type, "kind": asset.kind, "status": asset.status,
+    return {"id": key, "object": asset.object, "name": asset.id, "type": asset.type, "kind": asset.kind, "status": asset.status, "listed": bool(asset.entry),
             "working": bool(asset.drafts), "description": str((asset.entry or {}).get("description") or ""), "items": items,
-            "to": to or (place_for(asset, used) if asset.drafts else None), "inGame": bool(to)}
+            **related(root, asset, log_of), "to": to or (place_for(asset, used) if asset.drafts else None), "inGame": bool(to)}
+
+
+def related(root, asset, log_of):
+    """The assets its doc says it goes with, those it's made from, and where an overlay without art of its own is, for what follows it."""
+    said = (asset.entry or {}).get("with") or []
+    said = [ref.removeprefix("object:").replace("#", "/") for ref in (said if isinstance(said, list) else [said]) if isinstance(ref, str)]
+    out = {"with": said, "from": sorted(made_from(root, asset, log_of))}
+    if asset.kind == "overlay":
+        places = [("draft", p) for p in asset.drafts] + [("accepted", root / name) for name in asset.files]
+        points = {state: json.loads(p.read_text()) for state, p in places if p.suffix == ".json" and p.is_file()}
+        out |= {"points": points} if points else {}
+    return out
+
+
+def made_from(root, asset, log_of):
+    """The other assets that a sequence plays, or that an animation starts from."""
+    folder, what = assets(root) / asset.object, asset.id
+    if asset.kind == "animation":
+        take = take_of(root, asset.name) if asset.drafts else home_of(root, asset.object, asset.kind, what)
+        settings = take / "settings.json" if take else None
+        named = [json.loads(settings.read_text()).get("sprite") or ""] if settings and settings.is_file() else []
+    elif asset.kind == "sequence":
+        file = next((p for p in (folder / f"{what}.yaml", folder / "sequence" / what / f"{what}.yaml") if p.is_file()), None)
+        try:
+            spec = yaml.safe_load(file.read_text()) if file else {}
+            named = [t[key] for t, key in sequence_pictures(spec)] + [t["animation"] for t in spec.get("things", []) if "animation" in t]
+        except (yaml.YAMLError, AttributeError, TypeError):  # it's just being written
+            named = []
+    else:
+        named = []
+    for text in named:
+        if re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+(\.js|@\d+)?", text):  # an animation, one frame of it, or an effect of the game's own
+            yield re.sub(r"(\.js|@\d+)$", "", text)
+        elif (entry := log_of.get(Path(text).name)) and entry.get("what"):
+            yield f"{asset.object}/{entry['what']}"
+
+
+def assets_in(root, objects, docs, only=None):
+    """Every asset of these objects, or of those that are named, as the page gets them."""
+    used, out = [(o.id, x.id, x.type, x.accepted["to"]) for o in objects for x in o.assets if x.accepted], []
+    for o in objects:
+        if only is None or o.id in only:
+            log_of, moves, palette = logged(assets(root) / o.id), moves_facts(root, o.id), palette_of(root, docs.over(o.doc))
+            out += [asset_of(root, x, log_of, moves, palette, used) for x in o.assets]
+    return out
+
+
+def scene_of(root, doc, stock, over=None):
+    """A scene with all that's needed to play it: with the newest drafts, and as the game has it."""
+    ways = {mode: played(root, doc, stock, mode, over) for mode in MODES}
+    return {"id": doc.id, "name": doc.name, "description": str(doc.data.get("description") or ""), **ways}
 
 
 def game_of(root):
     docs, objects = all_of(root)
-    used = [(o.id, x.id, x.type, x.accepted["to"]) for o in objects for x in o.assets if x.accepted]
     out = {"name": root.name, "collections": [{"id": d.id, "name": d.name} for d in docs.of("collection")],
            "groups": [{"id": d.id, "name": d.name, "kind": str(d.data.get("kind") or "group")} for d in docs.of("group")],
            "objects": [], "assets": [], "wrong": len(docs.wrong)}
     for o in objects:
-        over, palette = docs.collection_of(o.doc), palette_of(root, docs.over(o.doc))
+        over = docs.collection_of(o.doc)
         out["objects"].append({"id": o.id, "name": o.doc.name if o.doc else o.id.replace("-", " ").capitalize(), "collection": over and over.id,
-                               "groups": [g.id for g in docs.groups_of(o.doc)], "palette": palette})
-        log_of, moves = logged(assets(root) / o.id), moves_facts(root, o.id)
-        out["assets"] += [asset_of(root, x, log_of, moves, palette, used) for x in o.assets]
+                               "groups": [g.id for g in docs.groups_of(o.doc)], "palette": palette_of(root, docs.over(o.doc))})
+    out["assets"] = assets_in(root, objects, docs)
+    out["scenes"] = [scene_of(root, d, out["assets"]) for d in docs.of("scene")]
     return out
 
 

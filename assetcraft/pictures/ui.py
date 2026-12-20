@@ -139,7 +139,8 @@ def preview(path, rows, names):
 
 def made(a, d, sheet, look, facts, plays=None, **settings):
     entry = {"kind": "ui", "what": a.name, "from": [str(a.input)], "ui": a.cmd, **settings}
-    log(d, {**entry, "file": sheet.name, **({"sheet": plays} if plays else {})})
+    slices = {"slices": {k: facts[k] for k in ("w", "h", "corners", "drawn")}} if facts.get("corners") else {}
+    log(d, {**entry, "file": sheet.name, **({"sheet": plays} if plays else {}), **slices})
     log(d, {**entry, "file": look.name, "preview": True})
     print(sheet, json.dumps(facts))
     print(look, "to look at")

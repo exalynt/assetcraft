@@ -1,0 +1,124 @@
+"""A game's scenes, from their docs to what's shown of them."""
+import json
+
+import pytest
+from games import ROBOT, Game, slides
+from PIL import Image
+
+DUEL = """---
+assetcraft: scene
+id: duel
+name: The duel
+description: Two robots, and one slides.
+size: [160, 90]
+objects:
+  - {shows: object:robot#slide, at: [40, 80]}  # ours
+  - id: other
+    shows: object:robot#slide
+    at: [120, 80]
+    flip: true
+script:
+  - robot: {play: slide}
+    other: {play: slide, after: robot.there}
+---
+It ends badly.
+"""
+ROBOT_DOC = """---
+assetcraft: object
+id: robot
+name: Robot
+description: It slides.
+assets:
+  - {id: slide, type: animation, status: draft, cues: {there: 2}}
+---
+"""
+
+
+@pytest.fixture
+def duel(game: Game):
+    ROBOT.save(game.root / "sprite.png")
+    game.take("robot/slide", slides(ROBOT, 4, right=2))
+    game.run("animate retime robot/slide --speed 1")
+    game.write(".assetcraft/objects/robot.md", ROBOT_DOC)
+    game.write(".assetcraft/scenes/duel.md", DUEL)
+    return game
+
+
+def test_show_says_what_is_in_it_and_what_happens_when(duel):
+    said = duel.run("show scene:duel")
+    assert "The duel: Two robots, and one slides." in said and "It ends badly." in said
+    assert "at 120,80, mirrored" in said and "186  other plays slide" in said
+    facts = json.loads(duel.run("show scene:duel --json"))
+    assert facts["ms"] == 186 + 4 * 93 and [o["key"] for o in facts["shown"]] == ["robot", "other"]
+
+
+def test_it_is_in_the_list_and_its_objects_say_so(duel):
+    assert "scene:duel, The duel: 2 in it, with a script" in duel.run("list") and "scene:duel" not in duel.run("list --type sfx")
+    assert [s["ref"] for s in json.loads(duel.run("list --json"))["scenes"]] == ["scene:duel"]
+    assert "seen in: scene:duel" in duel.run("show robot")
+
+
+@pytest.mark.parametrize("old, new, says", [
+    ("size:", "big:", "needs a `size`"), ("robot.there", "robot.gone", "no cue `gone`"),
+    ("object:robot#slide, at", "object:robot#hop, at", "no object:robot#hop"),
+    ("^description", "look: grim\ndescription", "`look` isn't a field of a scene"),
+])
+def test_validate_finds_what_is_wrong_in_one(duel, old, new, says):
+    assert "duel.md" not in duel.call("validate").stdout
+    duel.replace(".assetcraft/scenes/duel.md", old, new)
+    assert says in duel.refuses("validate")
+
+
+def test_validate_finds_cues_that_are_not_frames(duel):
+    duel.replace(".assetcraft/objects/robot.md", "there: 2", "there: soon")
+    assert "`cues` has a name for each moment" in duel.refuses("validate")
+
+
+def test_place_writes_only_where_it_stands(duel):
+    duel.run("scene place duel robot=50,82 other=-4,80")
+    assert duel.read(".assetcraft/scenes/duel.md") == DUEL.replace("[40, 80]", "[50, 82]").replace("[120, 80]", "[-4, 80]")
+    assert "has no toad. It has robot, other" in duel.refuses("scene place duel toad=1,2")
+    assert "isn't <object>=<x>,<y>" in duel.refuses("scene place duel robot=left")
+
+
+def test_preview_draws_it_at_its_size_and_its_moments(duel, tmp_path):
+    duel.run(f"scene preview duel -o {tmp_path}")
+    with Image.open(next(tmp_path.glob("*-duel.webp"))) as moving:
+        assert moving.size == (160, 90) and moving.n_frames > 2
+    duel.run(f"scene preview duel --at 0,186 -o {tmp_path / 'other'}")
+    assert [p.name for p in (tmp_path / "other").iterdir()] == [f"{duel.root.name}-duel-moments.png"]
+    assert "558 ms long" in duel.refuses("scene preview duel --at 900")
+
+
+def test_a_sequence_stands_where_its_sprite_does_also_one_from_before_that_was_written_down(duel):
+    duel.write(".assetcraft/assets/robot/ends.yaml", "name: robot/ends\nsize: 128\nthings:\n  - {sprite: robot.png, throw: {to: 60, high: 20}, until: 8}\n")
+    ROBOT.save(duel.assets("robot") / "robot.png")
+    duel.run("sequence .assetcraft/assets/robot/ends.yaml")
+    duel.replace(".assetcraft/scenes/duel.md", "other: {play: slide, after: robot.there}", "other: {play: ends}")
+
+    def drawn():
+        duel.run(f"scene preview duel --at 0 -o {duel.root / 'look'}")
+        return (duel.root / "look" / f"{duel.root.name}-duel-moments.png").read_bytes()
+    before, log = drawn(), duel.assets("robot") / "prompts.jsonl"
+    assert '"own"' in log.read_text()
+    log.write_text("".join(json.dumps({**e, "sheet": {k: v for k, v in (e.get("sheet") or {}).items() if k != "own"}} if e.get("sheet") else e) + "\n"
+                           for e in map(json.loads, log.read_text().splitlines())))
+    assert drawn() == before
+
+
+def test_a_renamed_object_has_its_new_name_in_the_script(duel):
+    duel.run("rename object:robot object:tin-can")
+    said = duel.read(".assetcraft/scenes/duel.md")
+    assert "shows: object:tin-can#slide" in said and "- tin-can: {play: slide}" in said and "after: tin-can.there" in said
+    assert "robot." not in said and "# ours" in said
+    assert not json.loads(duel.run("show scene:duel --json"))["wrong"]
+
+
+def test_a_scene_is_renamed_too(duel):
+    duel.run("rename scene:duel scene:last-duel")
+    assert "id: last-duel" in duel.read(".assetcraft/scenes/last-duel.md")
+
+
+def test_one_that_is_not_there_is_told_with_those_that_are(duel):
+    for line in ("show scene:feud", "scene preview feud", "scene place feud robot=1,2", "canvas --no-open --scene feud"):
+        assert "There's no scene:feud. There is: scene:duel" in duel.refuses(line)

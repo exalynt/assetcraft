@@ -1,0 +1,49 @@
+"""Look at a scene, and say where things stand in it.
+
+A scene shows some part of the game with its objects in it, and can play a short script, such as two robots trading blows. It's a Markdown
+file in .assetcraft/scenes/, beside the docs of the game's objects, and `assetcraft canvas` plays it. The assetcraft-scenes skill says how
+to write one. `assetcraft show scene:<id>` says what's in it and what happens when, and `assetcraft validate` finds what's wrong.
+"""
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from ..scenes import place, preview
+from . import command
+
+app = command.app(__doc__)
+Scene = Annotated[str, typer.Argument(help="its ID, such as rooftop-fight", show_default=False)]
+
+
+def moments(text):
+    try:
+        found = [int(t) for t in str(text).split(",")]
+    except ValueError:
+        found = [-1]
+    if min(found) < 0:
+        raise ValueError(f"{text} isn't milliseconds, such as 0,400,1200")
+    return found
+
+
+@app.command("preview", help="the whole of it as a moving .webp, without its sounds, and a page of its moments, to look at")
+def preview_command(
+    scene: Scene,
+    at: Annotated[str | None, typer.Option("--at", parser=command.parser(moments), metavar="MS", show_default=False,
+                                           help="only the page, with these moments, such as 0,400,1200 (default: whenever something starts)")] = None,
+    accepted: Annotated[bool, typer.Option("--accepted", help="only with what's accepted, as the game has it (default: the newest drafts)")] = False,
+    out: Annotated[Path | None, typer.Option("-o", "--out", help="a folder (default: ~/.local/share/assetcraft/previews)", show_default=False)] = None,
+):
+    command.run(preview.preview, locals())
+
+
+@app.command("place", help="write where things stand when it starts. The rest of its file stays as it is")
+def place_command(
+    scene: Scene,
+    places: Annotated[list[str], typer.Argument(metavar="OBJECT=X,Y...", help="such as volt=140,226, the middle of where it stands", show_default=False)],
+):
+    command.run(place.place, locals())
+
+
+def main():
+    command.start(app, "scene")

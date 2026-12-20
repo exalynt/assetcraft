@@ -26,6 +26,8 @@ assetcraft effect preview status/frozen --on .assetcraft/assets/robot/robot.png 
 2. Preview two or three, over the game's art with `--bg` when there's a picture of it. Read the `-frames.png` it prints yourself, then give the user links to the moving `.webp` files, which play in a VS Code tab. They go to `.assetcraft/assets/<object>/`, for `--name <object>/<asset>`, with everything else made for that character, object or place: run `assetcraft list` first and use the name that's there.
 3. Let the user pick before it goes in the game. Then accept that one, as below, which makes its sheet.
 
+To see one where it belongs, with the attack that causes it, its sound and whoever it hits, put it in a scene: `assetcraft-scenes`.
+
 What to watch for:
 
 - **Standard sizes.** `sheet` puts the effect in the smallest standard square it fits (16, 24, 32, 48, 64, 96, 128, 192, 256, 384 or 512), or keeps 320x180 for a full screen. `--size` asks for a bigger one.

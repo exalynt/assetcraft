@@ -10,6 +10,7 @@ import {
   followed,
   freePlace,
   here,
+  isShown,
   moves,
   openSheet,
   sections,
@@ -24,7 +25,7 @@ import {
   type Pos,
   type Show,
 } from "./layout.ts";
-import type { AssetType, Entry, Game } from "./types.ts";
+import type { Asset, AssetType, Entry, Game } from "./types.ts";
 
 /* Only whole steps, so that a pixel of the art is always as large as the one beside it. */
 export const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 6, 8];
@@ -167,6 +168,18 @@ export function remove(ids: string[]) {
   set((s) => ({ hover: null, selected: s.selected.filter((id) => !ids.includes(id)) }));
 }
 
+/* Put this asset in sight, and select its newest version. */
+export function showOnBoard(asset: Asset) {
+  const mine = now().entries.filter((e) => e.asset.id === asset.id);
+  if (!mine.length) return;
+  if (!mine.some((e) => isShown(e, now().layout.show))) show("all");
+  const off = mine.filter((e) => now().layout.off[e.id]).map((e) => e.id);
+  if (off.length) add(off);
+  const first = mine.find((e) => e.item.draft) ?? mine[0];
+  set({ selected: [first.id] });
+  reveal([first.id]);
+}
+
 export function tidy() {
   keep();
   set((s) => ({ layout: tidyOf(s, s.layout) }));
@@ -261,8 +274,9 @@ export async function load() {
 }
 
 /* Something was made, accepted, changed or thrown away since. */
-export async function refresh(stamp: string) {
-  if (now().game?.stamp === stamp) return;
+export const refresh = async (stamp: string) => void (now().game?.stamp !== stamp && (await refreshed()));
+
+export async function refreshed() {
   const game = await api.getGame();
   const entries = entriesOf(game);
   const ids = new Set(entries.map((e) => e.id));

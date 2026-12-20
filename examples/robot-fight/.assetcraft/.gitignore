@@ -2,7 +2,7 @@
 /assets/*/*
 !/assets/*/animation/
 !/assets/*/overlay/
-!/assets/*/scene/
+!/assets/*/sequence/
 !/assets/*/picture/
 !/assets/*/effect/
 !/assets/*/sfx/

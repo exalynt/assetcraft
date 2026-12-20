@@ -4,6 +4,7 @@ import re
 import sys
 
 from ..game.sources import home_of
+from ..scenes.scene import worked_out
 from ..shared.docs import ENTRY, FIELDS, HEX, ID, STATUSES, STYLE, TYPES, files
 from ..shared.docs import a as a_
 from ..shared.files import older, repo
@@ -48,7 +49,8 @@ def validate(a):
 
 def wrong_in(root, docs, doc):
     """What's wrong in one doc."""
-    data, known = doc.data, ("assetcraft", "id", "name", "description", *STYLE, *FIELDS[doc.type])
+    style = () if doc.type == "scene" else STYLE  # a scene only shows things, so nothing is made to fit it
+    data, known = doc.data, ("assetcraft", "id", "name", "description", *style, *FIELDS[doc.type])
     for key in data:
         if key not in known:
             yield f"`{key}` isn't a field of {a_(doc.type)}. It has {', '.join(known)}. Anything more to say goes under the frontmatter"
@@ -57,7 +59,7 @@ def wrong_in(root, docs, doc):
             yield f"it needs a `{key}`, in words"
     if doc.type == "group" and not (isinstance(data.get("kind"), str) and ID.fullmatch(data["kind"])):
         yield "it needs a `kind`: what groups like it are called, in one word of your own, such as level or enemies"
-    for key in STYLE:
+    for key in style:
         value = data.get(key)
         if key in data and (not value or not all(isinstance(v, str) for v in (value if isinstance(value, list) else [value]))):
             yield f"`{key}` is empty or isn't text" + (". A color goes in quotes, or YAML takes it for a comment: '#aabbcc'" if key == "colors" else "")
@@ -65,6 +67,8 @@ def wrong_in(root, docs, doc):
             yield from wrong_colors(root, value if isinstance(value, list) else [value])
     if data.get("within") is not None:
         yield from wrong_ref(docs, "within", data["within"], "collection")
+    if doc.type == "scene":
+        yield from worked_out(root, doc, draws=False)["wrong"]
     if doc.type == "object":
         groups = data.get("groups")
         if groups is not None and not isinstance(groups, list):
@@ -112,5 +116,8 @@ def wrong_assets(root, docs, doc):
         if e["id"] in seen:
             yield f"{name} is in it twice. Each asset of an object needs an ID of its own"
         seen.add(e["id"])
+        cues = e.get("cues", {})
+        if not isinstance(cues, dict) or not all(isinstance(k, str) and ID.fullmatch(k) and type(v) is int and v >= 0 for k, v in cues.items()):
+            yield f"{name}: `cues` has a name for each moment, and the number of the frame it comes with, such as {{hit: 13}}"
         for ref in e["with"] if isinstance(e.get("with"), list) else [e["with"]] if "with" in e else []:
             yield from wrong_ref(docs, f"with` of `{name}", ref, "asset")

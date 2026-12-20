@@ -3,6 +3,7 @@ import json
 import mimetypes
 import os
 import platform
+import re
 import subprocess
 import sys
 import threading
@@ -14,6 +15,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from ..scenes.pictures import FILE, place_of
+from ..scenes.scene import the_scene
+from ..scenes.timeline import MODES, played
+from ..shared.docs import read
 from ..shared.files import HOME, repo
 from .game import game_of, stamp_of
 
@@ -22,6 +27,7 @@ PORT = 4747  # or the next that's free
 TRIES = 20
 LOOK = 1.0  # seconds between two looks at whether something changed
 MOST = 10_000_000  # bytes that the page can send
+DRAWN = re.compile(re.escape(FILE) + r"[0-9a-f]{20}\.webp")  # what only a scene shows
 
 
 class Canvas:
@@ -86,7 +92,7 @@ def handler(canvas, hosts):
             if path.startswith("/file/"):
                 name = path.removeprefix("/file/")
                 canvas.now()
-                if name not in canvas.files or not (file := canvas.root / name).is_file():
+                if name not in canvas.files and not DRAWN.fullmatch(name) or not (file := place_of(canvas.root, name)).is_file():
                     return self.refuse(404, "There's no such file on the canvas.")
                 return self.answer(file.read_bytes(), mimetypes.guess_type(name)[0] or "application/octet-stream", keep="?" in self.path)
             file = (APP / (path.lstrip("/") or "index.html")).resolve()
@@ -126,6 +132,8 @@ def handler(canvas, hosts):
                 new.write_text(json.dumps(body))
                 new.replace(canvas.layout)
                 return self.answer({"ok": True})
+            if self.path in ("/api/scene", "/api/place"):
+                return self.scene(body)
             game, _ = canvas.now()
             asset = next((a for a in game["assets"] if a["id"] == body.get("asset")), None)
             if not asset:
@@ -138,6 +146,21 @@ def handler(canvas, hosts):
             if self.path == "/api/throw-away" and asset["working"]:
                 return self.answer(canvas.run("clean", f"{asset['object']}/{asset['name']}", "--kind", asset["kind"], "--yes"))
             self.refuse(404, "There's nothing like that to do.")
+
+        def scene(self, body):
+            """Plays a scene with what's being tried in it, or writes where things stand in it."""
+            id, game = str(body.get("scene")), canvas.now()[0]
+            if id not in [s["id"] for s in game["scenes"]]:
+                return self.refuse(404, "That scene isn't there anymore.")
+            if self.path == "/api/place":
+                try:
+                    places = [f"{key}={int(x)},{int(y)}" for key, (x, y) in body["at"].items()]
+                except (KeyError, TypeError, ValueError, AttributeError):
+                    return self.refuse(400, "It needs where each one stands.")
+                return self.answer(canvas.run("scene", "place", "--", id, *places))
+            if body.get("mode") not in MODES or not isinstance(body.get("over"), dict):
+                return self.refuse(400, "It needs what's tried in it.")
+            self.answer(played(canvas.root, the_scene(read(canvas.root), id), game["assets"], body["mode"], body["over"]))
 
         def handle_one_request(self):
             try:
@@ -199,8 +222,9 @@ def canvas(a):
     if not (APP / "index.html").is_file():
         sys.exit("The canvas isn't built. In assetcraft's repository, run: npm ci && npm run build, in canvas/")
     root = repo()
+    at = f"/#{the_scene(read(root), a.scene).ref}" if a.scene else ""
     server, port = served(Canvas(root), a.port)
-    url = f"http://127.0.0.1:{port}"
+    url = f"http://127.0.0.1:{port}{at}"
     print(f"{root.name}'s canvas: {url}" + ("" if server else ", which is open already"), flush=True)
     if not a.no_open:
         browse(url)

@@ -743,6 +743,264 @@ p {
   pointer-events: none;
 }
 
+/* ---- a scene */
+.main {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+.stage.away {
+  visibility: hidden;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: var(--back);
+}
+.screen {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.screen header {
+  min-height: 54px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 12px 8px 8px;
+}
+.screen h1 {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.unsaved {
+  display: flex;
+  gap: 6px;
+}
+.room {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.room canvas {
+  background: #101722;
+  touch-action: none;
+  user-select: none;
+}
+.room canvas:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: -2px;
+}
+.player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 12px 10px;
+}
+.tool.big {
+  width: 44px;
+  height: 44px;
+  background: #2f62c4;
+}
+.tool.big:hover:not(:disabled) {
+  background: #3a72dc;
+}
+.track {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 80px;
+  margin: 0 8px;
+  padding-top: 8px;
+}
+.track input {
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+/* As far in as the middle of the range's knob goes. */
+.steps {
+  position: absolute;
+  inset: 0 8px auto;
+  height: 7px;
+}
+.steps i {
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: #4c6588;
+}
+.says {
+  height: 19px;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player .zoom {
+  min-width: 88px;
+  font-variant-numeric: tabular-nums;
+}
+.hint {
+  padding: 12px;
+  text-align: center;
+  color: var(--soft);
+}
+.cannot {
+  max-height: 30%;
+  margin: 8px 12px 0;
+  padding: 10px 14px;
+  overflow-y: auto;
+  border: 1px solid #7a4a1d;
+  border-radius: 10px;
+  background: #2b1c0e;
+  color: #fdd2a4;
+}
+.cannot ul,
+.notes {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.notes {
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.inside {
+  position: relative;
+  width: 320px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 8px 20px;
+  overflow-y: auto;
+  border-left: 1px solid var(--edge);
+  background: var(--side);
+  font-size: 13.5px;
+}
+.inside > :not(.rows, details, .shut) {
+  margin-inline: 8px;
+}
+.inside .facts {
+  margin-top: -6px;
+}
+.inside .shut {
+  position: absolute;
+  right: 8px;
+  top: 10px;
+}
+.inside h2 {
+  padding-right: 34px;
+}
+:is(.inside, .scenes) h3 {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.scenes h3 {
+  margin: 8px 6px 4px;
+  font-size: 14.5px;
+}
+.scenes .thumb {
+  color: var(--link);
+}
+.inside summary {
+  padding: 8px;
+  color: var(--soft);
+  cursor: pointer;
+}
+.stands {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--soft);
+}
+.tip {
+  color: var(--dim);
+  font-size: 12.5px;
+}
+.do[aria-pressed="true"] {
+  background: #22365a;
+  color: #fff;
+}
+.part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-radius: 8px;
+}
+.part .row {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.part .row[aria-pressed="true"],
+.part.clicked {
+  background: #16233a;
+}
+.inside .row .name {
+  line-height: 1.25;
+}
+.inside .row small {
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inside .row:not(:has(small)) .name {
+  line-height: 1.4;
+}
+.here {
+  color: var(--link);
+  font-size: 12px;
+  font-weight: 600;
+}
+.wears {
+  width: 100%;
+  display: flex;
+  gap: 4px;
+  padding: 0 6px 8px 47px;
+}
+.wears .do {
+  height: 28px;
+  border: 1px solid var(--line);
+}
+.also {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.also .do {
+  border: 1px solid var(--line);
+}
+@media (max-width: 860px) {
+  .scene {
+    flex-direction: column;
+  }
+  .inside {
+    width: auto;
+    max-height: 40%;
+    border-left: 0;
+    border-top: 1px solid var(--edge);
+  }
+}
+
 /* ---- asking, and what's wrong */
 dialog {
   width: min(440px, calc(100vw - 32px));

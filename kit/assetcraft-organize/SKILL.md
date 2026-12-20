@@ -1,6 +1,6 @@
 ---
 name: assetcraft-organize
-description: Write and keep the docs that say what a game's art and sound are - its collections (the whole game's theme, look, colors, movement, sound), its groups (levels, scenes, enemies, power-ups), and its objects with their assets - as Markdown in .assetcraft/. Use to set a game up for assetcraft, when the user wants several assets to share a style or theme, describes the look or feel of the game or of part of it, wants assets grouped, sorted, renamed, split or listed, rules something out ("nothing in the swamp is metal", "he never jumps"), asks what the game has, what's a draft and what's accepted, or wants old plan.md or collection files brought over. To get ideas for what something needs, use assetcraft-recommend.
+description: Write and keep the docs that say what a game's art and sound are - its collections (the whole game's theme, look, colors, movement, sound), its groups (levels, chapters, enemies, power-ups), and its objects with their assets - as Markdown in .assetcraft/. Use to set a game up for assetcraft, when the user wants several assets to share a style or theme, describes the look or feel of the game or of part of it, wants assets grouped, sorted, renamed, split or listed, rules something out ("nothing in the swamp is metal", "he never jumps"), asks what the game has, what's a draft and what's accepted, or wants old plan.md or collection files brought over. To get ideas for what something needs, use assetcraft-recommend, and to show several objects together in a scene, assetcraft-scenes.
 ---
 
 # Organizing a game's assets
@@ -8,19 +8,21 @@ description: Write and keep the docs that say what a game's art and sound are - 
 Four things, from the widest to the smallest, each written down once:
 
 - **A collection** is all that should look, feel and sound like one thing. Most often that's the whole game.
-- **A group** is any way the user wants to divide it up: a level, a scene, enemies, power-ups.
+- **A group** is any way the user wants to divide it up: a level, a chapter, enemies, power-ups.
 - **An object** is one character, place, thing or screen.
 - **An asset** is one piece of it that the game loads: a sprite, an animation, an effect, a backdrop, UI, a sound effect, music or a voice.
+
+Beside them, **a scene** is a preview of some part of the game with any number of its objects in it. It's a doc here too, and `assetcraft-scenes` says how to write one. It only shows what there is, so nothing has to fit it, and it has no status.
 
 An asset is a `draft` while versions of it are being tried, and `accepted` once the user says one is good. Nothing else is kept track of: no version numbers, no history, no reasons why something was dropped. Git has the history.
 
 ```bash
 # Run it in the game's repository. None of it uses the GPU.
 assetcraft init "Bog and Ember"          # starts .assetcraft/ and the game's collection, to fill in. Moves what an older assetcraft left
-assetcraft list                          # every object and its assets: to make, draft or accepted
+assetcraft list                          # every object and its assets: to make, draft or accepted. And the scenes
 assetcraft list --group swamp --status draft     # also --collection and --type
 assetcraft canvas                        # all of it in the user's browser, sorted by any kind of group. Runs until it's stopped
-assetcraft show toad                     # one object, with all it has to fit from its collection and groups. Also group:swamp, or toad/croak
+assetcraft show toad                     # one object, with all it has to fit from its collection and groups. Also group:swamp, scene:pond-fight, or toad/croak
 assetcraft validate                      # what's wrong in the docs. Run it after every change to one
 assetcraft rename object:toad object:bog-toad    # an ID, everywhere it's written, and an object's files
 ```
@@ -29,7 +31,7 @@ There's no command to write a doc. Write the Markdown yourself, then run `valida
 
 ## The docs
 
-Markdown files in `.assetcraft/`, with a few fields in the frontmatter. `assetcraft:` says what a file is and `id:` which one. Where it is and what it's called say nothing, so leave the user's folders as they are. New ones go in `collections/`, `groups/` and `objects/`, named after their ID.
+Markdown files in `.assetcraft/`, with a few fields in the frontmatter. `assetcraft:` says what a file is and `id:` which one. Where it is and what it's called say nothing, so leave the user's folders as they are. New ones go in `collections/`, `groups/`, `objects/` and `scenes/`, named after their ID.
 
 ```markdown
 ---
@@ -84,10 +86,11 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 ```
 
 - **Everything is named by its type and its ID**, the same everywhere: `collection:bog-and-ember`, `group:swamp`, `object:toad`, and an asset as `object:toad#croak`. IDs are lowercase words joined by hyphens. In a command that takes `--name`, the toad's croak is `toad/croak`.
-- **`name` and `description` are needed** in each. `kind` is too, in a group: what groups like it are called, in one word of the user's own, such as `level`, `scene` or `role`.
+- **`name` and `description` are needed** in each. `kind` is too, in a group: what groups like it are called, in one word of the user's own, such as `level`, `chapter` or `role`.
 - **`theme`, `look`, `colors`, `move`, `sound`, `music` and `never` go in any of them**, for all that belongs to it. Only the ones that say something.
 - **`colors` is what `--palette` takes**: a finished picture, by its path from the top of the repository, or a list of hex colors in quotes: `['#203010', '#80a040']`. When no one sprite has them all, make a small picture with one pixel for each, and keep it with the art.
 - **An asset's `type`** is `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a sequence is an `animation`.
+- **An asset's `cues`** name moments of it by their frame, such as `cues: {hit: 13}`, for scenes to time other things by. The number is the drawing's in an animation's `frames.png`, so look there.
 - **Never write `status` yourself.** assetcraft does, as things are made and accepted. An asset with none is still to be made.
 - **Quote a value that has `: ` or ` #` in it**, or put it under `>-`.
 - **No other fields.** Whatever more there is to say goes under the frontmatter, in any shape, such as the sprite and the crop that animations start from, or which moment in the code plays it. Don't say anything there that a field says, or that `show` can tell: sizes, how many versions there are, which files the game has.

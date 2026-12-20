@@ -58,7 +58,7 @@ function changed(changes: NodeChangeset<Any>) {
   if (gone.length) remove(gone.filter((id) => !id.startsWith("heading:")));
 }
 
-export function Stage({ onMoved }: { onMoved: () => void }) {
+export function Stage({ onMoved, away }: { onMoved: () => void; away: boolean }) {
   const nodes = useNodes();
   const stage = useRef<HTMLElement>(null);
   const ready = useCanvas((s) => !!s.game);
@@ -96,7 +96,14 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
     dragStarts();
   };
   return (
-    <main ref={stage} aria-label="Canvas" className="stage" onDragOver={(e) => e.dataTransfer.types.includes(DRAGGED) && e.preventDefault()} onDrop={drop}>
+    <main
+      ref={stage}
+      aria-label="Canvas"
+      className={`stage${away ? " away" : ""}`}
+      inert={away}
+      onDragOver={(e) => e.dataTransfer.types.includes(DRAGGED) && e.preventDefault()}
+      onDrop={drop}
+    >
       <ReactFlow<Any>
         nodes={nodes}
         edges={[]}

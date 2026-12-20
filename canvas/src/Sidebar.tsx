@@ -4,6 +4,7 @@ import { Frames, Wave } from "./Frames.tsx";
 import { KindIcon, KINDS, Line, NAMES } from "./kinds.tsx";
 import { isShown, sections, TYPES, waysToSort, type Section } from "./layout.ts";
 import { add, remove, set, sortBy, useCanvas } from "./store.ts";
+import { openScene, toBoard, useScene } from "./scene.ts";
 import { DRAGGED } from "./Stage.tsx";
 import type { Asset, AssetType, Entry } from "./types.ts";
 
@@ -95,6 +96,7 @@ function Library({ focus }: { focus: boolean }) {
   const only = useCanvas((s) => s.only);
   const by = useCanvas((s) => s.layout.by);
   const found = useFound();
+  const scene = useScene((s) => !!s.id);
   const input = useRef<HTMLInputElement>(null);
   return (
     <aside aria-label="Assets" className="side">
@@ -152,12 +154,13 @@ function Library({ focus }: { focus: boolean }) {
         )}
       </div>
       <div className="list">
+        <Scenes />
         {found.map(({ section, assets }) => (
           <Group key={section.id} section={section} assets={assets} />
         ))}
         {game && !found.length && <p className="none">{query ? `Nothing matches “${query}”.` : "There's nothing like that yet."}</p>}
       </div>
-      <Details />
+      {!scene && <Details />}
     </aside>
   );
 }
@@ -194,6 +197,39 @@ function Group({ section, assets }: { section: Section; assets: Asset[] }) {
   );
 }
 
+/* The game's scenes, before its assets, while nothing else is looked for. */
+function Scenes() {
+  const scenes = useCanvas((s) => s.game?.scenes);
+  const query = useCanvas((s) => s.query.toLowerCase().trim());
+  const only = useCanvas((s) => s.only.length);
+  const id = useScene((s) => s.id);
+  const found = only ? [] : (scenes ?? []).filter((s) => `${s.name} ${s.id} ${s.description} scene`.toLowerCase().includes(query));
+  if (!found.length) return null;
+  return (
+    <section aria-label="Scenes" className="scenes">
+      <h3>
+        Scenes <span className="count">{found.length}</span>
+      </h3>
+      {found.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          className={`row on${s.id === id ? " picked" : ""}`}
+          aria-current={s.id === id}
+          title={s.description}
+          onClick={() => openScene(s.id)}
+        >
+          <span className="thumb">
+            <Line name="scene" />
+          </span>
+          <span className="name">{s.name}</span>
+          {s.newest.wrong.length > 0 && <span className="todo">can't play</span>}
+        </button>
+      ))}
+    </section>
+  );
+}
+
 /* The things of these assets that are shown now, and those of them that are on the canvas. */
 function useOn(assets: Asset[]) {
   const entries = useCanvas((s) => s.entries);
@@ -211,6 +247,7 @@ function Row({ asset }: { asset: Asset }) {
   const drafts = things.filter((e) => e.item.draft).length;
   const odd = things.some((e) => e.item.off.length);
   const first = things.find((e) => e.item.draft) ?? things[0];
+  const scene = useScene((s) => !!s.id);
   const about = asset.status === "to make" ? "to make" : drafts > 1 ? `${drafts} drafts` : drafts ? "draft" : "";
   const what = `${asset.name}, ${KINDS[asset.type].one.toLowerCase()}${object ? ` of ${object}` : ""}${about ? `, ${about}` : ""}`;
   return (
@@ -220,7 +257,15 @@ function Row({ asset }: { asset: Asset }) {
       aria-label={what}
       aria-pressed={on.length > 0}
       disabled={!mine.length}
-      title={!mine.length ? asset.description || "Still to be made" : on.length ? "Click to take it off" : "Click to add it, or drag it"}
+      title={
+        !mine.length
+          ? asset.description || "Still to be made"
+          : scene
+            ? "Show it on the canvas"
+            : on.length
+              ? "Click to take it off"
+              : "Click to add it, or drag it"
+      }
       draggable={mine.length > 0}
       onDragStart={(e) => {
         e.dataTransfer.setData(DRAGGED, JSON.stringify(mine));
@@ -228,7 +273,7 @@ function Row({ asset }: { asset: Asset }) {
       }}
       onPointerEnter={() => on.length && set({ hover: on[0] })}
       onPointerLeave={() => set({ hover: null })}
-      onClick={() => (on.length ? remove(on) : add(mine))}
+      onClick={() => (scene ? toBoard(asset) : on.length ? remove(on) : add(mine))}
     >
       <span className="thumb">{first ? <Thumb entry={first} /> : null}</span>
       <span className="name">

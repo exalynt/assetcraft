@@ -41,16 +41,19 @@ assets:
   - id: light
     type: animation
     status: draft
+    cues: {hit: 9}
     description: >-
       128x128. One short, quick swipe of its claw to the right, and back.
   - id: heavy
     type: animation
     status: draft
+    cues: {hit: 13}
     description: >-
       128x128. It heaves its claw high overhead, holds it, then slams it down on the ground to the right, and straightens up.
   - id: shoot
     type: animation
     status: draft
+    cues: {fire: 6}
     description: >-
       128x128. It plants its feet, levels its claw arm to the right, recoils once, and lowers it. The shot comes out of the claw, and no flash or shot is drawn.
   - id: hurt
@@ -81,6 +84,11 @@ assets:
     status: draft
     description: >-
       An overlay in 3 stages on every move: scratches and soot, then dents and cracks, then torn plating with painted wiring.
+  - id: wound
+    type: animation
+    status: draft
+    description: >-
+      No art: where the tear in its chest is in each frame, for the sparks and smoke of the last stage of damage.
   - id: destroyed
     type: animation
     status: draft

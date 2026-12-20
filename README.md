@@ -38,6 +38,7 @@ changing it whenever you want.
 | `assetcraft-sound-effects`    | Hits, doors, coins, machines and ambience                                 | Stable Audio 3                            |
 | `assetcraft-sound-voices`     | Characters who keep the same voice in every line                          | Qwen3-TTS                                 |
 | `assetcraft-sound-music`      | Themes, background music that loops, and jingles                          | ACE-Step 1.5                              |
+| `assetcraft-scenes`           | A preview of part of your game, such as a fight, that plays in your browser | your assets, no GPU                      |
 | `assetcraft-accept`           | Nothing: it puts what you like in the game, and clears the rest away      | no GPU                                    |
 
 The skills say when and how to make each thing, and run one command,
@@ -83,7 +84,8 @@ agent fixes them in a PNG. [docs/aseprite.md](docs/aseprite.md) has how to set i
 
 `assetcraft scene <file>.yaml` is `assetcraft sequence <file>.yaml` now, and the files are the same.
 Run `assetcraft init` in each game, and it moves what's kept of those you accepted. A draft of one
-has to be made again before it's accepted.
+has to be made again before it's accepted. What's called a [scene](#scenes) now is something else: a
+preview of part of the game.
 
 ### From a version before 0.3.0
 
@@ -123,6 +125,7 @@ Ask your agent for what you want, in the game's repository:
 - "Put this hat on the wrecker, in all of its animations."
 - "Give him a gruff voice and three greetings."
 - "Make a title screen: drifting layers, a start button, and slow music that loops."
+- "Show me the two of them fighting on the rooftop, with the sounds."
 - "Everything in the swamp should look murky, and nothing is metal."
 - "I like the second one, use that." Or, a month later: "Make his smash faster."
 
@@ -144,6 +147,7 @@ assetcraft backdrop repeat .assetcraft/assets/swamp/hills-s1.png
 assetcraft ui button .assetcraft/assets/menu/button-drawing.png --name menu/button
 assetcraft loop .assetcraft/assets/swamp/theme-s1.mp3
 assetcraft level .assetcraft/assets/swamp/*.mp3
+assetcraft scene preview rooftop-fight
 assetcraft sfx "springy boing, then a light metal landing" --name robot/jump-sound -d 1.5
 ```
 
@@ -173,10 +177,11 @@ agent reads them before it makes anything:
 
 - **A collection** is the whole game: its theme, look, colors, movement, sound and music,
   and what to stay away from.
-- **A group** is any part of it you think in: a level, a scene, enemies, power-ups. It can
+- **A group** is any part of it you think in: a level, a chapter, enemies, power-ups. It can
   add to what the collection says.
 - **An object** is one character, place or screen, with its **assets**: what each is, and
   whether it's still to be made, a draft, or accepted.
+- **A scene** is a preview of some part of the game, with any number of objects in it.
 
 ```markdown
 ---
@@ -256,12 +261,50 @@ looks and sounds like one thing:
   its levels. *Tidy* lines everything up again.
 - **Show sprite sheets** under their animations, with the frame that's playing lit.
 - **Select something** to see its size and colors. Those outside the palette its docs name are ringed.
+- **Play a [scene](#scenes)**, and click anything in it to see what it's made of.
 - **See only what you're working on**, or only what's settled. Accept a version, or throw its
   drafts away, right there.
 
 Ctrl+Z undoes a move. Ctrl and the wheel zoom, and Shift and dragging select several. What your
 agent makes appears by itself. It only runs on your computer, until Ctrl+C, and keeps where you
 put things outside the game.
+
+### Scenes
+
+A scene puts objects together the way a player sees them, at the game's own size, and plays a short
+script of what they do. Ask your agent for one: "show me Volt and Wrecker fighting, with the
+damage building up until Wrecker falls apart." It's a small file in `.assetcraft/scenes/`:
+
+```yaml
+size: [427, 240]
+repeat: true
+objects:
+  - {shows: object:arena#arena}
+  - {shows: object:volt#stand, at: [100, 226]}
+  - {shows: object:wrecker#stand, at: [320, 226], flip: true}
+script:
+  - volt: {play: walk, to: [190, 226], ms: 1500}
+    wrecker: {play: walk, to: [250, 226], ms: 1500}
+  - volt: {play: heavy}
+    wrecker: {play: hurt, after: volt.hit, wears: {damage: 2}}
+    add:
+      - {shows: object:combat#heavy-hit, at: [225, 175], after: volt.hit}
+      - {shows: object:volt#heavy-sound}
+```
+
+On the canvas, open it from the sidebar, or with `assetcraft canvas --scene <id>`:
+
+- **Play it**, with its sounds, stop it anywhere, and drag the bar to look at any moment. It shows
+  the newest of everything, or only what's accepted, as the game has it.
+- **Click anything** to see all it's made of: animations, stages of damage, effects and sounds, with
+  which go together. Try another in its place, turn it around, put damage on it, or go to it on the canvas.
+- **Drag things** while it's stopped. Save writes where they stand in the scene's file, and nothing else
+  of what you try is written.
+
+A scene is only for looking at. The game doesn't load it, and nothing in it reacts to anything: the
+script says what happens and when. What isn't made yet is an outline with its name.
+[docs/format.md](docs/format.md#scenes) has every field, and [examples/robot-fight](examples/robot-fight/.assetcraft/scenes/fight.md)
+has a whole round.
 
 ## Accept it, and change it later
 
@@ -317,7 +360,7 @@ first. What's accepted, saved voices, the models and what you made in ComfyUI yo
 ## Sequences
 
 A sequence puts several things on one timeline, and makes one animation and one sheet
-of them: sprites, animations, effects, a game's own sheets, and loose parts that
+of them, for the game to load: sprites, animations, effects, a game's own sheets, and loose parts that
 are thrown, bounce and lie still. It's a short file that says what's in it, from
 back to front, and from which frame to which. It uses no GPU, and takes a second or
 two. What it shows doesn't matter: coins from a chest, a dropped hat, a crate that
@@ -395,6 +438,7 @@ assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `of
 | Large pictures that sprites were made from | `~/.local/share/assetcraft/originals/`        |
 | The skills, for each agent                | Its own folder, as [docs/agents.md](docs/agents.md) says |
 | Where you put things on the canvas        | `~/.local/share/assetcraft/canvas/`            |
+| Pictures that only a scene needs, made again when they're gone | `~/.local/share/assetcraft/scenes/` |
 | What was installed where                  | `~/.local/share/assetcraft/install.json`       |
 | Where ComfyUI is, if not on this computer | `~/.local/share/assetcraft/settings.json`      |
 

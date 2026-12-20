@@ -1,6 +1,5 @@
 """How one file is shown: a sheet at its true size with the time of each frame, or a sound with its waveform."""
 import json
-import math
 from functools import lru_cache
 
 import numpy as np
@@ -48,7 +47,7 @@ def animation_facts(folder):
     s = json.loads((folder / "settings.json").read_text())
     order = kept_order(s)
     return {"w": s["size"], "h": s["size"], "frames": len(order), "ms": TICK, "loop": s["kind"] == "loop",
-            "steps": [(order.index(f), t * TICK) for f, t in s["plan"]]}
+            "steps": [(order.index(f), t * TICK) for f, t in s["plan"]], "drawn": [f for f, _ in s["plan"]]}
 
 
 def take_of(root, name):
@@ -64,6 +63,20 @@ def worn_facts(facts, width):
     """An overlay's sheet has the frames of the animation it's on. They're bigger when it sticks out."""
     side = next((s for s in SIZES if min(facts["frames"], 2048 // s) * s == width), None)
     return facts | {"w": side, "h": side} if side else None
+
+
+def cues_of(cues, facts, steps):
+    """When each moment that the doc names comes, in ms: the frame's number is the one in an animation's frames.png, or counted from 0."""
+    found = {}
+    for name, frame in (cues if isinstance(cues, dict) else {}).items():
+        drawn = facts.get("drawn", range(facts.get("frames") or len(steps)))
+        if not isinstance(frame, int) or frame > max(drawn, default=-1):
+            continue
+        if tick := facts.get("tick"):  # a sequence's, whose frames are all as long
+            found[name] = frame * tick
+        else:
+            found[name] = sum(ms for f, (_, ms) in zip(drawn, steps) if f < frame)
+    return found
 
 
 def guessed(width, height, fps):
@@ -87,6 +100,7 @@ def shown(path, facts=None):
         facts = None  # it isn't the sheet that these are for
     if not facts:
         return {"picture": {"w": width, "h": height, "cols": 1, "rows": 1, "steps": []}, "colors": colors}
-    cols = width // facts["w"]
-    return {"picture": {"w": facts["w"], "h": facts["h"], "cols": cols, "rows": math.ceil(facts["frames"] / cols), "steps": steps_of(facts)},
-            "colors": colors}
+    # An overlay's versions are one under the other, so it can have more rows than one of them takes.
+    picture = {"w": facts["w"], "h": facts["h"], "cols": width // facts["w"], "rows": height // facts["h"], "steps": steps_of(facts),
+               "loop": bool(facts.get("loop"))}
+    return {"picture": picture, "colors": colors, **{k: facts[k] for k in ("own", "origin") if k in facts}}

@@ -70,6 +70,15 @@ const LINES = {
   add: "M10 6.6v6.8M6.6 10h6.8",
   minus: "M5 10h10",
   plus: "M10 5v10M5 10h10",
+  scene: "M3 4h14v12H3zM8.2 7.2v5.6l4.6-2.8z",
+  back: "M11.5 5.5L7 10l4.5 4.5",
+  play: "M6.5 4.5v11l8.5-5.5z",
+  pause: "M7 5v10M13 5v10",
+  stop: "M5 5v10M15 5L8.5 10L15 15z",
+  heard: "M3.5 8v4h2.8L10 15V5L6.3 8zM12.8 7.5a3.6 3.6 0 0 1 0 5M15 5.4a6.6 6.6 0 0 1 0 9.2",
+  muted: "M3.5 8v4h2.8L10 15V5L6.3 8zM13 8l4 4M17 8l-4 4",
+  goto: "M8 5H4.5v10.5H15V12M11 4.5h4.5V9M15.2 4.8L9.5 10.5",
+  mirror: "M10 3.5v13M7.5 6v8H3zM12.5 6v8H17z",
 };
 
 export function Line({ name, size = 20 }: { name: keyof typeof LINES; size?: number }) {

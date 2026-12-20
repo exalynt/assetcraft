@@ -1,8 +1,9 @@
-"""Says what a game has: all of it in a list, or one collection, group, object or asset in full."""
+"""Says what a game has: all of it in a list, or one collection, group, object, asset or scene in full."""
 import json
 import sys
 
 from ..game.sources import home_of
+from ..scenes.scene import objects_in, the_scene, worked_out
 from ..shared.docs import HEX, STYLE
 from ..shared.files import repo
 from .assets import all_of, details, versions
@@ -35,17 +36,23 @@ def list_all(a):
         assets = [x for x in o.assets if a.type in (None, x.type) and a.status in (None, x.status)]
         if assets or not (a.type or a.status):
             found.append((o, over, groups, assets))
+    scenes = [d for d in docs.of("scene") if not (a.group or a.type or a.status)
+              and (not a.collection or docs.collection_of(d) is docs.all[f"collection:{a.collection.removeprefix('collection:')}"])]
     if a.json:
         return print(json.dumps({
             "collections": [about(d) for d in docs.of("collection")], "groups": [about(d) for d in docs.of("group")],
             "objects": [{**(about(o.doc) if o.doc else {"id": o.id, "ref": f"object:{o.id}", "name": o.id}), "collection": over and over.ref,
                          "groups": [g.ref for g in groups], "assets": [details(root, x) for x in assets]} for o, over, groups, assets in found],
+            "scenes": [about(d) for d in scenes],
         }, indent=1, default=str))
     for o, over, groups, assets in found:
         names = [d.name for d in (over, *groups) if d]
         print(f"object:{o.id}" + (f", {o.doc.name}" if o.doc else ", with no doc") + (f" ({', '.join(names)})" if names else ""))
         for x in assets:
             print(line_of(root, x))
+    for d in scenes:
+        shows = d.data.get("objects")
+        print(f"{d.ref}, {d.name}: {len(shows) if isinstance(shows, list) else 0} in it" + (", with a script" if d.data.get("script") else ""))
     if not found:
         print("There's nothing like that here." if a.collection or a.group or a.type or a.status else f"{root.name} has no objects yet.")
     if docs.wrong:
@@ -85,8 +92,10 @@ def show(a):
     if not colon:  # as it's written for --name
         kind, (id, _, also) = "object", wanted.partition("/")
         asset = asset or also
-    if kind not in ("collection", "group", "object") or asset and kind != "object":
-        sys.exit(f"{a.what} is collection:<id>, group:<id>, object:<id> or object:<id>#<asset>.")
+    if kind not in ("collection", "group", "object", "scene") or asset and kind != "object":
+        sys.exit(f"{a.what} is collection:<id>, group:<id>, object:<id>, object:<id>#<asset> or scene:<id>.")
+    if kind == "scene":
+        return show_scene(root, the_scene(docs, id), a.json)
     if kind != "object":
         doc = docs.all.get(wanted) or sys.exit(f"There's no {wanted}. There is: {', '.join(d.ref for d in docs.of(kind)) or 'none'}.")
         return show_shared(root, docs, objects, doc, a.json)
@@ -95,10 +104,10 @@ def show(a):
         x = [x for x in (o.assets if o else []) if x.id == asset] or sys.exit(f"There's no object:{id}#{asset}. `assetcraft list` has what there is.")
         return print(json.dumps([details(root, y) for y in x], indent=1, default=str)) if a.json else [show_asset(root, y) for y in x]
     doc = o and o.doc
-    over = docs.over(doc)
+    over, scenes = docs.over(doc), [d.ref for d in docs.of("scene") if id in objects_in(d)]
     if a.json:
         return print(json.dumps({**(about(doc) if doc else {"ref": f"object:{id}"}), "over": [about(d) for d in over if d is not doc],
-                                 "assets": [details(root, x) for x in o.assets] if o else []}, indent=1, default=str))
+                                 "assets": [details(root, x) for x in o.assets] if o else [], "scenes": scenes}, indent=1, default=str))
     if doc:
         print(f"{doc.ref}, {doc.name}: {text(doc.data.get('description') or 'no description yet')}")
     else:
@@ -113,6 +122,8 @@ def show(a):
             print(line_of(root, x))
             if x.entry and x.entry.get("description"):
                 print(f"    {text(x.entry['description'])}")
+    if scenes:
+        print("seen in:", ", ".join(scenes))
     if doc and doc.body:
         print(f"\n{doc.body}")
     if doc:
@@ -130,6 +141,34 @@ def show_shared(root, docs, objects, doc, as_json):
     for o in inside:
         count = {s: n for s in ("to make", "draft", "accepted") if (n := sum(x.status == s for x in o.assets))}
         print(f"  object:{o.id:<18} {', '.join(f'{n} {s}' for s, n in count.items())}".rstrip())
+    if doc.body:
+        print(f"\n{doc.body}")
+    print(f"\n{doc.path.relative_to(root)}")
+
+
+def show_scene(root, doc, as_json):
+    """What's in it, from back to front, and what happens when."""
+    scene = worked_out(root, doc, draws=False)
+    script = scene.get("script") or {}
+    if as_json:
+        return print(json.dumps({**about(doc), "shown": scene.get("objects", []), "wrong": scene["wrong"], "notes": scene["notes"],
+                                 "ms": script.get("length"), "steps": script.get("steps", []), "happens": script.get("says", [])}, indent=1, default=str))
+    print(f"{doc.ref}, {doc.name}: {text(doc.data.get('description') or 'no description yet')}")
+    for o in scene.get("objects", []):
+        wears = [f"{what} {version}" for what, version in o["wears"].items() if version]
+        said = [] if o["sound"] else [f"at {o['at'][0]},{o['at'][1]}", *(["mirrored"] if o["flip"] else []), *(["wears " + ", ".join(wears)] if wears else [])]
+        print(f"  {o['key']:<18} {o['shows'].rpartition('/')[0]:<28} {', '.join(said) or 'a sound, all the time'}")
+    if script:
+        print(f"its script, {script['length']} ms, " + ("over and over:" if scene["repeat"] else "once:"))
+        for n, (start, end) in enumerate(zip(script["steps"], [*script["steps"][1:], float("inf")]), 1):
+            print(f"  step {n}, at {start}")
+            for t, said in script["says"]:
+                if start <= t < end:
+                    print(f"    {t:>6}  {said}")
+    for said in scene["wrong"]:
+        print("wrong:", said)
+    for note in scene["notes"]:
+        print("note:", note)
     if doc.body:
         print(f"\n{doc.body}")
     print(f"\n{doc.path.relative_to(root)}")

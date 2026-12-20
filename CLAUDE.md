@@ -41,7 +41,11 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 - `project/` is what a game has: `assets.py` puts the docs and the files together, for `show.py`, `validate.py` and
   whatever else shows them. `rename.py` changes an ID everywhere, so whatever newly writes one down goes there too, and
   `init.py` sets a game up, and moves what an older assetcraft left.
-- `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `accept` and `clean` as commands of
+- `scenes/` plays a scene, which is a preview of a part of the game with several objects in it. `script.py` says what its doc can say.
+  `timeline.py` works out what's where at each moment, as tracks that the page and `preview.py` only draw, so nothing about timing goes in those
+  two. `pictures.py` makes what a scene needs and the game has no file of. `place.py` writes where things start in the doc, and nothing
+  else does. It's for showing what there is: no conditions, hits, input or physics, and nothing that knows what a scene is for.
+- `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `accept`, `clean` and `scene place` as commands of
   their own. `game.py` puts together what the page gets, and `shown.py` how each file is shown, at its true size. It writes nothing in
   a game itself. `app/` is the page, built from the repository's own `canvas/` folder, so never change it by hand.
 - `install/` copies the skills to each agent's folder in the user's home directory, from `TARGETS` in
@@ -52,18 +56,19 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   works even when the rest has broken. Only `status.py`, for `assetcraft status`, uses more.
 
 The page is in `canvas/`, at the top of the repository: React, TypeScript and React Flow (`@xyflow/react`), which does the panning, dragging and
-selecting. `layout.ts` is where everything goes, with no React in it, and `store.ts` is all that's known and all that can be done. The page knows the
+selecting. `layout.ts` is where everything goes, with no React in it, and `store.ts` is all that's known and all that can be done.
+A scene has `scene.ts` for that, `player.ts` for what's shown at a moment, with no React in it, and `SceneView.tsx` and `ScenePanel.tsx`. The page knows the
 types of assets, and the collections, groups and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
 so change those together. What's built is committed, since installing assetcraft builds nothing.
 
 `kit/assetcraft-recommend` has no code. It says what to make, and the other skills
 say how, so a new skill or command, or a new limit, goes in its tables too.
 
-`docs/format.md` is the format of a game's docs: collections, groups, objects and their assets.
-`shared/docs.py` reads it and `project/validate.py` checks it, and `kit/assetcraft-organize` teaches it, so
+`docs/format.md` is the format of a game's docs: collections, groups, objects and their assets, and scenes.
+`shared/docs.py` reads it, `project/validate.py` and `scenes/script.py` check it, and `kit/assetcraft-organize` and `kit/assetcraft-scenes` teach it, so
 change all of them together. As in docqet, a doc is found by its frontmatter and named by `<type>:<id>`, and
 where its file is says nothing. People and agents write the docs. assetcraft only writes an asset's `status`, its
-entry when it's accepted without one, and an ID that's renamed, and leaves the rest of the file as it was. What can be
+entry when it's accepted without one, where things stand in a scene, and an ID that's renamed, and leaves the rest of the file as it was. What can be
 worked out from the files isn't a field. A group's `kind` is the user's own word, and no code knows one.
 
 ## Rules
