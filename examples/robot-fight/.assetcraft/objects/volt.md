@@ -21,11 +21,13 @@ assets:
   - id: walk
     type: animation
     status: draft
+    cues: {step: 10, other-step: 17}
     description: >-
       128x128. A loop, in place. A confident, springy walk with its pistol held out.
   - id: run
     type: animation
     status: draft
+    cues: {step: 7, step-2: 10, step-3: 14, step-4: 17}
     description: >-
       128x128. A loop, in place. A sprint leaning far forward, arms pumping.
   - id: crouch
@@ -36,6 +38,7 @@ assets:
   - id: jump
     type: animation
     status: draft
+    cues: {land: 16}
     description: >-
       128x128. It crouches, springs straight up, tucks its legs, and lands with bent knees.
   - id: light

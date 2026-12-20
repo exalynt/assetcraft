@@ -21,11 +21,13 @@ assets:
   - id: walk
     type: animation
     status: draft
+    cues: {step: 11, other-step: 17}
     description: >-
       128x128. A loop, in place. Heavy stomps, its whole body swaying.
   - id: run
     type: animation
     status: draft
+    cues: {step: 10, step-2: 14, step-3: 18, step-4: 22}
     description: >-
       128x128. A loop, in place. A lumbering charge with its claw held out in front.
   - id: crouch
@@ -36,6 +38,7 @@ assets:
   - id: jump
     type: animation
     status: draft
+    cues: {land: 15}
     description: >-
       128x128. It squats, heaves itself straight up, and crashes down on both feet.
   - id: light
