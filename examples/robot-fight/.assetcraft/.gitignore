@@ -1,0 +1,11 @@
+# What's being tried. The folders have what accepted assets are made from, for git to keep.
+/assets/*/*
+!/assets/*/animation/
+!/assets/*/overlay/
+!/assets/*/scene/
+!/assets/*/picture/
+!/assets/*/effect/
+!/assets/*/sfx/
+!/assets/*/music/
+!/assets/*/voice/
+!/assets/*/sound/
