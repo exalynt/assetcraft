@@ -25,10 +25,19 @@ IGNORE = "\n".join(["# What's being tried. The folders have what accepted assets
                     *(f"!/assets/*/{kind}/" for kind in KINDS)]) + "\n"
 
 
+def game_here():
+    """The game's folder: the nearest with a .assetcraft in it, so a repository can have several, or else the whole repository. None outside of one."""
+    r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if r.returncode:
+        return None
+    top, here = Path(r.stdout.strip()), Path.cwd().resolve()
+    inside = [d for d in (here, *here.parents) if d.is_relative_to(top)]
+    return next((d for d in inside if (d / ".assetcraft").is_dir()), top)
+
+
 @functools.cache  # it's asked for many times, and a command never leaves the folder it runs in
 def repo():
-    r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    return Path(r.stdout.strip()) if r.returncode == 0 else sys.exit("Run this in the game's repository.")
+    return game_here() or sys.exit("Run this in the game's repository.")
 
 
 def assets(root):

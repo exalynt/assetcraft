@@ -1,4 +1,6 @@
 """Sizes, colors, names of files, addresses, and what a command line becomes."""
+import subprocess
+
 import numpy as np
 import pytest
 import typer
@@ -7,7 +9,7 @@ from assetcraft.cli import command
 from assetcraft.pictures.ui import rgb_of
 from assetcraft.shared import palette
 from assetcraft.shared.comfyui import as_url
-from assetcraft.shared.files import free_name, portable
+from assetcraft.shared.files import free_name, game_here, portable
 from assetcraft.shared.sizes import fit_size
 
 
@@ -47,6 +49,19 @@ def test_no_folder_of_this_computer_is_in_a_path_that_is_kept(tmp_path):
     assert portable(tmp_path, str(tmp_path / "art" / "toad.webp")) == "art/toad.webp"
     assert portable(tmp_path, "/somewhere/else/toad.webp") == "toad.webp"
     assert portable(tmp_path, "art/toad.webp") == "art/toad.webp"
+
+
+def test_the_game_is_the_nearest_folder_with_an_assetcraft_of_its_own(tmp_path, monkeypatch):
+    repository = tmp_path / "repository"
+    inner = repository / "examples" / "robots"
+    for folder in (tmp_path / ".assetcraft", repository / "src", inner / ".assetcraft", inner / "art"):  # the first is outside of it
+        folder.mkdir(parents=True)
+    monkeypatch.setattr("subprocess.run", lambda *a, **k: subprocess.CompletedProcess(a, 0, f"{repository.resolve()}\n", ""))
+    found = {}
+    for place in (repository / "src", inner, inner / "art"):
+        monkeypatch.chdir(place)
+        found[place.name] = game_here()
+    assert found == {"src": repository.resolve(), "robots": inner.resolve(), "art": inner.resolve()}
 
 
 @pytest.mark.parametrize("text, url", [

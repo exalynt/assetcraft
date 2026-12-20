@@ -92,7 +92,7 @@ worked out from the files isn't a field. A group's `kind` is the user's own word
 - Keep to the standard sizes, in `SIZES` and `SCENES` in `shared/sizes.py`. Only what `ui.py` makes is any size.
 - Every sound, spoken line and piece of music is made at `LEVEL` in `sound/audio.py`, so they're all equally loud.
 - Everything made goes to `.assetcraft/assets/<object>/` through `out_dir` or
-  `asset_folder`. Nothing made is committed here.
+  `asset_folder`. Nothing made is committed here, but for the games in `examples/`, which show what assetcraft can do.
 - What's kept in `.assetcraft/` is committed in the games, for good, all but the drafts. Keep it small, and
   never write a path or anything else of this computer in it.
 - An asset is a draft or accepted, and nothing else is tracked: no versions, no history, no reasons. Git has those.

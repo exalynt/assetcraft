@@ -7,12 +7,11 @@ is with what's kept of it, and is used from there.
 import hashlib
 import re
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
 from ..install.pixelfx import PIXELFX
-from ..shared.files import assets, draft_folder_of, repo
+from ..shared.files import assets, draft_folder_of, game_here, repo
 
 NAME = re.compile(r"[a-z0-9-]+/[a-z0-9-]+\.js")
 CODES = ".code"  # in the object's drafts. No scene can have a folder called that
@@ -72,10 +71,8 @@ def snapshot(folder, code):
 
 def own_effects():
     """All of this game's, and nothing outside a game."""
-    r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-    if r.returncode:
+    if not (root := game_here()):
         return {}
-    root = Path(r.stdout.strip())
     # The ones being worked on last, since those are used when there are both.
     codes = [(f"{p.parents[2].name}/{p.name}", p) for p in sorted(assets(root).glob("*/effect/*/*.js"), reverse=True)]
     codes += [(f"{p.parent.name}/{p.name}", p) for p in assets(root).glob("*/*.js")]

@@ -105,7 +105,7 @@ Write each thing once, at the widest place where it's true. "Nothing is ever sca
 
 ## Setting a game up
 
-1. `assetcraft init`, with the game's name if the folder isn't called that.
+1. `assetcraft init`, with the game's name if the folder isn't called that. For one of several games in a repository, first make a `.assetcraft` folder in that game's own, and run every command in there.
 2. **Draft the collection from what's there**: the art, the README and design notes, the sounds and the code. Say what you guessed, and write it once the user agrees.
 3. **Objects come as they're worked on.** Don't write docs for all the art there is, unless they ask. `assetcraft accept` starts one for an object that has none, with nothing but its name: write its description then.
 4. `assetcraft validate`.

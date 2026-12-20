@@ -100,6 +100,13 @@ assets:
 Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 ```
 
+## Several games in one repository
+
+The game is the nearest folder with a `.assetcraft/` in it, from where you run `assetcraft`
+up to the top of the git repository. With none, it's the whole repository. So for a game in
+a folder of its own, make one there first, `mkdir .assetcraft`, and run everything in that
+folder. "The top of the repository" then means the top of that folder.
+
 ## What makes a file a doc
 
 Its frontmatter, the part between the two lines of `---`, starts with what it is:
