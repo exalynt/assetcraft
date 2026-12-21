@@ -38,7 +38,7 @@ Every line comes out equally loud, a whisper as much as a shout, at -23 LUFS, an
 ## Files to review
 
 - **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/drafts/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/drafts/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
-- Each one is an **MP3**, which VS Code plays in a tab, and is what most projects ship. Always give the user a markdown link to every file, relative to the workspace, with what's different about each. You can't hear them, so the user judges, and never say how one sounds.
+- Each one is an **MP3**, which VS Code plays in a tab, and is what most projects ship. Always give the user a markdown link to every file, relative to the workspace, with what's different about each, and the link to them on the canvas, to hear one after the other beside what's published: `assetcraft link <object>/<asset>` prints it, or says how the user opens the canvas. Never open or close that yourself. You can't hear them, so the user judges, and never say how one sounds.
 - `prompts.jsonl` beside them has what made each. The same words, seed and length make it again.
 - Change it as they say and make it again with the same `--name`: a new file never replaces an old one. When they've picked, publish that one, as below.
 

@@ -1,6 +1,7 @@
 """`assetcraft canvas`, asked as its page asks it."""
 import http.client
 import json
+import os
 import subprocess
 import time
 import urllib.error
@@ -17,9 +18,10 @@ from assetcraft.sound.samples import write
 class Open:
     """The canvas of a game, while it runs."""
 
-    def __init__(self, game):
-        self.process = subprocess.Popen([game.command, "canvas", "--no-open", "--port", "0"], cwd=game.root, env=game.env, stdout=subprocess.PIPE, text=True)
-        self.url = self.process.stdout.readline().split()[-1]
+    def __init__(self, game, *more):
+        line = [game.command, "canvas", "--no-open", *(more or ("--port", "0"))]
+        self.process = subprocess.Popen(line, cwd=game.root, env=game.env, stdout=subprocess.PIPE, text=True)
+        self.url = self.process.stdout.readline().split()[-1].rstrip("/")
 
     def get(self, path, **headers):
         with urllib.request.urlopen(urllib.request.Request(self.url + path, headers=headers), timeout=20) as r:
@@ -375,3 +377,66 @@ def test_an_object_that_a_scene_shows_is_not_deleted(edited, written):
 ])
 def test_only_what_makes_sense_is_edited(edited, body):
     assert edited.refuses(edited.post, "/api/edit", body) == 400
+
+
+# ---------------------------------------------------------------- links to it
+
+
+def stop(canvas):
+    canvas.process.terminate()
+    canvas.process.wait(10)
+
+
+def test_a_link_goes_to_anything_there_is_on_the_running_canvas(edited, written):
+    whats = "robot robot/slide object:robot#sliding scene:street .assetcraft/drafts/robot/robot-s2.png"
+    links = [line.split(": ")[-1] for line in written.run(f"link {whats}").splitlines()]
+    assert links == [f"{edited.url}/#{to}" for to in ("robot", "robot/slide", "robot/sliding", "scene:street", "robot/robot@robot-s2")]
+    assert written.run("link").strip() == f"{edited.url}/"
+
+
+def test_a_link_to_the_review_is_of_what_has_one(edited, written):
+    assert [written.run(f"link --review {what}").split()[-1] for what in ("", "robot", "scene:street")] == \
+        [f"{edited.url}/#{to}" for to in ("review", "review:robot", "review:scene:street")]
+    assert "a review is of an object" in written.refuses("link --review robot/slide")
+
+
+def test_looking_at_something_ends_with_the_link_for_the_user(canvas, game):
+    assert game.run("look robot/slide").splitlines()[-1] == f"for the user, on the canvas: {canvas.url}/#robot/slide"
+
+
+def test_there_is_no_link_and_nothing_starts_while_the_canvas_is_not_running(game):
+    for line in ("link robot/slide", "look robot/slide"):
+        said = game.run(line)
+        assert "http" not in said and "isn't running" in said and "assetcraft canvas --show robot/slide" in said
+    assert not game.kept_here("canvas").with_suffix(".port").exists()
+
+
+def test_there_is_no_link_once_it_is_stopped(canvas, game):
+    stop(canvas)
+    assert "isn't running" in game.run("link robot/slide")
+
+
+def test_what_is_not_there_gets_no_link(canvas, game):
+    for what in ("robot/flying", "toad", "scene:feud", "robot.png"):
+        assert "http" not in game.refuses(f"link {what}")
+
+
+def test_it_has_the_same_address_the_next_time(game):
+    port = str(20000 + os.getpid() % 10000)  # none that the system gives out by itself, which another test could get in between
+    first = Open(game, "--port", port)
+    stop(first)
+    again = Open(game, "--show", "robot/slide")
+    try:
+        assert again.url == f"{first.url}/#robot/slide" and f":{port}" in first.url
+        assert "open already" in game.run("canvas --no-open")
+    finally:
+        stop(again)
+
+
+def test_one_that_was_never_written_down_is_found_too(game):
+    opened = Open(game, "--port", "4766")
+    try:
+        game.kept_here("canvas").with_suffix(".port").unlink()
+        assert game.run("link robot").strip() == f"robot: {opened.url}/#robot"
+    finally:
+        stop(opened)

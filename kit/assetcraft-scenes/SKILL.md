@@ -19,7 +19,7 @@ assetcraft look scene:pond-fight          # for you: its moments, as large as th
 assetcraft scene preview pond-fight       # all of it as a moving .webp for the user, without sounds, and a page of its moments
 assetcraft left scene:pond-fight          # what's left until all that's in it is published
 assetcraft scene place pond-fight toad=140,226 frog=300,226    # where things start, without touching the rest of the file
-assetcraft canvas --scene pond-fight      # for the user: it plays in their browser, with sounds
+assetcraft link scene:pond-fight          # for the user: a link to it on their canvas, where it plays with its sounds
 ```
 
 **A scene is made of objects, and an object's states are what it does**: a slap with its sound and its splash, a walk with its footsteps. They're in the object's doc, and `assetcraft-organize` says how to write one. When an animation always comes with the same sound or effect, give the object a state first, and use that here: it's written once, and every scene has it.
@@ -117,7 +117,7 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 2. **Set the stage first**: the backdrop, and who stands where. Put feet on the floor that's drawn, and look at how far an attack reaches to see how close two fighters have to be.
 3. **Then the script, a step at a time**: who comes in, what they do, what answers it. Keep it under about 20 s. Two short scenes say more than one long one.
 4. **`validate`, then look at it yourself**, with `assetcraft look scene:<id>`. Check that feet stay on the floor, that each hit touches what it hits, that nobody slides while standing, and that whoever goes left faces left. Fix that before the user sees it.
-5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself, and has every scene under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
+5. **Show the user**, with the link to it on the canvas: `assetcraft link scene:<id>` prints it, and so does the last line of `look`. Never open or close the canvas yourself. When it isn't running, both say with which command the user can open it at this scene, so tell them that. It shows every change by itself, and has every scene under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
 
 `note:` lines say what isn't shown as it will be, such as an asset that isn't published and has no drafts on this computer. They aren't mistakes. What waits for a cue of one of those comes when it starts, until there are frames to say when.
 

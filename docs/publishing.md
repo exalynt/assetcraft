@@ -93,7 +93,7 @@ while a state, a scene or a sequence still uses it, and says which. It doesn't l
 | Each overlay, to make it again            | `~/.local/share/assetcraft/overlays/<project>/` |
 | Large pictures that sprites were made from | `~/.local/share/assetcraft/originals/<project>/` |
 | The skills, for each agent                | Its own folder, as [Agents](agents.md) says |
-| Where you put things on the canvas        | `~/.local/share/assetcraft/canvas/`            |
+| Where you put things on the canvas, and its address | `~/.local/share/assetcraft/canvas/`            |
 | Pictures that only a scene needs, made again when they're gone | `~/.local/share/assetcraft/scenes/` |
 | What was installed where                  | `~/.local/share/assetcraft/install.json`       |
 | Where ComfyUI is, if not on this computer | `~/.local/share/assetcraft/settings.json`      |

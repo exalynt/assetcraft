@@ -19,7 +19,7 @@ assetcraft look wrecker/heavy
 ![Two rows of Wrecker's slam, enlarged: 12 numbered frames of the published one, and 11 of the draft. Frame 13, the hit, has a red border](images/look.webp)
 
 Every version is there, the published one first and then the drafts. The hit is in red. A frame's number is the one that cues and `animate retime --keep` and `--drop` take, so
-"drop 16 and 17" can be typed as it's read. The command prints where it saved the picture.
+"drop 16 and 17" can be typed as it's read. The command prints where it saved the picture, and then the [link to it on the canvas](canvas.md#links-to-what-your-agent-made), or how to open that.
 
 ### What you can look at
 

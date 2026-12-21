@@ -91,6 +91,7 @@ What's needed around that makes nothing itself:
 | For | Run |
 | --- | --- |
 | Seeing an asset, a state, a scene or a whole object yourself | `assetcraft look <what>` |
+| Showing the user one of those on their running canvas, with a link | `assetcraft link <what>` |
 | What's left until an object, a scene or all of it is a finished set | `assetcraft left <what>` |
 
 What's in the project already and needs changing, rather than making, is changed from how it was published: see `assetcraft-publish`. When only where or when something comes on is off, the asset is fine: that's in its state, which `assetcraft-organize` tunes.
@@ -179,6 +180,6 @@ Use the skill in the table for each item, and follow it: this one only says what
 2. **Animations**, one at a time, showing each as it's done. Those that others build on come first.
 3. **Effects, overlays and sequences**, once the animation they go with is approved, since they follow its frames. A sequence with no animation in it can come sooner.
 4. **Sounds** don't wait for anything, so make them while the user looks at something else, but never two jobs at once. Two or three versions of each.
-5. **See it together**: once there are a few, suggest `assetcraft canvas`, which shows the user all of it beside what the project has. `assetcraft-publish` says how to open it. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer to put them together as a state of the object, with `assetcraft-organize`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries. For several objects together, offer a scene, with `assetcraft-scenes`.
+5. **See it together**: once there are a few, give the user the link to the object on the canvas, `assetcraft link <object>`, which shows all of it beside what the project has. Never open or close the canvas yourself. When it isn't running, that says how the user can, so suggest it. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer to put them together as a state of the object, with `assetcraft-organize`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries. For several objects together, offer a scene, with `assetcraft-scenes`.
 
 Check `assetcraft status` before the first one. Nothing is published before they approve it, with `assetcraft-publish`, and none of the code marked `needs code` gets written, until the user says so.

@@ -61,7 +61,8 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   `pictures.py` makes what a scene needs and the game has no file of. `place.py` writes where things start in a scene's doc, and `tune.py` where
   and when a state's pieces come on, and nothing else does. Both do it with `with_field` in `shared/docs.py`, which leaves the rest of the file as it was. It's for showing what there is: no conditions, hits, input or physics, and nothing that knows what a scene is for.
 - `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `publish`, `export`, `clean`, `delete`, `new`, `change`, `rename`, `scene place` and `scene tune` as commands of
-  their own. `game.py` puts together what the page gets, and `shown.py` how each file is shown, at its true size. It writes nothing in
+  their own. `link.py` makes the links that go to something on it, for `assetcraft link` and the last line of `look`, and keeps each project's port, so that they go on working. What's after the # is read
+  by `links.ts`, so change those together. A link only shows something. `game.py` puts together what the page gets, and `shown.py` how each file is shown, at its true size. It writes nothing in
   a game itself, but for `undo.py`, which puts the docs back as they were before a change that was made here, as long as nobody changed them since. `app/` is the page, built from the repository's own `canvas/` folder, so never change it by hand.
 - `install/` copies the skills to each agent's folder in the user's home directory, from `TARGETS` in
   `targets.py`, and keeps a lock of what it copied. It works like forge's installer, but for the
@@ -138,6 +139,7 @@ The README only introduces assetcraft, so what something does in detail goes in 
 - Everything runs on the user's own computers, in ComfyUI and pixelfx. Never add or
   suggest a paid or cloud service.
 - Skills are for any game, so nothing about one project goes in them.
+- An agent never opens or closes the canvas. While it's running, a skill has it give the user the link to what it shows them, from `look` or `assetcraft link`, and else it can suggest opening it.
 - A skill's name starts with `assetcraft-`, in its folder and its `name:`.
 - Keep to the standard sizes, in `SIZES` and `SCENES` in `shared/sizes.py`. Only what `ui.py` makes is any size, `damage.py` and `still.py` keep the size of the picture they're given, and what `add.py` takes in is any size.
 - Every sound, spoken line and piece of music is made at `LEVEL` in `sound/audio.py`, so they're all equally loud.

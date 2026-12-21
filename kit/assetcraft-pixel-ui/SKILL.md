@@ -25,7 +25,7 @@ assetcraft publish .assetcraft/drafts/menu/button.webp                          
 1. **Look at the project's own interface**: its sizes, its colors, how large one pixel is shown, and whether a button there is drawn by a game engine or by HTML. Everything in one menu has the same pixel size and the same outline.
 2. **Draw one of each**, and let the user pick from 3. One button does for every label, and one panel for every size. Ask for it empty, from the front, with an outline, on a plain flat green background. Say where the light comes from, the same for all of them.
 3. **`pixelate`** with `--tall`, how tall it is on the screen: 20 to 32 for a button. `--size` only has to be a frame it fits in. `--transparent auto` keeps straight edges cleaner than `model`. Use the first one's `--palette` for the others.
-4. **`assetcraft ui`**, then look at its `-preview.png` yourself, on dark and on light. Show the user that one, and not the sheet, which is too small to see anything in.
+4. **`assetcraft ui`**, then look at its `-preview.png` yourself, on dark and on light. Show the user that one, and not the sheet, which is too small to see anything in. Give the link to it on the canvas too: `assetcraft link menu/button` prints it, or says how the user opens the canvas. Never open or close that yourself.
 5. **Publish** the `.webp` without `-preview`. For a shine it's `-sheet.webp`.
 
 ## How it stretches

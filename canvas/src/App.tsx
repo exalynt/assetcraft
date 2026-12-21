@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { watch } from "./api.ts";
 import { askAgain } from "./pictures.ts";
+import { followLinks } from "./links.ts";
 import { keepUp } from "./scene.ts";
 import { Editor } from "./Editor.tsx";
 import { Settle } from "./Settle.tsx";
@@ -16,6 +17,7 @@ export function App() {
   const [later, setLater] = useState<() => void>(() => () => {});
   const flow = useCanvas((s) => !!s.flow);
   const gone = useCanvas((s) => s.gone);
+  const missing = useCanvas((s) => s.missing);
   const name = useCanvas((s) => s.game?.name);
   const unread = useCanvas((s) => s.game?.wrong ?? 0);
 
@@ -28,7 +30,8 @@ export function App() {
       .then((saved) => {
         if (left) return;
         const scenes = keepUp();
-        if (!scenes.linked) {
+        const links = followLinks();
+        if (!links.linked) {
           if (saved.view) void useCanvas.getState().flow!.setViewport(saved.view);
           else requestAnimationFrame(() => fit(2));
         }
@@ -41,7 +44,7 @@ export function App() {
             set({ gone: !is });
           },
         );
-        stop = () => (saving.stop(), unwatch(), scenes.stop());
+        stop = () => (saving.stop(), unwatch(), links.stop(), scenes());
       })
       .catch((e: Error) => setWrong(e.message));
     return () => {
@@ -63,13 +66,15 @@ export function App() {
       <Editor />
       <Settle />
       <Tips />
-      {(wrong || gone || unread > 0) && (
+      {(wrong || gone || missing || unread > 0) && (
         <div role="status" className="note">
           {wrong
             ? `The project couldn't be read: ${wrong}`
             : gone
               ? "assetcraft has stopped, so nothing new is shown. Run `assetcraft canvas` again."
-              : `${unread} of the project's docs can't be read. Run \`assetcraft validate\` to see why.`}
+              : missing
+                ? `There's no ${missing} to show here. It can have been renamed or deleted since, or the link is to another project.`
+                : `${unread} of the project's docs can't be read. Run \`assetcraft validate\` to see why.`}
         </div>
       )}
     </ReactFlowProvider>

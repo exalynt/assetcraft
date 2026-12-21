@@ -40,6 +40,26 @@ dot follows the name of whatever has a draft, and of every object, state and sce
 agent makes is in the sidebar by itself, and beside the other versions when those are on the canvas. It
 only runs on your computer, until Ctrl+C, and keeps where you put things outside the project.
 
+## Links to what your agent made
+
+While the canvas is running, your agent gives you a link with whatever it shows you. It goes right to that, with all its versions beside each other:
+
+```text
+$ assetcraft link wrecker/heavy
+wrecker/heavy: http://127.0.0.1:4747/#wrecker/heavy
+```
+
+| `assetcraft link` | Goes to |
+| --- | --- |
+| `wrecker/heavy` | An asset, with every version of it |
+| A file in `.assetcraft/drafts/` | Only that version |
+| `wrecker/heavy-attack`, `scene:fight` | A state or a scene, to play |
+| `wrecker` | An object, open to all it has |
+| `--review wrecker` | The [review](#review-and-publish) of an object, a state or a scene, or without a name, of everything |
+
+Only you open and close the canvas. When it isn't running there's no link, and your agent can tell you how to see it there: `assetcraft canvas --show wrecker/heavy` opens it at that. Each project keeps
+its address, so a link from yesterday works once the canvas is running again. A link only shows you something, and never publishes or changes anything in your project.
+
 ## Review and publish
 
 *Review*, at the top right, counts what's changed. It has each asset as your project has it now beside the new one, playing. Where there are several
@@ -124,7 +144,7 @@ script:
 
 Every scene has an `id`, which is what commands and your agent call it, and a `name` for people. It goes on
 the canvas like everything else. The search finds one by its name, its ID, what's said of it, or anyone who's in it.
-Open the canvas there with `assetcraft canvas --scene <id>`.
+Open the canvas there with `assetcraft canvas --scene <id>`, or while it's running, get a link with `assetcraft link scene:<id>`.
 Select it, and then:
 
 - **Play it** with the bar under it, with its sounds. Stop it anywhere, and drag the bar to look at any

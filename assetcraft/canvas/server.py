@@ -9,9 +9,7 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,12 +22,11 @@ from ..scenes.timeline import MODES, alone, played
 from ..shared.docs import read
 from ..shared.files import HOME, name_here, repo
 from .game import game_of, stamp_of
+from .link import PORTS, address, others, remember, remembered, running, running_at, spot_of
 from .review import copies, picked, publish
 from .undo import Undo
 
 APP = Path(__file__).resolve().with_name("app")
-PORT = 4747  # or the next that's free
-TRIES = 20
 LOOK = 1.0  # seconds between two looks at whether something changed
 MOST = 10_000_000  # bytes that the page can send
 REF = re.compile(r"scene:[a-z0-9-]+|object:[a-z0-9-]+(#[a-z0-9-]+)?")
@@ -293,18 +290,17 @@ def settings_of(over):
                 yield f"{key}.{field}={said.lower() if isinstance(value, bool) else said}"
 
 
-def running(root, port):
-    """Whether what's at that port is this game's canvas."""
-    try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/who", timeout=2) as r:
-            return json.loads(r.read()).get("assetcraft") == str(root)
-    except (OSError, ValueError, AttributeError, urllib.error.URLError):
-        return False
+def ports_for(root):
+    """The one it had the last time comes first, so that links to it still work, and those that links to other projects have come last."""
+    theirs = others(root)
+    return list(dict.fromkeys([*filter(None, [remembered(root)]), *(p for p in PORTS if p not in theirs), *PORTS]))
 
 
 def served(canvas, port):
     """The server, at the port that's asked for, or at the first of ours that's free. Or the port where this game's canvas is open already."""
-    for at in [port] if port is not None else range(PORT, PORT + TRIES):
+    if port is None and (at := running_at(canvas.root)):
+        return None, at
+    for at in [port] if port is not None else ports_for(canvas.root):
         hosts = set()
         try:
             server = Server(("127.0.0.1", at), handler(canvas, hosts))
@@ -314,7 +310,7 @@ def served(canvas, port):
             continue
         hosts |= {f"{name}:{server.server_port}" for name in ("127.0.0.1", "localhost")}
         return server, server.server_port
-    taken = f"Port {port} is" if port is not None else f"Ports {PORT} to {PORT + TRIES - 1} are all"
+    taken = f"Port {port} is" if port is not None else f"Ports {PORTS[0]} to {PORTS[-1]} are all"
     sys.exit(f"{taken} taken. Give another with --port.")
 
 
@@ -336,11 +332,12 @@ def canvas(a):
     if not (APP / "index.html").is_file():
         sys.exit("The canvas isn't built. In assetcraft's repository, run: npm ci && npm run build, in canvas/")
     root = repo()
-    at = f"/#{the_scene(read(root), a.scene).ref}" if a.scene else f"/#{the_state(read(root), a.state).ref}" if a.state else ""
+    spot = the_scene(read(root), a.scene).ref if a.scene else the_state(read(root), a.state).name if a.state else spot_of(root, a.show) if a.show else ""
     game = Canvas(root)
     server, port = served(game, a.port)
-    url = f"http://127.0.0.1:{port}{at}"
-    print(f"{root.name}'s canvas: {url}" + ("" if server else ", which is open already"), flush=True)
+    remember(root, port)  # before anybody knows the address
+    url = address(port, spot)
+    print(f"{root.name}'s canvas{'' if server else ', which is open already'}: {url}", flush=True)
     if server:  # the first time takes the longest, so it's begun before the page asks
         threading.Thread(target=game.now, daemon=True).start()
     if not a.no_open:

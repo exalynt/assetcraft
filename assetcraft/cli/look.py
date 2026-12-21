@@ -8,7 +8,8 @@
   assetcraft look troll/roar            a sound: its wave, when it's first heard and when it's loudest
 
 It's as large as fits, by a whole number, without the empty room around it. A frame's number is the one that `cues`, `--drop` and `--keep` take, and
-a cue is in red. With --grid, a place is as `at`, `--at` and `--pos` take it. The user sees it all move, with its sounds, in `assetcraft canvas`.
+a cue is in red. With --grid, a place is as `at`, `--at` and `--pos` take it. The user sees it all move, with its sounds, in `assetcraft canvas`:
+the last line is the link to it there, or how to open it.
 """
 import re
 from pathlib import Path
@@ -16,6 +17,7 @@ from typing import Annotated
 
 import typer
 
+from ..canvas.link import tell
 from ..project.look import look as work
 from . import command
 from .scene import moments
@@ -42,6 +44,7 @@ def look(
     out: Annotated[Path | None, typer.Option("-o", "--out", help="a folder (default: ~/.local/share/assetcraft/previews)", show_default=False)] = None,
 ):
     command.run(work, locals())
+    tell(what)
 
 
 def main():

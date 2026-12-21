@@ -43,7 +43,7 @@ assetcraft sequence .assetcraft/drafts/troll/drops-club.yaml            # only w
    - A hold on the wrong pose, too slow or too fast: `retime --keep 0:2,3:3,8:9,12:9,...`, where each is a frame and its ticks of 31 ms, or `--speed`.
    - A few wrong pixels: `touchup`, as below.
    - A wrong movement: `again` with a clearer `--does`. Change the seed only when the words are already right. After two tries that fail the same way, show the user the best and say what's wrong.
-5. **Show it**: a link to the animation and one to its sheet, and a sentence on anything that still isn't right. You only see still frames, so the user judges the motion.
+5. **Show it**: a link to the animation, one to its sheet, and the one to it on the canvas, where it plays beside the published one. That's the last line of `assetcraft look troll/club`. Never open or close the canvas yourself. When it isn't running, that line says how the user can, so suggest it. Add a sentence on anything that still isn't right. You only see still frames, so the user judges the motion.
 6. **Publish it** once they approve: `assetcraft publish` puts the same sheet where the project loads it, prints each frame's duration for `anims.create`, and keeps every drawing, so it can still be changed later. Never change a project's art before that.
 
 ## Asking for a movement

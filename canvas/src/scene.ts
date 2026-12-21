@@ -10,7 +10,7 @@ import { canPlay, idAt, isState, laid, type Layout } from "./layout.ts";
 import { aloneOf, cellsAt, covers, onward, type Cell } from "./player.ts";
 import { hush, ready, soundFrom } from "./sounds.ts";
 import { backFrom, differs, forDoc, placesIn, without, withTried, type Over } from "./saving.ts";
-import { goToScene, keep, keepOnce, notKept, putBack, refreshed, stepBack, tryIn, useCanvas, willBe } from "./store.ts";
+import { keep, keepOnce, notKept, putBack, refreshed, stepBack, tryIn, useCanvas, willBe } from "./store.ts";
 import { actAt, addedAt, stepsOf, type Spot } from "./scripting.ts";
 import type { Entry, Placed, Played, Ref, SceneDoc, StepPlayed, Track, Tried } from "./types.ts";
 
@@ -422,16 +422,7 @@ async function write(id: string) {
 
 // ---------------------------------------------------------------- going along with the canvas
 
-/* A link to a scene or a state goes to it. It's gone from the address then, so that opening the page again leaves the view where it was. */
-function followLink(): boolean {
-  const id = decodeURIComponent(location.hash.slice(1));
-  if (!canPlay(id)) return false;
-  history.replaceState(null, "", location.pathname);
-  goToScene(id);
-  return true;
-}
-
-/* Has the scenes go along with what's selected, tried and shown on the canvas. Returns whether a link went to one, and how to stop. */
+/* Has the scenes go along with what's selected, tried and shown on the canvas. Returns how to stop. */
 export function keepUp() {
   const stops = useCanvas.subscribe((s, before) => {
     if (s.selected !== before.selected && !s.editing) {
@@ -461,12 +452,9 @@ export function keepUp() {
     saveNow();
   };
   document.addEventListener("visibilitychange", away);
-  addEventListener("hashchange", followLink);
-  const stopAll = () => {
+  return () => {
     stops();
     hush();
     document.removeEventListener("visibilitychange", away);
-    removeEventListener("hashchange", followLink);
   };
-  return { linked: followLink(), stop: stopAll };
 }

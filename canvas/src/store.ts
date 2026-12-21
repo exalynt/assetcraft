@@ -104,6 +104,8 @@ type State = {
   asking: Asking | null;
   editing: Editing | null;
   gone: boolean;
+  /* What a link was to, when there's no such thing. */
+  missing: string;
   flow: ReactFlowInstance | null;
   stage: HTMLElement | null;
 };
@@ -131,6 +133,7 @@ export const useCanvas = create<State>(() => ({
   asking: null,
   editing: null,
   gone: false,
+  missing: "",
   flow: null,
   stage: null,
 }));
@@ -189,6 +192,28 @@ export function goToScene(id: string) {
   const { w, h } = size();
   const zoom = most(box, 48, AROUND.above + AROUND.below);
   look((w - box.w * zoom) / 2 - box.x * zoom, AROUND.above + (h - AROUND.above - AROUND.below - box.h * zoom) / 2 - box.y * zoom, zoom, true);
+}
+
+/* The same for the versions of an asset, but no closer than anyone needs to see its pixels. */
+export function goToVersions(ids: string[]) {
+  const paths = placed(ids);
+  const { things, layout } = now();
+  const draft = paths.find((path) => (thingAt(things, path) as Entry).item.draft);
+  if (paths.length) set({ selected: [draft ?? paths[0]] });
+  const box = bounds(things, layout, paths, true);
+  if (!box) return;
+  const { w, h } = size();
+  const zoom = Math.min(4, most(box, 48, AROUND.above + AROUND.below));
+  look((w - box.w * zoom) / 2 - box.x * zoom, Math.max(AROUND.above, (h - box.h * zoom) / 2) - box.y * zoom, zoom, true);
+}
+
+/* Go to this object, putting it on if it isn't, with all that it has open beside it. */
+export function goToObject(id: string) {
+  const [path] = placed([id]);
+  if (!path) return;
+  set({ selected: [path] });
+  if (now().layout.opened[path]) revealOpen(path);
+  else expand(path, true);
 }
 
 /* Have these in the middle, as close as it was, unless they don't fit or are too far away to see. */

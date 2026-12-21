@@ -23,12 +23,11 @@ An asset has drafts while versions of it are being tried, only on the computer t
 assetcraft init "Bog and Ember"          # starts .assetcraft/ and its project.md, to fill in
 assetcraft list                          # every object with its states and its assets, and whether each is published. And the scenes
 assetcraft list --collection swamp --status draft     # also --type. --type scene is only the scenes
-assetcraft canvas                        # all of it in the user's browser, grouped by collection. Runs until it's stopped
 assetcraft show toad                     # one object, with all it has to fit from the project and its collections. Also project, collection:swamp, scene:pond-fight, toad/croak, or a state, toad/croaking
 assetcraft look toad/croaking            # a state for you to look at: its moments, enlarged, and when each of its sounds is really heard. Also toad or toad/croak
 assetcraft scene preview toad/croaking   # a state by itself as a moving .webp, with a page of its moments
 assetcraft left toad                     # what's left until all of it is published and in place. The whole project without a name
-assetcraft canvas --state toad/croaking  # for the user: it plays in their browser, with its sounds
+assetcraft link toad/croaking            # for the user: a link to it on their canvas, where it plays with its sounds. Only they open the canvas, never you
 assetcraft scene tune toad/croaking croak.after=300 croak.volume=0.5     # where, when and how loud its pieces come on, without touching the rest of the file
 assetcraft show toad/croaking --json --published     # all that code needs to play it: files, frames, places, ms
 assetcraft validate                      # what's wrong in the docs. Run it after every change to one
@@ -135,11 +134,11 @@ states:
 - **In a loop, a piece with an `after` or an `ms` comes in every round**, such as a footstep, and one without goes on and on by itself, such as rain. When the first piece plays once, so do the others.
 - **Its ID can't be one of its object's assets' too.** Say what the object is doing: `walking` for the one that plays `walk`.
 - **Only what's always part of it.** Who gets hurt, or how far a shot flies, is up to a scene.
-- **Offer one when an animation and what goes with it are there**, and write it when the user agrees or asks. Then `validate`, look at it with `assetcraft look toad/croaking`, put its sounds right with the commands that it prints, and show them. A state has no status, and nothing in it is published: its assets are.
+- **Offer one when an animation and what goes with it are there**, and write it when the user agrees or asks. Then `validate`, look at it with `assetcraft look toad/croaking`, put its sounds right with the commands that it prints, and give the user the link to it on the canvas, which is the last line that `look` prints. A state has no status, and nothing in it is published: its assets are.
 
 ### When it's a little off
 
-Change it with `scene tune`, or in the file, and read the file again first: the user can have changed it too. They can do all of this themselves on the canvas, which is quicker for a small move than telling you: `assetcraft canvas --state toad/hopping`, and a double-click on it opens the editor. There they drag each effect and sound to its frame, a cue to another one, and an effect in the picture to its place, or away from the spot that it follows, and each change is written in the object's file at once, just as `scene tune` does. They can also add pieces to a state and take them out, name cues, start, rename, order and delete states, start and delete objects, and describe an asset that isn't made yet, which is then an entry in the doc for you to make.
+Change it with `scene tune`, or in the file, and read the file again first: the user can have changed it too. They can do all of this themselves on the canvas, which is quicker for a small move than telling you: `assetcraft link toad/hopping` has the link to it, or says how they open the canvas, and a double-click on it opens the editor. There they drag each effect and sound to its frame, a cue to another one, and an effect in the picture to its place, or away from the spot that it follows, and each change is written in the object's file at once, just as `scene tune` does. They can also add pieces to a state and take them out, name cues, start, rename, order and delete states, start and delete objects, and describe an asset that isn't made yet, which is then an entry in the doc for you to make.
 
 | They say | Do |
 | --- | --- |

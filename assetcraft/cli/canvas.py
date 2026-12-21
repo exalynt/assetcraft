@@ -6,6 +6,8 @@
                              open at one of its scenes
   assetcraft canvas --state toad/croaking
                              open at one of an object's states
+  assetcraft canvas --show toad/croak
+                             open at an asset, or at anything else that `assetcraft link` takes
 
 It starts empty. The sidebar has the project's scenes, and its objects with their states and assets, to put beside each other. Any of them
 branches out to what it's made of: a scene to its objects, an object to its states and assets, and a state to its pieces. The editor has an
@@ -22,7 +24,7 @@ from typing import Annotated
 
 import typer
 
-from ..canvas.server import PORT
+from ..canvas.link import PORTS
 from ..canvas.server import canvas as work
 from . import command
 
@@ -34,7 +36,10 @@ def canvas(
     project: Annotated[Path | None, typer.Argument(help="a folder in the project's repository (default: this one)", show_default=False)] = None,
     scene: Annotated[str | None, typer.Option("--scene", metavar="ID", help="open at this scene", show_default=False)] = None,
     state: Annotated[str | None, typer.Option("--state", metavar="OBJECT/STATE", help="open at this state of an object", show_default=False)] = None,
-    port: Annotated[int | None, typer.Option("--port", help=f"where to serve it (default: {PORT}, or the next that's free)", show_default=False)] = None,
+    show: Annotated[str | None, typer.Option("--show", metavar="WHAT", show_default=False,
+                                             help="open at this asset, version, object, state or scene, such as toad/croak")] = None,
+    port: Annotated[int | None, typer.Option("--port", show_default=False,
+                                             help=f"where to serve it (default: the one it had before, or from {PORTS[0]} the next that's free)")] = None,
     no_open: Annotated[bool, typer.Option("--no-open", help="only say the address, and leave the browser alone")] = False,
 ):
     command.run(work, locals())
