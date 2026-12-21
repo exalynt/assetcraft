@@ -14,7 +14,7 @@ export type SceneNode = Node<{ stood: Stood }, "scene">;
 export const SceneThing = memo(function SceneThing({ id, data, selected }: NodeProps<SceneNode>) {
   const { scene } = data.stood;
   const hover = useCanvas((s) => s.hover === id);
-  const played = usePlayed(scene.id);
+  const played = usePlayed(scene.ref);
   const strong = selected || hover;
   const enter = () => !useCanvas.getState().dragging && set({ hover: id });
   return (

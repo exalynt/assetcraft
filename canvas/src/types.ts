@@ -110,8 +110,10 @@ export type Played = {
   script?: Script;
 };
 export type Mode = "newest" | "accepted";
-/* `ref` names it anywhere, such as scene:pond. `uses` is every object it shows anything of, also those that only come on in its script. */
-export type Scene = { ref: string; id: string; name: string; description: string; collection: string | null; uses: string[] } & Record<Mode, Played>;
+/* What names a scene or a state anywhere, such as scene:pond or object:toad#hopping. Its `id` is only a part of that, and finds nothing. */
+export type Ref = `scene:${string}` | `object:${string}`;
+/* `ref` is its name. `uses` is every object it shows anything of, also those that only come on in its script. */
+export type Scene = { ref: Ref; id: string; name: string; description: string; collection: string | null; uses: string[] } & Record<Mode, Played>;
 /* One of the ways that an object's assets are put together, played by itself just as a scene is. `short` is its name without its object's. */
 export type State = Scene & { object: string; short: string; pieces: ({ shows: string } & Record<string, unknown>)[] };
 /* What's tried of an object in place of what the scene's doc says. Only where it stands can be saved. */
@@ -120,6 +122,6 @@ export type Tried = { at?: [number, number]; shows?: string; wears?: Record<stri
 /* An item with what it belongs to, and the room it takes in the game's own pixels. */
 export type Entry = { id: string; item: Item; asset: Asset; object: GameObject; w: number; h: number };
 /* A scene or a state on the canvas, by its reference, and whether anything in it is being worked on, or accepted. */
-export type Stood = { id: string; scene: Scene | State; w: number; h: number; working: boolean; settled: boolean };
+export type Stood = { id: Ref; scene: Scene | State; w: number; h: number; working: boolean; settled: boolean };
 /* Everything that can be put on the canvas. */
 export type Thing = Entry | Stood;

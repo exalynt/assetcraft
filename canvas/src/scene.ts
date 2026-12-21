@@ -8,14 +8,14 @@ import { canPlay, here } from "./layout.ts";
 import { cellsAt, onward, type Cell } from "./player.ts";
 import { hush, ready, soundFrom } from "./sounds.ts";
 import { goToScene, keep, keepOnce, refreshed, useCanvas, type Over } from "./store.ts";
-import type { Mode, Placed, Played, Track, Tried } from "./types.ts";
+import type { Mode, Placed, Played, Ref, Track, Tried } from "./types.ts";
 
 /* Someone can be in the scene twice, so they go by their key. Something that only comes on has no key. */
 export type Picked = { key: string | null; object: string; asset: string };
 
 type State = {
   /* The one that was selected last. It goes on playing while something else is selected, so it can be compared. */
-  id: string | null;
+  id: Ref | null;
   picked: Picked | null;
   /* Where its script is, in ms, or null while everything stands where it starts. */
   t: number | null;
@@ -37,7 +37,7 @@ const sceneOf = (id: string | null) => useCanvas.getState().scenes.find((s) => s
 const modeOf = (s: { layout: { show: string } }): Mode => (s.layout.show === "settled" ? "accepted" : "newest");
 
 /* A scene as it's shown now. */
-export function usePlayed(id: string | null): Played | null {
+export function usePlayed(id: Ref | null): Played | null {
   const scene = useCanvas((s) => s.scenes.find((one) => one.id === id)?.scene);
   const mode = useCanvas(modeOf);
   const tried = useScene((s) => (id ? s.tried[id] : undefined));

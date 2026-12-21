@@ -2,7 +2,7 @@
  * Where things are on the canvas. It's all in the game's own pixels, and none of
  * it knows about React or the page, so it can be tested by itself.
  */
-import type { Asset, AssetType, Entry, Game, GameObject, Level, Scene, State, Stood, Thing } from "./types.ts";
+import type { Asset, AssetType, Entry, Game, GameObject, Level, Ref, Scene, State, Stood, Thing } from "./types.ts";
 
 export type Pos = { x: number; y: number };
 export type Box = Pos & { w: number; h: number };
@@ -49,7 +49,7 @@ export function entriesOf(game: Game): Entry[] {
 }
 
 /* Whether it's the reference of what can be played on the canvas: a scene, or a state of an object. */
-export const canPlay = (id: string) => id.startsWith("scene:") || id.startsWith("object:");
+export const canPlay = (id: string): id is Ref => id.startsWith("scene:") || id.startsWith("object:");
 export const isState = (s: Scene | State): s is State => "object" in s;
 
 /* The states and the scenes, which are shown and played in the same way. */
