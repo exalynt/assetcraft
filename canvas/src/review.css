@@ -84,6 +84,7 @@ dialog.review::backdrop {
   min-height: 72px;
   padding: 12px 20px 12px 22px;
   border-top: 1px solid var(--edge);
+  background: #0c1626;
 }
 .review footer > :first-child:not(button) {
   flex: 1;
@@ -99,13 +100,16 @@ dialog.review::backdrop {
 }
 
 /* ---- what changed, a row for each */
+/* The box around them scrolls, since a fieldset that does can draw them past its own end. */
+.review .rows {
+  min-height: 0;
+  overflow-y: auto;
+}
 .review fieldset {
   min-width: 0;
-  min-height: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  overflow-y: auto;
 }
 .review h3 {
   margin: 0;

@@ -121,20 +121,22 @@ type RowsProps = { rows: Row[]; chosen: Chosen; choose: (chosen: Chosen) => void
 function Rows({ rows, chosen, choose, steps }: RowsProps) {
   const several = new Set(rows.map((r) => r.object)).size > 1;
   return (
-    <fieldset disabled={!!steps}>
-      {!rows.length && <p className="none-left">There's nothing left to review.</p>}
-      {rows.map((row, n) => (
-        <div key={row.asset.id}>
-          {several && row.object !== rows[n - 1]?.object && (
-            <h3>
-              <Icon of="object" size={18} />
-              {row.object.name}
-            </h3>
-          )}
-          <Change row={row} chosen={chosen} choose={choose} step={steps?.[row.asset.id]} />
-        </div>
-      ))}
-    </fieldset>
+    <div className="rows">
+      <fieldset disabled={!!steps}>
+        {!rows.length && <p className="none-left">There's nothing left to review.</p>}
+        {rows.map((row, n) => (
+          <div key={row.asset.id}>
+            {several && row.object !== rows[n - 1]?.object && (
+              <h3>
+                <Icon of="object" size={18} />
+                {row.object.name}
+              </h3>
+            )}
+            <Change row={row} chosen={chosen} choose={choose} step={steps?.[row.asset.id]} />
+          </div>
+        ))}
+      </fieldset>
+    </div>
   );
 }
 
