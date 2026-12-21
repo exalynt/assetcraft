@@ -143,7 +143,7 @@ states:
     description: A high kick that lands, with its starburst and its sound.
     pieces:
       - {shows: object:volt#heavy}
-      - {shows: object:volt#heavy-sound, volume: 0.6}
+      - {shows: object:volt#heavy-sound, after: heavy.hit - 60, volume: 0.6}
       - {shows: object:combat#heavy-hit, at: [99, 91], after: heavy.hit}
   - id: shooting
     description: It fires its pistol, with the flash and the sound. How far the shot flies is up to the scene.

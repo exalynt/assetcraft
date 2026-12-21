@@ -5,5 +5,8 @@
  "from": "heavy",
  "finished": {
   ".assetcraft/published/volt/heavy.webp": "af88167de4ccd29d1b73d47e954dab2d3298b97c"
+ },
+ "exported": {
+  "web/assets/volt/heavy.webp": "af88167de4ccd29d1b73d47e954dab2d3298b97c"
  }
 }

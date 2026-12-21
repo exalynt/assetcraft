@@ -22,5 +22,8 @@
    "seconds": 7.03,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/music/win.mp3": "4703310aa2ba59bcc2ffef8f413584713218530c"
+ }
 }

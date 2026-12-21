@@ -5,5 +5,8 @@
  "from": "walk",
  "finished": {
   ".assetcraft/published/volt/walk.webp": "35b98cb3ed606ca8851d4c6b6e0685b1368a1fbe"
+ },
+ "exported": {
+  "web/assets/volt/walk.webp": "35b98cb3ed606ca8851d4c6b6e0685b1368a1fbe"
  }
 }

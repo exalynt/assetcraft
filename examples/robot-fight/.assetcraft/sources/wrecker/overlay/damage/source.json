@@ -13,5 +13,16 @@
   ".assetcraft/published/wrecker/shoot-damage.webp": "d972080f623579adf06b2ebc317deeb74b3986ef",
   ".assetcraft/published/wrecker/stand-damage.webp": "4adc11bbbb173d179001c882ce2ed134b7c1e605",
   ".assetcraft/published/wrecker/walk-damage.webp": "8deda00b9b11548200ea0bafd679435e70c8cf35"
+ },
+ "exported": {
+  "web/assets/wrecker/crouch-damage.webp": "2bc4c0465cdc160c18ff089d63bbda482a7087e3",
+  "web/assets/wrecker/heavy-damage.webp": "2fc0f4039919a8ce97a6e1423a51622ee492a69d",
+  "web/assets/wrecker/hurt-damage.webp": "9d662de8c300d00a8445d43e6aa1d1b3311850dd",
+  "web/assets/wrecker/jump-damage.webp": "7e2681d891e2f1cf776385a54ab69290a0c40519",
+  "web/assets/wrecker/light-damage.webp": "4ad4772128e803f264ab16c0beb5acb08382c77d",
+  "web/assets/wrecker/run-damage.webp": "ad71769f4906a53491d2bc52f7f69e75d7316611",
+  "web/assets/wrecker/shoot-damage.webp": "d972080f623579adf06b2ebc317deeb74b3986ef",
+  "web/assets/wrecker/stand-damage.webp": "4adc11bbbb173d179001c882ce2ed134b7c1e605",
+  "web/assets/wrecker/walk-damage.webp": "8deda00b9b11548200ea0bafd679435e70c8cf35"
  }
 }

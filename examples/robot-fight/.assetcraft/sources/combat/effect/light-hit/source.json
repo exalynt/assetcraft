@@ -37,5 +37,8 @@
     ]
    }
   }
- ]
+ ],
+ "exported": {
+  "web/assets/combat/light-hit.webp": "7faf57446c49c4ae4f26a0db6d45c6eae55dfec9"
+ }
 }

@@ -42,5 +42,8 @@
    "sha1": "a51f66f1327588e0538af99fc6ce983a202a0e0b",
    "only": "on the computer it was made on"
   }
+ },
+ "exported": {
+  "web/assets/music/menu.mp3": "f9f3278595813ca6fff1f068f7959b04c021f7b5"
  }
 }

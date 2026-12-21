@@ -19,5 +19,8 @@
    "seconds": 1.15,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/volt/step-sound.mp3": "46399e883fd5ec8397257437817535b82d7186bb"
+ }
 }

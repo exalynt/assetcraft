@@ -78,5 +78,5 @@ Last checked against each agent's docs on 2026-12-19. These change often.
 - **Asking for a skill by name differs.** Claude Code and Copilot CLI have
   `/assetcraft-recommend`. In the others, say "use assetcraft-recommend".
 - **WSL and Windows have different home directories.** An agent on Windows
-  doesn't read the skills installed in WSL. Install assetcraft in WSL, as the
-  README says, and run the agent there too.
+  doesn't read the skills installed in WSL. Install assetcraft in WSL, as
+  [Getting started](getting-started.md#install) says, and run the agent there too.

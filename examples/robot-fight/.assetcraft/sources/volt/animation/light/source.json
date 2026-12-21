@@ -5,5 +5,8 @@
  "from": "light",
  "finished": {
   ".assetcraft/published/volt/light.webp": "869359854b203abe36f5b1bebbf1256122ea67b5"
+ },
+ "exported": {
+  "web/assets/volt/light.webp": "869359854b203abe36f5b1bebbf1256122ea67b5"
  }
 }

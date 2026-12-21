@@ -43,5 +43,8 @@
   "sparks.js": {
    "sha1": "70a60b328796984f679c890873df5d87b78d705d"
   }
+ },
+ "exported": {
+  "web/assets/combat/sparks.webp": "2a02788c7018982daa7e6fa36f6b15dd96f27f52"
  }
 }

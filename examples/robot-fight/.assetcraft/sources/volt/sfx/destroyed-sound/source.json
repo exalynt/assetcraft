@@ -19,5 +19,8 @@
    "seconds": 4.13,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/volt/destroyed-sound.mp3": "4c0d414a10ed5f0f77bfddde4926bd1c4f9f9abf"
+ }
 }

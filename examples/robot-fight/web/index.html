@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:,">
+<title>Robot Fight: played from assets.json</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 16px; background: #14101f; color: #d9d4ea; font: 15px system-ui, sans-serif; }
+  canvas { width: min(96vw, 1281px); aspect-ratio: 427 / 240; image-rendering: pixelated; }
+  nav { display: grid; gap: 8px; }
+  div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  b { width: 70px; }
+  button { padding: 6px 10px; border: 1px solid #57507a; border-radius: 6px; background: #241d38; color: inherit; font: inherit; cursor: pointer; }
+  button:hover { background: #352b52; }
+</style>
+<canvas width="427" height="240"></canvas>
+<nav><div id="volt"><b>Volt</b></div><div id="wrecker"><b>Wrecker</b></div></nav>
+<script type="module">
+  import { draw, load, over, ready, sound } from "./play.js";
+
+  const ctx = document.querySelector("canvas").getContext("2d");
+  const { assets, states } = await load("assets.json");
+  const floor = new Image();
+  floor.src = assets["arena/arena"].file;
+  await floor.decode();
+
+  // Where each robot stands and which way it faces is the game's to say. All else is in assets.json.
+  const robots = [
+    { id: "wrecker", x: 252, y: 226, flip: true },
+    { id: "volt", x: 185, y: 226 },
+  ];
+  for (const robot of robots) {
+    const play = async (name) => {
+      await ready(name);
+      Object.assign(robot, { name, began: performance.now(), heard: -1 });
+    };
+    await play(`${robot.id}/standing`);
+    robot.rest = () => play(`${robot.id}/standing`);
+    for (const name of Object.keys(states).filter((s) => s.startsWith(`${robot.id}/`) && !s.endsWith("breaking-apart"))) {
+      const button = document.createElement("button");
+      button.textContent = name.split("/")[1].replace("-", " ");
+      button.onclick = () => play(name);
+      document.getElementById(robot.id).append(button);
+    }
+  }
+
+  requestAnimationFrame(function tick(now) {
+    ctx.drawImage(floor, 0, 0);
+    for (const robot of robots) {
+      const ms = Math.max(0, now - robot.began);
+      sound(robot.name, robot.heard, ms);
+      robot.heard = ms;
+      draw(ctx, robot.name, ms, robot.x, robot.y, robot.flip);
+      if (!states[robot.name].loop && ms > over(robot.name)) robot.rest();
+    }
+    requestAnimationFrame(tick);
+  });
+</script>
+</html>

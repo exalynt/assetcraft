@@ -5,5 +5,8 @@
  "from": "wound",
  "finished": {
   ".assetcraft/published/wrecker/wound.json": "39069dc9939ff331f75533a16a562a0b20cec69f"
+ },
+ "exported": {
+  "web/assets/wrecker/wound.json": "39069dc9939ff331f75533a16a562a0b20cec69f"
  }
 }

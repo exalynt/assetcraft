@@ -43,5 +43,8 @@
   "core-blast.js": {
    "sha1": "846e032fb6c5769467b41b232f08402a4d6b076b"
   }
+ },
+ "exported": {
+  "web/assets/combat/core-blast.webp": "294c5ee94db1180249e3a5dbdc90145af0e3987f"
  }
 }

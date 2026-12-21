@@ -13,5 +13,16 @@
   ".assetcraft/published/volt/shoot-damage.webp": "956480e57849c557b9a549111116952af0457868",
   ".assetcraft/published/volt/stand-damage.webp": "1005236f0382a78c8f00c2320ff6294bf186555c",
   ".assetcraft/published/volt/walk-damage.webp": "5789e2279084003c21de185cc7d83b5c9374c1af"
+ },
+ "exported": {
+  "web/assets/volt/crouch-damage.webp": "09eba373eecc7139b2d59cb49705be28f3ff8ddf",
+  "web/assets/volt/heavy-damage.webp": "d22f19f94408e9c69705b60e19dea394a0e3ff44",
+  "web/assets/volt/hurt-damage.webp": "2652c65b6e590a0cac2d462268965e620a6615dc",
+  "web/assets/volt/jump-damage.webp": "4ff3371756083bea762c3b4c712129234dea4b8c",
+  "web/assets/volt/light-damage.webp": "31ecee494bc5e40daf8dc51213b12a1b5fc8199d",
+  "web/assets/volt/run-damage.webp": "6862e8b4396fa476052418bf4975cdd70b9d5847",
+  "web/assets/volt/shoot-damage.webp": "956480e57849c557b9a549111116952af0457868",
+  "web/assets/volt/stand-damage.webp": "1005236f0382a78c8f00c2320ff6294bf186555c",
+  "web/assets/volt/walk-damage.webp": "5789e2279084003c21de185cc7d83b5c9374c1af"
  }
 }

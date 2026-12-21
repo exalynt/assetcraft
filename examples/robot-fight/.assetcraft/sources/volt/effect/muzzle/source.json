@@ -43,5 +43,8 @@
   "muzzle.js": {
    "sha1": "045927a54dff21c2110f32449087c93446b114bb"
   }
+ },
+ "exported": {
+  "web/assets/volt/muzzle.webp": "8e1199dd72df6e2191efa023eb7bdbf4f5cbb540"
  }
 }

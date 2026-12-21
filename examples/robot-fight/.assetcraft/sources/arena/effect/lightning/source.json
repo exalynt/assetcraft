@@ -43,5 +43,8 @@
   "lightning.js": {
    "sha1": "54b92686ca246af34038c103cd700e383c468ca9"
   }
+ },
+ "exported": {
+  "web/assets/arena/lightning.webp": "d741661046faef264af8fb2625de3c9b4571caf4"
  }
 }

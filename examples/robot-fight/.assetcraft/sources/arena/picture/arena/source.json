@@ -46,5 +46,8 @@
    "sha1": "a544960c4b8ee7ed59b42fd26bf2d96fdfbdcc66",
    "only": "on the computer it was made on"
   }
+ },
+ "exported": {
+  "web/assets/arena/arena.png": "b8235470928ff7781d2846141ec889521fffe55b"
  }
 }

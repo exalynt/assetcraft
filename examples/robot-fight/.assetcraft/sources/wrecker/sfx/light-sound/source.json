@@ -19,5 +19,8 @@
    "seconds": 1.15,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/wrecker/light-sound.mp3": "5c1ca6c6b0d4c8e669c34f65995a889bb6d7d32c"
+ }
 }

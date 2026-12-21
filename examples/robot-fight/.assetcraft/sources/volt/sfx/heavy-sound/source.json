@@ -19,5 +19,8 @@
    "seconds": 1.52,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/volt/heavy-sound.mp3": "ad0785a00ceaf45088d6621f52dc33909eadbc04"
+ }
 }

@@ -61,5 +61,8 @@
    "sha1": "87b0fb76b9d90d69f7ed399b5224619fa66ed297",
    "only": "on the computer it was made on"
   }
+ },
+ "exported": {
+  "web/assets/hud/button.webp": "7a858e32dcc64d5525a6514046e04371999440ee"
  }
 }

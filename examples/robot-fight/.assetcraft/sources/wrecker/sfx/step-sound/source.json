@@ -19,5 +19,8 @@
    "seconds": 1.15,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/wrecker/step-sound.mp3": "8d1a29dcdefcf6f33540944deddae1975bce6d6f"
+ }
 }

@@ -39,5 +39,8 @@
    "sha1": "371ac93de3305a420831e6c4f6946fbea7227e54",
    "only": "on the computer it was made on"
   }
+ },
+ "exported": {
+  "web/assets/arena/rain-sound.mp3": "c3328fb2ffd4ebbbe745adec7f673070518f69e6"
  }
 }

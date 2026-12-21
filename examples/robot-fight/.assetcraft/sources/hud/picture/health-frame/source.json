@@ -64,5 +64,8 @@
    "sha1": "4c2d25cdd2032971b094abdb013350a4d8eaa953",
    "only": "on the computer it was made on"
   }
+ },
+ "exported": {
+  "web/assets/hud/health-frame.webp": "2eaa1d28cb4c44ed8b7655f14f77005bd07473c7"
  }
 }

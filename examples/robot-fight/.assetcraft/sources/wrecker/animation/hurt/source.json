@@ -5,5 +5,8 @@
  "from": "hurt",
  "finished": {
   ".assetcraft/published/wrecker/hurt.webp": "880082c6a9cc64ef86fe8dca900e5531a97ed137"
+ },
+ "exported": {
+  "web/assets/wrecker/hurt.webp": "880082c6a9cc64ef86fe8dca900e5531a97ed137"
  }
 }

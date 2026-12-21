@@ -5,5 +5,8 @@
  "from": "crouch",
  "finished": {
   ".assetcraft/published/wrecker/crouch.webp": "e4909673cf10ab0c23ffd60c102ea82948953d12"
+ },
+ "exported": {
+  "web/assets/wrecker/crouch.webp": "e4909673cf10ab0c23ffd60c102ea82948953d12"
  }
 }

@@ -37,5 +37,8 @@
     ]
    }
   }
- ]
+ ],
+ "exported": {
+  "web/assets/combat/heavy-hit.webp": "3b11c939b7bac50ea01a26ae31295eb14a646dbc"
+ }
 }

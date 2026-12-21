@@ -19,5 +19,8 @@
    "seconds": 1.15,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/volt/light-sound.mp3": "4f43adc297e654b2a0803fb6742d3aedd3957531"
+ }
 }

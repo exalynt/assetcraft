@@ -43,5 +43,8 @@
   "muzzle.js": {
    "sha1": "045927a54dff21c2110f32449087c93446b114bb"
   }
+ },
+ "exported": {
+  "web/assets/wrecker/muzzle.webp": "02217b1082ce097751c667a9a6b0ca3bda2f155c"
  }
 }

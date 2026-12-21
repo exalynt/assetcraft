@@ -19,5 +19,8 @@
    "seconds": 1.15,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/volt/hurt-sound.mp3": "c5b011ea2e19efd9281d67c56fe3aa3a6b5ebf54"
+ }
 }

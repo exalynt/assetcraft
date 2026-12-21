@@ -19,5 +19,8 @@
    "seconds": 1.33,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/volt/shoot-sound.mp3": "df8d4ca86d25463eb60c796b28ed0aaf2082899c"
+ }
 }

@@ -37,5 +37,8 @@
     ]
    }
   }
- ]
+ ],
+ "exported": {
+  "web/assets/volt/shot.webp": "4387b385209041a52dba9bbbac08b91609ee0d80"
+ }
 }

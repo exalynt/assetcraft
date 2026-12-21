@@ -5,5 +5,8 @@
  "from": "heavy",
  "finished": {
   ".assetcraft/published/wrecker/heavy.webp": "9e521e3171dc51a64abeab52d819b043b912a527"
+ },
+ "exported": {
+  "web/assets/wrecker/heavy.webp": "9e521e3171dc51a64abeab52d819b043b912a527"
  }
 }

@@ -19,5 +19,8 @@
    "seconds": 1.15,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/wrecker/hurt-sound.mp3": "dc2e8ae5a5c032a3c11dccc9e89a9f0a44074d6c"
+ }
 }

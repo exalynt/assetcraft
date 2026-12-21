@@ -37,5 +37,8 @@
     ]
    }
   }
- ]
+ ],
+ "exported": {
+  "web/assets/wrecker/shot.webp": "aa1a14bcce2694766e31afe43aae6e5fc167e5df"
+ }
 }

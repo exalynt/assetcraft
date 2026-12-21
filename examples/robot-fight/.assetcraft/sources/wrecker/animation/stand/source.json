@@ -5,5 +5,8 @@
  "from": "stand",
  "finished": {
   ".assetcraft/published/wrecker/stand.webp": "56c9e44407c0cade8d97bc7958866f53d0026535"
+ },
+ "exported": {
+  "web/assets/wrecker/stand.webp": "56c9e44407c0cade8d97bc7958866f53d0026535"
  }
 }

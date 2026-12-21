@@ -19,5 +19,8 @@
    "seconds": 4.13,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/wrecker/destroyed-sound.mp3": "decb76b57989a40cdd0ea1717193cd1e42859d0d"
+ }
 }

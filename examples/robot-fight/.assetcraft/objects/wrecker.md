@@ -90,7 +90,7 @@ assets:
   - id: heavy-sound
     type: sfx
     description: >-
-      Grinding gears heave up, then a huge iron slam with rattling scrap.
+      A huge iron slam at once, with cracking concrete and rattling scrap.
     with: object:wrecker#heavy
   - id: shoot-sound
     type: sfx
@@ -148,13 +148,13 @@ states:
     description: Its claw slams the ground, and the floor cracks with rocks and dust.
     pieces:
       - {shows: object:wrecker#heavy}
-      - {shows: object:wrecker#heavy-sound, volume: 0.7}
+      - {shows: object:wrecker#heavy-sound, after: heavy.hit - 145, volume: 0.8}
       - {shows: object:wrecker#slam, at: [108, 120], after: heavy.hit}
   - id: shooting
     description: It fires from its claw, with the flash and the sound. How far the shot flies is up to the scene.
     pieces:
       - {shows: object:wrecker#shoot}
-      - {shows: object:wrecker#shoot-sound, volume: 0.7}
+      - {shows: object:wrecker#shoot-sound, after: shoot.fire - 130, volume: 0.7}
       - {shows: object:wrecker#muzzle, at: [110, 70], after: shoot.fire}
   - id: getting-hurt
     pieces:

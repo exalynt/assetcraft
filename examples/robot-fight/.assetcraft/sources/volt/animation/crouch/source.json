@@ -5,5 +5,8 @@
  "from": "crouch",
  "finished": {
   ".assetcraft/published/volt/crouch.webp": "807b90b82db0dc41a5f6bc2b05fc4a6ebb09850d"
+ },
+ "exported": {
+  "web/assets/volt/crouch.webp": "807b90b82db0dc41a5f6bc2b05fc4a6ebb09850d"
  }
 }

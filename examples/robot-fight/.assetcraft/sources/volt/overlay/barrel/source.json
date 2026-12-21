@@ -5,5 +5,8 @@
  "from": "barrel",
  "finished": {
   ".assetcraft/published/volt/barrel.json": "1457022c86c2234a9a4ec2fdc13e9821f55fa27a"
+ },
+ "exported": {
+  "web/assets/volt/barrel.json": "1457022c86c2234a9a4ec2fdc13e9821f55fa27a"
  }
 }

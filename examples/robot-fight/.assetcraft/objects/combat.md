@@ -39,5 +39,10 @@ assets:
     description: >-
       A loop. A thin line of dark smoke, for the last stage of damage.
     with: [object:volt#damage, object:wrecker#damage]
+  - id: shadow
+    type: effect
+    description: >-
+      A loop that never changes. A soft, flat shadow under a robot's feet, so that it stands on the wet floor.
+    with: [object:volt#stand, object:wrecker#stand]
 ---
 

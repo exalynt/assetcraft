@@ -5,5 +5,8 @@
  "from": "shoot",
  "finished": {
   ".assetcraft/published/volt/shoot.webp": "7fe7c6ef0806a13ad9ed2703e6e57230c4e19cae"
+ },
+ "exported": {
+  "web/assets/volt/shoot.webp": "7fe7c6ef0806a13ad9ed2703e6e57230c4e19cae"
  }
 }

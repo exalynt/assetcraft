@@ -43,5 +43,8 @@
   "smoke.js": {
    "sha1": "d2a6ff57abbad3ab107b2f6f62a03c93252bf1b4"
   }
+ },
+ "exported": {
+  "web/assets/combat/smoke.webp": "bb97da45098c79b166f5eddaaf6600b1fd3d0def"
  }
 }

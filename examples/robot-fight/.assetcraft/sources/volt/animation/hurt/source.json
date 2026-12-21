@@ -5,5 +5,8 @@
  "from": "hurt",
  "finished": {
   ".assetcraft/published/volt/hurt.webp": "5f9ee34e25fe3fb602a967ce4e431ec237150c61"
+ },
+ "exported": {
+  "web/assets/volt/hurt.webp": "5f9ee34e25fe3fb602a967ce4e431ec237150c61"
  }
 }

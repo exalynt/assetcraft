@@ -5,5 +5,8 @@
  "from": "run",
  "finished": {
   ".assetcraft/published/volt/run.webp": "9de6bb9dd360777a967786c84f29e3a95ee8bb20"
+ },
+ "exported": {
+  "web/assets/volt/run.webp": "9de6bb9dd360777a967786c84f29e3a95ee8bb20"
  }
 }

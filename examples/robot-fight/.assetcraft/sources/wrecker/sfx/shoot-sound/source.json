@@ -19,5 +19,8 @@
    "seconds": 1.33,
    "level": -23.0
   }
- ]
+ ],
+ "exported": {
+  "web/assets/wrecker/shoot-sound.mp3": "6a406cbae67b6063f9c5dc954258f70978761fca"
+ }
 }

@@ -18,5 +18,8 @@
    "corners": null,
    "file": "health-fill-half.webp"
   }
- ]
+ ],
+ "exported": {
+  "web/assets/hud/health-fill-half.webp": "27ada899fa559c5bc664c9a369e0082c96d02a13"
+ }
 }

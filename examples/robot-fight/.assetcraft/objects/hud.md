@@ -38,5 +38,38 @@ assets:
     type: sprite
     description: >-
       48x48. Wrecker's head and shoulders, facing right.
+states:
+  - id: full-health
+    description: The left bar. A game flips the one on the right.
+    pieces:
+      - {shows: object:hud#health-frame, size: [146, 17]}
+      - {shows: object:hud#health-fill-full, size: [134, 6], at: [73, 12]}
+  - id: most-health
+    description: After the first hit.
+    pieces:
+      - {shows: object:hud#health-frame, size: [146, 17]}
+      - {shows: object:hud#health-fill-full, size: [86, 6], at: [49, 12]}
+  - id: some-health
+    description: Down to less than half.
+    pieces:
+      - {shows: object:hud#health-frame, size: [146, 17]}
+      - {shows: object:hud#health-fill-half, size: [52, 6], at: [32, 12]}
+  - id: low-health
+    description: The last of it.
+    pieces:
+      - {shows: object:hud#health-frame, size: [146, 17]}
+      - {shows: object:hud#health-fill-low, size: [22, 6], at: [17, 12]}
+  - id: no-health
+    description: It's over.
+    pieces:
+      - {shows: object:hud#health-frame, size: [146, 17]}
+  - id: volt-face
+    pieces:
+      - {shows: object:hud#panel, size: [52, 52]}
+      - {shows: object:hud#volt-portrait, at: [26, 48]}
+  - id: wrecker-face
+    pieces:
+      - {shows: object:hud#panel, size: [52, 52]}
+      - {shows: object:hud#wrecker-portrait, at: [26, 48]}
 ---
 

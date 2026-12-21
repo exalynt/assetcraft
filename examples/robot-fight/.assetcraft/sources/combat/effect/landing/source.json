@@ -43,5 +43,8 @@
   "landing.js": {
    "sha1": "91f5c21185d812856dc357caaf4929107b464a03"
   }
+ },
+ "exported": {
+  "web/assets/combat/landing.webp": "4d11355d22c4803442583d434b6e767ba48f2ec9"
  }
 }

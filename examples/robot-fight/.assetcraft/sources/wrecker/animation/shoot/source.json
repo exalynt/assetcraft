@@ -5,5 +5,8 @@
  "from": "shoot",
  "finished": {
   ".assetcraft/published/wrecker/shoot.webp": "f040928b73427bc7e2af822dfd2771b0ccbbd132"
+ },
+ "exported": {
+  "web/assets/wrecker/shoot.webp": "f040928b73427bc7e2af822dfd2771b0ccbbd132"
  }
 }

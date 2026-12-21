@@ -5,5 +5,8 @@
  "from": "stand",
  "finished": {
   ".assetcraft/published/volt/stand.webp": "79b4385153d59d2e994c3ad3d35e3a0e5d0ebbd0"
+ },
+ "exported": {
+  "web/assets/volt/stand.webp": "79b4385153d59d2e994c3ad3d35e3a0e5d0ebbd0"
  }
 }

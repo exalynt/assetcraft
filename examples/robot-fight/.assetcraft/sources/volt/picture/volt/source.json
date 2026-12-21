@@ -46,5 +46,8 @@
    "sha1": "b2bcb8be27869b51a91f015ce87de9985acb4001",
    "only": "on the computer it was made on"
   }
+ },
+ "exported": {
+  "web/assets/volt/volt.png": "15793f161ff36a77669e4a4a31719aedda49ee93"
  }
 }

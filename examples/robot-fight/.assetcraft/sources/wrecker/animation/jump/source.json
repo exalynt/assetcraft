@@ -5,5 +5,8 @@
  "from": "jump",
  "finished": {
   ".assetcraft/published/wrecker/jump.webp": "a1e240cea322bef331e81d80b21468dcb509802a"
+ },
+ "exported": {
+  "web/assets/wrecker/jump.webp": "a1e240cea322bef331e81d80b21468dcb509802a"
  }
 }

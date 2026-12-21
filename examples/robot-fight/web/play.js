@@ -1,0 +1,92 @@
+// Plays the states in assets.json, which assetcraft writes. There isn't a frame size, a time or a place in this code:
+// it's all in that file, so when a kick is retimed or its spark is moved, and it's published, this plays it right.
+
+const pictures = {}, spots = {};
+let assets, states;
+
+export async function load(file) {
+  const base = new URL(file, location);
+  ({ assets, states } = await (await fetch(base)).json());
+  for (const asset of Object.values(assets)) {
+    for (const key of ["file", "points"]) if (asset[key]) asset[key] = new URL(asset[key], base).href;
+  }
+  return { assets, states };
+}
+
+/** What a state needs, before it's drawn for the first time. */
+export async function ready(name) {
+  for (const { asset, follows } of states[name].pieces) {
+    if (assets[asset].sheet && !pictures[asset]) {
+      const picture = new Image();
+      picture.src = assets[asset].file;
+      await picture.decode();
+      pictures[asset] = picture;
+    }
+    if (follows && !spots[follows]) spots[follows] = await (await fetch(assets[follows].points)).json();
+  }
+}
+
+/** Which frame of a sheet is shown after so many ms. */
+function frameAt({ frames, loop }, ms) {
+  if (loop) ms %= frames.reduce((sum, [, lasts]) => sum + lasts, 0);
+  for (const [frame, lasts] of frames) if ((ms -= lasts) < 0) return frame;
+  return frames.at(-1)[0];
+}
+
+/** How long ago a piece came on, or nothing when it isn't on. */
+function since(state, piece, ms) {
+  const { starts = 0, lasts = Infinity } = piece;
+  if (ms < starts) return;
+  const ago = piece.each_round ? (ms - starts) % state.ms : ms - starts;
+  return ago < lasts || (state.loop && !piece.each_round) ? ago : undefined;
+}
+
+/** Draws a state as it is after so many ms, with the middle of its bottom at x, y. */
+export function draw(ctx, name, ms, x, y, flip = false) {
+  const state = states[name], [first, ...others] = state.pieces, { sheet } = assets[first.asset];
+  const shown = frameAt(sheet, ms), body = first.asset.split("/")[1];
+
+  const put = (asset, frame, left, top) => {
+    const { width: w, height: h, columns } = assets[asset].sheet;
+    ctx.drawImage(pictures[asset], (frame % columns) * w, Math.floor(frame / columns) * h, w, h, left, top, w, h);
+  };
+  const putPiece = (piece) => {
+    const ago = since(state, piece, ms), its = assets[piece.asset].sheet;
+    if (ago === undefined || !its) return;
+    let [px, py] = piece.place ?? [sheet.width / 2, sheet.height];
+    if (piece.follows) {
+      const spot = spots[piece.follows][body][shown], [dx, dy] = piece.offset ?? [0, 0];
+      [px, py] = [spot.x + dx, spot.y + dy];
+    }
+    const [ox, oy] = its.origin ?? [its.width / 2, its.height];
+    put(piece.asset, frameAt(its, ago), Math.round(px - ox), Math.round(py - oy));
+  };
+
+  ctx.save();
+  ctx.translate(x, y);
+  if (flip) ctx.scale(-1, 1); // the whole state at once, so the spark stays on the fist
+  ctx.translate(-sheet.width / 2, -sheet.height);
+  others.filter((p) => p.behind).forEach(putPiece);
+  put(first.asset, shown, 0, 0);
+  others.filter((p) => !p.behind).forEach(putPiece);
+  ctx.restore();
+}
+
+/** Plays the sounds that begin between two moments of a state. */
+export function sound(name, before, now) {
+  const state = states[name];
+  for (const piece of state.pieces) {
+    if (assets[piece.asset].sheet || !assets[piece.asset].file) continue;
+    const { starts = 0 } = piece;
+    const times = (ms) => (ms < starts ? 0 : piece.each_round ? 1 + Math.floor((ms - starts) / state.ms) : 1);
+    if (times(now) > times(before)) {
+      const audio = new Audio(assets[piece.asset].file);
+      audio.volume = piece.volume ?? 1;
+      audio.play();
+    }
+  }
+}
+
+/** When all of a state is over, with the pieces that last longer than its animation. */
+export const over = (name) =>
+  Math.max(states[name].ms, ...states[name].pieces.filter((p) => assets[p.asset].sheet).map((p) => (p.starts ?? 0) + (p.lasts ?? 0)));

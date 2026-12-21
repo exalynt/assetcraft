@@ -5,5 +5,8 @@
  "from": "jump",
  "finished": {
   ".assetcraft/published/volt/jump.webp": "40006ed77de78d8b5b4bd6e8e2faad0c07516c1c"
+ },
+ "exported": {
+  "web/assets/volt/jump.webp": "40006ed77de78d8b5b4bd6e8e2faad0c07516c1c"
  }
 }

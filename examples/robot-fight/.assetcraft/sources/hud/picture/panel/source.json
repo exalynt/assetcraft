@@ -59,5 +59,8 @@
    "sha1": "0edc08a8e9338082954f95d51cefe44c97d72d7d",
    "only": "on the computer it was made on"
   }
+ },
+ "exported": {
+  "web/assets/hud/panel.webp": "b38a16656b1c4f9cb98a1f03a00b0eed71a96630"
  }
 }
