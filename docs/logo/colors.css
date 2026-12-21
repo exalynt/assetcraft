@@ -13,20 +13,31 @@
     to right,
     #2563eb 0%,
     #0ea5e9 30%,
-    #22d3ee 62%,
-    #fdba74 73%,
+    #22d3ee 60.2%,
+    #fdba74 71.2%,
     #fb923c 85%,
     #f97316 100%
   );
 
-  /* The mark's border: blue at the bottom left, orange at the top right. */
+  /* The line around each letter: the same colors, lighter, most at the blue end. */
+  --assetcraft-wordmark-border-gradient: linear-gradient(
+    to right,
+    #92b1f5 0%,
+    #6cc8f2 30%,
+    #61dff3 60.2%,
+    #fdcb96 71.2%,
+    #fca762 85%,
+    #fa8737 100%
+  );
+
+  /* The mark's frame: blue at the bottom left, orange at the top right, lightened the same way. */
   --assetcraft-border-gradient: linear-gradient(
     to top right,
-    #2563eb 0%,
-    #0ea5e9 20%,
-    #22d3ee 40%,
-    #fdba74 60%,
-    #fb923c 80%,
-    #f97316 100%
+    #92b1f5 0%,
+    #75ccf2 20%,
+    #71e3f4 40%,
+    #fece9b 60%,
+    #fca965 80%,
+    #fa8737 100%
   );
 }
