@@ -134,5 +134,57 @@ assets:
     description: >-
       A sputtering engine, several small explosions, then one huge blast and heavy scrap crashing down.
     with: object:wrecker#destroyed
+states:
+  - id: standing
+    pieces:
+      - {shows: object:wrecker#stand}
+  - id: walking
+    description: A footstep each time a foot comes down.
+    pieces:
+      - {shows: object:wrecker#walk}
+      - {shows: object:wrecker#step-sound, after: walk.step, volume: 0.5}
+      - {shows: object:wrecker#step-sound, after: walk.other-step, volume: 0.5}
+  - id: running
+    description: A footstep each time a foot comes down.
+    pieces:
+      - {shows: object:wrecker#run}
+      - {shows: object:wrecker#step-sound, after: run.step, volume: 0.5}
+      - {shows: object:wrecker#step-sound, after: run.step-2, volume: 0.5}
+      - {shows: object:wrecker#step-sound, after: run.step-3, volume: 0.5}
+      - {shows: object:wrecker#step-sound, after: run.step-4, volume: 0.5}
+  - id: crouching
+    pieces:
+      - {shows: object:wrecker#crouch}
+  - id: jumping
+    description: Dust rolls out where it lands.
+    pieces:
+      - {shows: object:wrecker#jump}
+      - {shows: object:combat#landing, at: [58, 120], after: jump.land}
+  - id: light-attack
+    description: A punch that lands, with its spark and its sound.
+    pieces:
+      - {shows: object:wrecker#light}
+      - {shows: object:wrecker#light-sound, volume: 0.6}
+      - {shows: object:combat#light-hit, at: [112, 95], after: light.hit}
+  - id: heavy-attack
+    description: Its claw slams the ground, and the floor cracks with rocks and dust.
+    pieces:
+      - {shows: object:wrecker#heavy}
+      - {shows: object:wrecker#heavy-sound, volume: 0.7}
+      - {shows: object:wrecker#slam, at: [108, 120], after: heavy.hit}
+  - id: shooting
+    description: It fires from its claw, with the flash and the sound. How far the shot flies is up to the scene.
+    pieces:
+      - {shows: object:wrecker#shoot}
+      - {shows: object:wrecker#shoot-sound, volume: 0.7}
+      - {shows: object:wrecker#muzzle, at: [110, 70], after: shoot.fire}
+  - id: getting-hurt
+    pieces:
+      - {shows: object:wrecker#hurt}
+      - {shows: object:wrecker#hurt-sound, volume: 0.5}
+  - id: breaking-apart
+    pieces:
+      - {shows: object:wrecker#destroyed}
+      - {shows: object:wrecker#destroyed-sound, volume: 0.9}
 ---
 

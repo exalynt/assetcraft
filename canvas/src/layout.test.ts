@@ -7,9 +7,10 @@ import {
   followed,
   freePlace,
   here,
+  isUnder,
   hits,
+  lookedFor,
   openSheet,
-  scenesFor,
   scenesOf,
   sections,
   shutSheet,
@@ -17,7 +18,7 @@ import {
   waysToSort,
   type Layout,
 } from "./layout.ts";
-import type { Asset, AssetType, Game, Item, Scene, Track } from "./types.ts";
+import type { Asset, AssetType, Game, Item, Scene, State, Track } from "./types.ts";
 
 const NAMES = { sprite: "Sprites", animation: "Animations", effect: "Effects", backdrop: "Backdrops", ui: "UI", sfx: "SFX", music: "Music", voice: "Voice" };
 const VIEW = { x: 0, y: 0, w: 600, h: 400 };
@@ -36,7 +37,7 @@ function asset(object: string, name: string, type: AssetType, versions: string[]
 function game(...assets: Asset[]): Game {
   const object = (id: string, groups: string[]) => ({ id, name: id, collection: "bog", groups, palette: [] });
   return {
-    ...{ name: "bog", stamp: "1", wrong: 0, scenes: [], collections: [{ id: "bog", name: "Bog" }], assets },
+    ...{ name: "bog", stamp: "1", wrong: 0, states: [], scenes: [], collections: [{ id: "bog", name: "Bog" }], assets },
     groups: [
       { id: "swamp", name: "The swamp", kind: "level" },
       { id: "mine", name: "The mine", kind: "level" },
@@ -51,6 +52,7 @@ const CROAK = asset("toad", "croak", "animation", ["accepted", "croak-sheet.webp
 const IMP = asset("imp", "imp", "sprite", ["accepted"]);
 const MENU = asset("menu", "button", "ui", ["b-s1.png", "b-s2.png"], 30);
 
+const assetsBy = (g: Game, by: string) => sections(g, by, NAMES).filter((s) => s.level === "asset");
 const tidy = (g: Game, l: Layout) => tidied(entriesOf(g), l, sections(g, l.by, NAMES), 500);
 
 describe("sorting", () => {
@@ -59,7 +61,7 @@ describe("sorting", () => {
     expect(waysToSort(g).map((w) => w.name)).toEqual(["Level", "Role", "Object", "Type", "Collection"]);
   });
   it("puts an object in two levels under both, and one in none last", () => {
-    expect(sections(g, "kind:level", NAMES).map((s) => [s.name, s.assets.map((a) => a.name)])).toEqual([
+    expect(assetsBy(g, "kind:level").map((s) => [s.name, s.assets.map((a) => a.name)])).toEqual([
       ["The swamp", ["toad", "croak"]],
       ["The mine", ["toad", "imp", "croak"]],
       ["No level", ["button"]],
@@ -93,7 +95,7 @@ describe("following the game", () => {
     const l = followed(entriesOf(game(TOAD, asset("menu", "button", "ui", ["accepted"], 30))), before, VIEW);
     expect(l.pos["menu/button/ui@accepted"]).toEqual(before.pos["menu/button/ui@b-s1.png"]);
     expect(Object.keys(l.pos)).toHaveLength(2);
-    expect(l.heads.find((h) => h.name === "menu")!.ids).toEqual(["menu/button/ui@accepted"]);
+    expect(l.heads.find((h) => h.name === "menu assets")!.ids).toEqual(["menu/button/ui@accepted"]);
   });
   it("puts a new version beside the others, and moves nothing", () => {
     const before = { ...tidy(game(TOAD, MENU), empty("object")), tidy: false };
@@ -140,24 +142,33 @@ describe("a free place", () => {
 
 const nothing = { wrong: [], notes: [] };
 const scene = (id: string, name: string, uses: string[], more: Partial<Scene> = {}): Scene => ({
-  ...{ id, name, description: "Mud everywhere.", collection: "bog", uses, newest: nothing, accepted: nothing },
+  ...{ ref: `scene:${id}`, id, name, description: "Mud everywhere.", collection: "bog", uses, newest: nothing, accepted: nothing },
   ...more,
+});
+
+const state = (object: string, short: string, shows: Asset): State => ({
+  ...scene(short, `${object} ${short}`, [object], { newest: { ...nothing, size: [64, 64], still: [{ asset: shows.id } as Track], objects: [placed(shows)] } }),
+  ...{ ref: `object:${object}#${short}`, object, short, pieces: [] },
+});
+const placed = (a: Asset) => ({
+  ...{ key: a.object, object: a.object, shows: a.id, state: null, at: [0, 0] as [number, number], flip: false, wears: {}, sound: false },
 });
 
 describe("scenes on the canvas", () => {
   const POND = asset("menu", "pond", "backdrop", ["accepted"], 200);
   const showing = (id: string, ...shows: Asset[]) => {
-    const objects = shows.map((a) => ({ key: a.object, object: a.object, shows: a.id, at: [0, 0] as [number, number], flip: false, wears: {}, sound: false }));
+    const objects = shows.map(placed);
     const still = shows.map((a) => ({ asset: a.id }) as Track);
     return scene(id, id, [...new Set(shows.map((a) => a.object))], { newest: { ...nothing, size: [320, 180], objects, still } });
   };
   const g: Game = { ...game(TOAD, CROAK, IMP, POND), scenes: [showing("croaking", POND, CROAK), showing("meeting", TOAD, IMP)] };
-  const under = (by: string) => Object.fromEntries(sections(g, by, NAMES).flatMap((s) => (s.scenes.length ? [[s.name, s.scenes.map((one) => one.id)]] : [])));
+  const under = (by: string) =>
+    Object.fromEntries(sections(g, by, NAMES).flatMap((s) => (s.level === "scene" ? [[s.name, s.scenes.map((one) => one.id)]] : [])));
 
-  it("are under the heading of whoever stands in them, or else by themselves", () => {
-    expect(under("object")).toEqual({ toad: ["croaking"], Scenes: ["meeting"] });
+  it("are by themselves, but under the group that all of whoever stands in them is in", () => {
+    for (const by of ["object", "type", "collection"]) expect(under(by)).toEqual({ Scenes: ["croaking", "meeting"] });
     expect(under("kind:level")).toEqual({ "The swamp": ["croaking"], "The mine": ["croaking", "meeting"] });
-    expect([under("type"), under("collection")]).toEqual([{ Scenes: ["croaking", "meeting"] }, { Bog: ["croaking", "meeting"] }]);
+    expect(under("kind:role")).toEqual({ Enemies: ["croaking"], Scenes: ["meeting"] });
   });
   it("have rows of their own, over nothing else", () => {
     const things = [...entriesOf(g), ...scenesOf(g)];
@@ -165,7 +176,7 @@ describe("scenes on the canvas", () => {
     const boxes = here(things, l).map((e) => boxOf(l, e));
     expect(boxes).toHaveLength(7);
     for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(hits(a, b)).toBe(false);
-    expect(l.heads.find((h) => h.name === "toad")!.ids).toContain("scene:croaking");
+    expect(l.heads[0]).toMatchObject({ name: "Scenes", type: "scene", ids: ["scene:croaking", "scene:meeting"] });
   });
   it("are shown when something in them is being worked on, or accepted", () => {
     const things = scenesOf(g);
@@ -179,14 +190,47 @@ describe("scenes on the canvas", () => {
   });
 });
 
+describe("an object's states", () => {
+  const g: Game = {
+    ...game(TOAD, CROAK, IMP),
+    states: [state("toad", "sitting", TOAD), state("toad", "croaking", CROAK)],
+    scenes: [scene("pond", "Pond", ["toad"])],
+  };
+  it("are under its name, between the scenes and the assets, however those are sorted", () => {
+    for (const by of ["object", "type", "kind:level"]) {
+      const found = sections(g, by, NAMES);
+      expect(found.map((s) => s.level).filter((l, n, all) => l !== all[n - 1])).toEqual(["scene", "object", "asset"]);
+      expect(found.find((s) => s.level === "object" && s.name === "toad")!.scenes.map((s) => s.ref)).toEqual(["object:toad#sitting", "object:toad#croaking"]);
+    }
+  });
+  it("have a heading of their own on the canvas, and an object without any has none", () => {
+    const things = [...entriesOf(g), ...scenesOf(g)];
+    const l = tidied(things, empty("object"), sections(g, "object", NAMES), 500);
+    expect(l.heads.map((h) => [h.name, h.type])).toEqual([
+      ["Scenes", "scene"],
+      ["toad", "object"],
+      ["toad assets", undefined],
+      ["imp assets", undefined],
+    ]);
+    const boxes = here(things, l).map((e) => boxOf(l, e));
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(hits(a, b)).toBe(false);
+  });
+  it("are something that other things are put on only when they're a place", () => {
+    const POND = asset("pond", "pond", "backdrop", ["accepted"], 200);
+    const [sitting, still, pond] = scenesOf({ ...g, states: [state("toad", "sitting", TOAD), state("pond", "still", POND)] });
+    expect([sitting, still, pond].map(isUnder)).toEqual([false, true, true]);
+  });
+});
+
 describe("looking for scenes", () => {
   const g: Game = { ...game(TOAD, IMP), scenes: [scene("pond-fight", "Trouble at the pond", ["toad", "menu"]), scene("mine-start", "Into the dark", ["imp"])] };
-  const ids = (query: string, ...only: ("scene" | AssetType)[]) => scenesFor(g, query, only).map((s) => s.id);
+  const ids = (query: string) => lookedFor(g, query, g.scenes).map((s) => s.id);
   it("finds them by ID, name, description, collection, and who's in them", () => {
     expect(["pond-fight", "TROUBLE", "mud pond", "toad", "menu trouble"].map((q) => ids(q))).toEqual(Array(5).fill(["pond-fight"]));
     expect([ids(""), ids(" scene "), ids("bog"), ids("castle")]).toEqual([ids(""), ids(""), ids(""), []]);
   });
-  it("shows them alone, beside a type, or not at all", () => {
-    expect([ids("", "scene").length, ids("", "sprite", "scene").length, ids("", "sprite").length]).toEqual([2, 2, 0]);
+  it("finds states by their object too", () => {
+    const states = [state("toad", "heavy-attack", TOAD), state("imp", "sitting", IMP)];
+    expect(lookedFor(g, "toad attack", states).map((s) => s.ref)).toEqual(["object:toad#heavy-attack"]);
   });
 });

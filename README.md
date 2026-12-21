@@ -179,7 +179,8 @@ agent reads them before it makes anything:
 - **A group** is any part of it you think in: a level, a chapter, enemies, power-ups. It can
   add to what the collection says.
 - **An object** is one character, place or screen, with its **assets**: what each is, and
-  whether it's still to be made, a draft, or accepted.
+  whether it's still to be made, a draft, or accepted. Its **states** say how those go together, such as
+  a kick with its sound and its spark.
 - **A scene** is a preview of some part of the project, with any number of objects in it.
 
 ```markdown
@@ -202,7 +203,7 @@ assets:
 
 ```bash
 assetcraft init "Bog and Ember"     # start the collection, for you or your agent to fill in
-assetcraft list                     # every object and its assets. --collection, --group, --type and --status narrow it down
+assetcraft list                     # every object with its assets and states. --collection, --group, --type and --status narrow it down
 assetcraft show toad                # the toad, with all it has to fit
 assetcraft validate                 # what's wrong in the files, such as a name that nothing has
 assetcraft rename object:toad object:bog-toad
@@ -255,9 +256,11 @@ looks and sounds like one thing:
 
 - **Drag things beside each other**, such as an enemy onto the backdrop it walks in. Everything
   is at its true size, and zooms in whole steps, so pixels stay pixels. Animations and effects play.
-- **Search the sidebar, and click an asset** to put it on the canvas or take it off. The buttons
-  under the search show only some types, or only the scenes.
-- **Sort it** by collection, object or type, or by any kind of group your project has, such as
+- **Pick from the sidebar**, which has the assets, the objects and the scenes, each in a list of its own. The search
+  looks through all three. Click something to put it on the canvas or take it off.
+- **See each object whole**, in every one of its [states](#states): a kick with its sound and its spark, a walk
+  with its footsteps.
+- **Sort the assets** by collection, object or type, or by any kind of group your project has, such as
   its levels. *Tidy* lines everything up again.
 - **Show sprite sheets** under their animations, with the frame that's playing lit.
 - **Select something** to see its size and colors. Those outside the palette its docs name are ringed.
@@ -268,6 +271,27 @@ looks and sounds like one thing:
 Ctrl+Z undoes a move. Ctrl and the wheel zoom, and Shift and dragging select several. What your
 agent makes appears by itself. It only runs on your computer, until Ctrl+C, and keeps where you
 put things outside the project.
+
+### States
+
+An object's animations, effects and sounds are separate files. A state puts them together, in the object's
+own doc: the first piece leads, and the others go along with it.
+
+```yaml
+states:
+  - id: standing
+    pieces:
+      - {shows: object:volt#stand}
+  - id: heavy-attack
+    pieces:
+      - {shows: object:volt#heavy}
+      - {shows: object:volt#heavy-sound, volume: 0.6}
+      - {shows: object:combat#heavy-hit, at: [99, 91], after: heavy.hit}
+```
+
+It isn't only for characters: a campfire burns with its crackle, and a menu is open with its music. Tell your agent "put
+Volt's kick together with its sound". On the canvas, select a state and play it with its sounds, or click
+anything in it to see which asset that is. Change it once, and it's changed in every scene.
 
 ### Scenes
 
@@ -280,28 +304,24 @@ size: [427, 240]
 repeat: true
 objects:
   - {shows: object:arena#arena}
-  - {shows: object:volt#stand, at: [100, 226]}
-  - {shows: object:wrecker#stand, at: [320, 226], flip: true}
+  - {shows: object:volt, at: [100, 226]}
+  - {shows: object:wrecker, at: [320, 226], flip: true}
 script:
-  - volt: {play: walk, to: [190, 226], ms: 1500}
-    wrecker: {play: walk, to: [250, 226], ms: 1500}
-  - volt: {play: heavy}
-    wrecker: {play: hurt, after: volt.hit, wears: {damage: 2}}
-    add:
-      - {shows: object:combat#heavy-hit, at: [225, 175], after: volt.hit}
-      - {shows: object:volt#heavy-sound}
+  - volt: {play: walking, to: [190, 226], ms: 1500}
+    wrecker: {play: walking, to: [250, 226], ms: 1500}
+  - volt: {play: heavy-attack}
+    wrecker: {play: getting-hurt, after: volt.hit, wears: {damage: 2}}
 ```
 
 Every scene has an `id`, which is what commands and your agent call it, and a `name` for people. It's on
-the canvas with everything else, under the heading of whoever stands in it. When those are under several,
-it's under *Scenes*. The search finds one by its name, its ID, what's said of it, or anyone who's in it.
+the canvas with everything else. The search finds one by its name, its ID, what's said of it, or anyone who's in it.
 Double-click it to have it fill the view, or open the canvas there with `assetcraft canvas --scene <id>`.
 Select it, and then:
 
 - **Play it** with the bar under it, with its sounds. Stop it anywhere, and drag the bar to look at any
   moment. It goes on while you select something else, to compare. It shows the newest of everything, or
   with *Settled*, only what's accepted.
-- **Click anything in it** to see all it's made of: animations, stages of damage, effects and sounds, with
+- **Click anything in it** to see all it's made of: states, animations, stages of damage, effects and sounds, with
   which go together. Try another in its place, turn it around, put damage on it, or go to it on the canvas.
 - **Drag things in it** while it's stopped. *Save place* writes where they stand in the scene's file, and
   nothing else of what you try is written. Drag its name to move the scene itself.

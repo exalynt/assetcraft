@@ -1,7 +1,8 @@
 import { KINDS, Line } from "./kinds.tsx";
-import { isEntry, isScene, nameOf } from "./layout.ts";
+import { isEntry, isScene, isState, nameOf } from "./layout.ts";
 import { useChosen } from "./scene.ts";
 import { SceneDetails } from "./SceneDetails.tsx";
+import { StateDetails } from "./StateDetails.tsx";
 import { set, useCanvas } from "./store.ts";
 import { Thumb } from "./Sidebar.tsx";
 import type { Entry, Thing } from "./types.ts";
@@ -27,7 +28,15 @@ export function Details() {
       <button type="button" className="tool round shut" aria-label="Clear the selection" onClick={() => set({ selected: [] })}>
         <Line name="close" size={18} />
       </button>
-      {picked.length > 1 ? <Few picked={picked} /> : isScene(one) ? <SceneDetails key={one.id} scene={one.scene} /> : <One entry={one} />}
+      {picked.length > 1 ? (
+        <Few picked={picked} />
+      ) : isEntry(one) ? (
+        <One entry={one} />
+      ) : isState(one.scene) ? (
+        <StateDetails key={one.id} state={one.scene} />
+      ) : (
+        <SceneDetails key={one.id} scene={one.scene} />
+      )}
     </section>
   );
 }

@@ -43,7 +43,9 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   `init.py` sets a game up, and moves what an older assetcraft left.
 - `scenes/` plays a scene, which is a preview of a part of the game with several objects in it. `script.py` says what its doc can say.
   `timeline.py` works out what's where at each moment, as tracks that the page and `preview.py` only draw, so nothing about timing goes in those
-  two. `pictures.py` makes what a scene needs and the game has no file of. `place.py` writes where things start in the doc, and nothing
+  two. `states.py` says what an object's states can say: the ways its assets are put together, which are in its doc, and which a scene uses as it
+  would an asset. By itself, one is played as a scene is, by `alone`. A state knows no kinds of objects, has no status and makes no file.
+  `pictures.py` makes what a scene needs and the game has no file of. `place.py` writes where things start in the doc, and nothing
   else does. It's for showing what there is: no conditions, hits, input or physics, and nothing that knows what a scene is for.
 - `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `accept`, `clean` and `scene place` as commands of
   their own. `game.py` puts together what the page gets, and `shown.py` how each file is shown, at its true size. It writes nothing in
@@ -57,16 +59,17 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 
 The page is in `canvas/`, at the top of the repository: React, TypeScript and React Flow (`@xyflow/react`), which does the panning, dragging and
 selecting. `layout.ts` is where everything goes, with no React in it, and `store.ts` is all that's known and all that can be done.
-A scene is a thing on the canvas like the others, with the same selection, zoom, details and Undo, so it gets no page or panel of its own.
-It has `scene.ts` for playing and trying things in it, `player.ts` for what's shown at a moment, with no React in it, `pictures.ts` to draw that,
-and `SceneThing.tsx`, `Player.tsx` and `SceneDetails.tsx`. The page knows the types of assets, and the collections, groups and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
+It has three levels, kept apart in the sidebar and on the canvas: assets, objects in each of their states, and scenes. `sections` in `layout.ts` says what's under what.
+A scene is a thing on the canvas like the others, and so is a state, by its reference, with the same selection, zoom, details and Undo, so they get no page or panel of their own.
+They have `scene.ts` for playing them and trying things in a scene, `player.ts` for what's shown at a moment, with no React in it, `pictures.ts` to draw that,
+and `SceneThing.tsx`, `SceneThumb.tsx`, `Player.tsx`, `SceneDetails.tsx` and `StateDetails.tsx`. The page knows the types of assets, and the collections, groups and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
 so change those together. What's built is committed, since installing assetcraft builds nothing.
 
 `kit/assetcraft-recommend` has no code. It says what to make, and the other skills
 say how, so a new skill or command, or a new limit, goes in its tables too.
 
-`docs/format.md` is the format of a game's docs: collections, groups, objects and their assets, and scenes.
-`shared/docs.py` reads it, `project/validate.py` and `scenes/script.py` check it, and `kit/assetcraft-organize` and `kit/assetcraft-scenes` teach it, so
+`docs/format.md` is the format of a game's docs: collections, groups, objects with their assets and states, and scenes.
+`shared/docs.py` reads it, `project/validate.py`, `scenes/script.py` and `scenes/states.py` check it, and `kit/assetcraft-organize` and `kit/assetcraft-scenes` teach it, so
 change all of them together. As in docqet, a doc is found by its frontmatter and named by `<type>:<id>`, and
 where its file is says nothing. People and agents write the docs. assetcraft only writes an asset's `status`, its
 entry when it's accepted without one, where things stand in a scene, and an ID that's renamed, and leaves the rest of the file as it was. What can be

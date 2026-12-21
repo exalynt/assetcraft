@@ -1,14 +1,14 @@
 /*
- * What's going on in the scenes on the canvas, and everything that can be done to one. The one that's selected can be played, and has
+ * What's going on in the scenes and the states on the canvas, and everything that can be done to one. They go by their references. The one that's selected can be played, and has
  * its objects picked and moved. How a scene looks at a moment is in player.ts. What's tried is in store.ts, so that Undo has it too.
  */
 import { create } from "zustand";
 import * as api from "./api.ts";
-import { here, SCENE } from "./layout.ts";
+import { canPlay, here } from "./layout.ts";
 import { cellsAt, onward, type Cell } from "./player.ts";
 import { hush, ready, soundFrom } from "./sounds.ts";
 import { goToScene, keep, keepOnce, refreshed, useCanvas, type Over } from "./store.ts";
-import type { Mode, Placed, Played, Scene, Track, Tried } from "./types.ts";
+import type { Mode, Placed, Played, Track, Tried } from "./types.ts";
 
 /* Someone can be in the scene twice, so they go by their key. Something that only comes on has no key. */
 export type Picked = { key: string | null; object: string; asset: string };
@@ -31,14 +31,14 @@ export const useScene = create<State>(() => ({ id: null, heard: true, tried: {},
 const set = useScene.setState;
 const now = useScene.getState;
 
-const sceneOf = (id: string | null): Scene | undefined => useCanvas.getState().game?.scenes.find((s) => s.id === id);
+const sceneOf = (id: string | null) => useCanvas.getState().scenes.find((s) => s.id === id)?.scene;
 
 /* "Settled" shows only what's accepted, in a scene too. */
 const modeOf = (s: { layout: { show: string } }): Mode => (s.layout.show === "settled" ? "accepted" : "newest");
 
 /* A scene as it's shown now. */
 export function usePlayed(id: string | null): Played | null {
-  const scene = useCanvas((s) => s.game?.scenes.find((one) => one.id === id));
+  const scene = useCanvas((s) => s.scenes.find((one) => one.id === id)?.scene);
   const mode = useCanvas(modeOf);
   const tried = useScene((s) => (id ? s.tried[id] : undefined));
   return tried ?? scene?.[mode] ?? null;
@@ -46,8 +46,8 @@ export function usePlayed(id: string | null): Played | null {
 const playedOf = (id: string | null): Played | null => (id && now().tried[id]) || (sceneOf(id)?.[modeOf(useCanvas.getState())] ?? null);
 const played = () => playedOf(now().id);
 
-/* The scene that's selected, when nothing else is. */
-export const chosenOf = (selected: string[]) => (selected.length === 1 && selected[0].startsWith(SCENE) ? selected[0].slice(SCENE.length) : null);
+/* The scene or the state that's selected, when nothing else is. */
+export const chosenOf = (selected: string[]) => (selected.length === 1 && canPlay(selected[0]) ? selected[0] : null);
 export const useChosen = () => useCanvas((s) => chosenOf(s.selected));
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -65,6 +65,9 @@ export function pick(track: Track | Placed | null) {
   if ("key" in track) return set({ picked: { key: track.key, object: track.object, asset: track.shows } });
   set({ picked: { key: track.owner, object: track.object, asset: track.asset } });
 }
+
+/* One of the assets that a state is put together from. */
+export const pickAsset = (object: string, asset: string) => set({ picked: { key: object, object, asset } });
 
 // ---------------------------------------------------------------- playing
 
@@ -189,11 +192,12 @@ export async function savePlaces(id: string) {
 
 // ---------------------------------------------------------------- going along with the canvas
 
-/* A link to a scene goes to it. It's gone from the address then, so that opening the page again leaves the view where it was. */
+/* A link to a scene or a state goes to it. It's gone from the address then, so that opening the page again leaves the view where it was. */
 function followLink(): boolean {
-  if (!location.hash.startsWith("#" + SCENE)) return false;
   const id = decodeURIComponent(location.hash.slice(1));
+  if (!canPlay(id)) return false;
   history.replaceState(null, "", location.pathname);
+  useCanvas.setState({ level: id.startsWith("scene:") ? "scene" : "object" });
   goToScene(id);
   return true;
 }
@@ -214,7 +218,7 @@ export function keepUp() {
       for (const id of new Set([...Object.keys(s.over), ...Object.keys(before.over)]))
         if (s.game !== before.game || other || s.over[id] !== before.over[id]) void workAgain(id);
     const { id, t } = now();
-    if (id && t !== null && (s.layout !== before.layout || s.things !== before.things) && !here(s.scenes, s.layout).some((one) => one.scene.id === id)) stop();
+    if (id && t !== null && (s.layout !== before.layout || s.things !== before.things) && !here(s.scenes, s.layout).some((one) => one.id === id)) stop();
   });
   // A page that isn't seen gets no frames, and its sounds would go on alone.
   const away = () => document.hidden && pause();

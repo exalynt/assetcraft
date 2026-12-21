@@ -16,7 +16,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from ..scenes.pictures import FILE, place_of
-from ..scenes.scene import the_scene
+from ..scenes.scene import the_scene, the_state
+from ..scenes.states import all_states
 from ..scenes.timeline import MODES, played
 from ..shared.docs import read
 from ..shared.files import HOME, repo
@@ -149,7 +150,7 @@ def handler(canvas, hosts):
 
         def scene(self, body):
             """Plays a scene with what's being tried in it, or writes where things stand in it."""
-            id, game = str(body.get("scene")), canvas.now()[0]
+            id, game = str(body.get("scene")).removeprefix("scene:"), canvas.now()[0]
             if id not in [s["id"] for s in game["scenes"]]:
                 return self.refuse(404, "That scene isn't there anymore.")
             if self.path == "/api/place":
@@ -160,7 +161,8 @@ def handler(canvas, hosts):
                 return self.answer(canvas.run("scene", "place", "--", id, *places))
             if body.get("mode") not in MODES or not isinstance(body.get("over"), dict):
                 return self.refuse(400, "It needs what's tried in it.")
-            self.answer(played(canvas.root, the_scene(read(canvas.root), id), game["assets"], body["mode"], body["over"]))
+            docs = read(canvas.root)
+            self.answer(played(canvas.root, the_scene(docs, id), game["assets"], all_states(docs), body["mode"], body["over"]))
 
         def handle_one_request(self):
             try:
@@ -222,7 +224,7 @@ def canvas(a):
     if not (APP / "index.html").is_file():
         sys.exit("The canvas isn't built. In assetcraft's repository, run: npm ci && npm run build, in canvas/")
     root = repo()
-    at = f"/#{the_scene(read(root), a.scene).ref}" if a.scene else ""
+    at = f"/#{the_scene(read(root), a.scene).ref}" if a.scene else f"/#{the_state(read(root), a.state).ref}" if a.state else ""
     server, port = served(Canvas(root), a.port)
     url = f"http://127.0.0.1:{port}{at}"
     print(f"{root.name}'s canvas: {url}" + ("" if server else ", which is open already"), flush=True)

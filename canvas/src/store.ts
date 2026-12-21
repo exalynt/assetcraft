@@ -26,7 +26,7 @@ import {
   type Pos,
   type Show,
 } from "./layout.ts";
-import type { Asset, Entry, Game, Stood, Thing, Tried, Wanted } from "./types.ts";
+import type { Asset, AssetType, Entry, Game, Level, Stood, Thing, Tried } from "./types.ts";
 
 /* Only whole steps, so that a pixel of the art is always as large as the one beside it. */
 export const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 6, 8];
@@ -51,7 +51,9 @@ type State = {
   dragging: boolean;
   open: boolean;
   query: string;
-  only: Wanted[];
+  /* What the sidebar lists, and which types of it when that's the assets. */
+  level: Level;
+  only: AssetType[];
   folded: Record<string, true>;
   playing: string | null;
   asking: Asking | null;
@@ -73,6 +75,7 @@ export const useCanvas = create<State>(() => ({
   dragging: false,
   open: window.innerWidth >= 760,
   query: "",
+  level: "asset",
   only: [],
   folded: {},
   playing: null,
@@ -116,7 +119,7 @@ export function fit(home = false) {
 
 const AROUND = { above: 60, below: 110 }; // screen pixels, for what can be done with a scene, and what plays it
 
-/* Put this scene on, select it, and have it fill the view. */
+/* Put this scene or state on, select it, and have it fill the view. */
 export function goToScene(id: string) {
   if (!onBoard([id])) return;
   set({ selected: [id] });

@@ -126,9 +126,28 @@ def test_a_scene_is_played_with_what_is_tried_in_it_and_nothing_is_written(canva
     [track] = duel["newest"]["script"]["tracks"]
     assert (duel["name"], duel["uses"], duel["collection"]) == ("The duel", ["robot"], "robots")
     assert (duel["id"], track["points"], track["w"]) == ("duel", [[0, 8, 16]], 64) and canvas.get(f"/file/{track['file']}")
-    tried = canvas.post("/api/scene", {"scene": "duel", "mode": "newest", "over": {"robot": {"at": [50, 80]}}})
+    tried = canvas.post("/api/scene", {"scene": "scene:duel", "mode": "newest", "over": {"robot": {"at": [50, 80]}}})
     assert tried["script"]["tracks"][0]["points"] == [[0, 18, 16]] and path.read_text() == DUEL
     assert canvas.refuses(canvas.post, "/api/scene", {"scene": "duel", "mode": "best", "over": {}}) == 400
+
+
+def test_an_objects_states_are_there_to_play_by_themselves(canvas, game):
+    game.write(".assetcraft/objects/robot.md", """---
+assetcraft: object
+id: robot
+name: Robot
+description: It slides.
+states:
+  - id: sliding-away
+    pieces:
+      - {shows: object:robot#slide}
+      - {shows: object:robot#beep, after: 100}
+---
+""")
+    [state] = json.loads(canvas.get("/api/game"))["states"]
+    assert (state["ref"], state["name"], state["short"], state["uses"]) == ("object:robot#sliding-away", "Robot sliding away", "sliding away", ["robot"])
+    assert state["newest"]["size"] == [64, 64] and [s["at"] for s in state["newest"]["script"]["sounds"]] == [100]
+    assert state["accepted"]["notes"], "nothing of it was accepted"
 
 
 def test_where_things_stand_in_a_scene_is_saved_from_it(canvas, game):

@@ -2,7 +2,8 @@
 
 A scene shows some part of the project with its objects in it, and can play a short script, such as two robots trading blows. It's a Markdown
 file in .assetcraft/scenes/, beside the docs of the project's objects, and `assetcraft canvas` plays it. The assetcraft-scenes skill says how
-to write one. `assetcraft show scene:<id>` says what's in it and what happens when, and `assetcraft validate` finds what's wrong.
+to write one. An object's states, the ways that its assets are put together, are in its own doc, and `preview` shows one of those by itself too.
+`assetcraft show scene:<id>` says what's in it and what happens when, and `assetcraft validate` finds what's wrong.
 """
 from pathlib import Path
 from typing import Annotated
@@ -14,6 +15,7 @@ from . import command
 
 app = command.app(__doc__)
 Scene = Annotated[str, typer.Argument(help="its ID, such as rooftop-fight", show_default=False)]
+Seen = Annotated[str, typer.Argument(help="its ID, such as rooftop-fight, or an object's state, such as volt/heavy-attack", show_default=False)]
 
 
 def moments(text):
@@ -28,7 +30,7 @@ def moments(text):
 
 @app.command("preview", help="the whole of it as a moving .webp, without its sounds, and a page of its moments, to look at")
 def preview_command(
-    scene: Scene,
+    scene: Seen,
     at: Annotated[str | None, typer.Option("--at", parser=command.parser(moments), metavar="MS", show_default=False,
                                            help="only the page, with these moments, such as 0,400,1200 (default: whenever something starts)")] = None,
     accepted: Annotated[bool, typer.Option("--accepted", help="only with what's accepted, as the project has it (default: the newest drafts)")] = False,

@@ -245,6 +245,32 @@ p {
   right: 4px;
   top: 4px;
 }
+.levels {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--back);
+}
+.levels button {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 8px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.levels button:hover {
+  color: var(--ink);
+}
+.levels button[aria-pressed="true"] {
+  background: #1a2947;
+  color: var(--ink);
+}
 .types {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -263,12 +289,6 @@ p {
   color: #d5deeb;
   font-size: 12px;
   font-weight: 500;
-}
-.types .scenic {
-  grid-column: 1 / -1;
-  height: 34px;
-  flex-direction: row;
-  gap: 8px;
 }
 .types button:hover {
   border-color: #3f5777;
@@ -305,6 +325,16 @@ p {
   margin: 28px 16px;
   text-align: center;
   color: var(--soft);
+}
+.bare {
+  display: block;
+  margin: 0 0 6px 26px;
+  color: var(--dim);
+  font-size: 13px;
+  text-align: left;
+}
+button.bare:hover {
+  color: var(--link);
 }
 .group {
   height: 40px;
@@ -760,6 +790,8 @@ p {
 }
 .screen {
   overflow: hidden;
+}
+.scene > .screen {
   background: #101722;
 }
 .screen canvas {

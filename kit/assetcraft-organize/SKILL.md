@@ -1,6 +1,6 @@
 ---
 name: assetcraft-organize
-description: Write and keep the docs that say what the art and sound of a game or any other project are - its collections (the whole project's theme, look, colors, movement, sound), its groups (levels, chapters, enemies, power-ups), and its objects with their assets - as Markdown in .assetcraft/. Use to set a project up for assetcraft, when the user wants several assets to share a style or theme, describes the look or feel of the project or of part of it, wants assets grouped, sorted, renamed, split or listed, rules something out ("nothing in the swamp is metal", "he never jumps"), asks what the project has, what's a draft and what's accepted, or wants old plan.md or collection files brought over. To get ideas for what something needs, use assetcraft-recommend, and to show several objects together in a scene, assetcraft-scenes.
+description: Write and keep the docs that say what the art and sound of a game or any other project are - its collections (the whole project's theme, look, colors, movement, sound), its groups (levels, chapters, enemies, power-ups), and its objects with their assets, and with the states that put those together, such as a kick with its sound and its spark - as Markdown in .assetcraft/. Use to set a project up for assetcraft, when the user wants several assets to share a style or theme, describes the look or feel of the project or of part of it, wants assets grouped, sorted, renamed, split or listed, rules something out ("nothing in the swamp is metal", "he never jumps"), wants an animation, its effects and its sounds joined into one thing ("the walk needs its footsteps"), asks what the project has, what's a draft and what's accepted, or wants old plan.md or collection files brought over. To get ideas for what something needs, use assetcraft-recommend, and to show several objects together in a scene, assetcraft-scenes.
 ---
 
 # Organizing a project's assets
@@ -12,6 +12,8 @@ Four things, from the widest to the smallest, each written down once:
 - **An object** is one character, place, thing or screen.
 - **An asset** is one piece of it that the project loads: a sprite, an animation, an effect, a backdrop, UI, a sound effect, music or a voice.
 
+An object can also have **states**, which put its assets together as people will see and hear them: a walk with its footsteps, a fire with its crackle.
+
 Beside them, **a scene** is a preview of some part of the project with any number of its objects in it. It's a doc here too, and `assetcraft-scenes` says how to write one. It only shows what there is, so nothing has to fit it, and it has no status.
 
 An asset is a `draft` while versions of it are being tried, and `accepted` once the user says one is good. Nothing else is kept track of: no version numbers, no history, no reasons why something was dropped. Git has the history.
@@ -19,10 +21,12 @@ An asset is a `draft` while versions of it are being tried, and `accepted` once 
 ```bash
 # Run it in the project's repository. None of it uses the GPU.
 assetcraft init "Bog and Ember"          # starts .assetcraft/ and the project's collection, to fill in. Moves what an older assetcraft left
-assetcraft list                          # every object and its assets: to make, draft or accepted. And the scenes
+assetcraft list                          # every object with its states and its assets: to make, draft or accepted. And the scenes
 assetcraft list --group swamp --status draft     # also --collection and --type. --type scene is only the scenes
 assetcraft canvas                        # all of it in the user's browser, sorted by any kind of group. Runs until it's stopped
-assetcraft show toad                     # one object, with all it has to fit from its collection and groups. Also group:swamp, scene:pond-fight, or toad/croak
+assetcraft show toad                     # one object, with all it has to fit from its collection and groups. Also group:swamp, scene:pond-fight, toad/croak, or a state, toad/croaking
+assetcraft scene preview toad/croaking   # a state by itself: a page of its moments, to look at yourself, and all of it as a moving .webp
+assetcraft canvas --state toad/croaking  # for the user: it plays in their browser, with its sounds
 assetcraft validate                      # what's wrong in the docs. Run it after every change to one
 assetcraft rename object:toad object:bog-toad    # an ID, everywhere it's written, and an object's files
 ```
@@ -80,12 +84,21 @@ assets:
     type: sfx
     description: Low and wet, half a second.
     with: object:toad#idle
+states:
+  - id: waiting
+    pieces:
+      - {shows: object:toad#idle}
+  - id: croaking
+    description: It croaks as it breathes, once in each round.
+    pieces:
+      - {shows: object:toad#idle}
+      - {shows: object:toad#croak, after: 400, volume: 0.7}
 ---
 
 Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 ```
 
-- **Everything is named by its type and its ID**, the same everywhere: `collection:bog-and-ember`, `group:swamp`, `object:toad`, and an asset as `object:toad#croak`. IDs are lowercase words joined by hyphens. In a command that takes `--name`, the toad's croak is `toad/croak`.
+- **Everything is named by its type and its ID**, the same everywhere: `collection:bog-and-ember`, `group:swamp`, `object:toad`, an asset as `object:toad#croak`, and a state as `object:toad#croaking`. IDs are lowercase words joined by hyphens. In a command that takes `--name`, the toad's croak is `toad/croak`.
 - **`id`, `name` and `description` are needed** in each, scenes too. `kind` is too, in a group: what groups like it are called, in one word of the user's own, such as `level`, `chapter` or `role`.
 - **`theme`, `look`, `colors`, `move`, `sound`, `music` and `never` go in any of them**, for all that belongs to it. Only the ones that say something.
 - **`colors` is what `--palette` takes**: a finished picture, by its path from the top of the repository, or a list of hex colors in quotes: `['#203010', '#80a040']`. When no one sprite has them all, make a small picture with one pixel for each, and keep it with the art.
@@ -94,6 +107,30 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 - **Never write `status` yourself.** assetcraft does, as things are made and accepted. An asset with none is still to be made.
 - **Quote a value that has `: ` or ` #` in it**, or put it under `>-`.
 - **No other fields.** Whatever more there is to say goes under the frontmatter, in any shape, such as the sprite and the crop that animations start from, or which moment in the code plays it. Don't say anything there that a field says, or that `show` can tell: sizes, how many versions there are, which files the project has.
+
+## States: an object's assets, put together
+
+An animation, its sound and its effect are three files, and nothing in them says when the sound comes or where the effect goes. A state says it once, and every scene uses that. Any object can have them, whatever it is. One that's a single picture, or a shelf of effects that others use, needs none.
+
+```yaml
+states:
+  - id: waiting                 # the first is how it is, whenever a scene says nothing else
+    pieces:
+      - {shows: object:toad#idle}
+  - id: hopping
+    pieces:
+      - {shows: object:toad#hop}
+      - {shows: object:toad#splat-sound, after: hop.land, volume: 0.6}
+      - {shows: object:pond#splash, at: [32, 60], after: hop.land}
+```
+
+- **The first piece leads.** It's one that's seen, the state lasts as long as it does, and it takes only `shows` (and `size`, for UI that stretches). The others go along with it, wherever it goes and whichever way it faces.
+- **`at`** is a place in the first piece's own frame, from its top left. **`follows: belly`** is a spot on it, from `assetcraft overlay toad/belly --point`. Without either, it's where the object stands. `behind: true` puts it behind.
+- **`after`** is so many ms, or a cue of another piece, by its asset's ID: `hop.land`. Add the cue to that asset's entry, from its frames. Don't guess it.
+- **In a loop, a piece with an `after` or an `ms` comes in every round**, such as a footstep, and one without goes on and on by itself, such as rain. When the first piece plays once, so do the others.
+- **Its ID can't be one of its object's assets' too.** Say what the object is doing: `walking` for the one that plays `walk`.
+- **Only what's always part of it.** Who gets hurt, or how far a shot flies, is up to a scene.
+- **Offer one when an animation and what goes with it are there**, and write it when the user agrees or asks. Then `validate`, look at `scene preview`, and show them. A state has no status, and nothing in it is accepted: its assets are.
 
 ## Where something goes
 

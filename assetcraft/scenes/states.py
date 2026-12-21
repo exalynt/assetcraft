@@ -1,0 +1,96 @@
+"""An object's states, which are the ways its assets are put together: what a doc can say of one, and whether that has the right shape.
+What comes of it is in timeline.py.
+
+The first piece leads. It's where the object is, and says how long the state lasts and whether it goes on and on. The others go along with it.
+"""
+from dataclasses import dataclass
+
+from ..shared.docs import ID
+from .script import ASSET, KINDS, objects_shown, settings
+
+STATE = {"id", "description", "pieces"}
+LEADS = {"shows", "size"}
+PIECE = {"shows", "at", "follows", "behind", "after", "ms", "flip", "volume", "size"}
+OWN = {**KINDS,  # those that say something else here than in a scene
+       "follows": (lambda v: isinstance(v, str) and ID.fullmatch(v), "is a spot on the first piece, such as belly"),
+       "behind": (lambda v: isinstance(v, bool), "is true or false")}
+
+
+@dataclass
+class State:
+    object: str
+    id: str
+    description: str
+    pieces: list
+    wrong: list
+
+    @property
+    def name(self):
+        return f"{self.object}/{self.id}"
+
+    @property
+    def ref(self):
+        return f"object:{self.object}#{self.id}"
+
+    @property
+    def uses(self):
+        """The objects that its pieces are of."""
+        return {self.object} | objects_shown(self.pieces)
+
+
+def states_of(doc):
+    """An object's, in the order its doc has them. The first is how it is when nothing else is said."""
+    listed = doc.data.get("states")
+    return [State(doc.id, s["id"], str(s.get("description") or ""), s.get("pieces"), list(wrong_state(s)))
+            for s in (listed if isinstance(listed, list) else []) if isinstance(s, dict) and isinstance(s.get("id"), str)]
+
+
+def all_states(docs):
+    """Those of every object, by their name, such as toad/croaking, and the first of each by its object's ID too."""
+    found = {}
+    for doc in docs.of("object"):
+        for state in states_of(doc):
+            found.setdefault(doc.id, state)
+            found.setdefault(state.name, state)
+    return found
+
+
+def wrong_state(state):
+    """What's wrong in one, as far as that can be told without the assets."""
+    if odd := [str(k) for k in state if k not in STATE]:
+        yield f"it has {', '.join(odd)}, which isn't one of {', '.join(sorted(STATE))}"
+    pieces = state.get("pieces")
+    if not isinstance(pieces, list) or not pieces:
+        yield "it needs `pieces`: a list of the assets it's put together from, such as {shows: object:toad#idle}, with the one that leads first"
+        return
+    for n, piece in enumerate(pieces, 1):
+        where = f"piece {n}"
+        if n == 1 and isinstance(piece, dict) and (odd := sorted(set(piece) & PIECE - LEADS)):
+            yield f"{where} has {', '.join(odd)}, and the first piece is what the others go by, so it only takes {', '.join(sorted(LEADS))}"
+            continue
+        yield from settings(where, piece, PIECE, OWN)
+        if isinstance(piece, dict):
+            shows = piece.get("shows")
+            if "shows" not in piece:
+                yield f"{where} needs `shows`: an asset, such as object:toad#croak"
+            elif isinstance(shows, str) and not (ASSET.fullmatch(shows) or [None] * 3)[2]:
+                yield f"{where} shows {shows}, and a piece is one asset, such as object:toad#croak"
+            if "at" in piece and "follows" in piece:
+                yield f"{where}: `at` is a place on the first piece, and `follows` a spot that moves. Give it one"
+
+
+def wrong_states(doc):
+    """What's wrong in the shape of an object's states."""
+    listed, seen = doc.data.get("states"), set()
+    if listed is not None and not isinstance(listed, list):
+        yield "`states` is a list"
+    for n, s in enumerate(listed if isinstance(listed, list) else [], 1):
+        if not isinstance(s, dict) or not isinstance(s.get("id"), str) or not ID.fullmatch(s["id"]):
+            yield f"state {n} needs an `id`: lowercase words joined by hyphens, such as croaking"
+            continue
+        yield from (f"state {s['id']}: {w}" for w in wrong_state(s))
+        if s["id"] in seen:
+            yield f"state {s['id']} is in it twice"
+        if s["id"] in [e["id"] for e in doc.assets]:
+            yield f"state {s['id']} has the ID of one of its assets, so a scene couldn't tell them apart. Call the state something else, such as {s['id']}ing"
+        seen.add(s["id"])

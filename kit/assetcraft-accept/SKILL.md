@@ -11,7 +11,7 @@ Versions are tried in `.assetcraft/assets/<object>/`, which git ignores: those a
 # Run it in the project's repository.
 assetcraft list                                                          # what's to make, a draft or accepted
 assetcraft canvas                                                        # for the user: everything in their browser, to compare and accept
-assetcraft canvas --scene pond-fight                                     # the same, at one of the project's scenes
+assetcraft canvas --scene pond-fight                                     # the same, at one of the project's scenes. --state troll/clubbing is a state
 assetcraft accept troll/club --to art/troll-club.webp                    # an animation, an overlay or a sequence, by name
 assetcraft accept .assetcraft/assets/troll/roar-s2.mp3 --to art/roar.mp3 # a picture, an effect or a sound, by the version they picked
 assetcraft accept troll/club                                             # a newer one, in the place of the one before
@@ -42,7 +42,8 @@ Liking one thing accepts that one, and not the rest. If it isn't clear which ver
 
 - It runs until it's stopped, so start it in the background, or have the user run it in a terminal of their own. It prints its address, and one that's open already is opened again. New versions appear in it by themselves, so start it once.
 - It's for the user's eyes. To look at a file yourself, open the file.
-- **It plays the project's scenes too**: parts of the project with several objects in them, with the newest drafts or only with what's accepted. They're in its sidebar, and its search finds them by name, ID or who's in them. `assetcraft-scenes` makes them. Saving there writes where things stand in the scene's file.
+- **Its sidebar has three lists**: the assets, the objects in each of their states, such as a kick with its sound and its spark, and the scenes. `assetcraft-organize` writes states. Only assets are accepted.
+- **It plays the project's scenes too**: parts of the project with several objects in them, with the newest drafts or only with what's accepted. Its search finds them by name, ID or who's in them. `assetcraft-scenes` makes them. Saving there writes where things stand in the scene's file.
 - They can accept a version or throw drafts away there too. So run `assetcraft list` before you go on from what you remember.
 
 ## Accepting

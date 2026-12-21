@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cellAt, cellsAt, onward, pointAt, pointed, versionsOf, type Cell, type Solid } from "./player.ts";
-import type { Asset, Track } from "./types.ts";
+import { cellAt, cellsAt, onward, pointAt, pointed, telling, versionsOf, type Cell, type Solid } from "./player.ts";
+import type { Asset, Script, Track } from "./types.ts";
 
 const track = (more: Partial<Track> = {}): Track => ({
   ...{ owner: "toad", object: "toad", asset: "toad/hop/animation", file: "hop.webp", stamp: "1", w: 10, h: 10, cols: 3, flip: false, hold: false },
@@ -36,6 +36,28 @@ describe("what a track shows", () => {
     expect([100, 199, 200, 900].map((t) => pointAt(walks, t)[0])).toEqual([5, 5, 6, 6]);
     expect(cellsAt([walks, track({ at: 500 })], 120)).toHaveLength(1);
   });
+});
+
+it("goes the same way round again when it has to", () => {
+  const points: Track["points"] = [
+    [0, 5, 5],
+    [100, 6, 5],
+  ];
+  expect([0, 150, 200, 350].map((t) => pointAt(track({ points, round: 200 }), t)[0])).toEqual([5, 6, 5, 6]);
+});
+
+it("is told best by the moment after something comes on, or else some way in", () => {
+  const script = (says: Script["says"]) => ({ length: 900, says }) as Script;
+  expect([
+    telling(script([[0, "hop"]])),
+    telling(
+      script([
+        [0, "hop"],
+        [300, "splash"],
+      ]),
+    ),
+    telling(script([[890, "late"]])),
+  ]).toEqual([300, 360, 899]);
 });
 
 describe("what's pointed at", () => {

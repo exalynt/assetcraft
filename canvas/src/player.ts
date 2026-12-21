@@ -2,7 +2,7 @@
  * What a scene shows at a moment, and what's at a place in it. It's all in the game's own pixels, and
  * none of it knows about React or the page. assetcraft/scenes/preview.py shows the same tracks in Python.
  */
-import type { Asset, Track } from "./types.ts";
+import type { Asset, Script, Track } from "./types.ts";
 
 export type Cell = { track: Track; cell: number; x: number; y: number };
 export type Area = { x: number; y: number; w: number; h: number };
@@ -23,7 +23,8 @@ export function cellAt(track: Track, t: number): number | null {
 }
 
 export function pointAt(track: Track, t: number): [number, number] {
-  const [, x, y] = track.points.findLast((p) => p[0] <= t) ?? track.points[0];
+  const at = track.round ? t % track.round : t;
+  const [, x, y] = track.points.findLast((p) => p[0] <= at) ?? track.points[0];
   return [x, y];
 }
 
@@ -59,6 +60,12 @@ export function onward(t: number, ms: number, length: number, repeat: boolean): 
   const to = t + ms;
   if (to < length) return { t: to, again: false, over: false };
   return repeat ? { t: to % length, again: true, over: false } : { t: length - 1, again: false, over: true };
+}
+
+/* A moment that says the most of it by itself: just after something comes on in it, or else some way in. */
+export function telling({ length, says }: Script): number {
+  const first = says.find(([at]) => at > 0)?.[0];
+  return first === undefined ? length / 3 : Math.min(first + 60, length - 1);
 }
 
 /* How many versions an overlay has: they're one under the other in its sheets. */

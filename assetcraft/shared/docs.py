@@ -14,7 +14,7 @@ import yaml
 TYPES = ("sprite", "animation", "effect", "backdrop", "ui", "sfx", "music", "voice")
 STATUSES = ("draft", "accepted")
 STYLE = ("theme", "look", "colors", "move", "sound", "music", "never")  # what any doc can say of all that belongs to it
-FIELDS = {"collection": (), "group": ("kind", "within"), "object": ("within", "groups", "assets"),
+FIELDS = {"collection": (), "group": ("kind", "within"), "object": ("within", "groups", "assets", "states"),
           "scene": ("within", "size", "repeat", "objects", "script")}
 ENTRY = ("id", "type", "status", "description", "with", "cues")
 FOLDERS = {"collection": "collections", "group": "groups", "object": "objects", "scene": "scenes"}  # where one is put when it's made here

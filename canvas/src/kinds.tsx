@@ -73,6 +73,8 @@ const LINES = {
   add: "M10 6.6v6.8M6.6 10h6.8",
   minus: "M5 10h10",
   plus: "M10 5v10M5 10h10",
+  asset: "M3 3.5h5.5V9H3zM11.5 3.5H17V9h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z",
+  object: "M10 2.8l6.3 3.6v7.2L10 17.2l-6.3-3.6V6.4zM3.7 6.4L10 10l6.3-3.6M10 10v7.2",
   scene: "M3 4h14v12H3zM8.2 7.2v5.6l4.6-2.8z",
   back: "M11.5 5.5L7 10l4.5 4.5",
   play: "M6.5 4.5v11l8.5-5.5z",

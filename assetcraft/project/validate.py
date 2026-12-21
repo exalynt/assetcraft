@@ -4,7 +4,8 @@ import re
 import sys
 
 from ..game.sources import home_of
-from ..scenes.scene import worked_out
+from ..scenes.scene import all_worked_out
+from ..scenes.states import states_of, wrong_states
 from ..shared.docs import ENTRY, FIELDS, HEX, ID, STATUSES, STYLE, TYPES, files
 from ..shared.docs import a as a_
 from ..shared.files import older, repo
@@ -19,6 +20,7 @@ def validate(a):
     wrong, notes = list(docs.wrong), []
     for doc in docs.all.values():
         wrong += [(doc.path, w) for w in wrong_in(root, docs, doc)]
+    wrong += wrong_shown(root, docs, objects)
     for o in objects:
         for x in o.assets:
             path, name = o.doc.path if o.doc else None, f"object:{o.id}#{x.id}"
@@ -27,6 +29,8 @@ def validate(a):
             if x.accepted and (gone := [f for f in x.files if not (root / f).exists()]):
                 wrong.append((path, f"{name} is accepted, and {', '.join(gone)} isn't there. If it has moved, say where in `to` and `game` in "
                                     f"{home_of(root, o.id, x.kind, x.id).relative_to(root)}/source.json"))
+            if not x.entry and o.doc and x.id in [s.id for s in states_of(o.doc)]:
+                wrong.append((path, f"{name} is an asset that isn't in its doc, and a state has the same ID, so a scene couldn't tell them apart"))
             if not x.entry and o.doc:
                 notes.append((path, f"{name}, {x.type}, isn't in its doc"))
         if away := [x.id for x in o.assets if x.elsewhere]:
@@ -71,8 +75,6 @@ def wrong_in(root, docs, doc):
             yield from wrong_colors(root, value if isinstance(value, list) else [value])
     if data.get("within") is not None:
         yield from wrong_ref(docs, "within", data["within"], "collection")
-    if doc.type == "scene":
-        yield from worked_out(root, doc, draws=False)["wrong"]
     if doc.type == "object":
         groups = data.get("groups")
         if groups is not None and not isinstance(groups, list):
@@ -80,6 +82,15 @@ def wrong_in(root, docs, doc):
         for ref in groups if isinstance(groups, list) else []:
             yield from wrong_ref(docs, "groups", ref, "group")
         yield from wrong_assets(root, docs, doc)
+        yield from wrong_states(doc)
+
+
+def wrong_shown(root, docs, objects):
+    """What's wrong in what the scenes and the states show. One of the wrong shape is told already."""
+    those = [(d, d.path, "") for d in docs.of("scene")]
+    those += [(s, d.path, "state " + s.id + ": ") for d in docs.of("object") for s in states_of(d) if not s.wrong]
+    found = all_worked_out(root, docs, objects, [one for one, _, _ in those]) if those else []
+    return [(path, start + w) for (_, path, start), out in zip(those, found) for w in out["wrong"]]
 
 
 def wrong_colors(root, colors):

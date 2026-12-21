@@ -28,7 +28,7 @@ assetcraft status                                   # is ComfyUI up?
 Every sound effect, spoken line and piece of music comes out equally loud, at -23 LUFS, so the same volume in the code means the same for all of them. That isn't a balance yet: a footstep is as loud as an explosion until **the code sets the volume of each one, where it plays it**. Players' own sliders come on top of that.
 
 - **When you put one in the code, give it a volume**, such as 0.3 for a footstep and 1 for an explosion. Say it's a guess, for the user to change by ear. How loud things are in the project is theirs to decide.
-- **To let the user hear one in time with what happens**, put it in a scene, with `assetcraft-scenes`. A scene has volumes of its own, to try some out, and the project's stay as they are.
+- **To let the user hear one in time with what happens**, put it together with its animation as a state of the object, with `assetcraft-organize`, or in a scene, with `assetcraft-scenes`. Both have volumes of its own, to try some out, and the project's stay as they are.
 - **"Too loud" or "too quiet"** is most often about its volume in the project, so change it there. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
 - **You can't hear them, but `assetcraft level <files>` measures any sound**, also one from elsewhere. Without `--to` it changes nothing.
 - **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change the volume in the code by the difference: half for each 6 dB that the new one is louder.

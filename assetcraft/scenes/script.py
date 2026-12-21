@@ -3,7 +3,7 @@ import re
 
 from ..shared.docs import ID
 
-ASSET = re.compile(r"object:([a-z0-9-]+)#([a-z0-9-]+)")
+ASSET = re.compile(r"object:([a-z0-9-]+)(?:#([a-z0-9-]+))?")  # without an asset or a state of its own, it's the object's first state
 CUE = re.compile(r"([a-z0-9-]+)\.([a-z0-9-]+)")
 LARGEST = 1920  # pixels of the game's own, across or down
 LONGEST = 120_000  # ms that one thing in a script can take
@@ -23,13 +23,38 @@ def as_list(value):
     return value if isinstance(value, list) else [value]
 
 
-def objects_in(doc):
-    """The objects it shows anything of, also while what's written of it isn't right yet."""
+def shown_in(doc):
+    """The name of each asset or state it shows, such as toad/hop, also while what's written of it isn't right yet."""
     objects, script = doc.data.get("objects"), doc.data.get("script")
-    shows = [p.get("shows") for p in (objects if isinstance(objects, list) else []) if isinstance(p, dict)]
+    placed = [p for p in (objects if isinstance(objects, list) else []) if isinstance(p, dict)]
+    shows, whose = [p.get("shows") for p in placed], {}
+    for p in placed:
+        if m := ASSET.fullmatch(str(p.get("shows"))):
+            whose.setdefault(str(p.get("id") or m[1]), m[1])
+    found = set()
     for step in script if isinstance(script, list) else []:
-        shows += [a.get("shows") for a in as_list(step.get("add") or []) if isinstance(a, dict)] if isinstance(step, dict) else []
-    return {m[1] for s in shows if isinstance(s, str) and (m := ASSET.fullmatch(s))}
+        for who, does in step.items() if isinstance(step, dict) else []:
+            acts = [a for a in as_list(does or []) if isinstance(a, dict)]
+            shows += [a.get("shows") for a in acts] if who == ADD else []
+            found |= {f"{whose[who]}/{a['play']}" for a in acts if who in whose and isinstance(a.get("play"), str)}
+    return found | {named(s) for s in shows if isinstance(s, str) and ASSET.fullmatch(s)}
+
+
+def named(ref):
+    """What object:toad#hop is called in a command, toad/hop. object:toad is only toad."""
+    object, what = ASSET.fullmatch(ref).groups()
+    return f"{object}/{what}" if what else object
+
+
+def objects_in(doc, states):
+    """The objects it shows anything of. `states` is every state there is, since one can have pieces of other objects."""
+    found = shown_in(doc)
+    return {name.partition("/")[0] for name in found}.union(*(states[name].uses for name in found if name in states))
+
+
+def objects_shown(pieces):
+    """The objects that these are of, also while what's written of them isn't right yet."""
+    return {m[1] for p in (pieces if isinstance(pieces, list) else []) if isinstance(p, dict) and (m := ASSET.fullmatch(str(p.get("shows"))))}
 
 
 def whole(value):
@@ -50,9 +75,10 @@ def versions(value):
 
 # Each setting: whether a value is one, and what to say when it isn't.
 KINDS = {
-    "shows": (lambda v: isinstance(v, str) and ASSET.fullmatch(v), "is an asset, such as object:toad#idle"),
+    "shows": (lambda v: isinstance(v, str) and ASSET.fullmatch(v),
+              "is an asset or a state, such as object:toad#idle, or an object by itself, for its first state"),
     "id": (lambda v: isinstance(v, str) and ID.fullmatch(v) and v not in (ADD, WAIT), f"is lowercase words joined by hyphens, and not {ADD} or {WAIT}"),
-    "play": (lambda v: isinstance(v, str) and ID.fullmatch(v), "is the ID of another of its object's assets, such as walk"),
+    "play": (lambda v: isinstance(v, str) and ID.fullmatch(v), "is the ID of another of its object's states or assets, such as walk"),
     "at": (pair, "is a place, such as [140, 226]"),
     "to": (pair, "is a place, such as [140, 226]"),
     "size": (lambda v: pair(v) and all(0 < n <= LARGEST for n in v), f"is how wide and how high, such as [427, 240], and at most {LARGEST}"),
@@ -71,7 +97,7 @@ KINDS = {
 }
 
 
-def settings(where, given, known):
+def settings(where, given, known, kinds=KINDS):
     """What's wrong with one thing's settings."""
     if not isinstance(given, dict):
         yield f"{where} has to be settings, such as {{{sorted(known)[0]}: ...}}"
@@ -79,8 +105,8 @@ def settings(where, given, known):
     if odd := [str(k) for k in given if k not in known]:
         yield f"{where} has {', '.join(odd)}, which isn't one of {', '.join(sorted(known))}"
     for key, value in given.items():
-        if key in known and not KINDS[key][0](value):
-            yield f"{where}: `{key}` {KINDS[key][1]}, and it has {value!r}"
+        if key in known and not kinds[key][0](value):
+            yield f"{where}: `{key}` {kinds[key][1]}, and it has {value!r}"
 
 
 def wrong_in(data):

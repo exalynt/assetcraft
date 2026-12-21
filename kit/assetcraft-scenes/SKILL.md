@@ -1,6 +1,6 @@
 ---
 name: assetcraft-scenes
-description: Lay out and play a scene, a preview of some part of a game or any other project with any number of its objects in it at their true size - two robots trading blows on a rooftop, a shop with its keeper and its music, a title screen, damage building up until something breaks. Use when the user wants to see how assets look, move and sound together as they would in the project, wants to try a mock fight, a walk-in, a hit with its effect and sound, or where things stand, wants something in a scene moved, timed, mirrored or repeated, or asks for a scene, a mock-up, a staging or a preview of a level, a moment or a screen. It makes no art and no code. To make one animation and its sheet out of several things, such as a character falling apart, use the sequence in assetcraft-pixel-animation.
+description: Lay out and play a scene, a preview of some part of a game or any other project with any number of its objects in it at their true size - two robots trading blows on a rooftop, a shop with its keeper and its music, a title screen, damage building up until something breaks. Use when the user wants to see how assets look, move and sound together as they would in the project, wants to try a mock fight, a walk-in, a hit with its effect and sound, or where things stand, wants something in a scene moved, timed, mirrored or repeated, or asks for a scene, a mock-up, a staging or a preview of a level, a moment or a screen. It makes no art and no code. To join one object's animation with its own sound and effects, for every scene, write it a state with assetcraft-organize. To make one animation and its sheet out of several things, such as a character falling apart, use the sequence in assetcraft-pixel-animation.
 ---
 
 # Scenes: part of the project, with its objects in it
@@ -12,7 +12,7 @@ It's like a very simple game loop: several things act at once, each can have a q
 ```bash
 # Run it in the project's repository. None of it uses the GPU.
 assetcraft list --type scene              # the scenes there are, by ID and name
-assetcraft show toad                      # what an object has to show: its animations, overlays, effects and sounds
+assetcraft show toad                      # what an object has to show: its states, animations, overlays, effects and sounds
 assetcraft validate                       # what's wrong in a scene. Run it after every change to one
 assetcraft show scene:pond-fight          # who's in it, and what happens when, in ms
 assetcraft scene preview pond-fight       # a page of its moments, to look at yourself, and all of it as a moving .webp, without sounds
@@ -20,6 +20,8 @@ assetcraft scene preview pond-fight --at 400,460,520     # only the page, with t
 assetcraft scene place pond-fight toad=140,226 frog=300,226    # where things start, without touching the rest of the file
 assetcraft canvas --scene pond-fight      # for the user: it plays in their browser, with sounds
 ```
+
+**A scene is made of objects, and an object's states are what it does**: a slap with its sound and its splash, a walk with its footsteps. They're in the object's doc, and `assetcraft-organize` says how to write one. When an animation always comes with the same sound or effect, give the object a state first, and use that here: it's written once, and every scene has it.
 
 ## Writing one
 
@@ -35,19 +37,17 @@ size: [427, 240]
 repeat: true
 objects:
   - {shows: object:pond#pond}
-  - {shows: object:toad#idle, at: [60, 226]}
-  - {shows: object:frog#idle, at: [300, 226], flip: true}
+  - {shows: object:toad, at: [60, 226]}
+  - {shows: object:frog, at: [300, 226], flip: true}
   - {id: rain, shows: object:pond#rain, volume: 0.3}
 script:
-  - toad: {play: hop, to: [240, 226], ms: 1600}
+  - toad: {play: hopping, to: [240, 226], ms: 1600}
   - wait: 300
-  - toad: {play: slap}
-    frog: {play: hurt, after: toad.hit, wears: {mud: 1}}
-    add:
-      - {shows: object:pond#splash, at: [270, 190], after: toad.hit}
-      - {shows: object:toad#slap-sound, after: toad.hit, volume: 0.7}
+  - toad: {play: slapping}
+    frog: {play: getting-hurt, after: toad.hit, wears: {mud: 1}}
+    add: {shows: object:pond#splash, at: [270, 190], after: toad.hit}
   - toad:
-      - {play: hop, flip: true, to: [60, 226], ms: 1600}
+      - {play: hopping, flip: true, to: [60, 226], ms: 1600}
       - {flip: false}
     add: {shows: object:pond#flies, follows: frog.head, ms: 1500}
 ---
@@ -55,7 +55,7 @@ script:
 
 - **`id`, `name` and `description` are needed.** The ID is lowercase words joined by hyphens, and the project has only one scene with it: it's what every command takes, and `scene:pond-fight` names it anywhere. The name is what the user calls it, and the description says what's seen. Make all three say which moment of the project it is, not `test` or `scene-2`: the user finds it on the canvas by them, and by who's in it.
 - **`size`** is the project's screen, or the part of it that's shown, in the project's own pixels. Take it from the project's code or its backdrop.
-- **`objects`** is what's in it from the start, **from back to front**, so the backdrop comes first. Each `shows` an asset, which is what it goes back to whenever it isn't doing something else.
+- **`objects`** is what's in it from the start, **from back to front**, so the backdrop comes first. Each `shows` what it goes back to whenever it isn't doing something else: `object:toad` is the toad in its first state, `object:toad#croaking` in another, and `object:toad#idle` only that asset, without what goes with it.
 - **`at`** is where it stands: the middle of the bottom of its own frame. An effect is put by its origin, and without `at` it fills the scene, as rain does. A backdrop needs none.
 - **`flip: true`** mirrors it. Art that faces right walks left that way. It stays mirrored until it's told otherwise: walking left doesn't turn it around.
 - **`wears: {damage: 2}`** puts version 2 of an overlay on it, and it stays on through everything it does next. `0` takes it off.
@@ -69,16 +69,16 @@ A list of steps, one after the other. **Everything in a step starts together**, 
 
 | What an object does | |
 | --- | --- |
-| `play: slap` | Plays that asset of its own once, then goes back to what it `shows`. With `stay: true`, it keeps its last frame instead |
-| `to: [240, 226], ms: 1600` | Goes there in that time. With `play: walk`, it walks there |
+| `play: slapping` | Plays that state of its own once, or that asset, then goes back to what it `shows`. With `stay: true`, it keeps its last frame instead |
+| `to: [240, 226], ms: 1600` | Goes there in that time. With `play: walking`, it walks there |
 | `at: [240, 226]` | Is there at once |
 | `flip: true`, `wears: {damage: 2}` | As above, from now on |
 | `after: 400`, `after: toad.hit` | Starts that many ms later, or when that cue comes |
 | A list of them | A queue: one after the other, while others in the same step do something else |
 
-A loop or a still picture goes on forever, so say for how many `ms`.
+A loop or a still picture goes on forever, and so does a state that starts with one, so say for how many `ms`.
 
-**`add`** is for what comes on, plays once and is gone: a hit, a shot, a blast, a sound.
+**`add`** is for what comes on, plays once and is gone, and isn't part of what any object does: a shot that flies across, a blast, thunder. It takes assets, not states.
 
 | What's added | |
 | --- | --- |
@@ -101,7 +101,7 @@ A cue names a frame of an animation, in its object's doc, beside the asset:
     cues: {hit: 13}
 ```
 
-Then `after: toad.hit` in a scene is that moment, and it's still right after the animation is made faster. The toad has to play the slap in the same step.
+Then `after: toad.hit` in a scene is that moment, and it's still right after the animation is made faster. The toad has to play the slap in the same step, by itself or in a state that starts with it. A state's own pieces wait for it as `slap.hit`.
 
 - **Look for the frame. Don't guess it.** `assetcraft animate` prints where an animation's `frames.png` is, with a number on each drawing, and the hit is the first one where the fist is all the way out. Those numbers are what a cue takes. A sequence's are its own numbered frames. Anything else counts its sheet's frames from 0.
 - Name what happens, such as `hit`, `fire`, `land` or `step`, the same for every object that does it.
@@ -112,17 +112,17 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 
 ## The steps
 
-1. **Look for one that's there already**, with `assetcraft list --type scene`, and change that when it's the same moment of the project. Then **`assetcraft show`** for each object that's to be in it. Use only what's there, and never make art for a scene without being asked. What isn't made yet can be in it all the same: it's an outline with its name, which shows what's still missing.
+1. **Look for one that's there already**, with `assetcraft list --type scene`, and change that when it's the same moment of the project. Then **`assetcraft show`** for each object that's to be in it. Use only what's there, and never make art for a scene without being asked. What an object does with a sound or an effect of its own is a state: write the ones that are missing. What isn't made yet can be in it all the same: it's an outline with its name, which shows what's still missing.
 2. **Set the stage first**: the backdrop, and who stands where. Put feet on the floor that's drawn, and look at how far an attack reaches to see how close two fighters have to be.
 3. **Then the script, a step at a time**: who comes in, what they do, what answers it. Keep it under about 20 s. Two short scenes say more than one long one.
 4. **`validate`, then look at it yourself**: read the page that `assetcraft scene preview` prints. Check that feet stay on the floor, that each hit touches what it hits, that nobody slides while standing, and that whoever goes left faces left. Fix that before the user sees it.
-5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself, and has every scene on it, which the *Scenes* button in its sidebar finds. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
+5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself, and has every scene on it, under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
 
 `note:` lines say what isn't shown as it will be, such as an asset that isn't made, or a draft that isn't on this computer. They aren't mistakes. What waits for a cue of one of those comes when it starts, until there are frames to say when.
 
 ## What the user can do there
 
-A scene is on the canvas with everything else, at the same size, so it can be seen beside its assets. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Settled*, only what's accepted. They can click anything in it to see all that it's made of, try another of its assets or another stage of damage in its place, hear its sounds, and go from there to any of it on the canvas.
+A scene is on the canvas with everything else, at the same size, so it can be seen beside its assets. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Settled*, only what's accepted. They can click anything in it to see all that it's made of, try another of its states or assets, or another stage of damage, in its place, hear its sounds, and go from there to any of it on the canvas.
 
 While it's stopped, they can drag things in it, and **Save place writes where they stand in the scene's file**. So read that file again before you change it, and leave their places as they are. What they only try isn't written anywhere: when they say "keep that one", you write it.
 
@@ -131,10 +131,10 @@ While it's stopped, they can drag things in it, and **Save place writes where th
 | They say | Change |
 | --- | --- |
 | "He stands too high", "move him left" | `assetcraft scene place`, for where he starts. The `to` of the steps after that, in the file |
-| "The hit comes too late" | Its cue, if that's the wrong frame. Otherwise `after` |
+| "The hit comes too late" | Its cue, if that's the wrong frame. Otherwise `after`, in the object's state or here, wherever the hit is |
 | "His punch is too slow" | The animation, for every scene and the project: `assetcraft animate retime` |
 | "He slides on the ice" | `ms` of his walk: a step of the animation has to cover about as much as the ground he makes |
-| "The blast is too quiet" | Its `volume` here. The project has volumes of its own, which a scene doesn't set |
+| "The blast is too quiet" | Its `volume`, in the object's state or here. The project has volumes of its own, which a scene doesn't set |
 | "I like that" about an asset | Accept the asset, with `assetcraft-accept`. A scene has nothing to accept |
 
 It's committed with the project, as the other docs are. Don't commit it unless the user asks.

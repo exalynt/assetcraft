@@ -1,7 +1,7 @@
 /* What `assetcraft canvas` sends. See assetcraft/canvas/game.py. */
 export type AssetType = "sprite" | "animation" | "effect" | "backdrop" | "ui" | "sfx" | "music" | "voice";
-/* What the sidebar can be narrowed down to. */
-export type Wanted = AssetType | "scene";
+/* The three things a project has, from the smallest: assets, objects put together from them, and scenes with objects in them. */
+export type Level = "asset" | "object" | "scene";
 export type Status = "to make" | "draft" | "accepted";
 
 /* A sheet at its true size: a frame of w by h, in so many columns and rows. Each step is a frame and how many ms it's shown. A still one has none. */
@@ -57,6 +57,7 @@ export type Game = {
   groups: { id: string; name: string; kind: string }[];
   objects: GameObject[];
   assets: Asset[];
+  states: State[];
   scenes: Scene[];
   wrong: number;
 };
@@ -83,9 +84,19 @@ export type Track = {
   hold: boolean;
   flip: boolean;
   points: [number, number, number][];
+  round?: number;
 };
 export type Heard = { object: string; asset: string; name: string; file: string; stamp: string; at: number; until: number; loop: boolean; volume: number };
-export type Placed = { key: string; object: string; shows: string; at: [number, number]; flip: boolean; wears: Record<string, number>; sound: boolean };
+export type Placed = {
+  key: string;
+  object: string;
+  shows: string;
+  state: string | null;
+  at: [number, number];
+  flip: boolean;
+  wears: Record<string, number>;
+  sound: boolean;
+};
 export type Script = { length: number; steps: number[]; says: [number, string][]; sounds: Heard[]; tracks: Track[] };
 
 /* A scene worked out. When something in its doc is wrong, there can be only that. */
@@ -99,14 +110,16 @@ export type Played = {
   script?: Script;
 };
 export type Mode = "newest" | "accepted";
-/* `uses` is every object it shows anything of, also those that only come on in its script. */
-export type Scene = { id: string; name: string; description: string; collection: string | null; uses: string[] } & Record<Mode, Played>;
+/* `ref` names it anywhere, such as scene:pond. `uses` is every object it shows anything of, also those that only come on in its script. */
+export type Scene = { ref: string; id: string; name: string; description: string; collection: string | null; uses: string[] } & Record<Mode, Played>;
+/* One of the ways that an object's assets are put together, played by itself just as a scene is. `short` is its name without its object's. */
+export type State = Scene & { object: string; short: string; pieces: ({ shows: string } & Record<string, unknown>)[] };
 /* What's tried of an object in place of what the scene's doc says. Only where it stands can be saved. */
 export type Tried = { at?: [number, number]; shows?: string; wears?: Record<string, number>; flip?: boolean };
 
 /* An item with what it belongs to, and the room it takes in the game's own pixels. */
 export type Entry = { id: string; item: Item; asset: Asset; object: GameObject; w: number; h: number };
-/* A scene on the canvas, and whether anything in it is being worked on, or accepted. */
-export type Stood = { id: string; scene: Scene; w: number; h: number; working: boolean; settled: boolean };
+/* A scene or a state on the canvas, by its reference, and whether anything in it is being worked on, or accepted. */
+export type Stood = { id: string; scene: Scene | State; w: number; h: number; working: boolean; settled: boolean };
 /* Everything that can be put on the canvas. */
 export type Thing = Entry | Stood;

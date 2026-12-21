@@ -13,7 +13,8 @@ from ..game.made import logged
 from ..game.sources import home_of
 from ..project.assets import all_of, versions
 from ..scenes.script import objects_in
-from ..scenes.timeline import MODES, played
+from ..scenes.states import all_states, states_of
+from ..scenes.timeline import MODES, alone, played
 from ..shared.docs import HEX
 from ..shared.files import assets
 from .shown import animation_facts, cues_of, guessed, shown, take_of, worn_facts
@@ -178,12 +179,20 @@ def assets_in(root, objects, docs, only=None):
     return out
 
 
-def scene_of(root, docs, doc, stock):
+def state_of(root, object, state, stock, states):
+    """One of an object's states, with all that's needed to play it by itself."""
+    ways = {mode: alone(root, state, stock, states, mode) for mode in MODES}
+    said = state.id.replace("-", " ")
+    return {"ref": state.ref, "id": state.id, "object": state.object, "name": f"{object['name']} {said}", "short": said, "description": state.description,
+            "collection": object["collection"], "uses": sorted(state.uses), "pieces": state.pieces if not state.wrong else [], **ways}
+
+
+def scene_of(root, docs, doc, stock, states):
     """A scene with all that's needed to play it: with the newest drafts, and as the game has it."""
-    ways = {mode: played(root, doc, stock, mode) for mode in MODES}
+    ways = {mode: played(root, doc, stock, states, mode) for mode in MODES}
     over = docs.collection_of(doc)
-    return {"id": doc.id, "name": doc.name, "description": str(doc.data.get("description") or ""), "collection": over and over.id,
-            "uses": sorted(objects_in(doc)), **ways}
+    return {"ref": doc.ref, "id": doc.id, "name": doc.name, "description": str(doc.data.get("description") or ""), "collection": over and over.id,
+            "uses": sorted(objects_in(doc, states)), **ways}
 
 
 def game_of(root):
@@ -196,7 +205,9 @@ def game_of(root):
         out["objects"].append({"id": o.id, "name": o.doc.name if o.doc else o.id.replace("-", " ").capitalize(), "collection": over and over.id,
                                "groups": [g.id for g in docs.groups_of(o.doc)], "palette": palette_of(root, docs.over(o.doc))})
     out["assets"] = assets_in(root, objects, docs)
-    out["scenes"] = [scene_of(root, docs, d, out["assets"]) for d in docs.of("scene")]
+    states, said = all_states(docs), {o["id"]: o for o in out["objects"]}
+    out["states"] = [state_of(root, said[o.id], s, out["assets"], states) for o in objects if o.doc for s in states_of(o.doc)]
+    out["scenes"] = [scene_of(root, docs, d, out["assets"], states) for d in docs.of("scene")]
     return out
 
 

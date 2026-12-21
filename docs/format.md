@@ -8,12 +8,12 @@ assetcraft reads them.
 | --- | --- | --- |
 | **Collection** | All that should look, feel and sound like one thing: most often the whole project | Bog and Ember |
 | **Group** | Any way you want to divide it up | The swamp, level 2, enemies, power-ups |
-| **Object** | One character, place, thing or screen | The toad, the swamp's scenery, the main menu |
+| **Object** | One character, place, thing or screen, put together from its assets | The toad, the swamp's scenery, the main menu |
 | **Asset** | One piece of an object, which the project loads | The toad's croak |
 | **Scene** | A preview of some part of the project, with any number of objects in it | The fight at the pond |
 
 An asset is a **draft** while you're trying versions of it, and **accepted** once you
-say one is good. Those are the only two states. An asset that's written down and
+say one is good. Those are the only two statuses. An asset that's written down and
 has neither is still to be made.
 
 ## A small example
@@ -97,6 +97,15 @@ assets:
   - id: tongue-grab
     type: animation
     description: It leans back and holds it, then its tongue shoots out to the right and snaps back.
+states:
+  - id: waiting
+    pieces:
+      - {shows: object:toad#idle}
+  - id: croaking
+    description: It croaks as it breathes, once in each round.
+    pieces:
+      - {shows: object:toad#idle}
+      - {shows: object:toad#croak, after: 400, volume: 0.7}
 ---
 
 Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
@@ -121,7 +130,7 @@ Its frontmatter, the part between the two lines of `---`, starts with what it is
   each type with an ID, so a group and an object can both be `swamp`.
 - **Anything else is named by its reference**, its type and its ID, the same everywhere:
   `collection:bog-and-ember`, `group:swamp`, `object:toad`, `scene:pond-fight`. An asset is its object's
-  reference, `#` and its own ID: `object:toad#croak`.
+  reference, `#` and its own ID: `object:toad#croak`. So is a state: `object:toad#croaking`.
 - **The body is yours.** Whatever more there is to say goes under the frontmatter, in any
   shape. No tool reads anything out of it, and nothing is said in both places.
 - Text can be Markdown. Use `>-` for longer text over several lines.
@@ -170,6 +179,7 @@ An **object** also has:
 | `within` | The collection it's in. With only one collection in the repository, that's the one, and this can be left out |
 | `groups` | The groups it's in, as a list |
 | `assets` | Its assets, as a list |
+| `states` | The ways its assets are put together, as a list. See [States](#states) |
 
 Each **asset** has:
 
@@ -184,6 +194,62 @@ Each **asset** has:
 
 What can be worked out isn't written down: an asset's size, its frames, its length, how
 many versions there are, and where the project loads it from.
+
+## States
+
+An object's assets are separate files: an animation, the sound that goes with it, the spark where it hits. A
+**state** puts them together as people will see and hear them. A campfire burns, with its flames and its
+crackle. A menu is open. A robot stands, walks, or kicks with a crash. Any object can have them, whatever it
+is, and none has to: one that's a single picture, or a shelf of sounds that others use, does without.
+
+They're in the object's doc, after its assets:
+
+```yaml
+states:
+  - id: standing
+    pieces:
+      - {shows: object:robot#stand}
+  - id: walking
+    pieces:
+      - {shows: object:robot#walk}
+      - {shows: object:robot#step-sound, after: walk.step, volume: 0.5}
+  - id: kicking
+    description: The kick lands, with its spark and its crash.
+    pieces:
+      - {shows: object:robot#kick}
+      - {shows: object:robot#kick-sound, volume: 0.6}
+      - {shows: object:combat#spark, at: [99, 91], after: kick.hit}
+```
+
+**The first state is how the object is** when a scene says nothing else. Each has:
+
+| Field | Is |
+| --- | --- |
+| `id` (needed) | Its ID, which none of the object's assets can have too: `kicking` for the state that plays `kick` |
+| `pieces` (needed) | The assets it's put together from, which can be any object's |
+| `description` | What there is to say of it |
+
+**The first piece leads**, and has to be something that's seen. It's where the object stands, and the state
+lasts as long as it does. It has only `shows`, and `size` for UI that stretches. The others go along with it,
+wherever it goes, and mirrored when it is:
+
+| Field | Is |
+| --- | --- |
+| `shows` (needed) | The asset |
+| `at` | Where it is in the first piece's own frame, in pixels from its top left: the middle of its bottom, or an effect's origin. Without it, it's where the object stands |
+| `follows` | A spot on the first piece instead, such as `belly`, which `assetcraft overlay toad/belly --point` finds |
+| `behind` | `true` draws it behind the first piece, and not in front |
+| `after` | When it comes on: so many ms, or a cue of another piece by its asset's ID, such as `kick.hit` |
+| `ms` | For how long. Without it, a loop or a still picture is there for as long as the first piece |
+| `flip`, `size`, `volume` | As in a scene |
+
+- **When the first piece plays once, so do the others.** One that's longer than it still plays to its end.
+- **When it goes on and on, one with an `after` or an `ms` comes in each of its rounds**, as a footstep does, and
+  any other goes on and on by itself, as rain or a crackle does.
+
+A state only says what goes together. It has no status and makes no file, and the project doesn't load it. What should
+be one animation in the project, such as a robot falling to pieces, is a sequence. What isn't part of the
+object is the scene's: how far a shot flies, or who gets hurt.
 
 ## Scenes
 
@@ -205,17 +271,15 @@ size: [427, 240]
 repeat: true
 objects: # from back to front
   - {shows: object:pond#pond}
-  - {shows: object:toad#idle, at: [60, 226]}
-  - {shows: object:frog#idle, at: [300, 226], flip: true}
+  - {shows: object:toad, at: [60, 226]}
+  - {shows: object:frog, at: [300, 226], flip: true}
 script:
-  - toad: {play: walk, to: [240, 226], ms: 1600}
-  - toad: {play: slap}
-    frog: {play: hurt, after: toad.hit, wears: {mud: 1}}
-    add:
-      - {shows: object:pond#splash, at: [270, 190], after: toad.hit}
-      - {shows: object:toad#slap-sound, after: toad.hit}
+  - toad: {play: walking, to: [240, 226], ms: 1600}
+  - toad: {play: slapping}
+    frog: {play: getting-hurt, after: toad.hit, wears: {mud: 1}}
+    add: {shows: object:pond#splash, at: [270, 190], after: toad.hit}
   - wait: 500
-  - toad: {play: walk, flip: true, to: [60, 226], ms: 1600}
+  - toad: {play: walking, flip: true, to: [60, 226], ms: 1600}
 ---
 ```
 
@@ -232,7 +296,7 @@ Each of the **`objects`** has:
 
 | Field | Is |
 | --- | --- |
-| `shows` (needed) | The asset it shows whenever the script has it do nothing else. A sound plays all the time |
+| `shows` (needed) | What it shows whenever the script has it do nothing else: `object:toad` in its first state, `object:toad#croaking` in another, or `object:toad#idle`, only that asset. A sound plays all the time |
 | `at` | Where the middle of its bottom is, or an effect's origin. Without it, it stands in the middle of the scene's bottom, and an effect fills the scene |
 | `flip` | `true` mirrors it |
 | `wears` | Which version of its overlays is on it, such as `{damage: 2}` |
@@ -246,15 +310,15 @@ which is a queue:
 
 | Field | Does |
 | --- | --- |
-| `play` | Plays another of its object's assets once |
+| `play` | Plays another of its object's states or assets once |
 | `to`, with `ms` | Goes there, by whole pixels, in that time |
 | `at` | Puts it there at once |
 | `flip`, `wears` | Mirrors it, or changes what it wears, until that's changed again |
-| `after` | Waits so many ms, or for a cue of something that's playing in the same step, such as `toad.hit` |
-| `ms` | For how long. A loop and a still picture need it |
+| `after` | Waits so many ms, or for a cue of something that's playing in the same step, such as `toad.hit`. A state has the cues of its first piece |
+| `ms` | For how long. A loop and a still picture need it, and so does a state that starts with one |
 | `stay` | `true` keeps its last frame, instead of going back to what it `shows` |
 
-`add` brings on one thing, or a list of them, that's gone when it's over. It doesn't hold the next
+`add` is for what isn't part of any object's state. It brings on one asset, or a list of them, that's gone when it's over. It doesn't hold the next
 step up, unless it's alone in its own:
 
 | Field | Is |
@@ -309,11 +373,11 @@ that a sprite was drawn from, and saved voices.
 | Command | Does |
 | --- | --- |
 | `assetcraft init [name]` | Starts a project's collection for you to fill in, and moves what an older assetcraft left in `.assets/` |
-| `assetcraft list` | Every object and its assets, and the scenes. `--collection`, `--group`, `--type` and `--status` narrow it down, and `--type scene` is only the scenes |
-| `assetcraft show object:toad` | The toad, with everything from its collection and groups that it has to fit. Also takes a collection, a group, an asset or a scene, and `toad` or `toad/croak` |
+| `assetcraft list` | Every object with its assets and states, and the scenes. `--collection`, `--group`, `--type` and `--status` narrow it down, and `--type scene` is only the scenes |
+| `assetcraft show object:toad` | The toad, with everything from its collection and groups that it has to fit. Also takes a collection, a group, an asset, a state or a scene, and `toad` or `toad/croak` |
 | `assetcraft validate` | What's wrong in the docs, such as a reference to nothing, an ID used twice or a field that isn't one. Exits 1 if anything is |
-| `assetcraft canvas` | All of it in the browser, to see beside each other. Sorts by collection, by each `kind` of group, by object and by type. `--scene pond-fight` opens it at a scene |
-| `assetcraft scene preview pond-fight` | The scene as a moving `.webp`, and a page of its moments |
+| `assetcraft canvas` | All of it in the browser, to see beside each other: the assets, the objects in each of their states, and the scenes. Sorts the assets by collection, by each `kind` of group, by object and by type. `--scene pond-fight` opens it at a scene, and `--state toad/croaking` at a state |
+| `assetcraft scene preview pond-fight` | The scene as a moving `.webp`, and a page of its moments. Also takes a state, `toad/croaking` |
 | `assetcraft scene place pond-fight toad=140,226` | Writes where the toad starts, and leaves the rest of the file as it is. It's what Save does on the canvas |
 | `assetcraft rename <old> <new>` | Changes an ID everywhere |
 

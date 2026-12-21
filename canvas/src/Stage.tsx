@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Background, NodeToolbar, Position, ReactFlow, useViewportStore, type NodeChangeset, type OnNodeDrag } from "@xyflow/react";
 import { Line } from "./kinds.tsx";
-import { HEAD, headsHere, here, hits, isScene, isUnder, moves, SCENE } from "./layout.ts";
+import { HEAD, headsHere, here, hits, isScene, isState, isUnder, moves } from "./layout.ts";
 import { nodeTypes, type HeadingNode, type ThingNode } from "./nodes.tsx";
 import { Player } from "./Player.tsx";
 import { forget, overOf, placesOf, savePlaces, useChosen } from "./scene.ts";
@@ -30,13 +30,17 @@ function useNodes(): Any[] {
       const back = isUnder(entry);
       const measured = { width: entry.w, height: entry.h };
       const same = { id: entry.id, position: layout.pos[entry.id], ...measured, measured, selected: picked.has(entry.id) };
-      if (isScene(entry)) return { ...same, type: "scene", zIndex: 1, data: { stood: entry }, ariaLabel: `${entry.scene.name}, a scene` };
+      const front = picked.has(entry.id) ? 2000 : 1000;
+      if (isScene(entry)) {
+        const what = isState(entry.scene) ? "a state of an object" : "a scene";
+        return { ...same, type: "scene", zIndex: back ? 1 : front, data: { stood: entry }, ariaLabel: `${entry.scene.name}, ${what}` };
+      }
       // A name over a backdrop or a scene would be over the art too, so it's only there when it's pointed at.
       const named = back || !drops.some((d) => hits(bare(entry), d));
       return {
         ...same,
         type: "thing",
-        zIndex: back ? 0 : picked.has(entry.id) ? 2000 : 1000,
+        zIndex: back ? 0 : front,
         data: { entry, sheet: layout.sheet[entry.id], named },
         ariaLabel: `${entry.item.name}, ${entry.asset.type} of ${entry.object.name}${entry.item.draft ? ", a draft" : ""}`,
       };
@@ -138,7 +142,7 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
         <Bar />
         <Player />
       </ReactFlow>
-      {ready && !nodes.length && <p className="nothing">Click an asset in the sidebar, or drag it here.</p>}
+      {ready && !nodes.length && <p className="nothing">Click anything in the sidebar, or drag it here.</p>}
       <Tools />
     </main>
   );
@@ -226,7 +230,7 @@ function SceneActions({ id }: { id: string }) {
           Put back
         </button>
       )}
-      <button type="button" className="do" title="Have it fill the view (double-click it)" onClick={() => goToScene(SCENE + id)}>
+      <button type="button" className="do" title="Have it fill the view (double-click it)" onClick={() => goToScene(id)}>
         <Line name="search" size={16} />
         Zoom to it
       </button>

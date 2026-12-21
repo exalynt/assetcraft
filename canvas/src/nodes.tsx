@@ -6,7 +6,7 @@ import { KindIcon, KINDS, Line } from "./kinds.tsx";
 import type { Heading, Sheet } from "./layout.ts";
 import { SceneThing } from "./SceneThing.tsx";
 import { play, set, useCanvas } from "./store.ts";
-import type { Entry } from "./types.ts";
+import type { AssetType, Entry, Level } from "./types.ts";
 
 export type ThingNode = Node<{ entry: Entry; sheet?: Sheet; named: boolean }, "thing">;
 export type HeadingNode = Node<{ heading: Heading }, "heading">;
@@ -57,11 +57,13 @@ function SoundCard({ entry }: { entry: Entry }) {
   );
 }
 
+const isLevel = (type: AssetType | Level): type is Level => !(type in KINDS);
+
 const Head = memo(function Head({ data }: NodeProps<HeadingNode>) {
   const { name, type } = data.heading;
   return (
     <div className="heading" title="Drag to move all of it">
-      {type === "scene" ? <Line name="scene" size={21} /> : type && <KindIcon type={type} size={21} />}
+      {type && (isLevel(type) ? <Line name={type} size={21} /> : <KindIcon type={type} size={21} />)}
       {name}
     </div>
   );

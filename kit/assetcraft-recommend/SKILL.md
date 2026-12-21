@@ -58,7 +58,7 @@ Go through what applies, and leave out what doesn't. Aim for about 12 items, and
 | An object | still, being used or opened, being hit, breaking, empty or used up, being picked up |
 | A place | the background, what moves in it, weather, ambience, music, things to stand in it |
 | A title screen or a menu | a backdrop, in layers if it moves, the title, one button and one panel for all of it, a shine on the main one, music, sounds for hover, press and back, how it goes over into what comes next |
-| How it all comes together | a scene or two once there's enough to show: a fight, an arrival, damage building up to the end, a screen as the player sees it |
+| How it all comes together | a state for each thing that an object does, with its sound and its effect, and a scene or two once there's enough to show: a fight, an arrival, damage building up to the end, a screen as the player sees it |
 | A whole group or project | music for each kind of moment (title, playing, danger, shop, a win, a loss), ambience, backdrops, sounds and effects that all of it uses, what's missing from it |
 
 - **Start from who it is.** A slow, heavy brute and a nervous thief don't get the same walk, hits or sounds. At least one idea should fit nothing else in the project.
@@ -79,6 +79,7 @@ Write what the skill that makes it needs, so it can go straight into the command
 | A button, a panel, a title's shine | `assetcraft-pixel-ui` | what it's made of, its outline, where the light comes from, how tall it is. Its states come by themselves |
 | Something worn, dirt, damage | `assetcraft overlay` | what it looks like, where it sits, how many stages |
 | Several things at once, falling apart | `assetcraft sequence`, with `assetcraft parts cut` | what happens in order, which parts come off, how it ends, how long |
+| An animation with its own sound and effects, as one thing | `assetcraft-organize` | which piece leads, when each of the others comes on, and where. It's a state of the object, for the canvas and the scenes, and makes nothing for the project |
 | Several of the project's things together, to look at: a mock fight, a screen, a level's start | `assetcraft-scenes` | who's in it and where, what they do in order, how long, and which assets it uses. It makes nothing for the project |
 | A sound | `assetcraft-sound-effects` | what makes it, what it does in order, how it ends, its length, 1 s or more |
 | Spoken lines | `assetcraft-sound-voices` | the voice, and the words |
@@ -170,6 +171,6 @@ Use the skill in the table for each item, and follow it: this one only says what
 2. **Animations**, one at a time, showing each as it's done. Those that others build on come first.
 3. **Effects, overlays and sequences**, once the animation they go with is approved, since they follow its frames. A sequence with no animation in it can come sooner.
 4. **Sounds** don't wait for anything, so make them while the user looks at something else, but never two jobs at once. Two or three versions of each.
-5. **See it together**: once there are a few, suggest `assetcraft canvas`, which shows the user all of it beside what the project has. `assetcraft-accept` says how to open it. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer a scene of it with `assetcraft-scenes`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries.
+5. **See it together**: once there are a few, suggest `assetcraft canvas`, which shows the user all of it beside what the project has. `assetcraft-accept` says how to open it. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer to put them together as a state of the object, with `assetcraft-organize`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries. For several objects together, offer a scene, with `assetcraft-scenes`.
 
 Check `assetcraft status` before the first one. Nothing goes into the project before they approve it, with `assetcraft-accept`, and none of the code marked `needs code` gets written, until the user says so.

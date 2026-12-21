@@ -45,4 +45,13 @@ assets:
     description: >-
       4 to 5 s. A low, slow rumble from far off.
     with: object:arena#lightning
+states:
+  - id: rooftop
+    pieces:
+      - {shows: object:arena#arena}
+  - id: raining
+    description: The rain in front of everything, with its sound.
+    pieces:
+      - {shows: object:arena#rain-near}
+      - {shows: object:arena#rain-sound, volume: 0.25}
 ---

@@ -128,5 +128,57 @@ assets:
     description: >-
       Several small electric pops, then one big explosion and metal parts clattering down.
     with: object:volt#destroyed
+states:
+  - id: standing
+    pieces:
+      - {shows: object:volt#stand}
+  - id: walking
+    description: A footstep each time a foot comes down.
+    pieces:
+      - {shows: object:volt#walk}
+      - {shows: object:volt#step-sound, after: walk.step, volume: 0.5}
+      - {shows: object:volt#step-sound, after: walk.other-step, volume: 0.5}
+  - id: running
+    description: A footstep each time a foot comes down.
+    pieces:
+      - {shows: object:volt#run}
+      - {shows: object:volt#step-sound, after: run.step, volume: 0.5}
+      - {shows: object:volt#step-sound, after: run.step-2, volume: 0.5}
+      - {shows: object:volt#step-sound, after: run.step-3, volume: 0.5}
+      - {shows: object:volt#step-sound, after: run.step-4, volume: 0.5}
+  - id: crouching
+    pieces:
+      - {shows: object:volt#crouch}
+  - id: jumping
+    description: Dust rolls out where it lands.
+    pieces:
+      - {shows: object:volt#jump}
+      - {shows: object:combat#landing, at: [60, 120], after: jump.land}
+  - id: light-attack
+    description: A punch that lands, with its spark and its sound.
+    pieces:
+      - {shows: object:volt#light}
+      - {shows: object:volt#light-sound, volume: 0.6}
+      - {shows: object:combat#light-hit, at: [96, 93], after: light.hit}
+  - id: heavy-attack
+    description: A high kick that lands, with its starburst and its sound.
+    pieces:
+      - {shows: object:volt#heavy}
+      - {shows: object:volt#heavy-sound, volume: 0.6}
+      - {shows: object:combat#heavy-hit, at: [99, 91], after: heavy.hit}
+  - id: shooting
+    description: It fires its pistol, with the flash and the sound. How far the shot flies is up to the scene.
+    pieces:
+      - {shows: object:volt#shoot}
+      - {shows: object:volt#shoot-sound, volume: 0.7}
+      - {shows: object:volt#muzzle, follows: barrel, after: shoot.fire}
+  - id: getting-hurt
+    pieces:
+      - {shows: object:volt#hurt}
+      - {shows: object:volt#hurt-sound, volume: 0.5}
+  - id: breaking-apart
+    pieces:
+      - {shows: object:volt#destroyed}
+      - {shows: object:volt#destroyed-sound, volume: 0.9}
 ---
 

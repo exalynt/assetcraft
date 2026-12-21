@@ -1,7 +1,7 @@
-/* What plays a scene, right under it on the canvas. It stays the same size at any zoom. */
+/* What plays a scene or a state, right under it on the canvas. It stays the same size at any zoom. */
 import { NodeToolbar, Position, useViewportStore } from "@xyflow/react";
 import { Line } from "./kinds.tsx";
-import { here, SCENE } from "./layout.ts";
+import { here, isState } from "./layout.ts";
 import { clock } from "./player.ts";
 import { hear, pause, play, scrub, stop, useChosen, usePlayed, useScene } from "./scene.ts";
 import { useCanvas } from "./store.ts";
@@ -14,26 +14,30 @@ export function Player() {
   const playing = useScene((s) => s.playing);
   const wrong = useScene((s) => s.wrong);
   const dragging = useCanvas((s) => s.dragging);
-  const stood = useCanvas((s) => here(s.scenes, s.layout).find((one) => one.scene.id === id));
+  const stood = useCanvas((s) => here(s.scenes, s.layout).find((one) => one.id === id));
   const played = usePlayed(id);
   const zoom = useViewportStore((s) => s.transform[2]);
   if (!stood) return null;
   const width = Math.min(760, Math.max(380, stood.w * zoom));
   return (
-    <NodeToolbar nodeId={SCENE + id} isVisible={(chosen === id || playing) && !dragging} position={Position.Bottom} offset={32} className="nopan nowheel">
+    <NodeToolbar nodeId={stood.id} isVisible={(chosen === id || playing) && !dragging} position={Position.Bottom} offset={32} className="nopan nowheel">
       <div className="player" role="group" aria-label={`Play ${stood.scene.name}`} style={{ width }}>
         {wrong && (
           <p role="alert" className="cannot">
             {wrong}
           </p>
         )}
-        {played?.script ? <Controls script={played.script} /> : <p className="hint">Nothing happens in it yet. Its file can have a `script`.</p>}
+        {played?.script ? (
+          <Controls script={played.script} still={isState(stood.scene) ? "Play it to hear it too." : "It's where it starts. Drag things in it to move them."} />
+        ) : (
+          <p className="hint">Nothing happens in it yet. Its file can have a `script`.</p>
+        )}
       </div>
     </NodeToolbar>
   );
 }
 
-function Controls({ script }: { script: Script }) {
+function Controls({ script, still }: { script: Script; still: string }) {
   const { length, steps, says, sounds } = script;
   const t = useScene((s) => s.t);
   const playing = useScene((s) => s.playing);
@@ -64,7 +68,7 @@ function Controls({ script }: { script: Script }) {
           value={now}
           onChange={(e) => scrub(Number(e.target.value))}
         />
-        <div className="says">{happening.length ? happening.map(([, said]) => said).join(". ") : "It's where it starts. Drag things in it to move them."}</div>
+        <div className="says">{happening.length ? happening.map(([, said]) => said).join(". ") : still}</div>
       </div>
       <span className="zoom">
         {clock(now)} / {clock(length)}

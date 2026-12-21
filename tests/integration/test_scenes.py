@@ -44,6 +44,68 @@ def duel(game: Game):
     return game
 
 
+STATES = """states:
+  - id: waiting
+    pieces:
+      - {shows: object:robot#slide}
+  - id: sliding
+    description: It slides and beeps.
+    pieces:
+      - {shows: object:robot#slide}
+      - {shows: object:robot#beep, after: slide.there, volume: 0.5}
+"""
+
+
+@pytest.fixture
+def stated(duel):
+    """The same, where the robot has two states, and the scene uses them."""
+    duel.replace(".assetcraft/objects/robot.md", "cues: {there: 2}}\n", "cues: {there: 2}}\n  - {id: beep, type: sfx}\n" + STATES)
+    duel.replace(".assetcraft/scenes/duel.md", "object:robot#slide, at", "object:robot, at")
+    duel.replace(".assetcraft/scenes/duel.md", "robot: {play: slide}", "robot: {play: sliding}")
+    return duel
+
+
+def test_show_says_what_a_state_is_put_together_from(stated):
+    said = stated.run("show robot/sliding")
+    assert "object:robot#sliding, a state of Robot: It slides and beeps." in said and "after slide.there, volume 0.5" in said
+    assert "186  object:robot#beep on robot" in said and "seen in: scene:duel" in said
+    assert "seen in: scene:duel" in stated.run("show object:robot#waiting"), "as what the robot is in when nothing else is said"
+    assert [p["shows"] for p in json.loads(stated.run("show robot/sliding --json"))["pieces"]] == ["object:robot#slide", "object:robot#beep"]
+
+
+def test_an_objects_states_are_listed_with_it(stated):
+    assert "its states: waiting, sliding" in stated.run("list") and "states" not in stated.run("list --type sfx")
+    assert "sliding            2 pieces. It slides and beeps." in stated.run("show robot")
+    assert "robot/waiting" in stated.run("show scene:duel")
+
+
+@pytest.mark.parametrize("old, new, says", [
+    ("slide.there", "slide.gone", "state sliding: object:robot#sliding: `after: slide.gone`: slide has no cue `gone`"),
+    ("#beep, after", "#boop, after", "state sliding: there's no object:robot#boop"),
+    ("id: sliding", "id: slide", "state slide has the ID of one of its assets"),
+    ("id: sliding", "id: waiting", "state waiting is in it twice"),
+    ("volume: 0.5", "volume: 5", "state sliding: piece 2: `volume` is from 0 to 1"),
+])
+def test_validate_finds_what_is_wrong_in_a_state(stated, old, new, says):
+    assert "nothing wrong" in stated.run("validate")
+    stated.replace(".assetcraft/objects/robot.md", old, new)
+    assert says in stated.refuses("validate")
+
+
+def test_a_state_is_previewed_by_itself(stated, tmp_path):
+    stated.run(f"scene preview robot/sliding -o {tmp_path / 'look'}")
+    assert sorted(p.name for p in (tmp_path / "look").iterdir()) == [f"{stated.root.name}-robot-sliding{end}" for end in ("-moments.png", ".webp")]
+    assert "There's no state robot/flying. There is: object:robot#waiting, object:robot#sliding" in stated.refuses("scene preview robot/flying")
+
+
+def test_a_renamed_object_has_its_new_name_in_its_states_and_where_it_stands(stated):
+    stated.run("rename object:robot object:tin-can")
+    assert "{shows: object:tin-can#beep, after: slide.there" in stated.read(".assetcraft/objects/tin-can.md")
+    said = stated.read(".assetcraft/scenes/duel.md")
+    assert "{shows: object:tin-can, at" in said and "- tin-can: {play: sliding}" in said
+    assert "nothing wrong" in stated.run("validate")
+
+
 def test_show_says_what_is_in_it_and_what_happens_when(duel):
     said = duel.run("show scene:duel")
     assert "The duel: Two robots, and one slides." in said and "It ends badly." in said

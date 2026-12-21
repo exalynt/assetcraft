@@ -1,0 +1,167 @@
+"""How an object's assets are put together in its states, by themselves and in a scene."""
+from pathlib import Path
+
+import pytest
+from pond import FROG, STOCK, TOAD, asset, scene, tracks
+
+from assetcraft.canvas.shown import REST
+from assetcraft.scenes.preview import cell_at, point_at
+from assetcraft.scenes.script import objects_in
+from assetcraft.scenes.states import State, all_states, wrong_states
+from assetcraft.scenes.timeline import alone
+from assetcraft.shared.docs import Doc, Docs
+
+IDLE, HOP, WALK = ({"shows": f"object:toad#{name}"} for name in ("idle", "hop", "walk"))
+CROAK, SPLASH, GLOW = ({"shows": f"object:toad#{name}"} for name in ("croak", "splash", "glow"))
+
+
+def toad(**states):
+    """The toad's doc, with these states, each a list of its pieces."""
+    return Doc(Path("toad.md"), "object", {"id": "toad", "states": [{"id": id.replace("_", "-"), "pieces": pieces} for id, pieces in states.items()]})
+
+
+def states(**more):
+    return all_states(Docs(Path("/not/here"), {"object:toad": toad(**more)}))
+
+
+def by_itself(*pieces, stock=STOCK):
+    return alone(Path("/not/here"), states(it=list(pieces))["toad/it"], stock, states(it=list(pieces)))
+
+
+def comes(played, name):
+    return [t["at"] for t in tracks(played, name)] or [s["at"] for s in played["script"]["sounds"] if s["name"] == name]
+
+
+# ---------------------------------------------------------------- what it can say
+
+@pytest.mark.parametrize("state, says", [
+    ({"id": "sitting"}, "it needs `pieces`"),
+    ({"pieces": [IDLE]}, "state 1 needs an `id`"),
+    ({"id": "idle", "pieces": [IDLE]}, "has the ID of one of its assets"),
+    ({"id": "sitting", "pieces": [IDLE], "look": "wet"}, "it has look, which isn't one of"),
+    ({"id": "sitting", "pieces": [{**IDLE, "at": [1, 2]}]}, "the first piece is what the others go by"),
+    ({"id": "sitting", "pieces": [IDLE, {"after": 100}]}, "piece 2 needs `shows`"),
+    ({"id": "sitting", "pieces": [IDLE, {"shows": "object:toad"}]}, "a piece is one asset"),
+    ({"id": "sitting", "pieces": [IDLE, {**GLOW, "to": [1, 2]}]}, "piece 2 has to, which isn't one of"),
+    ({"id": "sitting", "pieces": [IDLE, {**GLOW, "at": [1, 2], "follows": "belly"}]}, "Give it one"),
+    ({"id": "sitting", "pieces": [IDLE, {**GLOW, "follows": "toad.belly"}]}, "is a spot on the first piece"),
+])
+def test_what_is_not_right_is_told(state, says):
+    doc = Doc(Path("toad.md"), "object", {"id": "toad", "assets": [{"id": "idle"}], "states": [state]})
+    assert any(says in w for w in wrong_states(doc)), list(wrong_states(doc))
+
+
+@pytest.mark.parametrize("pieces, says", [
+    ([{"shows": "object:toad#dance"}], "no object:toad#dance"),
+    ([CROAK, IDLE], "which is a sound. The first piece is one that's seen"),
+    ([HOP, {**CROAK, "after": "hop.burp"}], "hop has no cue `burp`"),
+    ([HOP, {**CROAK, "after": "walk.step"}], "waits for walk, which isn't one of its other pieces"),
+    ([HOP, {**CROAK, "after": "splash.end"}, {**SPLASH, "after": "croak.end"}], "waits for something that waits for"),
+    ([HOP, {**SPLASH, "follows": "nose"}], "isn't a spot"),
+])
+def test_what_cannot_be_put_together_is_told(pieces, says):
+    assert any(says in w for w in by_itself(*pieces)["wrong"]), by_itself(*pieces)["wrong"]
+
+
+# ---------------------------------------------------------------- when each piece comes on
+
+def test_when_the_first_piece_plays_once_so_do_the_others():
+    found = by_itself(HOP, {**CROAK, "after": "hop.land"}, {**SPLASH, "at": [32, 64], "after": 100})
+    assert (comes(found, "croak"), comes(found, "splash")) == ([300], [100])
+    assert found["script"]["length"] == 400 + 600 and [s["loop"] for s in found["script"]["sounds"]] == [False]
+
+
+def test_one_that_goes_on_and_on_is_there_until_the_first_is_over():
+    in_scene = scene([{"toad": {"play": "glowing"}}, {"wait": 500}], states=states(glowing=[HOP, GLOW]))
+    [glow] = tracks(in_scene, "glow")
+    assert (glow["at"], glow["until"], glow["every"]) == (0, 400, 200)
+
+
+def test_in_a_loop_what_waits_comes_in_every_round_and_the_rest_goes_on_by_itself():
+    walk = asset("toad", "march", [100] * 4, loop=True, cues={"step": 200})
+    marching = states(marching=[{"shows": "object:toad#march"}, {**CROAK, "after": "march.step"}, GLOW])
+    found = scene([{"toad": {"play": "marching", "ms": 1000}}, {"wait": 1000}], states=marching, stock=[*STOCK, walk])
+    assert comes(found, "croak") == [200, 600] and [s["until"] for s in found["script"]["sounds"]] == [700, 1100], "the last one ends by itself"
+    assert [(t["at"], t["until"]) for t in tracks(found, "glow")] == [(0, 1000)]
+
+
+def test_with_a_still_picture_first_everything_goes_on_and_on():
+    found = by_itself({"shows": "object:toad#sign"}, GLOW, CROAK)
+    assert found["script"]["length"] == 3000 and [(s["until"], s["loop"]) for s in found["script"]["sounds"]] == [(3000, True)]
+
+
+def test_a_loop_by_itself_is_played_for_whole_rounds():
+    assert by_itself(WALK)["script"]["length"] == 3200
+
+
+def test_while_it_only_stands_there_the_pieces_come_in_every_round():
+    found = scene(objects=[{"shows": "object:toad", "at": [50, 100]}], states=states(hopping=[HOP, {**SPLASH, "after": "hop.land"}]))
+    [splash] = tracks({"script": {"tracks": found["still"]}}, "splash")
+    assert splash["every"] == 400 + REST
+    assert [cell_at(splash, t) for t in (299, 300, 499, 500, 400 + REST + 300)] == [None, 0, 3, None, 0]
+
+
+def test_one_that_is_longer_than_a_round_is_there_twice_at_a_time():
+    quick = asset("toad", "quick", [50] * 2, loop=True)
+    found = scene(objects=[{"shows": "object:toad", "at": [50, 100]}], states=states(quick=[{"shows": "object:toad#quick"}, {**SPLASH, "after": 0}]),
+                  stock=[*STOCK, quick])
+    splashes = tracks({"script": {"tracks": found["still"]}}, "splash")
+    assert [(t["at"], t["every"]) for t in splashes] == [(0, 200), (100, 200)] and all(cell_at(t, 1000) is not None for t in splashes)
+
+
+# ---------------------------------------------------------------- where it is
+
+def test_a_piece_is_in_the_first_ones_frame_and_goes_along_and_mirrors_with_it():
+    splashing = states(splashing=[WALK, {**SPLASH, "at": [40, 64], "after": 0}])
+    walks = {"play": "splashing", "to": [60, 100], "ms": 400}
+    plain, turned = (tracks(scene([{"toad": {**walks, **more}}], states=splashing), "splash")[0] for more in ({}, {"flip": True}))
+    assert (point_at(plain, 0), point_at(plain, 199)) == ([50 + 8 - 32, 100 - 40], [54 + 8 - 32, 100 - 40])
+    assert point_at(turned, 0) == [50 - 8 - 32, 100 - 40] and turned["flip"]
+
+
+def test_one_can_follow_a_spot_also_while_it_only_stands_there():
+    found = scene(objects=[{"shows": "object:toad", "at": [50, 100]}], states=states(hopping=[HOP, {**GLOW, "follows": "belly"}]))
+    [glow] = tracks({"script": {"tracks": found["still"]}}, "glow")
+    assert glow["round"] == 400 + REST and [point_at(glow, t)[0] for t in (0, 100, 400 + REST + 100)] == [50 - 32 + 10 - 32 + n for n in (0, 1, 1)]
+
+
+def test_one_that_goes_behind_is_drawn_first():
+    found = by_itself(HOP, {**SPLASH, "behind": True}, GLOW)
+    assert [t["asset"].split("/")[1] for t in found["script"]["tracks"]] == ["splash", "hop", "glow"]
+
+
+def test_by_itself_it_is_as_large_as_all_that_is_shown():
+    found = by_itself(HOP, {**SPLASH, "at": [64, 64]})
+    assert found["size"] == [96, 88] and found["objects"][0]["at"] == [32, 64]
+
+
+# ---------------------------------------------------------------- in a scene
+
+def test_an_object_by_itself_is_in_its_first_state_and_goes_back_to_it():
+    found = scene([{"toad": {"play": "hopping"}}, {"wait": 100}], [{**TOAD, "shows": "object:toad"}, FROG], states=states(sitting=[IDLE, GLOW], hopping=[HOP]))
+    assert not found["wrong"] and found["objects"][0]["state"] == "sitting"
+    assert (comes(found, "hop"), comes(found, "glow")) == ([0], [400])
+
+
+def test_an_object_without_states_has_to_say_which_asset():
+    assert "object:frog has no states, so say which of its assets" in scene(objects=[{"shows": "object:frog"}])["wrong"][0]
+
+
+def test_a_cue_of_a_state_is_its_first_pieces():
+    found = scene([{"toad": {"play": "hopping"}, "frog": {"play": "hop", "after": "toad.land"}}], states=states(hopping=[HOP, CROAK]))
+    assert [t["at"] for t in tracks(found, "hop") if t["owner"] == "frog"] == [300]
+
+
+def test_a_state_is_not_something_to_add():
+    assert "takes one asset" in scene([{"add": {"shows": "object:toad#hopping"}}], states=states(hopping=[HOP]))["wrong"][0]
+
+
+def test_what_it_wears_stays_on_in_any_state():
+    found = scene([{"toad": {"play": "hopping", "wears": {"mud": 1}}}], states=states(hopping=[HOP]))
+    assert tracks(found, "mud")
+
+
+def test_a_scene_uses_the_objects_that_its_states_have_pieces_of():
+    doc = Doc(Path("pond.md"), "scene", {"objects": [TOAD], "script": [{"toad": {"play": "riding"}}]})
+    riding = State("toad", "riding", "", [{"shows": "object:horse#trot"}, IDLE], [])
+    assert objects_in(doc, {"toad/riding": riding}) == {"toad", "horse"} and objects_in(doc, {}) == {"toad"}

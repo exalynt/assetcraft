@@ -2,11 +2,11 @@
  * Where things are on the canvas. It's all in the game's own pixels, and none of
  * it knows about React or the page, so it can be tested by itself.
  */
-import type { Asset, AssetType, Entry, Game, GameObject, Scene, Stood, Thing, Wanted } from "./types.ts";
+import type { Asset, AssetType, Entry, Game, GameObject, Level, Scene, State, Stood, Thing } from "./types.ts";
 
 export type Pos = { x: number; y: number };
 export type Box = Pos & { w: number; h: number };
-export type Heading = Pos & { id: string; name: string; type?: Wanted; ids: string[] };
+export type Heading = Pos & { id: string; name: string; type?: AssetType | Level; ids: string[] };
 /* An open sprite sheet: how far under its sprite it is, and how much what's below moved to make room. */
 export type Sheet = { dy: number; room: number };
 /* What's sorted by: "collection", "object", "type", or "kind:level" for the groups whose kind is level. */
@@ -48,15 +48,18 @@ export function entriesOf(game: Game): Entry[] {
   );
 }
 
-export const SCENE = "scene:";
+/* Whether it's the reference of what can be played on the canvas: a scene, or a state of an object. */
+export const canPlay = (id: string) => id.startsWith("scene:") || id.startsWith("object:");
+export const isState = (s: Scene | State): s is State => "object" in s;
 
+/* The states and the scenes, which are shown and played in the same way. */
 export function scenesOf(game: Game): Stood[] {
   const assets = new Map(game.assets.map((a) => [a.id, a]));
-  return game.scenes.map((scene) => {
+  return [...game.states, ...game.scenes].map((scene) => {
     const [w, h] = scene.newest.size ?? UNSIZED;
     const all = [...(scene.newest.still ?? []), ...(scene.newest.script?.tracks ?? []), ...(scene.newest.script?.sounds ?? [])];
     const uses = [...new Set(all.map((t) => t.asset))].flatMap((id) => assets.get(id) ?? []);
-    return { id: SCENE + scene.id, scene, w, h, working: uses.some((a) => a.working), settled: uses.some((a) => a.items.some((i) => !i.draft)) };
+    return { id: scene.ref, scene, w, h, working: uses.some((a) => a.working), settled: uses.some((a) => a.items.some((i) => !i.draft)) };
   });
 }
 
@@ -68,7 +71,10 @@ export const baseOf = (e: Thing) => (isScene(e) ? e.id : e.asset.id);
 
 export const moves = (e: Thing): e is Entry => !isScene(e) && !!e.item.picture && e.item.picture.steps.length > 0;
 /* What other things are put on, to see them there. */
-export const isUnder = (e: Thing) => isScene(e) || e.asset.type === "backdrop";
+export function isUnder(e: Thing): boolean {
+  if (isEntry(e)) return e.asset.type === "backdrop";
+  return !isState(e.scene) || !!e.scene.newest.objects?.[0]?.shows.endsWith("/backdrop");
+}
 
 /* With "working", an asset that's being worked on has its accepted one beside its versions, to compare. */
 export function isShown(e: Thing, show: Show): boolean {
@@ -100,12 +106,12 @@ export function said(query: string, about: (string | null | undefined)[]): boole
     .every((word) => text.includes(word));
 }
 
-/* The scenes that are looked for, by their ID, their name and what's said of them, and by whoever is in them. */
-export function scenesFor(game: Game, query: string, only: Wanted[]): Scene[] {
-  if (only.length && !only.includes("scene")) return [];
+/* Those of these scenes or states that are looked for, by their ID, their name and what's said of them, and by whoever is in them. */
+export function lookedFor<T extends Scene>(game: Game, query: string, all: T[]): T[] {
   const names = new Map(game.objects.map((o) => [o.id, o.name]));
   const within = (s: Scene) => game.collections.find((c) => c.id === s.collection)?.name;
-  return game.scenes.filter((s) => said(query, [s.id, s.name, s.description, "scenes", within(s), ...s.uses.flatMap((o) => [o, names.get(o)])]));
+  const what = (s: Scene) => (isState(s) ? "object states" : "scenes");
+  return all.filter((s) => said(query, [s.id, s.name, s.description, what(s), within(s), ...s.uses.flatMap((o) => [o, names.get(o)])]));
 }
 
 /* A sound is only heard, and a backdrop or the weather is only where it is. */
@@ -120,36 +126,48 @@ export function aboutOf(game: Game, scene: Scene): string[] {
   return found.length ? found : scene.uses;
 }
 
-export type Section = { id: string; name: string; type?: Wanted; assets: Asset[]; scenes: Scene[] };
+export type Section = { id: string; name: string; level: Level; type?: AssetType; assets: Asset[]; scenes: (Scene | State)[] };
 
-/*
- * The assets under their headings. One in two levels is under both, and what has none comes last. A scene is under the heading
- * that all it's about is under. When there's none, it's with the others like it, before everything else.
- */
+/* Everything under its headings: the scenes, then each object with its states, and then the assets. No ID has a colon, so none is used twice. */
 export function sections(game: Game, by: By, names: Record<AssetType, string>): Section[] {
+  const states = Map.groupBy(game.states, (s) => s.object);
+  const each = game.objects.map((o): Section => ({ id: `:object/${o.id}`, name: o.name, level: "object", assets: [], scenes: states.get(o.id) ?? [] }));
+  return [...scenesUnder(game, by), ...each, ...assetsUnder(game, by, names)];
+}
+
+/* A scene is under its collection, or the group that all it's about is in. When there's none, it's with the others like it. */
+function scenesUnder(game: Game, by: By): Section[] {
+  const kind = by.startsWith("kind:") ? by.slice(5) : null;
+  const groups = new Map(game.objects.map((o) => [o.id, o.groups]));
+  const all = (s: Scene, group: string) => aboutOf(game, s).length > 0 && aboutOf(game, s).every((o) => groups.get(o)?.includes(group));
+  let found: { id: string; name: string; scenes: Scene[] }[] = [];
+  if (kind) found = game.groups.filter((g) => g.kind === kind).map((g) => ({ id: g.id, name: g.name, scenes: game.scenes.filter((s) => all(s, g.id)) }));
+  else if (by === "collection" && game.collections.length > 1)
+    found = game.collections.map((c) => ({ id: c.id, name: c.name, scenes: game.scenes.filter((s) => s.collection === c.id) }));
+  const placed = new Set(found.flatMap((s) => s.scenes));
+  found.unshift({ id: "", name: "Scenes", scenes: game.scenes.filter((s) => !placed.has(s)) });
+  return found.filter((s) => s.scenes.length).map((s) => ({ ...s, id: `:scene/${s.id}`, level: "scene", assets: [] }));
+}
+
+/* The assets of an object that's in two levels are under both, and what has none comes last. */
+function assetsUnder(game: Game, by: By, names: Record<AssetType, string>): Section[] {
   const objects = new Map(game.objects.map((o) => [o.id, o]));
-  const about = new Map(game.scenes.map((s) => [s, aboutOf(game, s)]));
   const of = (id: string, name: string, has: (object: GameObject) => boolean): Section => ({
-    ...{ id, name, assets: game.assets.filter((a) => has(objects.get(a.object)!)) },
-    scenes: game.scenes.filter((s) => about.get(s)!.length > 0 && about.get(s)!.every((o) => objects.has(o) && has(objects.get(o)!))),
+    ...{ id, name, level: "asset", scenes: [] },
+    assets: game.assets.filter((a) => has(objects.get(a.object)!)),
   });
   let found: Section[];
-  if (by === "type") found = TYPES.map((t) => ({ id: t, name: names[t], type: t, assets: game.assets.filter((a) => a.type === t), scenes: [] }));
+  if (by === "type")
+    found = TYPES.map((t) => ({ ...of(t, names[t], () => true), type: t })).map((s) => ({ ...s, assets: s.assets.filter((a) => a.type === s.type) }));
   else if (by === "object") found = game.objects.map((o) => of(o.id, o.name, (one) => one === o));
   else {
     const kind = by.startsWith("kind:") ? by.slice(5) : null;
     if (kind) found = game.groups.filter((g) => g.kind === kind).map((g) => of(g.id, g.name, (o) => o.groups.includes(g.id)));
-    else {
-      const mine = (id: string) => game.scenes.filter((s) => s.collection === id);
-      found = game.collections.map((c) => ({ ...of(c.id, c.name, (o) => o.collection === c.id), scenes: mine(c.id) }));
-    }
+    else found = game.collections.map((c) => of(c.id, c.name, (o) => o.collection === c.id));
     const inside = new Set(found.flatMap((s) => s.assets));
-    found.push({ id: "", name: kind ? `No ${kind}` : "No collection", assets: game.assets.filter((a) => !inside.has(a)), scenes: [] });
+    found.push({ ...of("", kind ? `No ${kind}` : "No collection", () => true), assets: game.assets.filter((a) => !inside.has(a)) });
   }
-  const placed = new Set(found.flatMap((s) => s.scenes));
-  // No ID can have a colon, so this is never an object's.
-  found.unshift({ id: ":scenes", name: "Scenes", type: "scene", assets: [], scenes: game.scenes.filter((s) => !placed.has(s)) });
-  return found.filter((s) => s.assets.length || s.scenes.length).map((s) => ({ ...s, assets: inRows(s.assets) }));
+  return found.filter((s) => s.assets.length).map((s) => ({ ...s, assets: inRows(s.assets) }));
 }
 
 const inRows = (assets: Asset[]) => ROWS.flatMap((t) => assets.filter((a) => a.type === t));
@@ -232,11 +250,14 @@ export function tidied(entries: Thing[], l: Layout, parts: Section[], wide: numb
   const done = new Set<string>();
   let y = 0;
   for (const part of parts) {
-    const mine = [...part.assets.map((a) => a.id), ...part.scenes.map((s) => SCENE + s.id)].filter((id) => !done.has(id));
+    const mine = [...part.assets.map((a) => a.id), ...part.scenes.map((s) => s.ref)].filter((id) => !done.has(id));
     const list = mine.flatMap((id) => byBase.get(id) ?? []);
     mine.forEach((id) => done.add(id));
     if (!list.length) continue;
-    next.heads.push({ id: `heading:${part.id}`, name: part.name, type: part.type, x: 0, y, ids: list.map((e) => e.id) });
+    // An object's states are under its name too, so its assets say that they're those.
+    const name = part.level === "asset" && !part.type ? `${part.name} assets` : part.name;
+    const type = part.type ?? (part.level === "asset" ? undefined : part.level);
+    next.heads.push({ id: `heading:${part.id}`, name, type, x: 0, y, ids: list.map((e) => e.id) });
     const out = pack(next, list, 0, y + 18, wide);
     Object.assign(next.pos, out.pos);
     y = out.y + 8;

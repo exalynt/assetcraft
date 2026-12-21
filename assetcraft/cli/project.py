@@ -19,7 +19,7 @@ def init_command(
     command.run(init.init, locals())
 
 
-@app.command("list", help="every object and its assets: to make, draft or accepted. And the scenes")
+@app.command("list", help="every object with its assets, which are to make, draft or accepted, and its states. And the scenes")
 def list_command(
     collection: Annotated[str | None, typer.Option("--collection", metavar="ID")] = None,
     group: Annotated[str | None, typer.Option("--group", metavar="ID")] = None,
@@ -30,7 +30,7 @@ def list_command(
     command.run(show.list_all, locals())
 
 
-@app.command("show", help="one object, with everything from its collection and groups that it has to fit. Or a collection, a group, an asset or a scene")
+@app.command("show", help="one object, with everything from its collection and groups that it has to fit. Or a collection, group, asset, state or scene")
 def show_command(
     what: Annotated[str, typer.Argument(help="such as object:toad, object:toad#croak, group:swamp, scene:pond or collection:bog. toad and toad/croak work too",
                                         show_default=False)],

@@ -1,19 +1,20 @@
 /* What's in the scene that's selected, and everything that the object that's picked in it is made of. */
 import { ELSEWHERE, KindIcon, Line } from "./kinds.tsx";
-import { SCENE, TYPES } from "./layout.ts";
+import { TYPES } from "./layout.ts";
 import { versionsOf } from "./player.ts";
 import { overOf, pick, tryOut, usePlayed, useScene } from "./scene.ts";
 import { Thumb } from "./Sidebar.tsx";
 import { goToScene, play, set, showOnBoard, useCanvas } from "./store.ts";
-import type { Asset, Placed, Played, Scene } from "./types.ts";
+import { SceneThumb } from "./SceneThumb.tsx";
+import type { Asset, Placed, Played, Scene, State } from "./types.ts";
 
 export function SceneDetails({ scene }: { scene: Scene }) {
   const picked = useScene((s) => s.picked);
-  const played = usePlayed(scene.id);
+  const played = usePlayed(scene.ref);
   if (!played) return null;
   const placed = picked?.key ? played.objects?.find((o) => o.key === picked.key) : undefined;
   return picked ? (
-    <MadeOf key={`${picked.key} ${picked.object}`} id={scene.id} object={picked.object} clicked={picked.asset} placed={placed} />
+    <MadeOf key={`${picked.key} ${picked.object}`} id={scene.ref} object={picked.object} clicked={picked.asset} placed={placed} />
   ) : (
     <Everyone scene={scene} played={played} />
   );
@@ -31,7 +32,7 @@ function Everyone({ scene, played }: { scene: Scene; played: Played }) {
     <>
       <h2>{scene.name}</h2>
       {/* What an agent and the commands call it. */}
-      <p className="facts called">scene:{scene.id}</p>
+      <p className="facts called">{scene.ref}</p>
       {scene.description && <p>{scene.description}</p>}
       {played.wrong.length > 0 && (
         <div role="alert" className="cannot">
@@ -50,7 +51,9 @@ function Everyone({ scene, played }: { scene: Scene; played: Played }) {
             <Pic asset={assets.find((a) => a.id === o.shows)} />
             <span className="name">
               {name(o.object)}
-              <small>{[...new Set([o.key === o.object ? "" : o.key, nameOf(assets, o.shows)])].filter(Boolean).join(", ")}</small>
+              <small>
+                {[...new Set([o.key === o.object ? "" : o.key, o.state?.replaceAll("-", " ") ?? nameOf(assets, o.shows)])].filter(Boolean).join(", ")}
+              </small>
             </span>
             <Line name="turn" size={16} />
           </button>
@@ -98,7 +101,8 @@ function MadeOf({ id, object, clicked, placed }: { id: string; object: string; c
   const tried = useCanvas((s) => (placed ? overOf(s, id)[placed.key] : undefined));
   const all = game.assets.filter((a) => a.object === object && (a.items.length > 0 || a.listed)).sort((a, b) => TYPES.indexOf(a.type) - TYPES.indexOf(b.type));
   const [known, more] = [all.filter((a) => a.listed), all.filter((a) => !a.listed)];
-  const also = game.scenes.filter((s) => s.id !== id && s.uses.includes(object));
+  const also = game.scenes.filter((s) => s.ref !== id && s.uses.includes(object));
+  const states = game.states.filter((s) => s.object === object);
   const rows = (assets: Asset[]) => assets.map((a) => <Part key={a.id} id={id} asset={a} clicked={a.id === clicked} placed={placed} tried={tried?.shows} />);
   return (
     <>
@@ -124,6 +128,17 @@ function MadeOf({ id, object, clicked, placed }: { id: string; object: string; c
         <p className="facts">{placed ? "A sound that's there all the time" : "It only comes on in the script"}</p>
       )}
       {placed && !placed.sound && <p className="tip">Click one to see it there instead. It's only tried: the scene's file stays as it is.</p>}
+      {states.length > 0 && (
+        <>
+          <h3>States</h3>
+          <div className="rows">
+            {states.map((s) => (
+              <StateRow key={s.ref} id={id} state={s} placed={placed} tried={tried?.shows} />
+            ))}
+          </div>
+          <h3>Assets</h3>
+        </>
+      )}
       <div className="rows">{rows(known)}</div>
       {more.length > 0 && (
         <details open={!known.length}>
@@ -136,7 +151,7 @@ function MadeOf({ id, object, clicked, placed }: { id: string; object: string; c
           <h3>Also in</h3>
           <div className="also">
             {also.map((s) => (
-              <button key={s.id} type="button" className="do" onClick={() => goToScene(SCENE + s.id)}>
+              <button key={s.id} type="button" className="do" onClick={() => goToScene(s.ref)}>
                 <Line name="scene" size={17} />
                 {s.name}
               </button>
@@ -148,13 +163,40 @@ function MadeOf({ id, object, clicked, placed }: { id: string; object: string; c
   );
 }
 
+/* One of its states, to see in the scene, or to go to. */
+function StateRow({ id, state, placed, tried }: { id: string; state: State; placed?: Placed; tried?: string }) {
+  const here = placed?.state === state.id;
+  const go = () => {
+    if (placed) void tryOut(id, placed.key, { shows: tried === state.id ? undefined : state.id });
+    else goToScene(state.ref);
+  };
+  return (
+    <div className="part">
+      <button
+        type="button"
+        className="row on"
+        aria-pressed={placed ? here : undefined}
+        title={!placed ? "Go to it on the canvas" : tried === state.id ? "Put back what was there" : "See it there"}
+        onClick={go}
+      >
+        <SceneThumb scene={state} />
+        <span className="name">{state.short}</span>
+        {here && <span className="here">here</span>}
+      </button>
+      <button type="button" className="tool round" aria-label={`Go to ${state.name}`} title="Go to it on the canvas" onClick={() => goToScene(state.ref)}>
+        <Line name="goto" size={18} />
+      </button>
+    </div>
+  );
+}
+
 /* One of its assets, to see in the scene, to hear, or to go to. */
 function Part({ id, asset, clicked, placed, tried }: { id: string; asset: Asset; clicked: boolean; placed?: Placed; tried?: string }) {
   const entry = useCanvas((s) => s.entries.filter((e) => e.asset.id === asset.id).sort((a, b) => Number(b.item.draft) - Number(a.item.draft))[0]);
   const playing = useCanvas((s) => !!entry && s.playing === entry.id);
   const worn = asset.kind === "overlay" && !asset.points && !!placed;
   const sound = !!entry?.item.sound;
-  const here = placed?.shows === asset.id;
+  const here = !placed?.state && placed?.shows === asset.id;
   // An effect in place of a character says nothing, so it's shown where it can be compared.
   const tries = !!placed && !placed.sound && !sound && asset.kind !== "overlay" && (asset.type !== "effect" || placed.shows.endsWith("/effect"));
   const short = (name: string) => (name.startsWith(`${asset.object}/`) ? name.split("/")[1] : name);
@@ -223,7 +265,7 @@ function Versions({ id, asset, placed }: { id: string; asset: Asset; placed: Pla
   );
 }
 
-function Pic({ asset }: { asset?: Asset }) {
+export function Pic({ asset }: { asset?: Asset }) {
   const entry = useCanvas((s) => s.entries.filter((e) => e.asset.id === asset?.id).sort((a, b) => Number(b.item.draft) - Number(a.item.draft))[0]);
   return <span className="thumb">{entry ? <Thumb entry={entry} /> : asset && <KindIcon type={asset.type} size={20} />}</span>;
 }

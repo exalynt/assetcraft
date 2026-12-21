@@ -6,6 +6,7 @@ import pytest
 import yaml
 
 from assetcraft.scenes.script import wrong_in
+from assetcraft.scenes.states import wrong_state
 
 REPO = Path(__file__).resolve().parents[2]
 SKILLS = sorted((REPO / "kit").glob("*/SKILL.md"))
@@ -39,3 +40,11 @@ def test_the_examples_of_scenes_can_be_played(file):
     assert examples
     for text in examples:
         assert not list(wrong_in(yaml.safe_load(text)))
+
+
+@pytest.mark.parametrize("file", ["docs/format.md", "README.md", "kit/assetcraft-organize/SKILL.md"])
+def test_the_examples_of_states_are_right(file):
+    examples = [t for t in re.findall(r"```yaml\n(.*?)```", (REPO / file).read_text(), re.S) if t.startswith("states:")]
+    assert examples
+    for state in (s for text in examples for s in yaml.safe_load(text)["states"]):
+        assert not list(wrong_state(state))

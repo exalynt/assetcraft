@@ -1,4 +1,4 @@
-"""A scene as pictures, for an agent to look at: the whole of it moving, and a page of moments. There's no sound in either."""
+"""A scene, or a state of an object, as pictures, for an agent to look at: the whole of it moving, and a page of moments. There's no sound in either."""
 import math
 import sys
 
@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageOps
 from ..shared.docs import read
 from ..shared.files import HOME, repo
 from .pictures import place_of
-from .scene import the_scene, worked_out
+from .scene import is_state, the_scene, the_state, worked_out
 
 FPS = 15
 MOST = 60_000  # ms of it in one picture
@@ -31,6 +31,8 @@ def cell_at(track, t):
 
 
 def point_at(track, t):
+    if track.get("round"):
+        t %= track["round"]
     return next((p[1:] for p in reversed(track["points"]) if p[0] <= t), track["points"][0][1:])
 
 
@@ -82,10 +84,11 @@ def page_of(pictures, times):
 
 def preview(a):
     root = repo()
-    doc = the_scene(read(root), a.scene)
-    scene = worked_out(root, doc, "accepted" if a.accepted else "newest")
+    one = the_state(read(root), a.scene) if is_state(a.scene) else the_scene(read(root), a.scene)
+    name = one.name.replace("/", "-") if is_state(a.scene) else one.id
+    scene = worked_out(root, one, "accepted" if a.accepted else "newest")
     if scene["wrong"]:
-        sys.exit("\n".join([f"{doc.ref} can't be played:", *(f"  {w}" for w in scene["wrong"])]))
+        sys.exit("\n".join([f"{one.ref} can't be played:", *(f"  {w}" for w in scene["wrong"])]))
     script = scene.get("script")
     tracks, length = (script["tracks"], script["length"]) if script else (scene["still"], 2000)
     if a.at and (late := [t for t in a.at if t >= length]):
@@ -97,10 +100,10 @@ def preview(a):
     times = sorted(set(times))
     if not a.at and len(times) > 24:
         times = [times[round(i * (len(times) - 1) / 23)] for i in range(24)]
-    page = folder / f"{root.name}-{doc.id}-moments.png"
+    page = folder / f"{root.name}-{name}-moments.png"
     page_of([painter.at(tracks, t) for t in times], times).save(page)
     if not a.at:
-        moving = folder / f"{root.name}-{doc.id}.webp"
+        moving = folder / f"{root.name}-{name}.webp"
         count = max(1, min(length, MOST) * FPS // 1000)
         shown = [painter.at(tracks, round(i * 1000 / FPS)).convert("RGB") for i in range(count)]
         shown[0].save(moving, save_all=True, append_images=shown[1:], duration=round(1000 / FPS), loop=0, lossless=True, method=0)

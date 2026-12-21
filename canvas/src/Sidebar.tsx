@@ -1,15 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Details } from "./Details.tsx";
 import { Frames, Wave } from "./Frames.tsx";
 import { ELSEWHERE, KindIcon, KINDS, Line, NAMES } from "./kinds.tsx";
-import { baseOf, isEntry, isShown, said, SCENE, scenesFor, sections, TYPES, waysToSort, type Section } from "./layout.ts";
-import { allThere, draw } from "./pictures.ts";
-import { cellsAt } from "./player.ts";
+import { baseOf, isEntry, isShown, isState, lookedFor, said, sections, TYPES, waysToSort, type Section } from "./layout.ts";
+import { SceneThumb } from "./SceneThumb.tsx";
 import { add, goToScene, remove, set, sortBy, useCanvas } from "./store.ts";
 import { DRAGGED } from "./Stage.tsx";
-import type { Asset, Entry, Scene, Wanted } from "./types.ts";
+import type { Asset, AssetType, Entry, Level, Scene, State } from "./types.ts";
 
-const pickType = (type: Wanted) => set((s) => ({ only: s.only.includes(type) ? s.only.filter((t) => t !== type) : [...s.only, type] }));
+/* From the smallest to the largest, as each is put together from the one before it. */
+const LEVELS: { level: Level; name: string; none: string }[] = [
+  { level: "asset", name: "Assets", none: "There's nothing like that yet." },
+  { level: "object", name: "Objects", none: "There are no objects yet." },
+  { level: "scene", name: "Scenes", none: "There are no scenes yet. Ask your agent to show some of the project's objects together." },
+];
+
+const pickType = (type: AssetType) => set((s) => ({ only: s.only.includes(type) ? s.only.filter((t) => t !== type) : [...s.only, type] }));
 
 const foldOrNot = (key: string) =>
   set((s) => {
@@ -35,14 +41,15 @@ export function Sidebar() {
 }
 
 function Rail({ seek }: { seek: () => void }) {
+  const level = useCanvas((s) => s.level);
   const only = useCanvas((s) => s.only);
   return (
-    <nav aria-label="Assets" className="rail">
+    <nav aria-label="What there is" className="rail">
       <img src="/mark.svg" alt="AssetCraft" width={32} height={32} />
       <button type="button" className="tool round" aria-label="Open the sidebar" title="Open the sidebar" onClick={() => set({ open: true })}>
         <Line name="panelOpen" />
       </button>
-      <button type="button" className="tool round" aria-label="Search assets and scenes" title="Search assets and scenes" onClick={seek}>
+      <button type="button" className="tool round" aria-label="Search" title="Search" onClick={seek}>
         <Line name="search" />
       </button>
       <hr />
@@ -50,28 +57,32 @@ function Rail({ seek }: { seek: () => void }) {
         <button
           key={t}
           type="button"
-          className={`tool round${only.includes(t) ? " on" : ""}`}
+          className={`tool round${level === "asset" && only.includes(t) ? " on" : ""}`}
           aria-label={`Find ${NAMES[t]}`}
           title={NAMES[t]}
-          onClick={() => set({ open: true, only: [t] })}
+          onClick={() => set({ open: true, level: "asset", only: [t] })}
         >
           <KindIcon type={t} size={25} />
         </button>
       ))}
-      <button
-        type="button"
-        className={`tool round scenic${only.includes("scene") ? " on" : ""}`}
-        aria-label="Find Scenes"
-        title="Scenes"
-        onClick={() => set({ open: true, only: ["scene"] })}
-      >
-        <Line name="scene" size={25} />
-      </button>
+      <hr />
+      {LEVELS.slice(1).map((l) => (
+        <button
+          key={l.level}
+          type="button"
+          className={`tool round scenic${level === l.level ? " on" : ""}`}
+          aria-label={`Find ${l.name}`}
+          title={l.name}
+          onClick={() => set({ open: true, level: l.level })}
+        >
+          <Line name={l.level} size={25} />
+        </button>
+      ))}
     </nav>
   );
 }
 
-/* What's asked for, under the headings it's sorted by. */
+/* What's asked for of all three, under the headings it's sorted by. */
 function useFound(): Section[] {
   const game = useCanvas((s) => s.game);
   const query = useCanvas((s) => s.query);
@@ -102,10 +113,13 @@ function useFound(): Section[] {
       return said(query, about);
     };
     const shown = new Set(stood.filter((s) => isShown(s, show)).map((s) => s.scene));
-    const scenes = new Set(scenesFor(game, query, only).filter((s) => shown.has(s)));
+    const found = new Set(lookedFor(game, query, [...game.states, ...game.scenes]).filter((s) => shown.has(s)));
+    // An object without states is there too, or nobody would know that it can have some.
+    const bare = (s: Section) => s.level === "object" && show === "all" && !s.scenes.length && said(query, [s.name, s.id]);
     return sections(game, by, NAMES)
-      .map((section) => ({ ...section, assets: section.assets.filter(fits), scenes: section.scenes.filter((s) => scenes.has(s)) }))
-      .filter((s) => s.assets.length + s.scenes.length);
+      .map((s) => ({ section: { ...s, assets: s.assets.filter(fits), scenes: s.scenes.filter((one) => found.has(one)) }, empty: bare(s) }))
+      .filter(({ section, empty }) => empty || section.assets.length + section.scenes.length > 0)
+      .map(({ section }) => section);
   }, [game, query, only, by, show, stood]);
 }
 
@@ -114,10 +128,18 @@ function Library({ focus }: { focus: boolean }) {
   const query = useCanvas((s) => s.query);
   const only = useCanvas((s) => s.only);
   const by = useCanvas((s) => s.layout.by);
-  const found = useFound();
+  const show = useCanvas((s) => s.layout.show);
+  const level = useCanvas((s) => s.level);
+  const all = useFound();
+  const found = all.filter((s) => s.level === level);
+  // Something can be under two headings, and counts once.
+  const count = (l: Level) => {
+    const mine = all.filter((s) => s.level === l);
+    return l === "object" ? mine.length : new Set(mine.flatMap((s): (Asset | Scene)[] => [...s.assets, ...s.scenes])).size;
+  };
   const input = useRef<HTMLInputElement>(null);
   return (
-    <aside aria-label="Assets" className="side">
+    <aside aria-label="What there is" className="side">
       <header>
         <img src="/logo.svg" alt="AssetCraft" width={212} height={26} />
         <button type="button" className="tool round" aria-label="Collapse the sidebar" title="Collapse the sidebar" onClick={() => set({ open: false })}>
@@ -130,8 +152,8 @@ function Library({ focus }: { focus: boolean }) {
           <input
             ref={input}
             type="search"
-            aria-label="Search assets and scenes"
-            placeholder="Search assets and scenes"
+            aria-label="Search"
+            placeholder="Search"
             value={query}
             autoFocus={focus}
             onChange={(e) => set({ query: e.target.value })}
@@ -150,19 +172,26 @@ function Library({ focus }: { focus: boolean }) {
             </button>
           )}
         </div>
-        <div role="group" aria-label="Show only these types" className="types">
-          {TYPES.map((t) => (
-            <button key={t} type="button" aria-pressed={only.includes(t)} onClick={() => pickType(t)}>
-              <KindIcon type={t} size={24} />
-              {NAMES[t]}
+        <div role="group" aria-label="What to list" className="levels">
+          {LEVELS.map((l) => (
+            <button key={l.level} type="button" aria-pressed={level === l.level} onClick={() => set({ level: l.level })}>
+              <Line name={l.level} size={18} />
+              {l.name}
+              <span className="count">{count(l.level)}</span>
             </button>
           ))}
-          <button type="button" className="scenic" aria-pressed={only.includes("scene")} onClick={() => pickType("scene")}>
-            <Line name="scene" size={22} />
-            Scenes
-          </button>
         </div>
-        {game && (
+        {level === "asset" && (
+          <div role="group" aria-label="Show only these types" className="types">
+            {TYPES.map((t) => (
+              <button key={t} type="button" aria-pressed={only.includes(t)} onClick={() => pickType(t)}>
+                <KindIcon type={t} size={24} />
+                {NAMES[t]}
+              </button>
+            ))}
+          </div>
+        )}
+        {game && level !== "object" && (
           <label className="by">
             Sort by
             <select value={by} onChange={(e) => sortBy(e.target.value)}>
@@ -181,11 +210,7 @@ function Library({ focus }: { focus: boolean }) {
         ))}
         {game && !found.length && (
           <p className="none">
-            {query
-              ? `Nothing matches “${query}”.`
-              : only.join() === "scene"
-                ? "There are no scenes yet. Ask your agent to show some of the project's objects together."
-                : "There's nothing like that yet."}
+            {query ? `Nothing here matches “${query}”.` : show !== "all" ? "There's nothing like that now." : LEVELS.find((l) => l.level === level)!.none}
           </p>
         )}
       </div>
@@ -198,7 +223,7 @@ function Group({ section }: { section: Section }) {
   const { assets, scenes } = section;
   const key = useCanvas((s) => `${s.layout.by}/${section.id}`);
   const folded = useCanvas((s) => !s.query && !!s.folded[key]);
-  const { mine, on } = useOn([...assets.map((a) => a.id), ...scenes.map((s) => SCENE + s.id)]);
+  const { mine, on } = useOn([...assets.map((a) => a.id), ...scenes.map((s) => s.ref)]);
   const full = on.length === mine.length;
   const all = () => (full ? remove(on) : add(mine.filter((id) => !on.includes(id))));
   return (
@@ -216,8 +241,20 @@ function Group({ section }: { section: Section }) {
         )}
       </div>
       {!folded && assets.map((a) => <Row key={a.id} asset={a} />)}
-      {!folded && scenes.map((s) => <SceneRow key={s.id} scene={s} />)}
+      {!folded && scenes.map((s) => <SceneRow key={s.ref} scene={s} />)}
+      {!folded && !assets.length && !scenes.length && <NoStates object={section.id.split("/")[1]} name={section.name} />}
     </section>
+  );
+}
+
+/* An object that nobody has put together yet has only its assets to show. */
+function NoStates({ object, name }: { object: string; name: string }) {
+  const count = useCanvas((s) => s.game!.assets.filter((a) => a.object === object).length);
+  if (!count) return <p className="bare">Nothing of it is written down yet</p>;
+  return (
+    <button type="button" className="bare" title={`Find the assets of ${name}`} onClick={() => set({ level: "asset", only: [], query: name })}>
+      No states yet, only {count} asset{count > 1 ? "s" : ""}
+    </button>
   );
 }
 
@@ -283,9 +320,10 @@ function Row({ asset }: { asset: Asset }) {
   );
 }
 
-/* A scene, which is put on and taken off as an asset is. It's large, so there's a button to go to it too. */
-function SceneRow({ scene }: { scene: Scene }) {
-  const id = SCENE + scene.id;
+/* A scene, or a state of an object, which is put on and taken off as an asset is. It's large, so there's a button to go to it too. */
+function SceneRow({ scene }: { scene: Scene | State }) {
+  const id = scene.ref;
+  const state = isState(scene);
   const { mine, on } = useOn([id]);
   const isOn = on.length > 0;
   const selected = useCanvas((s) => s.selected.includes(id));
@@ -300,7 +338,7 @@ function SceneRow({ scene }: { scene: Scene }) {
       <button
         type="button"
         className={`row${isOn ? " on" : ""}`}
-        aria-label={`${scene.name}, scene${wrong ? ", can't play" : ""}`}
+        aria-label={`${scene.name}, ${state ? "state of an object" : "scene"}${wrong ? ", can't play" : ""}`}
         aria-pressed={isOn}
         title={`${scene.description || scene.id}\n${isOn ? "Click to take it off" : "Click to add it, or drag it"}`}
         draggable
@@ -311,10 +349,10 @@ function SceneRow({ scene }: { scene: Scene }) {
         onClick={() => (isOn ? remove(on) : add(mine))}
       >
         <SceneThumb scene={scene} />
-        <span className="name">{scene.name}</span>
+        <span className="name">{state ? scene.short : scene.name}</span>
         {wrong && <span className="todo">can't play</span>}
         <span className="scenic">
-          <Line name="scene" size={17} />
+          <Line name={state ? "object" : "scene"} size={17} />
         </span>
         <span className="mark">
           <Line name={isOn ? "on" : "add"} />
@@ -324,30 +362,6 @@ function SceneRow({ scene }: { scene: Scene }) {
         <Line name="goto" size={18} />
       </button>
     </div>
-  );
-}
-
-/* How it starts, or its icon while nothing of that is made. */
-function SceneThumb({ scene }: { scene: Scene }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const { size, still } = scene.newest;
-  const drawn = !!size && !!still?.some((t) => t.file);
-  useEffect(() => {
-    let left = false;
-    if (drawn) void allThere(still!).then(() => !left && draw(canvas.current!.getContext("2d")!, cellsAt(still!, 0)));
-    return () => void (left = true);
-  }, [drawn, still]);
-  if (!drawn)
-    return (
-      <span className="thumb scenic">
-        <Line name="scene" />
-      </span>
-    );
-  const k = 32 / Math.max(...size);
-  return (
-    <span className="thumb">
-      <canvas ref={canvas} aria-hidden="true" width={size[0]} height={size[1]} style={{ width: size[0] * k, height: size[1] * k }} />
-    </span>
   );
 }
 
