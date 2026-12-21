@@ -1,0 +1,42 @@
+{
+ "name": "volt/shot",
+ "kind": "effect",
+ "accepted": "2026-12-21",
+ "to": "art/volt-shot.webp",
+ "from": "shot",
+ "game": {
+  "art/volt-shot.webp": "4387b385209041a52dba9bbbac08b91609ee0d80"
+ },
+ "file": "shot-2.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "shot",
+   "file": "shot-2.webp",
+   "effect": "projectiles/plasma-shot",
+   "opts": "{\"palette\": [\"#0d1f5c\",\"#1450c8\",\"#1474e0\",\"#22c8f5\",\"#8fe9ff\",\"#e0fbff\",\"#ffffff\"]}",
+   "fps": 15,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 192,
+    "h": 192,
+    "frames": 12,
+    "ms": 67,
+    "loop": true,
+    "origin": [
+     130,
+     96
+    ],
+    "own": [
+     22,
+     66,
+     144,
+     60
+    ]
+   }
+  }
+ ]
+}

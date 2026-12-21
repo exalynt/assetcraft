@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Details } from "./Details.tsx";
 import { Frames, Wave } from "./Frames.tsx";
-import { KindIcon, KINDS, Line, NAMES } from "./kinds.tsx";
+import { ELSEWHERE, KindIcon, KINDS, Line, NAMES } from "./kinds.tsx";
 import { baseOf, isEntry, isShown, said, SCENE, scenesFor, sections, TYPES, waysToSort, type Section } from "./layout.ts";
 import { allThere, draw } from "./pictures.ts";
 import { cellsAt } from "./player.ts";
@@ -239,7 +239,7 @@ function Row({ asset }: { asset: Asset }) {
   const drafts = things.filter((e) => e.item.draft).length;
   const odd = things.some((e) => e.item.off.length);
   const first = things.find((e) => e.item.draft) ?? things[0];
-  const about = asset.status === "to make" ? "to make" : drafts > 1 ? `${drafts} drafts` : drafts ? "draft" : "";
+  const about = asset.status === "to make" ? "to make" : drafts > 1 ? `${drafts} drafts` : drafts ? "draft" : asset.elsewhere ? "draft elsewhere" : "";
   const what = `${asset.name}, ${KINDS[asset.type].one.toLowerCase()}${object ? ` of ${object}` : ""}${about ? `, ${about}` : ""}`;
   return (
     <button
@@ -248,7 +248,15 @@ function Row({ asset }: { asset: Asset }) {
       aria-label={what}
       aria-pressed={on.length > 0}
       disabled={!mine.length}
-      title={!mine.length ? asset.description || "Still to be made" : on.length ? "Click to take it off" : "Click to add it, or drag it"}
+      title={
+        !mine.length
+          ? asset.elsewhere
+            ? ELSEWHERE
+            : asset.description || "Still to be made"
+          : on.length
+            ? "Click to take it off"
+            : "Click to add it, or drag it"
+      }
       draggable={mine.length > 0}
       onDragStart={(e) => {
         e.dataTransfer.setData(DRAGGED, JSON.stringify(mine));
@@ -264,7 +272,7 @@ function Row({ asset }: { asset: Asset }) {
         {object && object.toLowerCase() !== asset.name.replaceAll("-", " ") && <small>{object}</small>}
       </span>
       {odd && <span role="img" aria-label="Has colors outside its palette" title="Has colors outside its palette" className="odd" />}
-      {about && <span className={asset.status === "to make" ? "todo" : "draft"}>{about}</span>}
+      {about && <span className={asset.status === "to make" || asset.elsewhere ? "todo" : "draft"}>{about}</span>}
       <KindIcon type={asset.type} size={17} />
       {mine.length > 0 && (
         <span className="mark">

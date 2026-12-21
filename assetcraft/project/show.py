@@ -13,7 +13,9 @@ from .assets import all_of, details, versions
 def line_of(root, asset):
     """One asset, in a line of a list."""
     said = [", ".join(asset.files)] if asset.accepted else []
-    if asset.drafts or asset.kind and asset.status == "draft":
+    if asset.elsewhere:
+        said.append("not on this computer")
+    elif asset.drafts or asset.kind and asset.status == "draft":
         n = 1 if asset.kind in ("animation", "overlay", "sequence") else len(versions(root, asset))
         said.append(f"{n} version{'s' if n != 1 else ''} to choose from" if n > 1 else "being worked on")
     if not asset.entry:
@@ -180,6 +182,8 @@ def show_asset(root, x):
     d = details(root, x)
     for path in d.get("drafts", []):
         print("  draft:", path)
+    if x.elsewhere:
+        print("  its draft isn't on this computer, since git leaves drafts out. Accept it where it was made, and commit that, to have it here")
     if x.accepted:
         print("  in the project:", ", ".join(d["game"]))
         for step in d["made"]:

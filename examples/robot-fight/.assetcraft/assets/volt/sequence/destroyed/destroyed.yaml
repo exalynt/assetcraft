@@ -1,0 +1,33 @@
+name: volt/destroyed
+things:
+  # it shakes with each small blast, and loses its pistol first
+  - {sprite: destroyed/broken.png, until: 4}
+  - {sprite: destroyed/broken.png, at: 4, until: 5, pos: [65, 88]}
+  - {sprite: destroyed/broken.png, at: 5, until: 6, pos: [63, 88]}
+  - {sprite: destroyed/broken.png, at: 6, until: 9}
+  - {sprite: destroyed/broken-far-leg.png, at: 9, until: 34}
+  - {sprite: destroyed/broken-back-arm.png, at: 9, until: 22}
+  - {sprite: destroyed/broken-rest.png, at: 9, until: 34}
+  - {sprite: destroyed/broken-near-leg.png, at: 9, until: 34}
+  - {sprite: destroyed/broken-shoulder.png, at: 9, until: 26}
+  - {sprite: destroyed/broken-front-arm.png, at: 9, until: 16}
+  - {sprite: destroyed/broken-head.png, at: 9, until: 34}
+  - {sprite: destroyed/broken-pistol.png, at: 9, throw: {to: 128, high: 40, spin: 5, flat: true}, lands: {effect: impacts/hit-spark, seconds: 0.3}, until: 42, then: {effect: spawn/disintegrate, start: 0.5, seconds: 0.8, fade_out: 0.3}}
+  - {sprite: destroyed/broken-front-arm.png, at: 16, throw: {to: 106, high: 28, spin: 3, flat: true}, until: 44, then: {effect: spawn/disintegrate, start: 0.5, seconds: 0.8, fade_out: 0.3}}
+  - {sprite: destroyed/broken-back-arm.png, at: 22, throw: {to: 10, high: 26, spin: -4, flat: true}, lands: {effect: impacts/hit-spark, seconds: 0.3}, until: 47, then: {effect: spawn/disintegrate, start: 0.5, seconds: 0.8, fade_out: 0.3}}
+  - {sprite: destroyed/broken-shoulder.png, at: 26, throw: {to: 24, high: 44, spin: -4}, until: 51, then: {effect: spawn/disintegrate, start: 0.5, seconds: 0.8, fade_out: 0.3}}
+  # the core goes, and takes the rest with it
+  - {sprite: destroyed/broken-far-leg.png, at: 34, throw: {to: 92, high: 32, spin: 4, flat: true}, until: 53, then: {effect: spawn/disintegrate, start: 0.5, seconds: 0.8, fade_out: 0.3}}
+  - {sprite: destroyed/broken-near-leg.png, at: 34, throw: {to: 38, high: 40, spin: -4, flat: true}, until: 55, then: {effect: spawn/disintegrate, start: 0.5, seconds: 0.8, fade_out: 0.3}}
+  - {sprite: destroyed/broken-head.png, at: 34, throw: {to: 70, high: 34, spin: 4}, lands: {effect: impacts/hit-spark, seconds: 0.3}, until: 58, then: {effect: spawn/disintegrate, start: 0.5, seconds: 0.8, fade_out: 0.3}}
+  - {chips: destroyed/broken.png, chip: [2, 4], count: 16, at: 34, pos: [[50, 72], [68, 98]], throw: {to: [-20, 148], high: [10, 70], spin: 3}, until: [44, 54], fade: 5}
+  # the blasts
+  - {effect: destroyed/sparks.js, pos: [60, 74], until: 22}
+  - {effect: destroyed/smoke.js, pos: [50, 68], until: 34}
+  - {effect: destroyed/blast.js, at: 4, pos: [52, 70], opts: {size: 0.7, floor: 50, seed: 11}}
+  - {effect: destroyed/blast.js, at: 9, pos: [78, 76], opts: {size: 0.75, floor: 44, seed: 12}}
+  - {effect: destroyed/blast.js, at: 13, pos: [68, 104], opts: {size: 0.7, floor: 16, seed: 13}}
+  - {effect: destroyed/blast.js, at: 16, pos: [70, 80], opts: {size: 0.9, floor: 40, seed: 14}}
+  - {effect: destroyed/blast.js, at: 22, pos: [47, 82], opts: {size: 0.9, floor: 38, seed: 15}}
+  - {effect: destroyed/blast.js, at: 26, pos: [50, 69], opts: {size: 0.85, floor: 51, seed: 16}}
+  - {effect: destroyed/core-blast.js, at: 29, pos: [58, 85], opts: {height: 35}}

@@ -1,0 +1,47 @@
+{
+ "name": "music/fight",
+ "kind": "music",
+ "accepted": "2026-12-21",
+ "to": "sound/music-fight.mp3",
+ "from": "fight",
+ "game": {
+  "sound/music-fight.mp3": "f13aae7592effd153f3d0ead6388343734566aeb"
+ },
+ "file": "fight-s2-loop.mp3",
+ "recipe": [
+  {
+   "what": "fight",
+   "kind": "music",
+   "from": [
+    "fight-s2.mp3"
+   ],
+   "seconds": 48.0,
+   "loop": {
+    "first": 32.4267,
+    "second": 80.4267,
+    "fade": 0.25
+   },
+   "file": "fight-s2-loop.mp3"
+  },
+  {
+   "text": "fighting game battle theme, driving synth bass, distorted electric guitar stabs, metallic industrial drums, aggressive and energetic, steady, instrumental, no intro, no outro, no fade out",
+   "lyrics": null,
+   "bpm": 140,
+   "key": "E minor",
+   "seed": 2,
+   "duration": 110.0,
+   "model": "ace_step_1.5_turbo_aio.safetensors",
+   "kind": "music",
+   "what": "fight",
+   "file": "fight-s2.mp3",
+   "seconds": 110.04,
+   "level": -23.0
+  }
+ ],
+ "files": {
+  "fight-s2.mp3": {
+   "sha1": "78b931a12065e7a9444d8d853bc9fcd7e13cde67",
+   "only": "on the computer it was made on"
+  }
+ }
+}

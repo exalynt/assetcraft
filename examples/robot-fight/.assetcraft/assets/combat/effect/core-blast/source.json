@@ -1,0 +1,48 @@
+{
+ "name": "combat/core-blast",
+ "kind": "effect",
+ "accepted": "2026-12-21",
+ "to": "art/combat-core-blast.webp",
+ "from": "core-blast",
+ "game": {
+  "art/combat-core-blast.webp": "294c5ee94db1180249e3a5dbdc90145af0e3987f"
+ },
+ "file": "core-blast.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "core-blast",
+   "file": "core-blast.webp",
+   "effect": "combat/core-blast.js",
+   "code": "core-blast.js",
+   "opts": null,
+   "fps": 15,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 256,
+    "h": 256,
+    "frames": 29,
+    "ms": 67,
+    "loop": false,
+    "origin": [
+     128,
+     145
+    ],
+    "own": [
+     8,
+     15,
+     240,
+     200
+    ]
+   }
+  }
+ ],
+ "files": {
+  "core-blast.js": {
+   "sha1": "846e032fb6c5769467b41b232f08402a4d6b076b"
+  }
+ }
+}

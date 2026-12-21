@@ -82,6 +82,18 @@ def test_validate_finds_what_is_wrong_in_one(duel, old, new, says):
     assert says in duel.refuses("validate")
 
 
+def test_in_a_clone_a_draft_is_said_to_be_elsewhere_and_nothing_is_wrong(duel, tmp_path):
+    duel.commit()
+    clone = duel.elsewhere(tmp_path / "clone")
+    said = clone.run("validate")
+    assert "note: .assetcraft/objects/robot.md: slide is a draft that isn't on this computer" in said and "nothing wrong" in said
+    assert "not on this computer" in clone.run("list") and "being worked on" not in clone.run("list")
+    assert "isn't on this computer" in clone.run("show robot/slide")
+    assert "elsewhere" not in duel.run("show robot/slide --json") and "this computer" not in duel.run("validate")
+    clone.replace(".assetcraft/scenes/duel.md", "robot.there", "robot.gone")
+    assert "no cue `gone`" in clone.refuses("validate")
+
+
 def test_validate_finds_cues_that_are_not_frames(duel):
     duel.replace(".assetcraft/objects/robot.md", "there: 2", "there: soon")
     assert "`cues` has a name for each moment" in duel.refuses("validate")

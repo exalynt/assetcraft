@@ -34,6 +34,11 @@ class Asset:
         return "draft" if self.kind and not self.accepted else "accepted" if self.accepted else TO_MAKE
 
     @property
+    def elsewhere(self):
+        """Whether its doc says it's a draft, and no version of that is on this computer, as in a clone: git leaves drafts out."""
+        return self.status == "draft" and not self.drafts and (not self.kind or bool(self.accepted))
+
+    @property
     def files(self):
         """The game's, when it's accepted."""
         return list(self.accepted["game"]) if self.accepted else []
@@ -93,6 +98,8 @@ def details(root, asset):
     out |= {k: v for k, v in (asset.entry or {}).items() if k in ("description", "with")}
     if asset.drafts:
         out["drafts"] = [str(p.relative_to(root)) for p in versions(root, asset)]
+    if asset.elsewhere:
+        out["elsewhere"] = True
     if asset.kind == "animation" and asset.drafts:
         out["takes"] = takes(asset.name)
     if asset.accepted:

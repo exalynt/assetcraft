@@ -1,0 +1,52 @@
+{
+ "name": "wrecker/stand",
+ "kind": "loop",
+ "size": 128,
+ "fine": 5,
+ "frames": 25,
+ "seed": 1,
+ "strong": false,
+ "pieces": false,
+ "drawings": 8,
+ "prompt": "Pixel art game sprite, crisp dark outlines, flat colors, plain flat grey background, fixed camera, full body in view. A hunched, bulky rust-red and dark gray scrapyard robot with one big round red eye, a small grille mouth, a three-pronged steel claw on its front arm, a thick back arm with a big fist, two short pipes on its shoulder and heavy iron legs, facing right. Seamless looping game animation, on the spot, staying in the middle of the picture. It stands in place, breathing slowly and heavily, its chest and shoulders rising and sinking, its claw opening and closing a little, its feet never moving. The complete movement, from start to finish, happens within this one short shot of 25 frames, about 1.6 seconds: it starts at once, repeating at a steady pace. It keeps the same size and the same parts. No smoke, no fire, no sparks, no dust.",
+ "sprite": ".assetcraft/assets/wrecker/wrecker-s2.png",
+ "character": "A hunched, bulky rust-red and dark gray scrapyard robot with one big round red eye, a small grille mouth, a three-pronged steel claw on its front arm, a thick back arm with a big fist, two short pipes on its shoulder and heavy iron legs",
+ "does": "It stands in place, breathing slowly and heavily, its chest and shoulders rising and sinking, its claw opening and closing a little, its feet never moving",
+ "facing": "right",
+ "effects": [],
+ "plan": [
+  [
+   5,
+   4
+  ],
+  [
+   7,
+   4
+  ],
+  [
+   9,
+   4
+  ],
+  [
+   11,
+   4
+  ],
+  [
+   13,
+   4
+  ],
+  [
+   16,
+   4
+  ],
+  [
+   18,
+   4
+  ],
+  [
+   20,
+   4
+  ]
+ ],
+ "drawn": 25
+}

@@ -185,7 +185,9 @@ class Play:
         if key not in self.seen:
             self.seen[key] = Shown(self, asset, size)
             if not self.seen[key].item:
-                self.note(f"{self.name(asset)} isn't {'made' if not asset['items'] else 'accepted'} yet")
+                away = asset.get("elsewhere") and not asset["items"]
+                self.note(f"{self.name(asset)} " + ("is a draft that isn't on this computer" if away else
+                                                    f"isn't {'made' if not asset['items'] else 'accepted'} yet"))
         return self.seen[key]
 
     def about(self):
@@ -260,14 +262,19 @@ class Play:
             who, name = CUE.fullmatch(after).groups()
             if who not in queues:
                 raise Wrong(f"`after: {after}` needs {who} to play something in the same step")
+            unsaid = []  # what isn't here, and may have it: its doc names that cue, or none yet, since it's still to be made
             for k, act in enumerate(queues[who]):
                 shown = shown_in(who, act)
                 if shown and name in (shown.timed or {}).get("cues", {}):
                     return max(before, begins(who, k) + shown.timed["cues"][name])
-            for k, act in enumerate(queues[who]):  # nobody knows yet which frame it will be, so it's halfway
-                shown = shown_in(who, act)
                 if shown and not shown.timed:
-                    return max(before, begins(who, k) + lasts(who, act) / 2)
+                    cues = shown.asset.get("cues")
+                    if name in (cues or ()) or not cues and not shown.asset.get("elsewhere"):
+                        unsaid.append((name not in (cues or ()), k, act["play"]))
+            if unsaid:  # only its frames say when
+                _, k, play = min(unsaid)
+                self.note(f"`after: {after}` is when {play} starts, since there's nothing of that here to say when its cue comes")
+                return max(before, begins(who, k))
             names = " and ".join(act["play"] for act in queues[who] if "play" in act) or "nothing"
             raise Wrong(f"`after: {after}`: {who} plays {names} here, with no cue `{name}`, "
                         f"or one past its last frame. Its object's doc has them, such as `cues: {{{name}: 13}}`")
@@ -445,7 +452,8 @@ class Play:
         asset = self.stock.get(f"{actor.object}/{spot}", {})
         points = asset.get("points") or {}
         if asset and not asset["items"] and not points:
-            self.note(f"{self.name(asset)} isn't made yet, so nothing is shown there")
+            self.note(f"{self.name(asset)} " + ("is a draft that isn't on this computer" if asset.get("elsewhere") else "isn't made yet") +
+                      ", so nothing that follows it is shown")
             return []
         if not points:
             self.fail(f"nothing can follow {actor.id}.{spot}: that isn't a spot. `assetcraft overlay {actor.object}/{spot} --point x,y` makes one")

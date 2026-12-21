@@ -1,0 +1,10 @@
+{
+ "name": "volt/heavy",
+ "kind": "animation",
+ "accepted": "2026-12-21",
+ "to": "art/volt-heavy.webp",
+ "from": "heavy",
+ "game": {
+  "art/volt-heavy.webp": "af88167de4ccd29d1b73d47e954dab2d3298b97c"
+ }
+}

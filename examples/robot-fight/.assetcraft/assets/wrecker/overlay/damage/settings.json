@@ -1,0 +1,12 @@
+{
+ "kind": "paint",
+ "art": [
+  "art-0.png",
+  "art-1.png",
+  "art-2.png"
+ ],
+ "at": null,
+ "grip": null,
+ "behind": false,
+ "upright": false
+}

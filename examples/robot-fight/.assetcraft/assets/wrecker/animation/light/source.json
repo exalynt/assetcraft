@@ -1,0 +1,10 @@
+{
+ "name": "wrecker/light",
+ "kind": "animation",
+ "accepted": "2026-12-21",
+ "to": "art/wrecker-light.webp",
+ "from": "light",
+ "game": {
+  "art/wrecker-light.webp": "88ed21e3bc27b494057a14dea0e58ec56118ad8e"
+ }
+}

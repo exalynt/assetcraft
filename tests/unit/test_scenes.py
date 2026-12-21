@@ -45,6 +45,7 @@ STOCK = [
     asset("toad", "splash", [50] * 4, type="effect", origin=[32, 40], own=[0, 0, 64, 64]),
     asset("toad", "glow", [50] * 4, loop=True, type="effect", origin=[32, 32], own=[0, 0, 64, 64]),
     asset("toad", "belly", kind="overlay", points={"draft": {"hop": [{"x": 10 + n, "y": 20, "turn": 0, "seen": 1} for n in range(4)]}}),
+    *({**asset("toad", name), "items": [], "elsewhere": True, "cues": ["land"]} for name in ("leap", "tail")),
     sound("toad", "croak", 0.5), worn("toad", ["idle", "hop"]),
 ]
 
@@ -216,13 +217,28 @@ def test_what_is_not_accepted_is_an_outline_that_takes_as_long():
     assert "object:toad#hop isn't accepted yet" in found["notes"]
 
 
-def test_what_is_not_made_yet_is_no_mistake_and_its_cues_come_halfway():
-    unmade = [{**asset("toad", name), "items": []} for name in ("punch", "nose")]
-    script = [{"toad": {"play": "punch"}, "frog": {"play": "hop", "after": "toad.hit"},
-               "add": {"shows": "object:toad#splash", "follows": "toad.nose", "after": "toad.hit"}}, {"wait": 100}]
-    found = scene(script, stock=STOCK + unmade)
-    assert not found["wrong"] and starts(found, "frog") == [("idle", 0), ("hop", 300), ("idle", 700)] and found["script"]["steps"] == [0, 700]
-    assert any("toad#punch isn't made yet" in note for note in found["notes"]) and any("toad#nose isn't made yet" in note for note in found["notes"])
+def test_what_waits_for_a_draft_that_is_not_here_comes_when_it_starts():
+    told = scene([{"toad": {"play": "leap", "after": 200}, "add": {"shows": "object:toad#splash", "at": [1, 2], "after": "toad.land"}}])
+    assert not told["wrong"] and starts(told) == [("splash", 200)]
+    assert "object:toad#leap is a draft that isn't on this computer" in told["notes"]
+
+
+def test_nothing_follows_a_spot_that_is_a_draft_elsewhere():
+    told = scene([{"toad": {"play": "hop"}, "add": {"shows": "object:toad#splash", "follows": "toad.tail"}}])
+    assert not told["wrong"] and not starts(told) and any("nothing that follows it is shown" in n for n in told["notes"])
+
+
+def test_what_is_not_made_yet_is_no_mistake_but_a_cue_that_its_doc_does_not_name_is():
+    unmade = [{**asset("toad", name), "items": [], "cues": cues} for name, cues in (("punch", []), ("kick", ["hit"]), ("nose", []))]
+    added = {"shows": "object:toad#splash", "follows": "toad.nose", "after": "toad.hit"}
+    for move in ("punch", "kick"):
+        told = scene([{"toad": {"play": move, "after": 200}, "frog": {"play": "hop", "after": "toad.hit"}, "add": added}], stock=STOCK + unmade)
+        assert not told["wrong"] and starts(told, "frog")[1] == ("hop", 200)
+        assert any("toad#nose isn't made yet" in n for n in told["notes"])
+    queue = scene([{"toad": [{"play": "punch"}, {"play": "hop"}], "frog": {"play": "hop", "after": "toad.land"}}], stock=STOCK + unmade)
+    assert starts(queue, "frog")[1] == ("hop", 900), "the one that has it says when"
+    typo = scene([{"toad": {"play": "kick"}, "frog": {"play": "hop", "after": "toad.hut"}}], stock=STOCK + unmade)
+    assert any("no cue `hut`" in w for w in typo["wrong"])
 
 
 def test_something_can_be_tried_in_place_of_what_is_written():

@@ -1,0 +1,47 @@
+{
+ "name": "music/menu",
+ "kind": "music",
+ "accepted": "2026-12-21",
+ "to": "sound/music-menu.mp3",
+ "from": "menu",
+ "game": {
+  "sound/music-menu.mp3": "f9f3278595813ca6fff1f068f7959b04c021f7b5"
+ },
+ "file": "menu-s1-loop.mp3",
+ "recipe": [
+  {
+   "what": "menu",
+   "kind": "music",
+   "from": [
+    "menu-s1.mp3"
+   ],
+   "seconds": 33.6,
+   "loop": {
+    "first": 40.512,
+    "second": 74.112,
+    "fade": 0.25
+   },
+   "file": "menu-s1-loop.mp3"
+  },
+  {
+   "text": "fighting game menu music, low pulsing synth bass, muted distorted electric guitar, sparse metallic industrial drums, cool and tense, waiting for a fight, steady, instrumental, no intro, no outro, no fade out",
+   "lyrics": null,
+   "bpm": 100,
+   "key": "E minor",
+   "seed": 1,
+   "duration": 80.0,
+   "model": "ace_step_1.5_turbo_aio.safetensors",
+   "kind": "music",
+   "what": "menu",
+   "file": "menu-s1.mp3",
+   "seconds": 80.04,
+   "level": -23.0
+  }
+ ],
+ "files": {
+  "menu-s1.mp3": {
+   "sha1": "a51f66f1327588e0538af99fc6ce983a202a0e0b",
+   "only": "on the computer it was made on"
+  }
+ }
+}

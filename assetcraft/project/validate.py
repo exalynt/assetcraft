@@ -29,6 +29,10 @@ def validate(a):
                                     f"{home_of(root, o.id, x.kind, x.id).relative_to(root)}/source.json"))
             if not x.entry and o.doc:
                 notes.append((path, f"{name}, {x.type}, isn't in its doc"))
+        if away := [x.id for x in o.assets if x.elsewhere]:
+            some = f"{', '.join(away[:5])}{f' and {len(away) - 5} more' if len(away) > 5 else ''}"
+            notes.append((o.doc.path, f"{some} {'is a draft that isn' if len(away) == 1 else 'are drafts that aren'}'t on this computer. Git leaves "
+                                      "drafts out, so `assetcraft accept` what others need where it was made, and commit that"))
         if not o.doc:
             notes.append((None, f"object:{o.id} has assets and no doc"))
     for path in files(root):

@@ -1,0 +1,68 @@
+{
+ "name": "volt/jump",
+ "kind": "action",
+ "size": 128,
+ "fine": 5,
+ "frames": 29,
+ "seed": 1,
+ "strong": false,
+ "pieces": false,
+ "drawings": 12,
+ "prompt": "Pixel art game sprite, crisp dark outlines, flat colors, plain flat grey background, fixed camera, full body in view. A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a big blue fist on its back arm and heavy armored boots, facing right. Snappy game animation with clear, exaggerated poses. It crouches down low, then jumps straight up high into the air with its knees tucked up, then lands back on both feet with bent knees, and straightens up. The complete movement, from start to finish, happens within this one short shot of 29 frames, about 1.8 seconds: it starts at once, and it is back in its starting pose at the end. It keeps the same size and the same parts. No smoke, no fire, no sparks, no dust.",
+ "sprite": ".assetcraft/assets/volt/volt-knight-s3.png",
+ "character": "A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a big blue fist on its back arm and heavy armored boots",
+ "does": "It crouches down low, then jumps straight up high into the air with its knees tucked up, then lands back on both feet with bent knees, and straightens up",
+ "facing": "right",
+ "effects": [],
+ "plan": [
+  [
+   0,
+   6
+  ],
+  [
+   3,
+   4
+  ],
+  [
+   5,
+   2
+  ],
+  [
+   6,
+   4
+  ],
+  [
+   8,
+   2
+  ],
+  [
+   9,
+   6
+  ],
+  [
+   12,
+   2
+  ],
+  [
+   13,
+   4
+  ],
+  [
+   15,
+   2
+  ],
+  [
+   16,
+   4
+  ],
+  [
+   18,
+   6
+  ],
+  [
+   28,
+   4
+  ]
+ ],
+ "drawn": 29
+}

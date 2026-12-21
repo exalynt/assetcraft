@@ -1,0 +1,10 @@
+{
+ "name": "wrecker/stand",
+ "kind": "animation",
+ "accepted": "2026-12-21",
+ "to": "art/wrecker-stand.webp",
+ "from": "stand",
+ "game": {
+  "art/wrecker-stand.webp": "56c9e44407c0cade8d97bc7958866f53d0026535"
+ }
+}

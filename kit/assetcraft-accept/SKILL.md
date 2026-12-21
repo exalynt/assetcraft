@@ -31,6 +31,7 @@ assetcraft clean --comfyui --yes                                         # the c
 | "What's still open?" | `assetcraft list --status draft`, and `--status "to make"` |
 | "Let me see them", "do these fit together?" | **Open the canvas**, as below |
 | "How does it look in the game?", "show me the fight" | Open one of its scenes there, or make one with `assetcraft-scenes` |
+| "I want this on my other computer", "the others need it too" | **Accept it**, and tell them to commit and push it with `.assetcraft/`. Drafts never leave this computer |
 | "Clean up" | Go through the drafts with them: accept each, throw it away, or leave it |
 
 Liking one thing accepts that one, and not the rest. If it isn't clear which version they mean, ask.
@@ -59,6 +60,12 @@ Liking one thing accepts that one, and not the rest. If it isn't clear which ver
 - Accept an animation before the overlays and sequences that use it.
 - An effect's code in `.assetcraft/` is JavaScript. If the project's linter complains about it, have it skip that folder.
 - Don't commit unless the user asks. `.assetcraft/` goes in the same commit as the art, so say so.
+
+## With others, or on another computer
+
+- **Accepting is how an asset is shared**, since git leaves drafts out. It doesn't have to be final, so say that if they hold back: good enough for now is fine, and a better one can be accepted over it later.
+- `not on this computer` in `list`, or in a note of `validate`, is a draft that was made elsewhere. Nothing is broken. Don't make it again to fill the gap: tell the user, who can accept it where it was made, commit and push. Make a new one only if they ask.
+- What's accepted can be changed on any computer, as below. Only new versions need ComfyUI.
 
 ## Changing one that's accepted
 

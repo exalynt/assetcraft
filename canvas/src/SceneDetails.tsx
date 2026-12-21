@@ -1,5 +1,5 @@
 /* What's in the scene that's selected, and everything that the object that's picked in it is made of. */
-import { KindIcon, Line } from "./kinds.tsx";
+import { ELSEWHERE, KindIcon, Line } from "./kinds.tsx";
 import { SCENE, TYPES } from "./layout.ts";
 import { versionsOf } from "./player.ts";
 import { overOf, pick, tryOut, usePlayed, useScene } from "./scene.ts";
@@ -177,7 +177,7 @@ function Part({ id, asset, clicked, placed, tried }: { id: string; asset: Asset;
         className="row on"
         disabled={!entry || worn}
         aria-pressed={tries ? here : undefined}
-        title={entry && !worn ? what : asset.description}
+        title={entry && !worn ? what : asset.elsewhere ? ELSEWHERE : asset.description}
         onClick={go}
       >
         <Pic asset={asset} />
@@ -186,7 +186,9 @@ function Part({ id, asset, clicked, placed, tried }: { id: string; asset: Asset;
           {near.length > 0 && <small>{near.join(", ")}</small>}
         </span>
         {here && <span className="here">here</span>}
-        {asset.status !== "accepted" && <span className={asset.status === "draft" ? "draft" : "todo"}>{asset.status}</span>}
+        {asset.status !== "accepted" && (
+          <span className={asset.status === "draft" && !asset.elsewhere ? "draft" : "todo"}>{asset.elsewhere ? "draft elsewhere" : asset.status}</span>
+        )}
         {sound && <Line name={playing ? "pause" : "play"} size={17} />}
         <KindIcon type={asset.type} size={17} />
       </button>
