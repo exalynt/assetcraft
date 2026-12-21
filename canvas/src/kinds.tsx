@@ -2,6 +2,9 @@ import type { AssetType } from "./types.ts";
 
 type Kind = { name: string; one: string; color: string; d: string; stroke?: number };
 
+/* What there is to say of a draft in a clone, or on another computer than the one it was made on. */
+export const ELSEWHERE = "Its draft isn't on this computer, since git leaves drafts out. Accept it where it was made, and commit that";
+
 /* The types assetcraft makes. With the collections, groups and objects a game has, they're all the canvas goes by. */
 export const KINDS: Record<AssetType, Kind> = {
   sprite: {

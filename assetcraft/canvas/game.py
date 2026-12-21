@@ -126,9 +126,10 @@ def asset_of(root, asset, log_of, moves, palette, used):
         pick = asset.name if asset.kind in BY_NAME else next(
             str(p.relative_to(root)) for p in asset.drafts if p.stem == name)
         add(path.name, asset.id if asset.kind in ("animation", "sequence") else name, path, facts, on, draft=True, pick=pick)
-    to = asset.accepted["to"] if asset.accepted else None
+    to, cues = asset.accepted["to"] if asset.accepted else None, (asset.entry or {}).get("cues")
     return {"id": key, "object": asset.object, "name": asset.id, "type": asset.type, "kind": asset.kind, "status": asset.status, "listed": bool(asset.entry),
-            "working": bool(asset.drafts), "description": str((asset.entry or {}).get("description") or ""), "items": items,
+            "working": bool(asset.drafts), "elsewhere": asset.elsewhere, "cues": sorted(map(str, cues)) if isinstance(cues, dict) else [],
+            "description": str((asset.entry or {}).get("description") or ""), "items": items,
             **related(root, asset, log_of), "to": to or (place_for(asset, used) if asset.drafts else None), "inGame": bool(to)}
 
 

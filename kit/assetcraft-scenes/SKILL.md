@@ -118,7 +118,7 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 4. **`validate`, then look at it yourself**: read the page that `assetcraft scene preview` prints. Check that feet stay on the floor, that each hit touches what it hits, that nobody slides while standing, and that whoever goes left faces left. Fix that before the user sees it.
 5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself, and has all scenes under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
 
-`note:` lines say what isn't shown as it will be, such as an asset that isn't made. They aren't mistakes.
+`note:` lines say what isn't shown as it will be, such as an asset that isn't made, or a draft that isn't on this computer. They aren't mistakes.
 
 ## What the user can do there
 

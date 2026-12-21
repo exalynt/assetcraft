@@ -266,7 +266,8 @@ step up, unless it's alone in its own:
 | `after`, `ms`, `flip`, `stay`, `volume` | As above. `stay` keeps it to the end |
 
 Nothing in a scene reacts to anything: there are no hits that count, no input and no physics. What
-isn't made yet is an outline with its name.
+isn't made yet, or is a draft on another computer, is an outline with its name. What waits for a cue of that
+comes when it starts, since only its frames say when the cue is.
 
 ## Drafts and accepted ones
 
@@ -288,6 +289,20 @@ accept another it's replaced.
 **assetcraft doesn't keep old versions. Git does.** If you may want to go back to an accepted
 version, commit it before you accept another: the game's file, and `.assetcraft/`. Drafts
 are never in git, so a version you didn't accept is gone for good.
+
+### On another computer, or with others
+
+**Accepting is how an asset gets to everyone else**, and to your own other computer. Accept it, commit
+the game's file with `.assetcraft/`, and push. It doesn't have to be final: accept what's good enough for
+now, and accept a better one over it later.
+
+Whoever pulls that can use it, play it in the scenes, and go on with it: retime an animation, touch up its
+drawings, make its overlays again. None of that needs a GPU. Only making new versions needs ComfyUI.
+
+A doc is in git and its drafts aren't, so a clone can have the word `draft` for an asset without any version
+of it. `list`, `validate` and the canvas say then that it isn't on this computer, and a scene shows an outline
+with its name. That's nothing wrong. Two more things stay on the computer they were made on: the large pictures
+that a sprite was drawn from, and saved voices.
 
 ## Commands
 

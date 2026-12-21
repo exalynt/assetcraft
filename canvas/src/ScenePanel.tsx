@@ -1,5 +1,5 @@
 /* What's in a scene, and everything that the one that's picked is made of. */
-import { KindIcon, Line } from "./kinds.tsx";
+import { ELSEWHERE, KindIcon, Line } from "./kinds.tsx";
 import { TYPES } from "./layout.ts";
 import { versionsOf } from "./player.ts";
 import { openScene, pick, toBoard, tryOut, useScene } from "./scene.ts";
@@ -163,7 +163,7 @@ function Part({ asset, clicked, placed, tried }: { asset: Asset; clicked: boolea
         className="row on"
         disabled={!entry || worn}
         aria-pressed={tries ? here : undefined}
-        title={entry && !worn ? what : asset.description}
+        title={entry && !worn ? what : asset.elsewhere ? ELSEWHERE : asset.description}
         onClick={go}
       >
         <Pic asset={asset} />
@@ -172,7 +172,9 @@ function Part({ asset, clicked, placed, tried }: { asset: Asset; clicked: boolea
           {near.length > 0 && <small>{near.join(", ")}</small>}
         </span>
         {here && <span className="here">here</span>}
-        {asset.status !== "accepted" && <span className={asset.status === "draft" ? "draft" : "todo"}>{asset.status}</span>}
+        {asset.status !== "accepted" && (
+          <span className={asset.status === "draft" && !asset.elsewhere ? "draft" : "todo"}>{asset.elsewhere ? "draft elsewhere" : asset.status}</span>
+        )}
         {sound && <Line name={playing ? "pause" : "play"} size={17} />}
         <KindIcon type={asset.type} size={17} />
       </button>

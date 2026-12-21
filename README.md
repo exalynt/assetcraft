@@ -347,6 +347,16 @@ It asks before keeping more than 1 MB. The large picture that a sprite was made 
 on your computer, in `~/.local/share/assetcraft/originals/`. Without it, its prompt and
 seed make it again.
 
+### Work on it together, or on another computer
+
+Git leaves drafts out, so accepting is how an asset gets to everyone else. Accept it,
+commit your art and `.assetcraft/`, and push. It doesn't have to be final: accept what's
+good enough for now, and a better one over it later.
+
+Whoever pulls it can go on from there: retime an animation, touch it up, play it in a
+scene. Only making new versions needs ComfyUI. What's still a draft on your computer is
+listed on theirs as `not on this computer`.
+
 ### Throw drafts away
 
 ```bash

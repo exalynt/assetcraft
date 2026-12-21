@@ -34,6 +34,10 @@ export type Asset = {
   /* Whether its object's doc has it. */
   listed: boolean;
   working: boolean;
+  /* It's a draft, and no version of that is on this computer, since git leaves drafts out. */
+  elsewhere: boolean;
+  /* The moments that its doc names. */
+  cues: string[];
   description: string;
   items: Item[];
   to: string | null;

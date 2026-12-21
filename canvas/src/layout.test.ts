@@ -28,7 +28,7 @@ function asset(object: string, name: string, type: AssetType, versions: string[]
     picture: { w: size, h: size, cols: frames || 1, rows: 1, steps: Array.from({ length: frames }, (_, i) => [i, 100]) },
   }));
   const working = items.some((i) => i.draft);
-  const about = { kind: type, listed: true, working, description: "", to: null, inGame: !working, with: [], from: [] };
+  const about = { kind: type, listed: true, working, elsewhere: false, cues: [], description: "", to: null, inGame: !working, with: [], from: [] };
   return { id, object, name, type, status: working ? "draft" : "accepted", items, ...about };
 }
 
