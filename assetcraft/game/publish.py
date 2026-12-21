@@ -19,12 +19,14 @@ from ..animation.takes import same_take, save_animation, sprite_of
 from ..effects.effect import write_sheet
 from ..effects.own import is_own
 from ..shared.docs import list_in_doc, read
-from ..shared.files import HOME, digest, drafts_in, kept_here, portable, size
+from ..shared.files import digest, drafts_in, kept_here, portable, size
+from ..sound.voices import keep_for, say_voice
 from .clean import files_of, remove, show
 from .export import Taken, Wrong, copy_out, exports_of, finished_name, plan, replaceable, waiting, with_place, write_record
 from .made import SOUNDS, find, items, logged, type_of
 from .sources import Keeper, home_of, originals, records, save_sequence
 
+DRAWN = ("pixelate", "cutout", "touchup", "repeat", "ui", "cut")  # the steps from one picture to the next
 MOST = 1_000_000  # bytes of sources for one asset, without --big
 
 
@@ -97,10 +99,7 @@ def stage(root, item, name, a, here, large, made, before):
         print(f"note: nothing says how {item.path.name} was made, so it can be put back, and not made again")
     # The finished file is the sound or the picture itself, so there's no second copy among what it's made from.
     finished, suffix = item.path, item.path.suffix.lower()
-    if item.kind in SOUNDS:
-        if any(s.get("profile") for s in steps):
-            print("note: its saved voice is only on this computer, in", HOME / "voices")
-    elif (suffix := picture_suffix(a.to, before, item.path.name)) != item.path.suffix:
+    if item.kind not in SOUNDS and (suffix := picture_suffix(a.to, before, item.path.name)) != item.path.suffix:
         finished = made / f"{name}{suffix}"
         Image.open(item.path).save(finished, **({"lossless": True, "method": 6, "exact": True} if suffix == ".webp" else {}))
     return {"file": item.path.name, "recipe": steps, "files": keeper.files}, {f"{name}{suffix}": finished}
@@ -202,6 +201,9 @@ def publish(root, a):
     going = [p for p in going if p.suffix != ".js" or any(digest(p) == digest(q) for q in place.rglob("*.js"))]
     gone, stay, room = remove(root, going)
     list_in_doc(root, item.object, name, kind)
+    if item.kind == "voice":
+        keep_for(root, record["recipe"])
+        say_voice(root, item.object, record["recipe"])
     if item.kind == "picture" and (old := overlays.on_another(item.object, name)):
         print(f"for {name} as it was before: {', '.join(old)}. Run `assetcraft overlay {item.object}`, and publish what it makes")
     print(f"cleared away: {show(root, gone)}, {room}")
@@ -236,7 +238,7 @@ def drawn_for(root, item, record):
         return []
     log_of, doc = logged(drafts_in(root) / item.object), read(root).object(item.object)
     listed = {e["id"] for e in doc.assets} if doc else set()
-    drawn = {Path(f).name for step in record.get("recipe", []) if step["kind"] in ("pixelate", "cutout", "repeat", "ui", "cut") for f in step["from"]}
+    drawn = {Path(f).name for step in record.get("recipe", []) if step["kind"] in DRAWN for f in step["from"]}
     rough = {(i.kind, i.what) for i in items(root, item.object) if i.path and i.path.name in drawn and i.what not in listed
              and (log_of.get(i.path.name, {}).get("kind") in ("image", "cutout", "repeat") or i.what.startswith(f"{item.what}-"))}
     return [p for kind, what in rough for p in files_of(root, item.object, kind, what)]

@@ -1,0 +1,26 @@
+{
+ "name": "wrecker/beeps",
+ "kind": "sfx",
+ "published": "2026-12-21",
+ "from": "beeps",
+ "finished": {
+  ".assetcraft/published/wrecker/beeps.mp3": "c41d6cb08d291a815feec516292b3481c5724de1"
+ },
+ "file": "beeps-s2-2.mp3",
+ "recipe": [
+  {
+   "text": "an evil giant robot speaking in low menacing beeps, deep distorted electronic warbles and growling synth chirps, angry droid speech, close, dry, no music",
+   "seed": 2,
+   "duration": 1.8,
+   "model": "stable_audio_3_small_sfx.safetensors",
+   "kind": "sfx",
+   "what": "beeps",
+   "file": "beeps-s2-2.mp3",
+   "seconds": 1.91,
+   "level": -18.0
+  }
+ ],
+ "exported": {
+  "web/assets/wrecker/beeps.mp3": "c41d6cb08d291a815feec516292b3481c5724de1"
+ }
+}

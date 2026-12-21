@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { publish, type Step } from "./api.ts";
+import { publish, watch, type Step } from "./api.ts";
 
 const [TOAD, IMP] = ["toad/toad/sprite", "imp/imp/sprite"];
 const came = (asset: string) => ({ asset, ok: true, to: [], left: {}, said: "" });
@@ -42,5 +42,43 @@ describe("publishing", () => {
   it("says why when it was refused", async () => {
     answers([JSON.stringify({ ok: false, said: "One of those isn't there anymore." })], false, 404);
     expect(await publish(picks, () => {})).toEqual({ ok: false, said: "One of those isn't there anymore." });
+  });
+});
+
+describe("watching for changes", () => {
+  it("holds no connection while the page isn't seen, or a few tabs would leave none for the pictures", () => {
+    const page = Object.assign(new EventTarget(), { hidden: false });
+    const open = new Set<object>();
+    class Source {
+      onmessage?: (e: { data: string }) => void;
+      constructor() {
+        open.add(this);
+      }
+      close() {
+        open.delete(this);
+      }
+    }
+    vi.stubGlobal("document", page);
+    vi.stubGlobal("EventSource", Source);
+    const seen = (is: boolean) => {
+      page.hidden = !is;
+      page.dispatchEvent(new Event("visibilitychange"));
+    };
+    const stamps: string[] = [];
+    const stop = watch(
+      (stamp) => stamps.push(stamp),
+      () => {},
+    );
+    expect(open.size).toBe(1);
+    seen(false);
+    expect(open.size).toBe(0);
+    seen(true);
+    seen(true);
+    expect(open.size).toBe(1);
+    [...(open as Set<Source>)][0].onmessage!({ data: "7" });
+    expect(stamps).toEqual(["7"]);
+    stop();
+    seen(true);
+    expect(open.size).toBe(0);
   });
 });

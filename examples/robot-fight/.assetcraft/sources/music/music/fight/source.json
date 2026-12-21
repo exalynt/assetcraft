@@ -4,46 +4,46 @@
  "published": "2026-12-21",
  "from": "fight",
  "finished": {
-  ".assetcraft/published/music/fight.mp3": "f13aae7592effd153f3d0ead6388343734566aeb"
+  ".assetcraft/published/music/fight.mp3": "ce11b53dc1dbef2ce210b953ee0e3754c14e5aaf"
  },
- "file": "fight-s2-loop.mp3",
+ "file": "fight-s31-5-loop.mp3",
  "recipe": [
   {
    "what": "fight",
    "kind": "music",
    "from": [
-    "fight-s2.mp3"
+    "fight-s31-5.mp3"
    ],
-   "seconds": 48.0,
+   "seconds": 58.537,
    "loop": {
-    "first": 32.4267,
-    "second": 80.4267,
+    "first": 20.096,
+    "second": 78.6327,
     "fade": 0.25
    },
-   "file": "fight-s2-loop.mp3"
+   "file": "fight-s31-5-loop.mp3"
   },
   {
-   "text": "fighting game battle theme, driving synth bass, distorted electric guitar stabs, metallic industrial drums, aggressive and energetic, steady, instrumental, no intro, no outro, no fade out",
+   "text": "dark 16-bit arcade fighting game battle music, FM synthesis sound chip, gritty FM slap bass riff, menacing minor key synth lead, crunchy low-fi sampled drums, fast breakbeats, short distorted guitar stabs, tense and aggressive, steady, instrumental, no intro, no outro, no fade out",
    "lyrics": null,
-   "bpm": 140,
+   "bpm": 160,
    "key": "E minor",
-   "seed": 2,
+   "seed": 31,
    "duration": 110.0,
    "model": "ace_step_1.5_turbo_aio.safetensors",
    "kind": "music",
    "what": "fight",
-   "file": "fight-s2.mp3",
+   "file": "fight-s31-5.mp3",
    "seconds": 110.04,
    "level": -23.0
   }
  ],
  "files": {
-  "fight-s2.mp3": {
-   "sha1": "78b931a12065e7a9444d8d853bc9fcd7e13cde67",
+  "fight-s31-5.mp3": {
+   "sha1": "59ba849229d3e58d3131181a89392cc6e28382b0",
    "only": "on the computer it was made on"
   }
  },
  "exported": {
-  "web/assets/music/fight.mp3": "f13aae7592effd153f3d0ead6388343734566aeb"
+  "web/assets/music/fight.mp3": "ce11b53dc1dbef2ce210b953ee0e3754c14e5aaf"
  }
 }

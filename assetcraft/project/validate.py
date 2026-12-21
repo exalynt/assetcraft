@@ -2,13 +2,16 @@
 import json
 import re
 import sys
+from pathlib import Path
 
 from ..game.export import EXAMPLE, exports_of, wrong_pattern
 from ..scenes.scene import all_worked_out
+from ..scenes.script import KINDS
 from ..scenes.states import states_of, wrong_states
-from ..shared.docs import ENTRY, FIELDS, HEX, ID, STYLE, TYPES, files
+from ..shared.docs import ENTRY, FIELDS, HEX, ID, SOUNDS, STYLE, TYPES, files
 from ..shared.docs import a as a_
-from ..shared.files import repo
+from ..shared.files import repo, voices_in
+from ..sound.voices import named, profiles, saved_in, slug, spoken, voice_of, where
 from .assets import all_of
 from .manifest import checked, without, wrong_place
 
@@ -40,6 +43,7 @@ def validate(a):
                 notes.append((path, f"{name}, {x.type}, isn't in its doc"))
         if not o.doc:
             notes.append((None, f"object:{o.id} has assets and no doc"))
+    notes += voice_notes(root, docs)
     stale, late = checked(root, docs, objects)
     if stale:
         notes.append((stale[0], "the manifest isn't what's published anymore, or isn't there yet. Run: assetcraft export"))
@@ -58,6 +62,24 @@ def validate(a):
         n = len(docs.all)
         print(f"{n} doc{'s' if n != 1 else ''}, " + (f"{len(wrong)} thing{'s' if len(wrong) != 1 else ''} wrong" if wrong else "nothing wrong"))
     sys.exit(bool(wrong))
+
+
+def voice_notes(root, docs):
+    """What keeps an object from having its next line in the voice of the last one."""
+    said, used = spoken(root), set()
+    for doc in docs.of("object"):
+        own, names = voice_of(doc), said.get(doc.id, [])
+        used |= {slug(n) for n in [*names, *([own] if own else [])]}
+        if own and not where(own, root):
+            yield doc.path, f"its `voice`, {own}, isn't on this computer or in the project, so no line can be made in it here"
+        if names and "voice" not in doc.data:
+            yield doc.path, f"its published lines are in {' and '.join(names)}, and it has no `voice` that says so"
+        for name in names:
+            if where(name, root) == "only on this computer" and not named(name, profiles()).get("consented"):
+                yield doc.path, f"its lines are in {name}, which is only on this computer. For git to have it: assetcraft voice-profile keep {slug(name)}"
+    for p in saved_in(voices_in(root)):
+        if slug(p["name"]) not in used | {slug(n) for names in said.values() for n in names}:
+            yield Path(p["audio"]), f"nothing speaks in this voice. If it isn't wanted: assetcraft voice-profile delete {slug(p['name'])}"
 
 
 def wrong_said(root, docs, objects):
@@ -96,6 +118,8 @@ def wrong_in(root, docs, doc):
             yield "`collections` is a list, such as [collection:swamp]"
         for ref in inside if isinstance(inside, list) else []:
             yield from wrong_ref(docs, "collections", ref, "collection")
+        if "voice" in data and not voice_of(doc):
+            yield f"`voice` is the name of the saved voice it speaks in, as `assetcraft voice-profile list` has it, and it's {data['voice']!r}"
         yield from wrong_assets(root, docs, doc)
         yield from wrong_states(doc)
 
@@ -148,5 +172,9 @@ def wrong_assets(root, docs, doc):
         cues = e.get("cues", {})
         if not isinstance(cues, dict) or not all(isinstance(k, str) and ID.fullmatch(k) and type(v) is int and v >= 0 for k, v in cues.items()):
             yield f"{name}: `cues` has a name for each moment, and the number of the frame it comes with, such as {{hit: 13}}"
+        if "volume" in e and e.get("type") not in SOUNDS:
+            yield f"{name} has a `volume`, which is only for sounds: {', '.join(SOUNDS)}"
+        elif "volume" in e and not KINDS["volume"][0](e["volume"]):
+            yield f"{name}: `volume`, how loud it is in the sound balance, {KINDS['volume'][1]}, and it has {e['volume']!r}"
         for ref in e["with"] if isinstance(e.get("with"), list) else [e["with"]] if "with" in e else []:
             yield from wrong_ref(docs, f"with` of `{name}", ref, "asset")

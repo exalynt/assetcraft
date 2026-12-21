@@ -10,7 +10,7 @@ import yaml
 from ..animation.sequence import sequence_pictures
 from ..animation.takes import sprite_of
 from ..effects.own import code_of, is_own
-from ..shared.files import digest, kept_here, portable, sources_in
+from ..shared.files import digest, is_file, kept_here, portable, sources_in
 from .made import items, logged
 
 SMALL = 100_000  # bytes. A larger picture that something was drawn from isn't for git
@@ -53,7 +53,7 @@ class Keeper:
 
     def open(self, text):
         """A path from prompts.jsonl, which is from where the command ran: most often the repository's root."""
-        return next((p for p in (self.root / text, self.folder / text, self.folder / Path(text).name) if p.is_file()), None)
+        return next((p for p in (self.root / text, self.folder / text, self.folder / Path(text).name) if is_file(p)), None)
 
     def keep(self, path):
         path = path.resolve()
@@ -77,7 +77,7 @@ class Keeper:
             if name in seen or not (entry := copy.deepcopy(log_of.get(name))):
                 continue
             seen.add(name)
-            for key in ("together", "time", "stays"):
+            for key in ("together", "time", "stays", "sha1"):
                 entry.pop(key, None)
             for key in ("from", "refs", "keep_mask", "palette"):
                 value = entry.get(key)
@@ -92,7 +92,8 @@ class Keeper:
                     elif Path(text).name in log_of:  # gone, but not how it was made
                         text = Path(text).name
                         todo.append(text)
-                        self.files.setdefault(text, {"only": "on the computer it was made on"})
+                        sha1 = log_of[text].get("sha1")  # what it was, for `remake` to know it by
+                        self.files.setdefault(text, ({"sha1": sha1} if sha1 else {}) | {"only": "on the computer it was made on"})
                     elif key != "palette":  # which can be colors
                         print(f"note: {text}, which {name} was made from, is gone")
                         text = portable(self.root, text)

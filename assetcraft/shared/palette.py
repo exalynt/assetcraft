@@ -3,6 +3,8 @@ import re
 import sys
 from pathlib import Path
 
+from .files import is_file
+
 
 def oklab(rgb):
     """sRGB 0-255 to OKLab, where distance is how different two colors look."""
@@ -53,7 +55,7 @@ def read_palette(text):
     import numpy as np
     from PIL import Image
 
-    if Path(text).is_file():
+    if is_file(Path(text)):
         a = np.asarray(Image.open(text).convert("RGBA"))
         colors = np.unique(a[a[..., 3] > 0][:, :3], axis=0)
         if len(colors) > 256:

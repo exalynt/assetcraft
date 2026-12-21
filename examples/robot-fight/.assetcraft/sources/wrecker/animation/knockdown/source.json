@@ -1,0 +1,12 @@
+{
+ "name": "wrecker/knockdown",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "knockdown",
+ "finished": {
+  ".assetcraft/published/wrecker/knockdown.webp": "4081eadf6eb6cad35ba85cae4cf936d68da49add"
+ },
+ "exported": {
+  "web/assets/wrecker/knockdown.webp": "4081eadf6eb6cad35ba85cae4cf936d68da49add"
+ }
+}

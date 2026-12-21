@@ -1,0 +1,12 @@
+{
+ "name": "volt/crown",
+ "kind": "overlay",
+ "published": "2026-12-21",
+ "from": "crown",
+ "finished": {
+  ".assetcraft/published/volt/crown.json": "06908bfcee891b8dd6b665632725e51e92edf923"
+ },
+ "exported": {
+  "web/assets/volt/crown.json": "06908bfcee891b8dd6b665632725e51e92edf923"
+ }
+}

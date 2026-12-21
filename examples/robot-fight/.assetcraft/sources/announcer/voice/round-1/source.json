@@ -1,0 +1,26 @@
+{
+ "name": "announcer/round-1",
+ "kind": "voice",
+ "published": "2026-12-21",
+ "from": "round-1",
+ "finished": {
+  ".assetcraft/published/announcer/round-1.mp3": "dbcd0c5ceec228a79ee6a98e373c6ae5127747bc"
+ },
+ "file": "round-1-s1.mp3",
+ "recipe": [
+  {
+   "text": "Round one!",
+   "profile": "Robot Fight titan",
+   "seed": 1,
+   "model": "Qwen3-TTS-12Hz-1.7B-Base",
+   "kind": "voice",
+   "what": "round-1",
+   "file": "round-1-s1.mp3",
+   "seconds": 0.86,
+   "level": -23.0
+  }
+ ],
+ "exported": {
+  "web/assets/announcer/round-1.mp3": "dbcd0c5ceec228a79ee6a98e373c6ae5127747bc"
+ }
+}

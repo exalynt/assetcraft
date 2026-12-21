@@ -1,0 +1,12 @@
+{
+ "name": "volt/land",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "land",
+ "finished": {
+  ".assetcraft/published/volt/land.webp": "2a85753663891cbd3ccf3c7d06bba12b4045436a"
+ },
+ "exported": {
+  "web/assets/volt/land.webp": "2a85753663891cbd3ccf3c7d06bba12b4045436a"
+ }
+}

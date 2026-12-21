@@ -8,16 +8,20 @@ description: Make sound effects for a game, an app, a video or any other project
 ```bash
 assetcraft sfx "wooden chest creaks open, then a bright sparkle" --name chest/open -d 3 -n 3     # seeds 1 to 3
 assetcraft sfx "wooden chest creaks open slowly, then one soft chime" --name chest/open -d 3 --seed 2   # changed as they asked
+assetcraft sfx --like robot/step --name robot/step-2 -n 3      # variations of a finished one, for what's heard over and over
 assetcraft loop .assetcraft/drafts/swamp/rain-s1.mp3           # for rain, crickets or a motor, which the code repeats
 assetcraft level .assetcraft/drafts/chest/*.mp3                # how loud each one is
 assetcraft level .assetcraft/drafts/chest/open-s2.mp3 --to -30 # a quieter copy, open-s2-level.mp3
 assetcraft look chest/open                                     # for you: the wave of each version, and when it's first heard and loudest
 assetcraft encode some.wav                          # to MP3
+assetcraft balance chest/open=0.4                              # how loud it is beside the project's other sounds. Without any, it lists them all
 assetcraft status                                   # is ComfyUI up?
 ```
 
 - About 1 second each once the model is loaded, up to 120 s long. Since they're so quick, make 2 or 3 to choose from.
 - Say what makes the sound, what it does in order, and how it ends: "a heavy iron ball smashes into the ground, deep thud with a little rubble".
+- **End every prompt for an object with the same words**: what its sounds are made of, from its `sound`, and how close or dry they are, from the project's, copied word for word. "One metal footstep, clean servos, tight metal and bright electric snaps, dry and close". That's what makes a set sound like one thing, far more than the seed does. Leave out what it must not sound like, since naming that can bring it in. `assetcraft show <object>/<asset>` has the words of a sound they liked: use its ending again.
+- **For a sound that's heard over and over**, such as footsteps, hits or shots, offer two or three variations, so that it isn't the same recording each time: `--like robot/step --name robot/step-2`. Each is an asset of its own, as long as the first, loudest at nearly the same moment, and in its words, so give none. The code plays a random one. **That's all `--like` is for: having it differ on purpose.** Never use it to make a new sound fit the others, since it only comes near that one sound. Those are made from words with the same ending, as above.
 - Set `-d` near its real length. An effect is mostly 1 to 2 s, and ComfyUI makes nothing under 1 s. For a shorter one, describe a short sound, and the rest is mostly silence or its tail, which the code can cut.
 - **Ambience that goes on** is made 20 to 60 s long, and then `assetcraft loop` joins its end to its start: rain, wind, crickets, a motor. It also writes `-loop-join.mp3`, the join with 5 s on each side, for the user to hear. Say `continuous, steady` in the words, since one loud frog each time round is soon noticed.
 - **For a sound that goes with an animation**, make the two a state of the object, with `assetcraft-organize`, and give the moment of the hit a cue. Most sounds begin with some silence and are loudest later, so one that starts on the hit is heard too late: `assetcraft look <object>/<state>` says when each is loudest beside the cues, and prints the `assetcraft scene tune` command that makes up for it. A sound that swells, such as wind before a blow, may be meant to be off: use your judgment, and let the user hear it.
@@ -26,14 +30,15 @@ assetcraft status                                   # is ComfyUI up?
 
 ## How loud it is
 
-Every sound effect, spoken line and piece of music comes out equally loud, at -23 LUFS, so the same volume in the code means the same for all of them. That isn't a balance yet: a footstep is as loud as an explosion until **the code sets the volume of each one, where it plays it**. Players' own sliders come on top of that.
+Every sound effect, spoken line and piece of music comes out equally loud, at -23 LUFS, so the same volume means the same for all of them. That isn't a balance yet: a footstep is as loud as an explosion until **the sound balance says how loud each one is beside the others**, from 0 to 1. It's written in the sound's entry in its object's doc, goes for it wherever it plays, and is in the manifest for the code. Players' own sliders come on top of that, in the code.
 
-- **When you put one in the code, give it a volume**, such as 0.3 for a footstep and 1 for an explosion. Say it's a guess, for the user to change by ear. How loud things are in the project is theirs to decide.
-- **To let the user hear one in time with what happens**, put it together with its animation as a state of the object, with `assetcraft-organize`, or in a scene, with `assetcraft-scenes`. Both have volumes of their own, to try some out, and the project's stay as they are.
-- **"Too loud" or "too quiet"** is most often about its volume in the project, so change it there. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
+- **When the project starts using one, give it its place in the balance**, with `assetcraft balance`, such as 0.3 for a footstep and 1 for an explosion. Look first at what the others have, and never change those without being asked. Say it's a guess, for the user to change by ear: *Balance*, in the editor of an object or a scene on their canvas, has a slider for each sound, and moves several together. How loud things are in the project is theirs to decide.
+- **The code plays it at the `volume` that the manifest has for it**, and at 1 when it has none. A state's pieces have their final volume there, the balance included, so use that one alone. Without a manifest, write the volume in the code, where it plays it. A project whose code sets its own volumes already goes on that way, unless the user wants them in the balance: both at once would make everything quieter twice.
+- **To let the user hear one in time with what happens**, put it together with its animation as a state of the object, with `assetcraft-organize`, or in a scene, with `assetcraft-scenes`. Both can have it quieter there than elsewhere, with a `volume` of their own.
+- **"Too loud" or "too quiet"** is most often about its place in the balance, so change it there. When it's only so in one state or scene, change its `volume` in that one, which comes on top. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
 - **You can't hear them, but `assetcraft level <files>` measures any sound**, also one from elsewhere: how loud it is, from when to when it's heard, and when it's loudest. Without `--to` it changes nothing.
-- **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change the volume in the code by the difference: half for each 6 dB that the new one is louder.
-- **"Its peak would clip"** means that a very short, sharp sound, such as a click, can't be as loud as the rest, and stays a little quieter. Nothing is wrong with it. Tell the user, and give it more volume in the project.
+- **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change its volume in the balance by the difference: half for each 6 dB that the new one is louder.
+- **"Its peak would clip"** means that a very short, sharp sound, such as a click, can't be as loud as the rest, and stays a little quieter. Nothing is wrong with it. Tell the user, and make the others a little quieter in the balance if it's too soft beside them.
 
 ## Files to review
 

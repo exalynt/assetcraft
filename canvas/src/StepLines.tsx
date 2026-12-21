@@ -1,17 +1,20 @@
 /* The step of a scene that's open in the editor: a line for each that does something in it, and for what comes on by itself, by its time. */
-import type { KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
+import { useShown } from "./AssetList.tsx";
+import { SOUNDS } from "./changing.ts";
 import { addHere, chooseAct } from "./editor.ts";
 import { removeAct, setAct } from "./edits.ts";
-import { Icon, Line } from "./kinds.tsx";
+import { Wave } from "./Frames.tsx";
+import { Icon, KINDS, Line } from "./kinds.tsx";
 import { later } from "./lanes.ts";
 import type { Kind } from "./layout.ts";
 import { exactly } from "./player.ts";
 import type { Doing } from "./ScenePanel.tsx";
-import { scrub, useScene } from "./scene.ts";
+import { seek, useScene } from "./scene.ts";
 import { actsOf, addsOf, calledIn, stepsOf, whoIn, type Spot } from "./scripting.ts";
-import { useCanvas } from "./store.ts";
-import { NAMES, Row, Timeline, useGathered, useSeen, useSlide } from "./Timeline.tsx";
-import type { AssetType, SaidAct, SaidAdded, StepPlayed } from "./types.ts";
+import { loudOf, useCanvas } from "./store.ts";
+import { NAMES, Row, Rule, Timeline, useGathered, useSeen, useSlide } from "./Timeline.tsx";
+import type { AssetType, Entry, SaidAct, SaidAdded, StepPlayed } from "./types.ts";
 
 const FINE = 10; // ms that something is moved by
 const NONE = 500; // ms that something is shown for when it can't be told how long it is
@@ -19,6 +22,8 @@ const NONE = 500; // ms that something is shown for when it can't be told how lo
 export function StepLines({ scene, doc, played, step }: Doing & { step: number }) {
   const game = useCanvas((s) => s.game!);
   const panel = useScene((s) => s.panel);
+  const shown = useShown();
+  useCanvas((s) => s.loud); // how high the waveforms are goes by it
   const said = stepsOf(doc)[step];
   // Each has the same place among the others in every step, however the script lists them.
   const placed = (who: string) => (played.objects ?? []).findIndex((o) => o.key === who);
@@ -38,8 +43,9 @@ export function StepLines({ scene, doc, played, step }: Doing & { step: number }
           <>
             <i aria-hidden="true" className="ends" style={{ left: NAMES + lasts * wide }} />
             <Row high={26} first head={<Only step={step} />}>
+              <Rule to={(x) => part.at + Math.min(lasts - 1, x / wide)} />
               {marks.map((ms) => (
-                <button key={ms} type="button" className="mark-at" style={{ left: ms * wide }} onClick={() => scrub(part.at + ms)}>
+                <button key={ms} type="button" className="mark-at" style={{ left: ms * wide }} onClick={() => seek(part.at + ms)}>
                   {ms / 1000} s
                 </button>
               ))}
@@ -56,7 +62,7 @@ export function StepLines({ scene, doc, played, step }: Doing & { step: number }
                     className="flag still"
                     style={{ left: (f.at - part.at) * wide }}
                     data-tip={`${calledIn(game, played.objects ?? [], f.who)}’s ${f.cue}, at ${exactly(f.at)}`}
-                    onClick={() => scrub(f.at)}
+                    onClick={() => seek(f.at)}
                   >
                     <Line name="flag" size={14} />
                     {f.cue}
@@ -87,7 +93,9 @@ export function StepLines({ scene, doc, played, step }: Doing & { step: number }
             ))}
             {addsOf(said).map((added, n) => {
               const [object, name] = added.shows.replace("object:", "").split("#");
-              const type = game.assets.find((a) => a.object === object && a.name === name)?.type ?? "effect";
+              const asset = game.assets.find((a) => a.object === object && a.name === name);
+              const type = asset?.type ?? "effect";
+              const entry = asset && shown(asset);
               const now = part.adds[n];
               return (
                 <Row key={n} name={name ?? object} kind={type} high={42}>
@@ -98,6 +106,7 @@ export function StepLines({ scene, doc, played, step }: Doing & { step: number }
                       said: added,
                       name: added.follows ? `on ${added.follows.replaceAll("-", " ")}` : (name ?? object),
                       kind: type,
+                      sound: entry?.item.sound && { entry, volume: (added.volume ?? 1) * loudOf(asset!.id) },
                     }}
                     {...{ least: 0, from: (now?.at ?? part.at) - part.at, ms: now ? now.ms : NONE }}
                   />
@@ -143,8 +152,6 @@ export function toldOf(act: SaidAct): string {
   return [does, place, turns, wears].filter(Boolean).join(", ");
 }
 
-const SOUNDS: AssetType[] = ["sfx", "music", "voice"];
-
 type BarProps = {
   scene: string;
   step: number;
@@ -152,6 +159,8 @@ type BarProps = {
   said: SaidAct | SaidAdded;
   name: string;
   kind: Kind | null;
+  /* The waveform of one that's heard, as high as it's loud. */
+  sound?: { entry: Entry; volume: number };
   from: number;
   ms: number | null;
   least: number;
@@ -160,7 +169,7 @@ type BarProps = {
 };
 
 /* One thing in it, which is dragged to when it comes on. `from` and `least`, which it can't come before, are in ms from the step's start. */
-function Bar({ scene, step, spot, said, name, kind, from, ms, least, wide, span }: BarProps) {
+function Bar({ scene, step, spot, said, name, kind, sound, from, ms, least, wide, span }: BarProps) {
   const on = useScene((s) => s.act?.who === spot.who && s.act.n === spot.n);
   /* It waits for the same as before, so it still goes along with that. */
   const held = (by: number) => Math.max(least - from, by * FINE);
@@ -174,7 +183,9 @@ function Bar({ scene, step, spot, said, name, kind, from, ms, least, wide, span 
   const ref = useSeen(on);
   const left = (from + held(slide.by + keyed.by)) * wide;
   const width = Math.max(26, Math.min(ms ?? Infinity, span - from) * wide - 2);
-  const paint = kind === "effect" ? "shows" : SOUNDS.includes(kind as AssetType) ? "sounds" : "acts-as";
+  const isHeard = !!kind && SOUNDS.includes(kind);
+  const loud = { "--color": isHeard ? KINDS[kind as AssetType].color : undefined, "--loud": Math.max(0.15, sound?.volume ?? 1) } as CSSProperties;
+  const paint = kind === "effect" ? "shows" : isHeard ? "sounds" : "acts-as";
   const key = (e: KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") pick();
     else if (e.key === "Delete" || e.key === "Backspace") void removeAct(scene, step, spot);
@@ -189,15 +200,15 @@ function Bar({ scene, step, spot, said, name, kind, from, ms, least, wide, span 
         ref={ref}
         type="button"
         className={`block ${paint}`}
-        style={{ left, width }}
+        style={{ left, width, ...loud }}
         aria-pressed={on}
         aria-label={`${name}, from ${exactly(from)} into the step. Move it with the arrow keys`}
         data-tip={name}
         onKeyDown={key}
         {...slide.grab}
       >
-        {kind && <Icon of={kind} size={16} />}
-        {width > 60 && <span className="name">{name}</span>}
+        {sound ? <Wave entry={sound.entry} /> : kind && <Icon of={kind} size={16} />}
+        {!sound && width > 60 && <span className="name">{name}</span>}
       </button>
       {said.ms !== undefined && ms !== null && !slide.by && !keyed.by && from + ms <= span && (
         <End {...{ scene, step, spot, name, ms, wide }} left={left + width} />

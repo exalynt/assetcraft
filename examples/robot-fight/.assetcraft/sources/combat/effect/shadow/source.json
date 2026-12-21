@@ -1,0 +1,50 @@
+{
+ "name": "combat/shadow",
+ "kind": "effect",
+ "published": "2026-12-21",
+ "from": "shadow",
+ "finished": {
+  ".assetcraft/published/combat/shadow.webp": "5716a9c0fd3a816c65391212165d3145f456d203"
+ },
+ "file": "shadow.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "shadow",
+   "file": "shadow.webp",
+   "effect": "combat/shadow.js",
+   "code": "shadow.js",
+   "opts": null,
+   "fps": 15,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 96,
+    "h": 96,
+    "frames": 15,
+    "ms": 67,
+    "loop": true,
+    "origin": [
+     48,
+     48
+    ],
+    "own": [
+     8,
+     40,
+     80,
+     16
+    ]
+   }
+  }
+ ],
+ "files": {
+  "shadow.js": {
+   "sha1": "b36863f84a88781755971be0999a8a79aac7339c"
+  }
+ },
+ "exported": {
+  "web/assets/combat/shadow.webp": "5716a9c0fd3a816c65391212165d3145f456d203"
+ }
+}

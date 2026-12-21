@@ -5,12 +5,13 @@
  */
 import { create } from "zustand";
 import * as api from "./api.ts";
+import { dropLoud } from "./balance.ts";
 import { changeAct } from "./edits.ts";
 import { canPlay, idAt, isState, laid, type Layout } from "./layout.ts";
 import { aloneOf, cellsAt, covers, onward, type Cell } from "./player.ts";
-import { hush, ready, soundFrom } from "./sounds.ts";
+import { balanced, hush, ready, soundFrom } from "./sounds.ts";
 import { backFrom, differs, forDoc, placesIn, without, withTried, type Over } from "./saving.ts";
-import { keep, keepOnce, notKept, putBack, refreshed, stepBack, tryIn, useCanvas, willBe } from "./store.ts";
+import { keep, keepOnce, loudOf, notKept, putBack, quiet, refreshed, stepBack, tryIn, useCanvas, willBe } from "./store.ts";
 import { actAt, addedAt, stepsOf, type Spot } from "./scripting.ts";
 import type { Entry, Placed, Played, Ref, SceneDoc, StepPlayed, Track, Tried } from "./types.ts";
 
@@ -38,8 +39,8 @@ type State = {
   shift: { id: string; key: string; x: number; y: number } | null;
   /* The layer that's pointed at in their list. */
   pointed: string | null;
-  /* What the panel beside the picture is for in the editor, when it isn't for what's picked: all of the object or the scene, what to add, or another cue. */
-  panel: "whole" | "add" | "cue" | null;
+  /* What the panel beside the picture is for in the editor, when it isn't for what's picked: all of the object or the scene, what to add, another cue, or the sound balance. */
+  panel: "whole" | "add" | "cue" | "balance" | null;
   /* The step of a scene's script that's open in the editor, from 0, and what's picked in it. */
   step: number | null;
   act: Spot | null;
@@ -158,7 +159,7 @@ let last = 0;
 
 function sound() {
   const { playing, heard, t } = now();
-  if (playing && heard && t !== null) soundFrom(played()?.script?.sounds ?? [], t);
+  if (playing && heard && t !== null) soundFrom(played()?.script?.sounds ?? [], t, loudOf);
   else hush();
 }
 
@@ -185,11 +186,13 @@ function tick(at: number) {
 export async function play() {
   const script = played()?.script;
   if (!script || now().playing || now().starting) return;
-  const { id, t } = now();
+  const { id } = now();
+  quiet(); // what's heard by itself
   set({ starting: true });
   await ready(script.sounds);
   if (now().id !== id || !now().starting) return; // it was stopped before it began
   const [from, to] = range() ?? [0, script.length];
+  const { t } = now(); // it can have been put elsewhere since
   set({ t: t === null || t < from || t >= to - 1 ? from : t, playing: true, starting: false });
   sound();
   last = performance.now();
@@ -213,6 +216,29 @@ export function scrub(t: number) {
   set({ t, playing: false, starting: false });
   hush();
 }
+
+/* Go to another moment, and on from there if it's playing. Only outside the step that plays by itself does it stop. */
+export function seek(t: number) {
+  const { playing, starting } = now();
+  const to = Math.max(0, Math.min(Math.round(t), (played()?.script?.length ?? 1) - 1));
+  const only = range();
+  if (starting) return set({ t: to });
+  if (!playing || (only && (to < only[0] || to >= only[1]))) return scrub(to);
+  set({ t: to });
+  last = performance.now();
+  sound();
+}
+
+/* Hear it from this moment on, whether it's playing already or not. */
+export function playAt(t: number) {
+  seek(Math.min(t, (played()?.script?.length ?? 0) - 50));
+  void play();
+}
+
+/* Only one is heard at a time: a scene, or a sound by itself. */
+useCanvas.subscribe((s, before) => {
+  if (s.playing && !before.playing) pause();
+});
 
 export function hear(heard: boolean) {
   set({ heard });
@@ -365,6 +391,7 @@ export function nudge({ key, shiftKey }: { key: string; shiftKey: boolean }): bo
 }
 
 export function undo() {
+  if (dropLoud()) return;
   const { put, edit } = stepBack();
   for (const id of put) save(id);
   if (!edit) return;
@@ -433,6 +460,7 @@ export function keepUp() {
       } else if (!id) set({ picked: null });
       if (id) set({ path: s.selected[0] });
     }
+    if (s.loud !== before.loud || s.game !== before.game) balanced(loudOf);
     const other = modeOf(s) !== modeOf(before);
     if (other) {
       if (s.editing?.object) scrub(0);

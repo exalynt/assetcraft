@@ -83,6 +83,7 @@ Write what the skill that makes it needs, so it can go straight into the command
 | An animation with its own sound and effects, as one thing | `assetcraft-organize` | which piece leads, when each of the others comes on, and where. It's a state of the object, for the canvas and the scenes, and makes nothing for the project |
 | Several of the project's things together, to look at: a mock fight, a screen, a level's start | `assetcraft-scenes` | who's in it and where, what they do in order, how long, and which assets it uses. It makes nothing for the project |
 | A sound | `assetcraft-sound-effects` | what makes it, what it does in order, how it ends, its length, 1 s or more |
+| Variations of a sound that's heard over and over, such as a footstep | `assetcraft-sound-effects` | which sound, and how many. Only so that it isn't the same each time, never to have a new sound fit the others |
 | Spoken lines | `assetcraft-sound-voices` | the voice, and the words |
 | Music | `assetcraft-sound-music` | where it plays, the style, the instruments, the mood, its tempo, its length, and whether it loops |
 
@@ -93,6 +94,9 @@ What's needed around that makes nothing itself:
 | Seeing an asset, a state, a scene or a whole object yourself | `assetcraft look <what>` |
 | Showing the user one of those on their running canvas, with a link | `assetcraft link <what>` |
 | What's left until an object, a scene or all of it is a finished set | `assetcraft left <what>` |
+| How loud the project's sounds are beside each other | `assetcraft balance`, as `assetcraft-sound-effects` says |
+| Changing one part of a published picture, and leaving the rest as it is | `assetcraft remake <object>/<asset>`, then as `assetcraft-pixel-generation` says |
+| Fixing a few pixels of a still picture by hand | `assetcraft touchup <object>/<asset>` |
 
 What's in the project already and needs changing, rather than making, is changed from how it was published: see `assetcraft-publish`. When only where or when something comes on is off, the asset is fine: that's in its state, which `assetcraft-organize` tunes.
 
@@ -104,7 +108,7 @@ Don't recommend what these can't do, or what isn't needed:
 - **Several movements in one animation.** Any past the first two or so get dropped. Make two items of it.
 - **Anything see-through, glowing or blurred** in a picture, an animation or an overlay. Their pixels are solid or empty. A ghost is drawn in solid pale colors, and the code can make it see-through. A glow is an effect, or the code's.
 - **Each state of a button, or a button for each word.** One drawing gives all of its states and sizes, and the code writes the words.
-- **A louder or quieter version of a sound.** All of them are made equally loud, and the code sets the volume of each.
+- **A louder or quieter version of a sound.** All of them are made equally loud, and `assetcraft balance` says how loud each is beside the others.
 - **The same tune in several versions.** The model can't play one again. Tracks can share their instruments.
 - **A scene in place of something the project loads.** A scene is only for looking at. What the project plays as one animation is a sequence.
 - **A paid or cloud service.** All of it runs on the user's own computers.

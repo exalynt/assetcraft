@@ -2,10 +2,11 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { toMissing } from "./Ask.tsx";
+import { Volume } from "./BalancePanel.tsx";
 import { canShow, idFrom, isSound, spotsOf } from "./changing.ts";
 import { pickCue, moveCue, step } from "./editor.ts";
 import { removePiece, sayCues, swapPiece } from "./edits.ts";
-import { Field, Num, Share } from "./Fields.tsx";
+import { Field, Num } from "./Fields.tsx";
 import { Icon, Line } from "./kinds.tsx";
 import { columnAt, columnOf, frameAt, inRound, tieOf, waitingFor, type Columns } from "./lanes.ts";
 import { Part, Swap, Top, Way } from "./Panel.tsx";
@@ -57,9 +58,7 @@ export function PiecePanel({ state, piece, lead, columns, length }: PieceProps) 
         <Starts {...{ id, piece, lead, columns, put }} />
         <Ends {...{ piece, length, put }} />
         {piece.sound ? (
-          <Part title="Volume">
-            <Share name="Volume" value={piece.volume ?? 1} set={(volume) => put({ volume })} />
-          </Part>
+          <Volume where={state.short} asset={piece.asset} type={typeOf(piece)} value={piece.volume ?? 1} set={(volume) => put({ volume })} />
         ) : (
           <>
             <Place {...{ piece, lead, put }} />

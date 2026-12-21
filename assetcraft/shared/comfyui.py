@@ -3,6 +3,7 @@ import hashlib
 import http.client
 import json
 import os
+import socket
 import sys
 import time
 import urllib.error
@@ -69,6 +70,24 @@ VOICE_NODE = "FB_Qwen3TTSVoiceDesign"
 CLONE_NODE = "FB_Qwen3TTSVoiceClone"
 
 
+class Busy(SystemExit):
+    """ComfyUI is there, but took too long to answer. It ends the command like `sys.exit`, unless something goes on waiting."""
+
+
+def too_slow(error, base):
+    """Whether a request failed only because ComfyUI is slow. One that couldn't even connect in time says nothing's there, as when it's off."""
+    if isinstance(error, TimeoutError):  # it was connected, and waiting for the answer
+        return True
+    if not isinstance(getattr(error, "reason", None), TimeoutError):
+        return False
+    url = urllib.parse.urlsplit(base)  # connecting took too long, or sending did, which look the same from here
+    try:
+        socket.create_connection((url.hostname, url.port or (443 if url.scheme == "https" else 80)), timeout=5).close()
+    except OSError:
+        return False
+    return True
+
+
 def call(path, body=None, timeout=60, raw=None, content_type=None, method=None, base=BASE):
     data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
     try:
@@ -82,6 +101,9 @@ def call(path, body=None, timeout=60, raw=None, content_type=None, method=None, 
         sys.exit(f"ComfyUI answered {e.code} on {path}: {detail}")
     except (OSError, ValueError, http.client.HTTPException) as e:
         where = "this computer" if base == HERE else f"from {SAID_BY}" if base == BASE and SAID_BY else "the address given"
+        if too_slow(e, base):
+            raise Busy(f"ComfyUI is there, at {base}, {where}, but didn't answer within {timeout}s. "
+                       "It's probably busy with another job, so wait and run the same command again") from None
         other = "change COMFYUI_URL" if SAID_BY == "COMFYUI_URL" else "say where with: assetcraft connect <address>"
         sys.exit(f"ComfyUI isn't reachable at {base}, {where} ({e}). Start it and wait for it to load. If it's somewhere else, {other}")
 
@@ -116,7 +138,10 @@ def run(graph, timeout=1800):
     pid = res["prompt_id"]
     start = time.time()
     while True:
-        hist = json.loads(call(f"/history/{pid}")).get(pid)
+        try:
+            hist = json.loads(call(f"/history/{pid}")).get(pid)
+        except Busy:  # the job is queued all the same
+            hist = None
         if hist and hist.get("status", {}).get("completed") or hist and hist.get("status", {}).get(
                 "status_str") == "error":
             break

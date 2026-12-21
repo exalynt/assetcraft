@@ -2,6 +2,7 @@
 import json
 import sys
 
+from ..animation.since import said_of
 from ..canvas.game import assets_in
 from ..canvas.shown import REST
 from ..game.export import Wrong, exports_of, pattern_of, places
@@ -11,7 +12,11 @@ from ..scenes.script import objects_in, shown_in
 from ..scenes.states import all_states, states_of
 from ..shared.docs import HEX, STYLE
 from ..shared.files import repo
+from ..sound.voices import slug, spoken, voice_of
+from ..sound.voices import where as voice_is
 from .assets import NOT_PUBLISHED, STATUSES, all_of, details, versions
+
+NOWHERE = "not on this computer or in the project"
 
 
 def line_of(root, docs, asset):
@@ -111,6 +116,17 @@ def show_style(over):
             print(f"{key + ':':<7} {value}" + (f"  ({d.ref})" if len(over) > 1 else ""))
 
 
+def show_voices(root, object, doc):
+    """The saved voice that it speaks in, and any other that a published line of it is in."""
+    own, others = voice_of(doc), spoken(root).get(object, [])
+    if own:
+        print(f"voice:  {own}  ({doc.ref}), {voice_is(own, root) or NOWHERE}")
+    for name in others:
+        if not own or slug(name) != slug(own):
+            why = "its doc names another" if own else "its doc names no `voice`"
+            print(f"voice:  {name}, {voice_is(name, root) or NOWHERE}. Published lines are in it, and {why}")
+
+
 def show(a):
     root = repo()
     docs, objects = all_of(root)
@@ -138,7 +154,8 @@ def show(a):
         files = files_of(root, docs, objects, {x[0].name})
         found = [with_damage(y, files.get(f"{y.object}/{y.id}/{y.type}", [])) for y in x]
         if a.json:
-            return print(json.dumps([details(root, docs, y) | {"files": f} for y, f in zip(x, found)], indent=1, default=str))
+            return print(json.dumps([{**details(root, docs, y), "files": f, **({"since": since} if (since := since_of(y)) else {})}
+                                     for y, f in zip(x, found)], indent=1, default=str))
         return [show_asset(root, docs, y, f) for y, f in zip(x, found)]
     doc = o and o.doc
     over, scenes = docs.over(doc), [d.ref for d in docs.of("scene") if id in objects_in(d, all_states(docs))]
@@ -153,6 +170,7 @@ def show(a):
         if d is not doc:
             print(f"in {d.ref}, {d.name}: {text(d.data.get('description') or 'no description yet')}")
     show_style(over)
+    show_voices(root, id, doc)
     if o and o.assets:
         print("assets:")
         for x in o.assets:
@@ -263,11 +281,13 @@ def files_of(root, docs, objects, names):
     return {a["id"]: [built(i, copies) for i in a["items"]] for a in assets_in(root, objects, docs, ids) if f"{a['object']}/{a['name']}" in names}
 
 
-def how_it_goes(state, n, told, frames):
+def how_it_goes(state, n, told, frames, balance=1):
     """How one of a state's pieces goes with the first, for `show --json` and the manifest. `frames` are the first one's, as code has them, and `told`
-    is what's worked out of each."""
+    is what's worked out of each. `balance` is how loud its sound is in the sound balance, so the volume that's said is what it plays at."""
     p, spec = told[n], state.pieces[n]
     out = {k: spec[k] for k in ("size", "follows", "offset", "volume", "behind", "flip") if k in spec} | ({"place": p["place"]} if "place" in p else {})
+    if balance != 1:
+        out["volume"] = round(spec.get("volume", 1) * balance, 3)
     if n == 0:
         return out
     out |= {"starts": p["comes"], "lasts": p["ms"]}
@@ -283,15 +303,16 @@ def pieces_told(root, docs, objects, state, out):
     told = out.get("pieces", [])
     names = {p["shows"].removeprefix("object:").replace("#", "/") for p in told}
     assets = [x for o in objects for x in o.assets if x.name in names]
-    copies, found = copies_of(root, docs, assets), {}
+    copies, found, balance = copies_of(root, docs, assets), {}, {}
     for a in assets_in(root, objects, docs, {n.split("/")[0] for n in names}):
         found |= {i["file"]: built(i, copies) for i in a["items"]}
+        balance[a["id"]] = a["volume"]
     frames, pieces = None, []
     for n, p in enumerate(told):
         one = {k: v for k, v in p.items() if k not in ("asset", "starts", "numbers", "cues", "draft", "comes", "ms", "loop", "file", "by")}
         one |= {"starts": p["comes"], "lasts": p["ms"], **found.get(p.get("file"), {})}
         frames = one.get("sheet", {}).get("frames") if n == 0 else frames
-        one |= how_it_goes(state, n, told, frames)
+        one |= how_it_goes(state, n, told, frames, balance.get(p["asset"], 1))
         if spot := p.get("follows"):
             object = told[0]["shows"].removeprefix("object:").split("#")[0]
             asset = next((x for o in objects for x in o.assets if x.name == f"{object}/{spot}" and x.published), None)
@@ -330,11 +351,27 @@ def show_state(root, docs, objects, o, state, a):
     print(f"\n{o.doc.path.relative_to(root)}")
 
 
+def how_to_change(x, made):
+    """A picture's own way back, which is the large one that it was made from when there is one."""
+    by_hand = f"assetcraft touchup {x.name} for a few pixels"
+    return f"assetcraft remake {x.name} brings back the large picture to draw a part of again, or {by_hand}" if any(
+        s["kind"] == "pixelate" for s in made) else by_hand
+
+
+def since_of(x):
+    """What has changed about its character since an animation was made."""
+    return said_of(x.name) if x.kind == "animation" and (x.published or x.drafts) else []
+
+
 def show_asset(root, docs, x, files):
     print(f"object:{x.object}#{x.id}, {x.type}, {x.status}" + (f": {text(x.entry['description'])}" if x.entry and x.entry.get("description") else ""))
     d = details(root, docs, x)
+    if x.volume != 1:
+        print(f"  in the sound balance: {x.volume:g}")
     for path in d.get("drafts", []):
         print("  draft:", path)
+    for said in since_of(x):
+        print("  note:", said)
     if x.status == NOT_PUBLISHED:
         print("  there are no drafts of it on this computer. Someone else may have some")
     if x.published:
@@ -354,4 +391,6 @@ def show_asset(root, docs, x, files):
                       "sequence": f"assetcraft sequence {x.name}, which puts its file back to change"}[x.kind]
             print("  to change it:", change)
         else:
+            if x.kind == "picture":
+                print("  to change it: " + how_to_change(x, d["made"]))
             print("  what's kept of it:", home_of(root, x.object, x.kind, x.id).relative_to(root))

@@ -68,7 +68,7 @@ export function Tips() {
     if (!tip || !it) return;
     const { of, says } = tip;
     it.showPopover();
-    const list = of.closest(".side .list, .rail") && of.closest(".side, .rail");
+    const list = of.closest(".side .list") && of.closest(".side");
     const size = { w: it.offsetWidth, h: it.offsetHeight };
     const { x, y } = spot(of.getBoundingClientRect(), size, { w: innerWidth, h: innerHeight }, list?.getBoundingClientRect().right);
     it.style.left = `${x}px`;

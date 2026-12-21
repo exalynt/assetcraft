@@ -27,7 +27,7 @@ import { Player } from "./Player.tsx";
 import { ReviewButton } from "./ReviewButton.tsx";
 import { undo, useChosen } from "./scene.ts";
 import type { SceneNode } from "./SceneThing.tsx";
-import { add, dragEnds, dragStarts, goToScene, moved, remove, set, useCanvas, zoomBy, ZOOMS } from "./store.ts";
+import { add, dragEnds, dragStarts, goToScene, moved, remove, set, skip, useCanvas, zoomBy, ZOOMS } from "./store.ts";
 import { Tools } from "./Tools.tsx";
 
 type Any = ThingNode | SceneNode | WholeNode | CardNode | LinesNode | HeadingNode;
@@ -150,11 +150,22 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
         undo();
       }
     };
+    // While a sound is heard by itself, the arrows skip in it, before anything that's selected would be moved by them.
+    const arrow = (e: KeyboardEvent) => {
+      const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key] as 1 | -1 | undefined;
+      if (!by || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      // In the editor they still move what has the focus in the lines or the picture.
+      if ((e.target as Element).closest?.("input:not([type=checkbox]), select, textarea, .timeline, .viewer") || !skip(by)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
     el.addEventListener("wheel", wheel, { passive: false, capture: true });
+    window.addEventListener("keydown", arrow, { capture: true });
     window.addEventListener("keydown", key);
     return () => {
       el.removeEventListener("wheel", wheel, { capture: true });
       window.removeEventListener("keydown", key);
+      window.removeEventListener("keydown", arrow, { capture: true });
     };
   }, []);
 
@@ -261,12 +272,7 @@ function Bar() {
         Remove
       </button>
       {one && (
-        <button
-          type="button"
-          className="do harms"
-          data-tip={`Delete ${isEntry(one) ? one.asset.name : nameOf(one)} from the project`}
-          onClick={() => deleteIt(one)}
-        >
+        <button type="button" className="do harms" data-tip={`Delete ${isEntry(one) ? one.item.name : nameOf(one)}…`} onClick={() => deleteIt(one)}>
           <Line name="trash" size={17} />
           Delete
         </button>

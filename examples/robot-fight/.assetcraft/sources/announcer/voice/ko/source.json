@@ -1,0 +1,26 @@
+{
+ "name": "announcer/ko",
+ "kind": "voice",
+ "published": "2026-12-21",
+ "from": "ko",
+ "finished": {
+  ".assetcraft/published/announcer/ko.mp3": "5635de0f8eb767155c5f1164ed1454c31c84c868"
+ },
+ "file": "ko-s1.mp3",
+ "recipe": [
+  {
+   "text": "Knockout!",
+   "profile": "Robot Fight titan",
+   "seed": 1,
+   "model": "Qwen3-TTS-12Hz-1.7B-Base",
+   "kind": "voice",
+   "what": "ko",
+   "file": "ko-s1.mp3",
+   "seconds": 0.7,
+   "level": -23.0
+  }
+ ],
+ "exported": {
+  "web/assets/announcer/ko.mp3": "5635de0f8eb767155c5f1164ed1454c31c84c868"
+ }
+}

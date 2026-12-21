@@ -1,0 +1,26 @@
+{
+ "name": "volt/too-slow",
+ "kind": "voice",
+ "published": "2026-12-21",
+ "from": "too-slow",
+ "finished": {
+  ".assetcraft/published/volt/too-slow.mp3": "4da28fec246ad199a5c14c52e5c5d48a96bbc318"
+ },
+ "file": "too-slow-s11.mp3",
+ "recipe": [
+  {
+   "text": "Too slow!",
+   "profile": "Robot Fight Volt knight",
+   "seed": 11,
+   "model": "Qwen3-TTS-12Hz-1.7B-Base",
+   "kind": "voice",
+   "what": "too-slow",
+   "file": "too-slow-s11.mp3",
+   "seconds": 0.86,
+   "level": -23.0
+  }
+ ],
+ "exported": {
+  "web/assets/volt/too-slow.mp3": "4da28fec246ad199a5c14c52e5c5d48a96bbc318"
+ }
+}

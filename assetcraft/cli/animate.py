@@ -54,6 +54,7 @@ def again(
     seed: Annotated[int | None, typer.Option("--seed")] = None,
     strong: Annotated[bool | None, typer.Option("--strong/--no-strong")] = None,
     pieces: Annotated[bool | None, typer.Option("--pieces/--no-pieces")] = None,
+    sprite: Annotated[str | None, typer.Option("--sprite", help="start from this picture instead, such as the character's newer sprite")] = None,
 ):
     command.run(animate.make, locals(), cmd="again")
 

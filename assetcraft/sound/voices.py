@@ -1,23 +1,39 @@
-"""Spoken lines from Qwen3-TTS, and the voices that are saved to be used again."""
+"""Spoken lines from Qwen3-TTS, and the voices that are saved to be used again.
+
+A saved voice is a clip, and the words in it. It's saved on this computer, for any project, and a project keeps its own copy of each that something
+published speaks in, in .assetcraft/voices/, so that the next line can be made anywhere. The project's own goes before this computer's.
+"""
 import datetime
 import json
 import re
+import shlex
 import sys
 from pathlib import Path
 
 from ..shared.comfyui import CLONE_NODE, VOICE_NODE, run, upload_hashed
-from ..shared.files import HOME, generated_entry, out_dir
+from ..shared.docs import read
+from ..shared.files import HOME, digest, draft_folder_of, game_here, generated_entry, out_dir, size, sources_in, voices_in
+from ..shared.rewrite import write_data
 from .audio import audio_out, audio_seconds
 from .generate import save_audio
 
 VOICES = HOME / "voices"
+MOST = 1_000_000  # bytes of a clip that publishing puts in git by itself
 
 
 def make_voice(args):
-    if bool(args.voice) == bool(args.profile):
+    if args.voice and args.profile:
         sys.exit("Give either --voice DESCRIPTION (a new voice each time) or --profile NAME (a saved voice).")
+    root, object = project_here(), args.name.partition("/")[0]
+    own = voice_of(read(root).object(object)) if root else None
+    if not args.voice and not args.profile and not own:
+        sys.exit(f"Give --voice DESCRIPTION (a new voice each time) or --profile NAME (a saved voice), since object:{object} has no `voice` in its doc.")
+    prof = None if args.voice else find_profile(args.profile or own, root)
+    if prof and own and slug(prof["name"]) != slug(own):
+        print(f"note: object:{object} speaks in {own!r}, by its doc, and this is in {prof['name']!r}")
+    elif prof and not args.profile:
+        print(f"in the voice of object:{object}, {prof['name']!r}")
     d, args.name = out_dir(args.name, args.out)
-    prof = find_profile(args.profile) if args.profile else None
     if prof:
         ref_name = upload_hashed(prof["audio"], "voice")
     jobs = [(line, t, args.seed + i) for line, t in enumerate(args.text, 1) for i in range(args.n)]
@@ -31,7 +47,7 @@ def make_voice(args):
                  "tts": {"class_type": CLONE_NODE,
                          "inputs": {"target_text": text, "ref_audio": ["ref", 0], "ref_text": prof["transcript"],
                                     "x_vector_only": False, **common}}}
-            entry = {"text": text, "profile": prof["name"], "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-Base"}
+            entry = {"text": text, "profile": prof["name"], "profile_sha1": digest(Path(prof["audio"])), "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-Base"}
         else:
             g = {"tts": {"class_type": VOICE_NODE, "inputs": {"text": text, "instruct": args.voice, **common}}}
             entry = {"text": text, "voice": args.voice, "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-VoiceDesign"}
@@ -45,20 +61,122 @@ def slug(name):
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
-def profiles():
+def project_here():
+    """The project that this runs in, if it's in one. Voices can be saved anywhere."""
+    root = game_here()
+    return root if root and (root / ".assetcraft").is_dir() else None
+
+
+def saved_in(folder):
     out = []
-    for meta in sorted(VOICES.glob("*.json")):
+    for meta in sorted(folder.glob("*.json")):
         p = json.loads(meta.read_text())
         p["audio"] = str(meta.with_name(p["audio_file"]))
         out.append(p)
     return out
 
 
-def find_profile(name):
-    hits = [p for p in profiles() if p["name"].lower() == name.lower() or slug(p["name"]) == slug(name)]
-    if not hits:
-        sys.exit(f"No voice profile named {name!r} in {VOICES}. See: voice-profile list")
-    return hits[0]
+def profiles(root=None):
+    """The project's own, and those of this computer that it has none of the same name as."""
+    kept = saved_in(voices_in(root)) if root else []
+    names = {slug(p["name"]) for p in kept}
+    return kept + [p for p in saved_in(VOICES) if slug(p["name"]) not in names]
+
+
+def named(name, those):
+    return next((p for p in those if slug(p["name"]) == slug(name)), None)
+
+
+def find_profile(name, root=None):
+    places = f"{VOICES} or in the project" if root else VOICES
+    return named(name, profiles(root)) or sys.exit(f"No voice profile named {name!r} in {places}. See: voice-profile list")
+
+
+def voice_of(doc):
+    """The name of the saved voice that an object speaks in, by its doc."""
+    said = doc.data.get("voice") if doc else None
+    return said if isinstance(said, str) and slug(said) else None
+
+
+def where(name, root):
+    """Where a voice is, in words. None when it's nowhere here."""
+    if named(name, saved_in(voices_in(root))):
+        return "kept in the project"
+    return "only on this computer" if named(name, saved_in(VOICES)) else None
+
+
+def spoken(root):
+    """The saved voices that published lines are in, by object, each once."""
+    out = {}
+    for path in sorted(sources_in(root).glob("*/voice/*/source.json")):
+        for step in json.loads(path.read_text()).get("recipe", []):
+            those = out.setdefault(path.parts[-4], [])
+            if step.get("profile") and not named(step["profile"], [{"name": n} for n in those]):
+                those.append(step["profile"])
+    return {object: names for object, names in out.items() if names}
+
+
+def users_of(root, name):
+    """The objects that speak in this voice, by their docs or by what's published."""
+    said = {d.id for d in read(root).of("object") if (own := voice_of(d)) and slug(own) == slug(name)}
+    return sorted(said | {object for object, names in spoken(root).items() if named(name, [{"name": n} for n in names])})
+
+
+def keep(root, prof):
+    """Put a voice in the project, for git, without what's only true of this computer."""
+    folder, clip = voices_in(root), Path(prof["audio"])
+    folder.mkdir(parents=True, exist_ok=True)
+    s = slug(prof["name"])
+    audio = folder / f"{s}{clip.suffix}"
+    audio.write_bytes(clip.read_bytes())
+    meta = {k: v for k, v in prof.items() if k not in ("audio", "source")} | {"audio_file": audio.name}
+    (folder / f"{s}.json").write_text(json.dumps(meta, indent=2) + "\n")
+    print(f"kept the voice {prof['name']!r}: {audio.relative_to(root)}, {size([audio])}, for git")
+
+
+def keep_for(root, steps):
+    """Have the project keep the voice that a line was made with, when it's published. What only the user can decide is said."""
+    for name, sha1 in {s["profile"]: s.get("profile_sha1") for s in steps if s.get("profile")}.items():
+        prof = named(name, profiles(root))
+        if prof and sha1 and digest(Path(prof["audio"])) != sha1:
+            print(f"note: this line was made with another voice that was called {name!r} then, so the next ones will sound different. "
+                  "To have them all in one voice, make this one again")
+            continue
+        if named(name, saved_in(voices_in(root))):
+            continue
+        by_hand = f"To put it in git all the same: assetcraft voice-profile keep {slug(name)}"
+        if not prof:
+            print(f"note: its saved voice, {name!r}, isn't on this computer, so the project can't keep it")
+        elif prof.get("consented"):
+            print(f"note: its saved voice, {name!r}, is a real person's, so it's only on this computer. Ask whether they agree to the clip "
+                  f"being shared with the project. {by_hand}")
+        elif Path(prof["audio"]).stat().st_size > MOST:
+            print(f"note: its saved voice, {name!r}, is {size([Path(prof['audio'])])}, so it's only on this computer. {by_hand}")
+        else:
+            keep(root, prof)
+
+
+def say_voice(root, object, steps):
+    """See that an object's doc names the voice that its published line is in, so that the next one is in the same. One that it names already stays."""
+    name, doc = next((s["profile"] for s in steps if s.get("profile")), None), read(root).object(object)
+    if not name or not doc:
+        return
+    if own := voice_of(doc):
+        if slug(own) != slug(name):
+            print(f"note: {doc.ref} speaks in {own!r}, by its doc, and this line is in {name!r}")
+        return
+    if "voice" not in doc.data:
+        said = list(doc.data.items())
+        n = next((n for n, (key, _) in enumerate(said) if key in ("assets", "states")), len(said))
+        if write_data(doc, dict([*said[:n], ("voice", name), *said[n:]])):
+            print(f"its voice, {name!r}, is in {doc.path.relative_to(root)}")
+
+
+def keep_profile(name):
+    root = project_here() or sys.exit("Run this in the project that should keep it.")
+    if prof := named(name, saved_in(voices_in(root))):
+        return print(f"the project has {prof['name']!r} already: {Path(prof['audio']).relative_to(root)}")
+    keep(root, find_profile(name))
 
 
 def create_profile(args):
@@ -70,7 +188,8 @@ def create_profile(args):
     transcript = args.transcript or (entry or {}).get("text")
     if not transcript:
         sys.exit("Pass --transcript: the exact words spoken in the clip.")
-    if any(slug(p["name"]) == slug(args.name) for p in profiles()):
+    root = project_here()
+    if named(args.name, profiles(root)):
         sys.exit(f"A voice profile named {args.name!r} exists already; delete it first or pick another name.")
     secs = audio_seconds(clip)
     if secs is not None and not 1 <= secs <= 120:
@@ -84,18 +203,31 @@ def create_profile(args):
             "consented": bool(args.consented), "created": datetime.date.today().isoformat()}
     (VOICES / f"{s}.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(f"saved voice profile {args.name!r} to {VOICES / audio_file}" + (f", {secs:.1f}s" if secs else ""))
+    if root and (d := draft_folder_of(clip)) and (doc := read(root).object(d.name)) and slug(voice_of(doc) or "") != s:
+        says = shlex.quote(json.dumps({"voice": args.name}, ensure_ascii=False))
+        print(f"to have {doc.ref} speak in it from now on: assetcraft change {doc.ref} {says}")
 
 
 def show_profiles():
-    items = profiles()
+    root = project_here()
+    items = profiles(root)
     for p in items:
-        print(f"{p['name']}\t{p['audio']}\t{p.get('description') or ''}")
+        print(f"{p['name']}\t{p['audio']}\t{p.get('description') or ''}" + (f"\t{where(p['name'], root)}" if root else ""))
     if not items:
         print(f"no voice profiles in {VOICES}")
 
 
 def delete_profile(name):
-    prof = find_profile(name)
-    Path(prof["audio"]).unlink(missing_ok=True)
-    (VOICES / f"{slug(prof['name'])}.json").unlink(missing_ok=True)
-    print("deleted voice profile", prof["name"])
+    """From this computer, and from the project too, unless something there speaks in it."""
+    root = project_here()
+    prof = find_profile(name, root)
+    users = users_of(root, name) if root else []
+    kept = named(name, saved_in(voices_in(root))) if root else None
+    gone = [p for p in (named(name, saved_in(VOICES)), None if users else kept) if p]
+    for p in gone:
+        Path(p["audio"]).unlink(missing_ok=True)
+        Path(p["audio"]).with_name(f"{slug(p['name'])}.json").unlink(missing_ok=True)
+    if gone:
+        print("deleted voice profile", prof["name"])
+    if kept and users:
+        print(f"the project still has it, since it's the voice of {', '.join(f'object:{u}' for u in users)}")

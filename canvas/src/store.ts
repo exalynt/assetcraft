@@ -38,7 +38,7 @@ import {
 import { bothBack, withTried, type Over } from "./saving.ts";
 import { lined, type Level, type Status } from "./tree.ts";
 import type { Use } from "./api.ts";
-import type { Asset, AssetType, Entry, Game, GameObject, Mode, Ref, Scene, Stood, Thing } from "./types.ts";
+import type { Asset, AssetType, Entry, Game, GameObject, Item, Mode, Ref, Scene, Stood, Thing } from "./types.ts";
 
 /* Only whole steps, so that a pixel of the art is always as large as the one beside it. */
 export const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 6, 8];
@@ -56,8 +56,8 @@ export type Asking =
   /* What to publish, of a scene, an object or a state by its reference, or of the whole project. */
   | { what: "review"; of: string | null }
   /* With `all`, every draft of its asset, and not only this version. */
-  | { what: "throw-away"; entry: Entry; all: boolean }
-  | { what: "delete"; asset: Asset }
+  /* `item` is the version that was picked, when it was one. */
+  | { what: "delete"; asset: Asset; item: Item | null }
   | { what: "delete-object"; object: GameObject }
   /* A state that these scenes still show. */
   | { what: "used"; state: Scene; scenes: Use[] }
@@ -90,7 +90,6 @@ type State = {
   dragging: boolean;
   /* What's being dragged off a branch, and where it is. */
   pulled: Record<string, Pos>;
-  open: boolean;
   query: string;
   /* The only collection that the sidebar lists, by its ID, or "" for all of them. */
   collection: string;
@@ -100,7 +99,12 @@ type State = {
   status: Status;
   /* What was opened or folded by hand in the sidebar. */
   turned: Record<string, boolean>;
+  /* The version of a sound that's heard by itself. */
   playing: string | null;
+  /* Another number each time it's put at another moment, and none until it's heard. `heardAt` says where it is. */
+  along: number | null;
+  /* How loud sounds are in the sound balance, by their assets, where that isn't written yet. */
+  loud: Record<string, number>;
   asking: Asking | null;
   editing: Editing | null;
   gone: boolean;
@@ -122,7 +126,6 @@ export const useCanvas = create<State>(() => ({
   hover: null,
   dragging: false,
   pulled: {},
-  open: window.innerWidth >= 760,
   query: "",
   collection: "",
   level: "all",
@@ -130,6 +133,8 @@ export const useCanvas = create<State>(() => ({
   status: "",
   turned: {},
   playing: null,
+  along: null,
+  loud: {},
   asking: null,
   editing: null,
   gone: false,
@@ -476,18 +481,74 @@ export function moved(to: Record<string, Pos>) {
 // ---------------------------------------------------------------- sounds
 
 let audio: HTMLAudioElement | null = null;
+let turns = 0;
+
+/* How loud a sound is in the sound balance, by its asset. */
+export const loudOf = (asset: string): number => now().loud[asset] ?? now().game?.assets.find((a) => a.id === asset)?.volume ?? 1;
+
+/* Stop the one that's heard by itself. */
+export function quiet() {
+  audio?.pause();
+  if (audio?.src) URL.revokeObjectURL(audio.src);
+  audio = null;
+  if (now().playing) set({ playing: null, along: null });
+}
 
 export function play(entry: Entry) {
-  audio?.pause();
-  audio = null;
-  if (now().playing === entry.id) return set({ playing: null });
-  const mine = new Audio(api.fileUrl(entry.item));
+  if (now().playing === entry.id) quiet();
+  else playFrom(entry, 0);
+}
+
+/* The second that's heard now, of the one that's heard by itself. */
+export const heardAt = () => audio?.currentTime ?? 0;
+
+/* Hear it from this second on, whether it's playing already or not. */
+export function playFrom(entry: Entry, second: number) {
+  const { seconds } = entry.item.sound!;
+  const at = Math.max(0, Math.min(second, seconds - 0.05));
+  if (now().playing !== entry.id) return void start(entry, at);
+  audio!.currentTime = at;
+  if (now().along) set({ along: ++turns });
+}
+
+/* It's fetched whole first, since a browser can only go to another moment of what it has, or of what a server sends in parts. */
+async function start(entry: Entry, at: number) {
+  quiet();
+  const mine = new Audio();
+  mine.volume = loudOf(entry.asset.id);
+  mine.currentTime = at;
+  mine.onended = () => audio === mine && quiet();
   audio = mine;
   set({ playing: entry.id });
-  const over = () => audio === mine && set({ playing: null });
-  mine.onended = over;
-  mine.play().catch(over);
+  try {
+    const got = await fetch(api.fileUrl(entry.item));
+    if (!got.ok) throw new Error(got.statusText);
+    const file = await got.blob();
+    if (audio !== mine) return;
+    const from = mine.currentTime; // another moment may have been asked for since
+    mine.src = URL.createObjectURL(file);
+    mine.currentTime = from;
+    await mine.play();
+    if (audio === mine) set({ along: ++turns });
+  } catch {
+    if (audio === mine) quiet();
+  }
 }
+
+/* How many seconds it goes back or on by: 5, or a tenth of one that's short. */
+export const stepOf = (seconds: number) => Math.min(5, seconds / 10);
+
+/* Go back or on in what's heard by itself. Says whether there was anything to do that in. */
+export function skip(by: 1 | -1): boolean {
+  const entry = now().entries.find((e) => e.id === now().playing);
+  if (!audio || !entry) return false;
+  playFrom(entry, audio.currentTime + by * stepOf(entry.item.sound!.seconds));
+  return true;
+}
+/* It gets louder or quieter while it's heard. */
+useCanvas.subscribe((s, before) => {
+  if (audio && s.playing && (s.loud !== before.loud || s.game !== before.game)) audio.volume = loudOf(s.playing.split("@")[0]);
+});
 
 // ---------------------------------------------------------------- the game, and where things were put
 
@@ -502,7 +563,7 @@ export async function load() {
   // From before things were put on one by one, a layout has all of them on it, and says nothing of what was opened.
   const before = saved.layout?.opened ? saved.layout : empty();
   const by = game.collections.length ? before.by : "";
-  set((s) => ({ ...all, layout: followed(all.things, { ...before, by, mode: before.mode ?? "newest" }, view()), open: saved.open ?? s.open }));
+  set({ ...all, layout: followed(all.things, { ...before, by, mode: before.mode ?? "newest" }, view()) });
   return saved;
 }
 
@@ -541,12 +602,12 @@ export function keepSaving() {
   const later = () => {
     clearTimeout(timer);
     timer = window.setTimeout(() => {
-      const { layout, open, flow, game } = now();
-      if (game) api.save({ layout, open, view: flow?.getViewport() }).catch(() => {}); // it's kept the next time
+      const { layout, flow, game } = now();
+      if (game) api.save({ layout, view: flow?.getViewport() }).catch(() => {}); // it's kept the next time
     }, 600);
   };
   const stop = useCanvas.subscribe((s, before) => {
-    if (s.layout !== before.layout || s.open !== before.open) later();
+    if (s.layout !== before.layout) later();
   });
   return { later, stop: () => (clearTimeout(timer), stop()) };
 }

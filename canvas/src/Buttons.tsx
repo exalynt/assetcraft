@@ -6,11 +6,11 @@ import { Line } from "./kinds.tsx";
 import { baseOf, laid } from "./layout.ts";
 import { add, goTo, remove, useCanvas } from "./store.ts";
 
-/* What there is of these, which of it is on the canvas by itself, and the one that's seen there, which can be on a branch of something else. */
+/* `bases` are assets, with all of their versions, or one version by its own ID. What there is of these, which of it is on the canvas by itself, and the one that's seen there, which can be on a branch of something else. */
 export function useOn(bases: string[]) {
   const all = useCanvas((s) => s.things);
   const pos = useCanvas((s) => s.layout.pos);
-  const mine = all.filter((e) => bases.includes(baseOf(e))).map((e) => e.id);
+  const mine = all.filter((e) => bases.includes(baseOf(e)) || bases.includes(e.id)).map((e) => e.id);
   const on = mine.filter((id) => pos[id]);
   const seen = useCanvas((s) => on[0] ?? mine.find((id) => laid(s.things, s.layout).paths.has(id)) ?? null);
   return { mine, on, rest: mine.filter((id) => !on.includes(id)), seen };

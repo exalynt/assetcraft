@@ -1,24 +1,27 @@
 /* A scene in the editor: what's in it, its steps, and what happens in all of them or in the one that's open. Beside it is all that can be changed of what's picked. */
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { ActPanel, AddedPanel } from "./ActPanel.tsx";
 import { AddToScene } from "./AddToScene.tsx";
+import { useShown } from "./AssetList.tsx";
+import { BalanceButton, BalancePanel } from "./BalancePanel.tsx";
 import { chooseAct, choosePlaced, openStep, toStart } from "./editor.ts";
 import { changeSteps, putScene } from "./edits.ts";
-import { Icon, Line } from "./kinds.tsx";
+import { Icon, KINDS, Line } from "./kinds.tsx";
 import { blocksOf, runsOf, type Block, type Run } from "./lanes.ts";
 import { Look } from "./Look.tsx";
+import { soundsIn } from "./loud.ts";
 import { Moved } from "./Moved.tsx";
 import { Changed } from "./Name.tsx";
 import { FrameButtons, HearButton, Modes, PlayButton } from "./Player.tsx";
 import { changeFrom, clock } from "./player.ts";
-import { scrub, stop, usePlayed, useScene } from "./scene.ts";
+import { scrub, seek, stop, usePlayed, useScene } from "./scene.ts";
 import { OddPanel, PlacedPanel, ScenePanel, StepPanel, type Doing } from "./ScenePanel.tsx";
 import { calledIn, isPause, movePlaced, stepsOf, whatBrings, whatDoes, withStep, type Spot } from "./scripting.ts";
 import { Split, useUnder } from "./Split.tsx";
 import { StepLines } from "./StepLines.tsx";
 import { useCanvas } from "./store.ts";
-import { NAMES, Row, Timeline } from "./Timeline.tsx";
-import type { Played, Scene, Script } from "./types.ts";
+import { NAMES, Row, Rule, Timeline } from "./Timeline.tsx";
+import type { AssetType, Played, Scene, Script } from "./types.ts";
 import { Viewer } from "./Viewer.tsx";
 
 const SECOND = 112; // screen pixels
@@ -34,6 +37,7 @@ export function SceneEditor({ scene }: { scene: Scene }) {
   useEffect(() => {
     if (gone) toStart();
   }, [gone]);
+  const game = useCanvas((s) => s.game!);
   const soon = useScene((s) => (s.soon?.ref === scene.ref ? s.soon.doc : null));
   if (!played) return null;
   const doing = doc && { scene, doc, played };
@@ -44,7 +48,7 @@ export function SceneEditor({ scene }: { scene: Scene }) {
         <Viewer id={scene.ref} name={scene.name} played={played} />
         {played.wrong.length > 0 && <p className="cannot">{played.wrong.join(". ")}</p>}
         {(played.script || doing) && <Split />}
-        {played.script && <Deck scene={scene} script={played.script} step={step} />}
+        {played.script && <Deck scene={scene} script={played.script} step={step} balances={!!doc && soundsIn(game, scene, played).length > 0} />}
         {doing && stepsOf(doing.doc).length > 0 && <Steps {...doing} open={step} />}
         {doing && step !== null ? (
           <StepLines key={step} {...doing} step={step} />
@@ -86,6 +90,8 @@ function Picked({ step, ...doing }: Doing & { step: number | null }) {
   const panel = useScene((s) => s.panel);
   const act = useScene((s) => s.act);
   const key = useScene((s) => s.picked?.key);
+  const game = useCanvas((s) => s.game!);
+  if (panel === "balance") return <BalancePanel key={doing.scene.ref} groups={soundsIn(game, doing.scene, doing.played)} of={doing.scene.ref} />;
   if (panel === "whole") return <ScenePanel {...doing} />;
   if (panel === "add") return <AddToScene key={step} {...doing} />;
   if (act && step !== null) {
@@ -103,6 +109,7 @@ function Picked({ step, ...doing }: Doing & { step: number | null }) {
 function Cast({ scene, played, can }: { scene: Scene; played: Played; can: boolean }) {
   const things = useCanvas((s) => s.things);
   const game = useCanvas((s) => s.game!);
+  const shown = useShown();
   const picked = useScene((s) => s.picked?.key);
   const panel = useScene((s) => s.panel);
   const objects = played.objects ?? [];
@@ -120,7 +127,9 @@ function Cast({ scene, played, can }: { scene: Scene; played: Played; can: boole
       </div>
       {objects.toReversed().map((o, n) => {
         const ref = o.state ? `object:${o.object}#${o.state}` : null;
-        const thing = things.find((e) => e.id === (ref ?? `object:${o.object}`));
+        // A sound is there by itself, and not as its object.
+        const heard = o.sound ? game.assets.find((a) => a.id === o.shows) : undefined;
+        const thing = heard ? shown(heard) : things.find((e) => e.id === (ref ?? `object:${o.object}`));
         const name = calledIn(game, objects, o.key);
         const move = (to: number) => putScene(scene.ref, (doc) => movePlaced(doc, o.key, last - to));
         return (
@@ -129,7 +138,7 @@ function Cast({ scene, played, can }: { scene: Scene; played: Played; can: boole
               <span className="pic">{thing && <Look thing={thing} size={42} live={false} />}</span>
               <span className="name">
                 <span className="kind">
-                  <Icon of="object" size={15} />
+                  <Icon of={heard?.type ?? "object"} size={15} />
                   {name}
                 </span>
                 <small>{o.state?.replaceAll("-", " ") ?? o.shows.split("/")[1]}</small>
@@ -146,7 +155,10 @@ function Cast({ scene, played, can }: { scene: Scene; played: Played; can: boole
 
 // ---------------------------------------------------------------- playing it, and its steps
 
-function Deck({ scene, script, step }: { scene: Scene; script: Script; step: number | null }) {
+/* `balances` is whether there are any sounds in it to have a balance of. */
+type DeckProps = { scene: Scene; script: Script; step: number | null; balances: boolean };
+
+function Deck({ scene, script, step, balances }: DeckProps) {
   const stood = useCanvas((s) => s.things.find((e) => e.id === scene.ref));
   const part = step === null ? undefined : script.parts?.[step];
   return (
@@ -160,11 +172,12 @@ function Deck({ scene, script, step }: { scene: Scene; script: Script; step: num
       >
         <Line name="stop" />
       </button>
-      <FrameButtons go={(t, by) => changeFrom(script.tracks, t, by, script.length)} one="change">
+      <FrameButtons go={(t, by) => changeFrom(script.tracks, t, by, script.length)} back="Previous change" on="Next change">
         <PlayButton />
       </FrameButtons>
       <Seek length={script.length} />
       {script.sounds.length > 0 && <HearButton />}
+      {balances && <BalanceButton />}
       {stood && <Modes thing={stood} />}
     </div>
   );
@@ -243,7 +256,7 @@ function Lanes({ doing, played, script }: { doing: Doing | null; played: Played;
     const { object, name } = of.get(asset) ?? { object: "", name: "" };
     return doing && whatBrings(doing.doc, parts, `object:${object}#${name}`, at);
   };
-  const run = { x, go: (r: Run) => go(broughtBy(r), r.at), opens: (r: Run) => opens(broughtBy(r)) };
+  const run = { x, typeOf: (r: Run) => of.get(r.asset)?.type, go: (r: Run) => go(broughtBy(r), r.at), opens: (r: Run) => opens(broughtBy(r)) };
   return (
     <Timeline label="What happens in it" long={() => x(length) + 24} at={(t) => x(t)}>
       {() => (
@@ -252,8 +265,9 @@ function Lanes({ doing, played, script }: { doing: Doing | null; played: Played;
             <i key={n} aria-hidden="true" className="new-step" style={{ left: NAMES + x(part.at) }} />
           ))}
           <Row high={26} first>
+            <Rule to={(wide) => (wide / SECOND) * 1000} />
             {Array.from({ length: Math.ceil(length / 1000) }, (_, n) => (
-              <button key={n} type="button" className="mark-at" style={{ left: x(n * 1000) }} onClick={() => scrub(n * 1000)}>
+              <button key={n} type="button" className="mark-at" style={{ left: x(n * 1000) }} onClick={() => seek(n * 1000)}>
                 {n} s
               </button>
             ))}
@@ -302,9 +316,18 @@ function Does({ block, shows, name, opens, left, width, go }: DoesProps) {
   );
 }
 
-type RunsProps = { name: string; kind: "effect" | "sfx"; runs: Run[]; x: (ms: number) => number; go: (run: Run) => void; opens: (run: Run) => string };
+type RunsProps = {
+  name: string;
+  kind: "effect" | "sfx";
+  runs: Run[];
+  typeOf: (run: Run) => AssetType | undefined;
+  x: (ms: number) => number;
+  go: (run: Run) => void;
+  opens: (run: Run) => string;
+};
 
-function Runs({ name, kind, runs, x, go, opens }: RunsProps): ReactNode {
+/* Music, voice lines and sound effects are all sounds, so each has the color and the icon of its type. */
+function Runs({ name, kind, runs, typeOf, x, go, opens }: RunsProps): ReactNode {
   if (!runs.length) return null;
   const rows = Math.max(...runs.map((r) => r.row)) + 1;
   const wide = (r: Run) => Math.max(6, x(r.to - r.at) - 2);
@@ -315,12 +338,13 @@ function Runs({ name, kind, runs, x, go, opens }: RunsProps): ReactNode {
           key={`${r.asset} ${r.at}`}
           type="button"
           className={`run ${kind === "sfx" ? "sounds" : "shows"}`}
-          style={{ left: x(r.at), top: r.row * HIGH, width: wide(r) }}
+          style={{ "--color": KINDS[typeOf(r) ?? kind].color, left: x(r.at), top: r.row * HIGH, width: wide(r) } as CSSProperties}
           aria-label={`${r.name}, from ${clock(r.at)}${opens(r)}`}
           data-tip={`${r.name}, from ${clock(r.at)}${opens(r)}`}
           onClick={() => go(r)}
         >
-          {wide(r) > 34 && r.name}
+          {kind === "sfx" && wide(r) > 60 && <Icon of={typeOf(r) ?? kind} size={14} />}
+          {wide(r) > 34 && <span className="name">{r.name}</span>}
         </button>
       ))}
     </Row>
@@ -341,7 +365,7 @@ function Seek({ length }: { length: number }) {
         min={0}
         max={length - 1}
         value={t}
-        onChange={(e) => scrub(Number(e.target.value))}
+        onChange={(e) => seek(Number(e.target.value))}
       />
     </>
   );

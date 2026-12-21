@@ -220,7 +220,7 @@ const deleteScene = (scene: Scene) => changed({ do: "delete", what: scene.ref },
 
 /* Whatever it is, take it out of the project. What has files is asked first, and Undo has the rest back. */
 export function deleteIt(thing: Thing) {
-  if (isEntry(thing)) return set({ asking: { what: "delete", asset: thing.asset } });
+  if (isEntry(thing)) return set({ asking: { what: "delete", asset: thing.asset, item: thing.item } });
   if (isWhole(thing)) return set({ asking: { what: "delete-object", object: thing.object } });
   void (isState(thing.scene) ? deleteState(thing.scene) : deleteScene(thing.scene));
 }
@@ -249,6 +249,9 @@ function sayOfAsset(of: string, asset: Asset, says: Record<string, unknown>) {
   return changed({ do: "new", what: refOf(asset), says: { ...first, ...says } }, objectRef(of));
 }
 export const sayWhatItIs = (asset: Asset, description: string) => sayOfAsset(asset.object, asset, { description });
+
+/* How loud these sounds are in the sound balance, by <object>/<asset>. They can be of several objects, and `of` is what they were changed in. */
+export const sayBalance = (volumes: Record<string, number>, of: string) => changed({ do: "balance", volumes }, of);
 
 /* Change the cues of an asset, each with the number of its frame. `of` is the object that's open, which can show another's. */
 export async function sayCues(of: string, id: string, how: (cues: Record<string, number>) => Record<string, number>): Promise<api.Said> {

@@ -7,7 +7,7 @@ description: Make still pixel art for free on the user's own GPU through ComfyUI
 
 This is the first of three skills: **assetcraft-pixel-generation** draws the still picture, **assetcraft-pixel-animation** makes it move, and **assetcraft-pixel-effects** adds explosions, dust and the like. **assetcraft-pixel-ui** turns a drawing into buttons and panels. For what they sound like, there are **assetcraft-sound-effects**, **assetcraft-sound-voices** and **assetcraft-sound-music**.
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Put its `theme` and `look` in the prompt, give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Put its `look` in the prompt word for word, the project's and the object's, the same in every prompt, since other words draw another style. Take from its `theme` only what can be seen, or the model draws that too. Give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 It all runs on the user's own GPU, in their ComfyUI, on this computer unless `assetcraft connect` says where else. If `status` can't reach it, ask the user to start it, or where it is. `docs/comfyui.md` in the assetcraft repository has its setup and models. If another program, such as LM Studio, has a model on the GPU, ask before making anything (this needs about 12 GB); `unload` frees it.
 
@@ -15,9 +15,11 @@ It all runs on the user's own GPU, in their ComfyUI, on this computer unless `as
 assetcraft status                                   # up? GPU memory, models present
 assetcraft image "PROMPT" --name chest/closed -n 4         # seeds 1-4, 1024x1024, plus a contact sheet
 assetcraft image "PROMPT" --name shop/room -W 1920 -H 1088 --lora 0.8
-assetcraft image "Change X to Y. Keep the rest the same" --name chest/blue --ref .assetcraft/drafts/chest/closed-s3.png
-assetcraft image "Make the potion purple. Keep the rest the same" --name potion/purple --ref in.png --keep-box 150,170,220,260
-assetcraft pixelate .assetcraft/drafts/troll/idea-s3.png -o .assetcraft/drafts/troll/troll.png --size 128 --tall 96 --transparent model   # a sprite 96 tall, in a 128x128 frame
+assetcraft image "Make the potion purple. Keep the rest the same" --name potion/purple --ref .assetcraft/drafts/potion/idea-s3.png --keep-box 150,170,220,260   # only in that box
+assetcraft pixelate .assetcraft/drafts/troll/idea-s1.png .assetcraft/drafts/troll/idea-s3.png -o .assetcraft/drafts/troll/troll.png --size 128 --tall 96 --transparent model --each   # troll-s1.png and troll-s3.png, to choose from: sprites 96 tall, in 128x128 frames
+assetcraft remake troll/troll                       # a published one's large picture again, to change a part of it
+assetcraft pixelate .assetcraft/drafts/troll/troll-edit-s2.png -o .assetcraft/drafts/troll/troll.png --like troll/troll   # and that, in the published one's size, place and colors
+assetcraft touchup troll/troll                      # out to be fixed by hand, and back with --done
 assetcraft pixelate .assetcraft/drafts/chest/key-s1.png -o .assetcraft/drafts/chest/key.png --size 64 --transparent model --palette .assetcraft/drafts/chest/chest.png   # in the chest's colors
 assetcraft pixelate .assetcraft/drafts/shop/room-s2.png -o .assetcraft/drafts/shop/room.png -w 640  # a whole scene
 assetcraft backdrop repeat .assetcraft/drafts/swamp/hills-s2.png       # a layer whose right edge runs on into its left
@@ -41,8 +43,53 @@ assetcraft unload                                   # free the GPU now
 - **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/drafts/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/drafts/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
 - Pictures are `<asset>-s<seed>.png`, and several at once also get `<asset>-choices.png`, with all of them side by side. `pixelate` and `cutout` write where `-o` says, so give them the same folder. `prompts.jsonl` there has what made each: the prompt, seed and size make the same output again.
 - Look at pictures yourself first: `assetcraft look <object>/<asset>` has all its versions beside each other, enlarged. Then show them to the user as markdown links relative to the workspace, which VS Code opens in a tab. For several, link the choices first. **Give the link to it on the canvas too**, which is the last line that `look` prints: it has all the versions there beside the published one, at their true size. Never open or close the canvas yourself. When it isn't running, that line says how the user can, so suggest it when it would help them choose.
+- **They pick from finished pixels**, never from the large pictures: what looks best there can fall apart at 64 pixels tall. See "Versions to choose from".
 - When they've picked, publish that one, as below. For a sprite, that's the finished one from `pixelate`, and not the big picture.
 - To see one at its true size with the project's other things, such as a character in front of its background, put it in a scene: `assetcraft-scenes`.
+
+## Versions to choose from
+
+1. **Draw 3 or 4** with `-n`, and look at `-choices.png` yourself. Drop those that are wrong: cut off, facing the other way, a part too many or missing, something behind them. If all are, change the words, and don't show them.
+2. **`pixelate` the rest at once, with `--each`**, and `-o .assetcraft/drafts/troll/troll.png` for `troll-s1.png` and so on, by their seeds. Each gets its own colors, unless the docs or the project name a `--palette`.
+3. **`assetcraft look troll/troll`** has them beside each other. Show the user that picture, with the link to them on the canvas, and say in a sentence which one you'd take, and why.
+4. **Once they've picked the first sprite, keep its colors.** If the docs have no `colors`, write `colors: .assetcraft/published/troll/troll.png` in the troll's own doc when it's published, so that all that's made for it later matches. One sprite's colors are seldom enough for the whole project: see `assetcraft-organize`.
+
+## Going on with a picture
+
+Now, in a month or on another computer, it's the same: **start from the large picture it was made from, and change only what's wrong.** Never describe it again to change something, not even with the same seed: in a test, other words for a robot's hand redrew all of it.
+
+- **A draft** has its large picture beside it. `assetcraft show troll/troll` says which.
+- **A published one** gets it back with **`assetcraft remake troll/troll`**. It's drawn again from what git has, and it says whether it's the same. Don't use the finished sprite in `.assetcraft/published/` as a `--ref`: it's too small, and nearly every pixel comes out different.
+
+Take the smallest step that does it:
+
+| What's wrong | Do |
+| --- | --- |
+| A few pixels | `assetcraft touchup`, below |
+| The size, the colors, or what `--transparent` left or took | `pixelate` the same large picture again |
+| One part: a hand, a color, something to add or take off | `--ref` the large picture with **`--keep-box`** and `-n 3`, then `pixelate --like` |
+| The pose, or most of it | It's another picture: new words, and versions to choose from. Animations and overlays made from the old one don't fit it |
+| The words are right, and it came out badly | Other seeds |
+
+1. **Look at the large picture with Read, and give the box in its pixels**: `--keep-box x,y,w,h`, all of the part, and a margin of about its outline's width, or as much more as the new one needs. The model may paint over all that's in the box, so a loose one lets a visor grow over the whole face. Nothing outside it changes.
+2. **`pixelate` all the versions at once, with `--like troll/troll`** and nothing else about size or colors: `troll-s1.png` and so on, by their seeds. They get its size, its place in the frame and its colors, and every pixel that wasn't drawn again stays exactly as it's published, those fixed by hand too. It says how many pixels are different, and where.
+3. **Colors:** what was drawn again gets up to 3 new ones when it needs them, as for a blue eye on a red robot, and it names them. `--new-colors '#2846e6,#7aa0ff'` gives them yourself, such as another thing's in the project, and `--same-colors` allows none.
+4. **Look at them with `assetcraft look troll/troll`**, which has the published one too. A stray pixel or two in the best one is for `touchup`, and no reason to draw more. Publishing one keeps every step, so the next change starts from there.
+
+With `--keep-box`, nothing is lost from one change to the next. Without it, a change redraws everything a little.
+
+After two tries that fail the same way, show the user the best one, say what's wrong, and ask. When a sprite that has animations changes, they still show the old one: `assetcraft-pixel-animation` says what to do.
+
+## Touching up
+
+For a handful of pixels: an eye, a stray dot, a gap in an outline. **Do it before animating**, since every movement is made from this one picture, and it's one fix here and a dozen there.
+
+```bash
+assetcraft touchup .assetcraft/drafts/troll/troll-s2.png           # or troll/troll, for the published one or its only draft
+assetcraft touchup .assetcraft/drafts/troll/troll-s2.png --done    # a new version beside it: troll-s2-touched.png
+```
+
+It writes a `touchup.aseprite` when Aseprite is there, or else a `touchup.png`, at its real size, and prints where. How to change its pixels, with Aseprite's MCP or without, is in `assetcraft-pixel-animation`, under "Touching up", and is the same here, but that its layer is called `picture`. Keep to its colors: `--done` names the new ones.
 
 ## When they like it, or it's finished
 
@@ -55,7 +102,7 @@ assetcraft unload                                   # free the GPU now
 - Raw output only looks like pixel art. Run `pixelate` before judging it or using it. 640x360 scenes scale evenly to 1280 and 1920 screens.
 - **Things that belong together:** give all of a character's frames to one `pixelate`, so they share a palette, and match later sprites to a finished one with `--palette <its file>`.
 - Sizes are rounded to multiples of 16. About 2-4 s an image once loaded; the first after a while takes 15-25 s to load.
-- **Tweaking a picture:** start from it with `--ref` rather than describing it again. Several `--ref`s are "image 1", "image 2" in the prompt; each is scaled to about 1 megapixel for the model. A reference edit redraws everything slightly, so to change one thing add `--keep-box x,y,w,h` (or `--keep-mask`, white where it may change): only pixels inside that changed by more than `--threshold` (default 40) are taken from the edit. Leave room around the change. Between rounds, go back to the original every few rounds, since small losses build up.
+- **References:** several `--ref`s are "image 1", "image 2" in the prompt; each is scaled to about 1 megapixel for the model. An edit redraws everything slightly, so `--keep-box`, or `--keep-mask`, white where it may change, takes only what's inside, and there only pixels that changed by more than `--threshold` (default 40).
 - It can't keep a character identical across poses: in a test, a dwarf kept his look but changed size and dropped what he held. So draw a character **once**, and let `assetcraft-pixel-animation` make every movement from that picture, turns included.
 
 ## A background in layers

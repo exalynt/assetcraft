@@ -5,8 +5,9 @@ from ..animation.takes import takes
 from ..game.export import exports_of
 from ..game.made import Item, logged, to_look_at, type_of
 from ..game.sources import drafts_of, home_of, originals, records
-from ..shared.docs import TYPES_OF, Doc, read, related
-from ..shared.files import HOME, drafts_in, kept_here, sources_in
+from ..scenes.script import KINDS
+from ..shared.docs import SOUNDS, TYPES_OF, Doc, read, related
+from ..shared.files import HOME, drafts_in, is_file, kept_here, sources_in
 
 NOT_PUBLISHED = "not published"
 STATUSES = (NOT_PUBLISHED, "draft", "published")
@@ -34,6 +35,12 @@ class Asset:
     def has(self, status):
         """Whether it's this, for a list of them. One that's published and has newer drafts is among the drafts too."""
         return status in (None, self.status) or status == "draft" and bool(self.drafts)
+
+    @property
+    def volume(self):
+        """How loud it is in the sound balance, from 0 to 1, wherever it's played. 1 when its doc says nothing."""
+        said = (self.entry or {}).get("volume", 1)
+        return said if self.type in SOUNDS and KINDS["volume"][0](said) else 1
 
     @property
     def files(self):
@@ -97,7 +104,7 @@ def assets_of(root, docs, id):
 def details(root, docs, asset):
     """All there is to say of one, for `show --json`, `list --json` and the canvas."""
     out = {"ref": f"object:{asset.object}#{asset.id}", "name": asset.name, "type": asset.type, "status": asset.status, "listed": bool(asset.entry)}
-    out |= {k: v for k, v in (asset.entry or {}).items() if k in ("description", "with")}
+    out |= {k: v for k, v in (asset.entry or {}).items() if k in ("description", "with", "volume")}
     if asset.drafts:
         out["drafts"] = [str(p.relative_to(root)) for p in versions(root, asset)]
     if asset.kind == "animation" and asset.drafts:
@@ -119,7 +126,7 @@ def made_with(root, asset, folder, step):
         if name == asset.published.get("file"):
             return asset.files[0]
         before = HOME / "originals" / root.name / asset.object / asset.id  # where they were kept before 0.4.0
-        place = next((p for p in (folder / name, originals(root, asset.object, asset.id) / name, before / name) if p.is_file()), None)
+        place = next((p for p in (folder / name, originals(root, asset.object, asset.id) / name, before / name) if is_file(p)), None)
         return (str(place.relative_to(root)) if place.is_relative_to(root) else str(place)) if place else name
     step = {k: v for k, v in step.items() if v not in (None, [], "") and k not in ("what", "kind")} | {"kind": step["kind"]}
     return {k: [now(x) for x in v] if isinstance(v, list) and k in ("from", "refs") else now(v) if k in ("from", "keep_mask", "palette", "on", "code") else v

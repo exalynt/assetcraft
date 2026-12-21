@@ -1,0 +1,12 @@
+{
+ "name": "volt/knockback",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "knockback",
+ "finished": {
+  ".assetcraft/published/volt/knockback.webp": "63a63d43dbeb816231042f214ad81c99c17f06f1"
+ },
+ "exported": {
+  "web/assets/volt/knockback.webp": "63a63d43dbeb816231042f214ad81c99c17f06f1"
+ }
+}

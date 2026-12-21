@@ -63,8 +63,13 @@ def sources_in(root):
     return root / ".assetcraft" / "sources"
 
 
+def voices_in(root):
+    """The saved voices that the project keeps, for git."""
+    return root / ".assetcraft" / "voices"
+
+
 def kept_here(kind, root):
-    """The game's own folder for what's kept on this computer: its `takes`, `overlays` or `originals`."""
+    """The game's own folder for what's kept on this computer: its `takes`, `overlays`, `touchups` or `originals`."""
     return HOME / kind / name_here(root)
 
 
@@ -159,6 +164,14 @@ def generated_entry(clip, kinds=("sfx", "music", "voice")):
         if e.get("file") == clip.name and e.get("kind") in kinds:
             return e
     return None
+
+
+def is_file(path):
+    """Whether it's there. What names a palette can be its colors instead, and a line of many is too long to be a file's name, which is an error."""
+    try:
+        return path.is_file()
+    except OSError:
+        return False
 
 
 def portable(root, text):

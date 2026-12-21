@@ -2,7 +2,8 @@
 
 What a file is, is in its frontmatter: `assetcraft: object` and its `id`, but for the project, which there's one of. Where it is and what
 it's called say nothing. People and agents write them. The only things written here are an asset's entry when it has none, an ID that's
-renamed, where what's in a scene stands, and where and when a state's pieces come on.
+renamed, the voice that an object's first published line is in, where what's in a scene stands, where and when a state's pieces come on, and
+how loud each sound is in the sound balance.
 """
 import re
 import sys
@@ -12,10 +13,11 @@ from pathlib import Path
 import yaml
 
 TYPES = ("sprite", "animation", "effect", "backdrop", "ui", "sfx", "music", "voice")
+SOUNDS = ("sfx", "music", "voice")  # the types that have a volume in the sound balance
 STYLE = ("theme", "look", "colors", "move", "sound", "music", "never")  # what any doc can say of all that belongs to it
-FIELDS = {"project": ("export", "manifest"), "collection": ("export",), "object": ("collections", "export", "assets", "states"),
+FIELDS = {"project": ("export", "manifest"), "collection": ("export",), "object": ("collections", "export", "voice", "assets", "states"),
           "scene": ("size", "repeat", "objects", "script")}
-ENTRY = ("id", "type", "description", "with", "cues")
+ENTRY = ("id", "type", "description", "with", "cues", "volume")
 NOT_DOCS = ("drafts", "published", "sources")  # the folders in .assetcraft/ that are assetcraft's own
 FOLDERS = {"collection": "collections", "object": "objects", "scene": "scenes"}  # where one is put when it's made here
 # What each kind of file that's made can be called. The first is what it's taken for, unless its doc says.
@@ -23,7 +25,7 @@ TYPES_OF = {"animation": ("animation",), "overlay": ("animation",), "sequence": 
             "effect": ("effect",), "sfx": ("sfx",), "music": ("music",), "voice": ("voice",), "sound": ("sfx", "music", "voice")}
 
 # What prompts.jsonl calls the ways a picture is made. The others are called what they are.
-LOGGED = dict.fromkeys(("image", "pixelate", "cutout", "cut", "repeat", "scroll", "ui", "damage", "added"), "picture")
+LOGGED = dict.fromkeys(("image", "pixelate", "cutout", "touchup", "cut", "repeat", "scroll", "ui", "damage", "added"), "picture")
 
 ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 HEX = re.compile(r"#[0-9a-fA-F]{6}")

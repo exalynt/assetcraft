@@ -1,64 +1,86 @@
+import { useState } from "react";
 import * as api from "./api.ts";
 import { Ask, Lines, useAnswer } from "./Ask.tsx";
+import { waysToDelete, type Way } from "./deleting.ts";
 import { Making } from "./Making.tsx";
 import { list } from "./review.ts";
 import { Review } from "./Review.tsx";
-import { useCanvas, type Asking } from "./store.ts";
-import type { Asset } from "./types.ts";
+import { useCanvas } from "./store.ts";
+import type { Asset, Item } from "./types.ts";
 
 /* What's asked before anything is published or deleted. What deletes says exactly what goes. */
 export function Settle() {
   const asking = useCanvas((s) => s.asking);
   if (!asking) return null;
   if (asking.what === "review") return <Review key={asking.of} of={asking.of} />;
-  if (asking.what === "throw-away") return <ThrowAway key={asking.entry.id} {...asking} />;
-  if (asking.what === "delete") return <Delete key={asking.asset.id} asset={asking.asset} />;
+  if (asking.what === "delete") return <Delete key={asking.item?.id ?? asking.asset.id} {...asking} />;
   return <Making asking={asking} />;
 }
 
-const draftsOf = (asset: Asset) => asset.items.filter((i) => i.draft);
 const gone = (names: string[]) => `${list(names)} will be deleted, and there's no way back to ${names.length > 1 ? "them" : "it"}.`;
 
-function ThrowAway({ entry: { item, asset }, all }: Extract<Asking, { what: "throw-away" }>) {
-  const drafts = draftsOf(asset);
-  const names = all ? drafts.map((i) => i.name) : [item.name];
-  const left = all ? [] : drafts.filter((i) => i.id !== item.id).map((i) => i.name);
-  const title = all ? `${drafts.length > 1 ? `all ${drafts.length} drafts` : "the draft"} of ${asset.name}` : item.name;
-  const go = () => api.throwAway(asset.id, all ? undefined : item.id);
+type DeleteProps = { asset: Asset; item: Item | null };
+
+/* A draft that was picked is only that, unless they say that they mean more. */
+function Delete({ asset, item }: DeleteProps) {
+  const ways = waysToDelete(asset, item);
+  const [way, setWay] = useState<Way>(ways[0]);
+  const found = useAnswer(() => api.wouldDelete(asset.id));
+  const free = found?.ok && !found.uses.length;
+  const go = {
+    version: () => api.throwAway(asset.id, item!.id),
+    drafts: () => api.throwAway(asset.id),
+    all: free ? () => api.deleteAsset(asset.id) : null,
+  }[way];
+  const drafts = asset.items.filter((i) => i.draft).map((i) => i.name);
+  const names: Record<Way, string> = {
+    version: `Only ${item?.name}`,
+    drafts: drafts.length > 1 ? `All ${drafts.length} drafts of ${asset.name}` : `Only the draft of ${asset.name}`,
+    all: `All of ${asset.name}, for good`,
+  };
   return (
-    <Ask title={`Throw away ${title}?`} yes="Throw away" busy="Throwing away…" harm go={go}>
-      <p>
-        {gone(names)}{" "}
-        {left.length
-          ? `${list(left)} ${left.length > 1 ? "stay" : "stays"}.`
-          : asset.status === "published"
-            ? "The published one stays as it is."
-            : "Nothing of it was published."}
-      </p>
+    <Ask title={`Delete ${item?.draft ? item.name : asset.name}?`} yes="Delete" busy="Deleting…" harm go={go}>
+      {ways.length > 1 && (
+        <div role="radiogroup" aria-label="What to delete" className="choices">
+          {ways.map((one) => (
+            <label key={one}>
+              <input type="radio" name="way" checked={one === way} onChange={() => setWay(one)} />
+              {names[one]}
+            </label>
+          ))}
+        </div>
+      )}
+      {way === "all" ? <Everything found={found} /> : <Drafts {...{ asset, drafts }} only={way === "version" ? item!.name : null} />}
     </Ask>
   );
 }
 
-function Delete({ asset }: { asset: Asset }) {
-  const found = useAnswer(() => api.wouldDelete(asset.id));
-  const free = found?.ok && !found.uses.length;
+function Drafts({ asset, drafts, only }: { asset: Asset; drafts: string[]; only: string | null }) {
+  const left = only ? drafts.filter((name) => name !== only) : [];
+  const stays = asset.status === "published" ? "The published one stays as it is." : "Nothing of it was published. What its doc says of it stays.";
   return (
-    <Ask title={`Delete ${asset.name} from the project?`} yes="Delete" busy="Deleting…" harm go={free ? () => api.deleteAsset(asset.id) : null}>
-      {!found && <p>Looking…</p>}
-      {found && !found.ok && <pre role="alert">{found.said}</pre>}
-      {found?.ok && found.uses.length > 0 && (
-        <>
-          <p>It can't be deleted while something uses it. Take it out of these first, or ask your agent to:</p>
-          <Lines lines={found.uses} />
-        </>
-      )}
-      {free && (
-        <>
-          <p>This deletes:</p>
-          <Lines lines={found.goes} />
-          <p>Look for it in your project's code too: assetcraft can't tell whether that still loads it.</p>
-        </>
-      )}
-    </Ask>
+    <p>
+      {gone(only ? [only] : drafts)} {left.length ? `${list(left)} ${left.length > 1 ? "stay" : "stays"}.` : stays}
+    </p>
+  );
+}
+
+/* What would go with an asset, or what still uses it. */
+function Everything({ found }: { found: api.Goes | api.Refused | null }) {
+  if (!found) return <p>Looking…</p>;
+  if (!found.ok) return <pre role="alert">{found.said}</pre>;
+  if (found.uses.length)
+    return (
+      <>
+        <p>It can't be deleted while something uses it. Take it out of these first, or ask your agent to:</p>
+        <Lines lines={found.uses} />
+      </>
+    );
+  return (
+    <>
+      <p>This deletes:</p>
+      <Lines lines={found.goes} />
+      <p>Look for it in your project's code too: assetcraft can't tell whether that still loads it.</p>
+    </>
   );
 }

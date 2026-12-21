@@ -294,3 +294,23 @@ def test_a_state_undone_on_the_canvas_is_as_it_was(stated, inside):
     did = undo.of(lambda: {"ok": bool(stated.run("scene tune toad/hopping croak.volume=1"))})
     assert states(stated) != before
     assert undo.back(did["undo"])["ok"] and states(stated) == before
+
+
+def test_the_sound_balance_is_in_it_for_the_sound_and_for_each_state_that_plays_it(stated):
+    stated.run("publish crate/puff")
+    before = stated.read(PLACE)
+    stated.run("balance toad/croak=0.6")
+    assert said(stated)["toad/croak"] == {"type": "sfx", "file": "toad/croak.mp3", "volume": 0.6}
+    assert states(stated)["toad/hopping"]["pieces"][1]["volume"] == 0.3, "what it plays at, with the state's own 0.5"
+    assert json.loads(stated.run("show toad/hopping --json --published"))["pieces"][1]["volume"] == 0.3
+    stated.run("balance toad/croak=1")
+    assert stated.read(PLACE) == before
+
+
+def test_a_state_that_stays_as_it_was_also_does_when_the_balance_changes(stated):
+    stated.run("publish crate/puff")
+    before = states(stated)
+    stated.made("toad", "splat-s1.mp3", b"splat", kind="sfx", what="splat", text="splat", seed=1)
+    stated.run("change object:toad#hopping '{pieces: [{shows: object:toad#hop}, {shows: object:toad#splat}]}'")
+    stated.run("balance toad/croak=0.6")
+    assert states(stated) == before and said(stated)["toad/croak"]["volume"] == 0.6

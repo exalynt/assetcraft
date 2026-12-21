@@ -1,0 +1,50 @@
+{
+ "name": "arena/splatter",
+ "kind": "effect",
+ "published": "2026-12-21",
+ "from": "splatter",
+ "finished": {
+  ".assetcraft/published/arena/splatter.webp": "143b60506ced388f796997e68f3b82b0632c18e6"
+ },
+ "file": "splatter-4.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "splatter",
+   "file": "splatter-4.webp",
+   "effect": "arena/splatter.js",
+   "code": "splatter.js",
+   "opts": null,
+   "fps": 15,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 24,
+    "h": 24,
+    "frames": 15,
+    "ms": 67,
+    "loop": true,
+    "origin": [
+     16,
+     17
+    ],
+    "own": [
+     -8,
+     -9,
+     48,
+     40
+    ]
+   }
+  }
+ ],
+ "files": {
+  "splatter.js": {
+   "sha1": "2f6856868b6012631037d45da1c1eb07fde14077"
+  }
+ },
+ "exported": {
+  "web/assets/arena/splatter.webp": "143b60506ced388f796997e68f3b82b0632c18e6"
+ }
+}

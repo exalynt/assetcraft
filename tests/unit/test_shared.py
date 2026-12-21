@@ -95,3 +95,8 @@ def test_an_option_with_set_values():
     for wrong in ("17", "big"):
         with pytest.raises(typer.BadParameter, match="isn't one of 16, 32"):
             size(wrong)
+
+
+def test_a_palette_of_many_colors_is_not_taken_for_a_file():
+    """A line of them is longer than a file's name can be, which stopped it."""
+    assert len(palette.read_palette(",".join(f"#{n:06x}" for n in range(60)))) == 60

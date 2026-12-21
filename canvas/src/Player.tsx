@@ -4,7 +4,7 @@ import { NodeToolbar, Position, useViewportStore } from "@xyflow/react";
 import { Line } from "./kinds.tsx";
 import { compares, isInside, isScene, isState, laid } from "./layout.ts";
 import { clock } from "./player.ts";
-import { hear, nudge, pause, play, scrub, stop, undo, usePlayed, useScene } from "./scene.ts";
+import { hear, nudge, pause, play, scrub, seek, stop, undo, usePlayed, useScene } from "./scene.ts";
 import { compare } from "./editor.ts";
 import { nextUndo, useCanvas } from "./store.ts";
 import type { Mode, Script, Thing } from "./types.ts";
@@ -93,7 +93,7 @@ function Controls({ thing, script, still }: { thing: Thing; script: Script; stil
           min={0}
           max={length - 1}
           value={now}
-          onChange={(e) => scrub(Number(e.target.value))}
+          onChange={(e) => seek(Number(e.target.value))}
         />
         <div className="says">{happening.length ? happening.map(([, said]) => said).join(". ") : still}</div>
       </div>
@@ -123,12 +123,14 @@ export function PlayButton() {
   );
 }
 
+type FrameProps = { go: (t: number, by: 1 | -1) => number; to?: (t: number) => void; back: string; on: string; children: ReactNode };
+
 /*
  * The picture before and the one after, always right beside Play. The comma and the period do the same, and so do the arrow keys when nothing is
- * picked that they move. `go` returns the moment to show.
+ * picked that they move. `go` returns the moment to show, and `to` goes there: it stops at a picture, and a sound plays on.
  */
-export function FrameButtons({ go, one, children }: { go: (t: number, by: 1 | -1) => number; one: string; children: ReactNode }) {
-  const step = useEffectEvent((by: 1 | -1) => scrub(go(useScene.getState().t ?? 0, by)));
+export function FrameButtons({ go, to = scrub, back, on, children }: FrameProps) {
+  const step = useEffectEvent((by: 1 | -1) => to(go(useScene.getState().t ?? 0, by)));
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const { asking } = useCanvas.getState();
@@ -145,23 +147,11 @@ export function FrameButtons({ go, one, children }: { go: (t: number, by: 1 | -1
   }, []);
   return (
     <div role="group" aria-label="Play it" className="plays">
-      <button
-        type="button"
-        className="tool square"
-        aria-label={`Previous ${one}`}
-        data-tip={`Previous ${one} (comma)`}
-        onClick={() => scrub(go(useScene.getState().t ?? 0, -1))}
-      >
+      <button type="button" className="tool square" aria-label={back} data-tip={`${back} (comma)`} onClick={() => to(go(useScene.getState().t ?? 0, -1))}>
         <Line name="frameBack" size={22} />
       </button>
       {children}
-      <button
-        type="button"
-        className="tool square"
-        aria-label={`Next ${one}`}
-        data-tip={`Next ${one} (period)`}
-        onClick={() => scrub(go(useScene.getState().t ?? 0, 1))}
-      >
+      <button type="button" className="tool square" aria-label={on} data-tip={`${on} (period)`} onClick={() => to(go(useScene.getState().t ?? 0, 1))}>
         <Line name="frameOn" size={22} />
       </button>
     </div>

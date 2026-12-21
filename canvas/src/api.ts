@@ -3,7 +3,7 @@ import type { Game, Mode, PieceTried, Played, Tried } from "./types.ts";
 
 export type Said = { ok: boolean; said: string };
 export type Refused = { ok: false; said: string };
-export type Saved = { layout?: Layout; view?: { x: number; y: number; zoom: number }; open?: boolean };
+export type Saved = { layout?: Layout; view?: { x: number; y: number; zoom: number } };
 
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(path);
@@ -60,7 +60,7 @@ export async function publish(picks: Version[], tell: (step: Step) => void): Pro
 }
 /* Put the project's copy in the place of what's there, which is lost. */
 export const replace = (asset: string) => post<({ ok: true } & Omit<Done, "asset" | "ok">) | Refused>("/api/replace", { asset });
-/* Only this version, or all of an asset's drafts. */
+/* Delete only this version, or all of an asset's drafts. */
 export const throwAway = (asset: string, item?: string) => post("/api/throw-away", { asset, item });
 /* What still uses an asset, and in words, what would go with it. */
 export type Goes = { ok: true; uses: string[]; goes: string[] };
@@ -75,7 +75,9 @@ export const deleteWhole = (what: string) => post("/api/delete", { what });
 export type Edit =
   | { do: "new" | "change"; what: string; says: Record<string, unknown>; at?: number }
   | { do: "rename"; what: string; to: string }
-  | { do: "delete"; what: string };
+  | { do: "delete"; what: string }
+  /* How loud sounds are in the sound balance, by <object>/<asset>. */
+  | { do: "balance"; volumes: Record<string, number> };
 export type Edited = Said & { undo?: number | null };
 export const edit = (what: Edit) => post<Edited>("/api/edit", what);
 export const undo = (n: number) => post("/api/undo", { undo: n });
@@ -85,11 +87,28 @@ export const tune = (state: string, over: Record<string, PieceTried>) => post("/
 export const place = (scene: string, at: Record<string, [number, number]>) => post("/api/place", { scene, at });
 export const fileUrl = (item: { file: string; stamp: string }) => `/file/${item.file.split("/").map(encodeURIComponent).join("/")}?${item.stamp}`;
 
-/* Calls `changed` with the game's stamp whenever it changes, and `there` when assetcraft stops or is back. */
+/*
+ * Calls `changed` with the game's stamp whenever it changes, and `there` when assetcraft stops or is back. Only while the page is seen: a browser has
+ * six connections for all of its tabs together, so with a few of them open, none would be left to get the pictures with.
+ */
 export function watch(changed: (stamp: string) => void, there: (is: boolean) => void) {
-  const source = new EventSource("/api/changes");
-  source.onmessage = (e: MessageEvent<string>) => changed(e.data);
-  source.onopen = () => there(true);
-  source.onerror = () => there(false);
-  return () => source.close();
+  let source: EventSource | null = null;
+  const letGo = () => {
+    source?.close();
+    source = null;
+  };
+  const look = () => {
+    if (document.hidden) return letGo();
+    if (source) return;
+    source = new EventSource("/api/changes"); // the first it says is the stamp as it is now, so nothing is missed
+    source.onmessage = (e: MessageEvent<string>) => changed(e.data);
+    source.onopen = () => there(true);
+    source.onerror = () => there(false);
+  };
+  document.addEventListener("visibilitychange", look);
+  look();
+  return () => {
+    document.removeEventListener("visibilitychange", look);
+    letGo();
+  };
 }

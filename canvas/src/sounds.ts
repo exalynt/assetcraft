@@ -3,7 +3,8 @@ import { fileUrl } from "./api.ts";
 import type { Heard } from "./types.ts";
 
 let context: AudioContext | null = null;
-let going: AudioBufferSourceNode[] = [];
+/* `own` is how loud it is where it's played, without the sound balance. */
+let going: { source: AudioBufferSourceNode; gain: GainNode; asset: string; own: number }[] = [];
 let turn = 0;
 const loaded = new Map<string, Promise<AudioBuffer>>();
 
@@ -29,12 +30,17 @@ export async function ready(sounds: Heard[]) {
 
 export function hush() {
   turn += 1;
-  for (const source of going) source.stop();
+  for (const { source } of going) source.stop();
   going = [];
 }
 
-/* Start all that's heard from this moment of the scene on. */
-export function soundFrom(sounds: Heard[], t: number) {
+/* What's heard now gets as loud as the sound balance says from now on. */
+export function balanced(loudOf: (asset: string) => number) {
+  for (const { gain, asset, own } of going) gain.gain.value = own * loudOf(asset);
+}
+
+/* Start all that's heard from this moment of the scene on. `loudOf` is how loud each asset is in the sound balance. */
+export function soundFrom(sounds: Heard[], t: number, loudOf: (asset: string) => number) {
   hush();
   if (!context) return;
   const mine = turn;
@@ -51,10 +57,11 @@ export function soundFrom(sounds: Heard[], t: number) {
         const lasts = (sound.until - sound.at) / 1000 - into;
         if (lasts <= 0 || (!sound.loop && into >= buffer.duration)) return;
         const source = new AudioBufferSourceNode(context, { buffer, loop: sound.loop });
-        source.connect(new GainNode(context, { gain: sound.volume })).connect(context.destination);
+        const gain = new GainNode(context, { gain: sound.volume * loudOf(sound.asset) });
+        source.connect(gain).connect(context.destination);
         source.start(when, into % buffer.duration);
         source.stop(when + lasts);
-        going.push(source);
+        going.push({ source, gain, asset: sound.asset, own: sound.volume });
       })
       .catch(() => {});
   }

@@ -1,0 +1,12 @@
+{
+ "name": "volt/shoulder",
+ "kind": "overlay",
+ "published": "2026-12-21",
+ "from": "shoulder",
+ "finished": {
+  ".assetcraft/published/volt/shoulder.json": "5ba187e529cf20044beaa632fc8521fd8e3b53f8"
+ },
+ "exported": {
+  "web/assets/volt/shoulder.json": "5ba187e529cf20044beaa632fc8521fd8e3b53f8"
+ }
+}

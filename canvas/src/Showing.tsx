@@ -1,13 +1,14 @@
 /* What an object can show in a scene: its states, and its assets by themselves. */
 import { useState } from "react";
-import { longOf, useShown } from "./AssetList.tsx";
-import { canShow, refOf } from "./changing.ts";
+import { longOf, PickRow, useShown } from "./AssetList.tsx";
+import { canShow, isSound, refOf } from "./changing.ts";
+import { Listen } from "./HearIt.tsx";
 import { Icon, Line } from "./kinds.tsx";
-import type { Kind } from "./layout.ts";
+import { isEntry, type Kind } from "./layout.ts";
 import { Look } from "./Look.tsx";
 import { exactly } from "./player.ts";
 import { lastsOf } from "./scripting.ts";
-import { useCanvas } from "./store.ts";
+import { quiet, useCanvas } from "./store.ts";
 import type { Asset, Thing } from "./types.ts";
 
 export type Option = { ref: string; object: string; id: string; name: string; says: string; words: string; kind: Kind; thing?: Thing; asset?: Asset };
@@ -46,37 +47,48 @@ export function useOptions() {
 
 export function OptionRow({ option, on, adds, pick }: { option: Option; on?: boolean; adds?: boolean; pick: () => void }) {
   return (
-    <button type="button" className="row on" aria-pressed={on} onClick={pick}>
-      <span className="pic">{option.thing && <Look thing={option.thing} size={38} live={false} />}</span>
-      <span className="name">
-        <span className="kind">
-          <Icon of={option.kind} size={16} />
-          {option.name}
+    <PickRow name={option.name} sound={soundOf(option)} entry={entryOf(option)} {...{ adds, pick }}>
+      <button type="button" className="row on" aria-pressed={on} onClick={pick}>
+        <span className="pic">{option.thing && <Look thing={option.thing} size={38} live={false} />}</span>
+        <span className="name">
+          <span className="kind">
+            <Icon of={option.kind} size={16} />
+            {option.name}
+          </span>
+          <small>{option.says}</small>
         </span>
-        <small>{option.says}</small>
-      </span>
-      {adds && <Line name="plus" size={18} />}
-    </button>
+      </button>
+    </PickRow>
   );
 }
+const soundOf = ({ asset }: Option) => !!asset && isSound(asset);
+const entryOf = ({ thing }: Option) => (thing && isEntry(thing) ? thing : undefined);
 
 type SwapProps = { options: Option[]; now: string | null; none?: string; pick: (option: Option | null) => void };
 
 /* What it shows, which opens to all that it can show. `none` is what it's called when it shows nothing of its own, where that can be. */
 export function SwapShown({ options, now, none, pick }: SwapProps) {
-  const [open, setOpen] = useState(false);
+  const [open, turn] = useState(false);
+  const setOpen = (open: boolean) => {
+    quiet();
+    turn(open);
+  };
   const one = options.find((o) => o.ref === now);
+  const heard = one && soundOf(one) ? entryOf(one) : undefined;
   const choose = (option: Option | null) => {
     setOpen(false);
     if ((option?.ref ?? null) !== now) pick(option);
   };
   return (
     <>
-      <button type="button" className="swap" aria-expanded={open} data-tip="Have it show something else" onClick={() => setOpen(!open)}>
-        {one && <Icon of={one.kind} size={18} />}
-        <span className="name">{one?.name ?? (now ? now.split("#")[1] : none)}</span>
-        <Line name="down" size={17} />
-      </button>
+      <div className="swap-of">
+        <button type="button" className="swap" aria-expanded={open} data-tip="Have it show something else" onClick={() => setOpen(!open)}>
+          {one && <Icon of={one.kind} size={18} />}
+          <span className="name">{one?.name ?? (now ? now.split("#")[1] : none)}</span>
+          <Line name="down" size={17} />
+        </button>
+      </div>
+      {heard?.item.sound && <Listen entry={heard} name={one!.name} />}
       {open && (
         <div className="assets">
           <div className="found">

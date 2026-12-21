@@ -1,5 +1,6 @@
 """Sound effects from Stable Audio and music from ACE-Step, and one kind of sound file from another."""
 import re
+import sys
 from pathlib import Path
 
 from ..shared.comfyui import MUSIC_MODEL, SFX_MODEL, SFX_TEXT, run
@@ -25,6 +26,12 @@ def save_audio(args, d, kind, stem, files, entry):
 
 
 def make_sfx(args):
+    text, seconds, start, more = args.text, args.duration or 2.0, None, {}
+    if args.like:
+        from . import like  # here too, for numpy
+        path, made = like.original(args.like)
+        text = text or made.get("text") or sys.exit(f"Nothing says how {args.like} was made, so say what it sounds like: assetcraft sfx \"...\" --like ...")
+        (start, seconds), more = like.sent(path), like.said_of(path)
     d, args.name = out_dir(args.name, args.out)
     for i in range(args.n):
         seed = args.seed + i
@@ -32,9 +39,9 @@ def make_sfx(args):
             "ckpt": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": SFX_MODEL}},
             "clip": {"class_type": "CLIPLoader",
                      "inputs": {"clip_name": SFX_TEXT, "type": "stable_audio", "device": "default"}},
-            "pos": {"class_type": "CLIPTextEncode", "inputs": {"text": args.text, "clip": ["clip", 0]}},
+            "pos": {"class_type": "CLIPTextEncode", "inputs": {"text": text, "clip": ["clip", 0]}},
             "neg": {"class_type": "CLIPTextEncode", "inputs": {"text": "", "clip": ["clip", 0]}},
-            "latent": {"class_type": "EmptyLatentAudio", "inputs": {"seconds": args.duration, "batch_size": 1}},
+            "latent": {"class_type": "EmptyLatentAudio", "inputs": {"seconds": seconds, "batch_size": 1}},
             "sample": {"class_type": "KSampler",
                        "inputs": {"model": ["ckpt", 0], "seed": seed, "steps": 8, "cfg": 1.0, "sampler_name": "lcm",
                                   "scheduler": "simple", "positive": ["pos", 0], "negative": ["neg", 0],
@@ -42,8 +49,8 @@ def make_sfx(args):
             "decode": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["sample", 0], "vae": ["ckpt", 2]}},
         }
         audio_out(g, "out", ["decode", 0])
-        save_audio(args, d, "sfx", f"{args.name}-s{seed}", run(g),
-                   {"text": args.text, "seed": seed, "duration": args.duration, "model": SFX_MODEL})
+        save_audio(args, d, "sfx", f"{args.name}-s{seed}", run(like.varied(g, start, seed) if start else g),
+                   {"text": text, "seed": seed, "duration": seconds, "model": SFX_MODEL, **more})
 
 
 def make_music(args):

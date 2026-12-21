@@ -168,3 +168,6 @@ export function aloneOf(entry: Entry): Played {
 export const clock = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 /* The same in the editor, where a frame can be shorter than a tenth of a second. */
 export const exactly = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
+/* A moment of a sound, as a player says it. One that's short needs its tenths. */
+export const momentOf = (s: number, lasts: number) =>
+  lasts < 10 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

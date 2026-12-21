@@ -1,0 +1,26 @@
+{
+ "name": "combat/whoosh",
+ "kind": "sfx",
+ "published": "2026-12-21",
+ "from": "whoosh",
+ "finished": {
+  ".assetcraft/published/combat/whoosh.mp3": "b709686509676b6489eff453b2e7cb2c69189e70"
+ },
+ "file": "whoosh-s3.mp3",
+ "recipe": [
+  {
+   "text": "one fast heavy whoosh of a big metal body flying through the air, short air swipe, dry and close",
+   "seed": 3,
+   "duration": 1.0,
+   "model": "stable_audio_3_small_sfx.safetensors",
+   "kind": "sfx",
+   "what": "whoosh",
+   "file": "whoosh-s3.mp3",
+   "seconds": 1.15,
+   "level": -23.0
+  }
+ ],
+ "exported": {
+  "web/assets/combat/whoosh.mp3": "b709686509676b6489eff453b2e7cb2c69189e70"
+ }
+}

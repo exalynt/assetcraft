@@ -1,0 +1,50 @@
+{
+ "name": "hud/round-1-title",
+ "kind": "effect",
+ "published": "2026-12-21",
+ "from": "round-1-title",
+ "finished": {
+  ".assetcraft/published/hud/round-1-title.webp": "cb0b4d5c5c6bf666af451a5294cd728afe6b8536"
+ },
+ "file": "round-1-title.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "round-1-title",
+   "file": "round-1-title.webp",
+   "effect": "hud/title.js",
+   "code": "title.js",
+   "opts": "{\"word\": \"ROUND 1\", \"hold\": 1.0, \"size\": 3.6, \"face\": [\"#ffffff\", \"#a8ecff\", \"#3c9cf0\", \"#2440b0\"], \"glow\": \"#5ad0ff\"}",
+   "fps": 20,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 512,
+    "h": 512,
+    "frames": 28,
+    "ms": 50,
+    "loop": false,
+    "origin": [
+     255,
+     250
+    ],
+    "own": [
+     42,
+     190,
+     427,
+     120
+    ]
+   }
+  }
+ ],
+ "files": {
+  "title.js": {
+   "sha1": "d666f509b5f5e683a8e3f84ef527ec436da36f06"
+  }
+ },
+ "exported": {
+  "web/assets/hud/round-1-title.webp": "cb0b4d5c5c6bf666af451a5294cd728afe6b8536"
+ }
+}

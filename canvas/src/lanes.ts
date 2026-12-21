@@ -60,6 +60,12 @@ export const startOf = (c: Columns, column: number) => {
   return n < c.starts.length ? c.starts[n] : Math.round(c.ends + (n - c.starts.length) * mean(c));
 };
 
+/* The moment that's so many columns from the left, also in the middle of one. */
+export function momentAt(c: Columns, column: number): number {
+  const n = Math.max(0, Math.floor(column));
+  return startOf(c, n) + Math.max(0, column - n) * (startOf(c, n + 1) - startOf(c, n));
+}
+
 /* The frame that's shown at a moment, from 0. */
 export const frameAt = (c: Columns, ms: number) => Math.min(c.starts.length - 1, Math.floor(columnAt(c, ms)));
 

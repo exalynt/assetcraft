@@ -61,7 +61,7 @@ script:
 - **`flip: true`** mirrors it. Art that faces right walks left that way. It stays mirrored until it's told otherwise: walking left doesn't turn it around.
 - **`wears: {damage: 2}`** puts version 2 of an overlay on it, and it stays on through everything it does next. `0` takes it off.
 - **An `id` of an object** is only needed when the script has to tell two of the same object apart. Without one, the script uses the object's own.
-- **A sound among the `objects`** plays all the time, as ambience or music. `volume` is from 0 to 1, and all of assetcraft's sounds are equally loud at 1.
+- **A sound among the `objects`** plays all the time, as ambience or music. `volume` is from 0 to 1, and is only for this scene, on top of how loud the sound is in the project's balance.
 - **`repeat: true`** starts it over. Without it, it stops on its last moment.
 
 ## The script
@@ -137,7 +137,7 @@ A double-click opens it in the editor, where they can change all that its file s
 | "The hit comes too late" | Its cue, if that's the wrong frame. Otherwise `after`, such as `toad.hit - 40`, here or in the object's state, wherever the hit is. For a state, `assetcraft scene tune` writes both |
 | "His punch is too slow" | The animation, for every scene and the project: `assetcraft animate retime` |
 | "He slides on the ice" | `ms` of his walk: a step of the animation has to cover about as much as the ground he makes |
-| "The blast is too quiet" | Its `volume`, in the object's state or here. The project has volumes of its own, which a scene doesn't set |
+| "The blast is too quiet" | Everywhere: `assetcraft balance combat/blast=0.8`, or make the others quieter, since 1 is the most. Only in one place: its `volume`, in the object's state or here, which the project doesn't get from a scene |
 | "Now make it work like this in the game" | The project's code, from each object's state: `assetcraft-organize` says how. Who does what, and when, is the game's to decide, and not the script's |
 | "I like that" about an asset | Publish the asset, with `assetcraft-publish`. A scene has no status of its own |
 | "I like all of it", "publish what's in this fight" | `assetcraft publish scene:<id> --ready`, once they've agreed to what that is: `assetcraft-publish` says how |

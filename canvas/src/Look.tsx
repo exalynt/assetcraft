@@ -2,6 +2,7 @@
 import { useMemo, type CSSProperties } from "react";
 import { Moving } from "./Crop.tsx";
 import { Wave } from "./Frames.tsx";
+import { Head } from "./HearIt.tsx";
 import { KINDS } from "./kinds.tsx";
 import { isEntry, isState, isWhole } from "./layout.ts";
 import { telling, trackOf } from "./player.ts";
@@ -27,6 +28,7 @@ function Asset({ entry, size, live }: { entry: Entry } & Size) {
     return (
       <span className="heard" style={{ "--color": KINDS[entry.asset.type].color } as CSSProperties}>
         <Wave entry={entry} />
+        <Head entry={entry} />
       </span>
     );
   // An effect starts from nothing, so it stands still some way in.

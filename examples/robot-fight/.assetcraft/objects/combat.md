@@ -39,6 +39,16 @@ assets:
     description: >-
       A loop. A thin line of dark smoke, for the last stage of damage.
     with: [object:volt#damage, object:wrecker#damage]
+  - id: fall-sound
+    type: sfx
+    description: >-
+      A heavy armored robot crashing down flat on its back: one huge metal crash with rattling plates.
+    with: [object:volt#knockdown, object:wrecker#knockdown]
+  - id: whoosh
+    type: sfx
+    description: >-
+      A short, heavy swipe through the air, for anything that lunges or flies.
+    with: [object:volt#flying-kick, object:wrecker#charge]
   - id: shadow
     type: effect
     description: >-

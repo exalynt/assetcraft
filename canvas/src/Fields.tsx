@@ -133,7 +133,9 @@ export function Field({ name, wrong, note, children }: { name: string; wrong?: s
 }
 
 /* From nothing to all of it. It's only tried once it's let go of for a moment. */
-export function Share({ name, value, set }: { name: string; value: number; set: (value: number) => void }) {
+type ShareProps = { name: string; value: number; set: (value: number) => void; label?: string; color?: string };
+
+export function Share({ name, value, set, label, color }: ShareProps) {
   const [slid, setSlid] = useState<number | null>(null);
   const [was, setWas] = useState(value);
   const timer = useRef(0);
@@ -148,6 +150,8 @@ export function Share({ name, value, set }: { name: string; value: number; set: 
       {name}
       <input
         type="range"
+        aria-label={label}
+        style={{ accentColor: color }}
         min={0}
         max={1}
         step={0.05}

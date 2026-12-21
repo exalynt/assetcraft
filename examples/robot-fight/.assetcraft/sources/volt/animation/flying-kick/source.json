@@ -1,0 +1,12 @@
+{
+ "name": "volt/flying-kick",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "flying-kick",
+ "finished": {
+  ".assetcraft/published/volt/flying-kick.webp": "ffb83724131ef35f4e1803e46197ab4a2a24165f"
+ },
+ "exported": {
+  "web/assets/volt/flying-kick.webp": "ffb83724131ef35f4e1803e46197ab4a2a24165f"
+ }
+}

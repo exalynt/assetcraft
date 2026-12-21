@@ -7,7 +7,7 @@ assets:
   - id: fight
     type: music
     description: >-
-      A loop of 45 s or more, about 140 bpm, in a minor key. Steady and driving, with room for hits and the announcer.
+      A loop of 45 s or more, about 160 bpm, in a minor key. Dark and tense, like a 16-bit arcade fighter, with room for hits and the announcer.
   - id: menu
     type: music
     description: >-

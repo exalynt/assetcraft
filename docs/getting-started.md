@@ -1,41 +1,40 @@
 # Getting started
 
-There are two ways in. Without a GPU, you can [look around the example](#look-around-first-with-no-gpu) in a few minutes.
-To make art of your own, you also need [ComfyUI and its models](#set-up-comfyui).
+Without a GPU, you can [explore the example](#explore-the-example-without-a-gpu) in a few minutes. To make your own art, you also need
+[ComfyUI and its models](#set-up-comfyui).
 
 ## What you need
 
 | | For |
 | --- | --- |
-| A coding agent that loads skills: Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot CLI or Windsurf | Asking for things. You can run the commands yourself too |
+| Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot CLI or Windsurf | Asking for assets. You can also run the commands yourself |
 | Python 3.11 or newer, and [uv](https://docs.astral.sh/uv/) or pipx | assetcraft itself |
 | Node.js 24 | Effects |
-| [ComfyUI](https://www.comfy.org/download), about 67 GB of models, and a GPU to run them | Making pictures, animations, sounds, voices and music |
+| [ComfyUI](https://www.comfy.org/download), about 67 GB of models, and a GPU | Making pictures, animations, sounds, voices and music |
 
-assetcraft was set up and tried on an NVIDIA RTX 5080 with 16 GB, and animations need nearly all of that. Less hasn't been
-tried. The GPU can be in [another computer of yours](comfyui.md#on-another-computer).
+assetcraft was developed on an NVIDIA RTX 5080 with 16 GB of memory, and animations use nearly all of it. Smaller GPUs are untested.
+The GPU can be in [another computer](comfyui.md#on-another-computer).
 
-Everything else works without a GPU: effects, damage, overlays, sequences, timing and touching up an animation, the canvas,
-scenes and publishing.
+Everything else works without a GPU: effects, damage, overlays, sequences, retiming and touching up animations, the canvas, scenes and
+publishing.
 
 ## Install
 
 ```bash
 uv tool install git+https://github.com/exalynt/assetcraft   # or: pipx install git+https://github.com/exalynt/assetcraft
-assetcraft install                                         # for the agents used here
+assetcraft install                                         # for the agents it finds on this computer
 assetcraft install --agent claude --agent codex            # or for the agents you name
 ```
 
-That puts the command on your `PATH`, and a copy of each skill where your agents read them, in your home directory, so
-every project has them. It also gets a fixed copy of [pixelfx](https://github.com/patch-gg/pixelfx), for the effects.
-[Agents](agents.md) has each agent, and exactly what's written where.
+This adds the `assetcraft` command, copies the skills to your home directory so that every project can use them, and downloads
+[pixelfx](https://github.com/patch-gg/pixelfx) for the effects. [Agents](agents.md) lists exactly what goes where.
 
-**On Windows with WSL**, install assetcraft in WSL and run your agent there too. An agent on Windows doesn't see skills
-that are installed in WSL. ComfyUI can stay on Windows: [ComfyUI](comfyui.md) says how the two reach each other.
+**On Windows with WSL**, install assetcraft in WSL and run your agent there too, since an agent on Windows can't see skills installed in
+WSL. ComfyUI can stay on Windows. [ComfyUI](comfyui.md) explains how to connect the two.
 
-## Look around first, with no GPU
+## Explore the example without a GPU
 
-[The robot fight](../examples/robot-fight/README.md) is a whole small project, with its art, sounds, states and a scene:
+[Robot Fight](../examples/robot-fight/README.md) is a small, complete project with art, sounds, states and a scene:
 
 ```bash
 git clone https://github.com/exalynt/assetcraft
@@ -45,24 +44,21 @@ assetcraft canvas --scene fight
 
 It opens in your browser. Press play, then double-click the scene to open the editor.
 
-You can change things there too. Ask your agent "make Volt's kick a bit slower", or run it yourself:
+You can make changes too. Ask your agent to "make Volt's kick a bit slower", or run it yourself:
 
 ```bash
-assetcraft animate retime volt/heavy --speed 0.8     # a draft. What's published stays as it is
-assetcraft clean volt/heavy --yes                    # throw the draft away again
+assetcraft animate retime volt/heavy --speed 0.8     # makes a draft. The published version doesn't change
+assetcraft clean volt/heavy --yes                    # delete the draft
 ```
 
 ## Set up ComfyUI
 
-1. Install ComfyUI and start it. [ComfyUI](comfyui.md) lists each model, where to get it, where it goes, and its license.
-2. If it's on another computer, say where: `assetcraft connect 192.168.1.50:8188`.
-3. Check it. This says what's there and what's missing:
+1. Install ComfyUI and start it.
+2. Download the models. [ComfyUI and its models](comfyui.md#models) says where to get each one and where to put it.
+3. If ComfyUI is on another computer, save its address: `assetcraft connect 192.168.1.50:8188`.
+4. Run `assetcraft status` to see if anything is missing.
 
-```bash
-assetcraft status
-```
-
-[Aseprite](aseprite.md) is optional. If you have it, animations are touched up in it, by you or by your agent.
+[Aseprite](aseprite.md) is optional. If you have it, you or your agent can use it to fix pixels by hand.
 
 ## Make your first asset
 
@@ -70,24 +66,25 @@ Open your agent in your project's repository, and ask:
 
 > Draw a small blue robot, 64 pixels tall, for my game.
 
-Look at what it made, pick one, and go on from there:
+Look at the results, pick one, and continue from there:
 
 > I like the second one. Make him jump.
 
-[Working with your agent](workflow.md) is the next page to read.
+Next, read [Working with your agent](workflow.md).
 
 ## Keep it up to date
 
 | Command | Does |
 | --- | --- |
-| `assetcraft install` | Copies the skills, and gets pixelfx. Run it again to add agents with `--agent` |
-| `assetcraft update` | Upgrades assetcraft, then copies its skills again for every agent |
-| `assetcraft remove` | Takes the skills away. What you made, saved voices and pixelfx stay |
-| `assetcraft check` | Says whether the skills match the command, and exits 1 when they don't |
-| `assetcraft agents` | The agents it knows, and where their skills go |
-| `assetcraft version` | The version, with its commit. `--check` compares it with the latest |
+| `assetcraft install` | Installs the skills and pixelfx. Run it again with `--agent` to add agents |
+| `assetcraft update` | Upgrades assetcraft and its skills |
+| `assetcraft remove` | Removes the skills. Your assets, saved voices and pixelfx stay |
+| `assetcraft check` | Checks that the skills match the command. Exits 1 if they don't |
+| `assetcraft agents` | Lists the supported agents and where their skills go |
+| `assetcraft version` | Prints the version and commit. `--check` compares it with the latest |
 
-Each takes `--json`, but `version`. If you used assetcraft before 0.3.0, see [Moving from an older version](upgrading.md).
+All of these except `version` accept `--json`. If you used assetcraft before 0.3.0, see
+[Moving from an older version](upgrading.md).
 
 ## Work on assetcraft itself
 
@@ -98,6 +95,5 @@ uv tool install --editable .
 assetcraft install
 ```
 
-The code runs from the clone, so a change to it is live at once. The skills are copies, so after changing one, run
-`assetcraft update`, which every command reminds you of until you do. [CLAUDE.md](../CLAUDE.md) says how the code is put
-together and how to check a change.
+Changes to the code take effect at once. The skills are copies, so run `assetcraft update` after you change one. Every command reminds
+you until you do. [CLAUDE.md](../CLAUDE.md) explains how the code is organized and how to check a change.

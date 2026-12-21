@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { asset, CROAK, game, IMP, MENU, scene, showing, state, thingsOf, TOAD } from "./bog.ts";
+import { entriesOf } from "./layout.ts";
 import type { Game } from "./types.ts";
-import { foundIn, lined, lookedFor, sections, type Ask } from "./tree.ts";
+import { foldsIn, foundIn, lined, lookedFor, sections, versionsIn, wayTo, type Ask } from "./tree.ts";
 
 const NAMES = { sprite: "Sprites", animation: "Animations", effect: "Effects", backdrop: "Backdrops", ui: "UI", sfx: "SFX", music: "Music", voice: "Voice" };
 const POND = asset("menu", "pond", "backdrop", ["published"], 200);
@@ -57,6 +58,47 @@ describe("the order for Tidy", () => {
   });
 });
 
+describe("the way to what's selected", () => {
+  const g = game([TOAD, CROAK, IMP, MENU], { states: [state("toad", "croaking", CROAK)], scenes: [scene("pond", "Pond", ["toad"])] });
+  const things = thingsOf(g);
+  const list = (ask: Partial<Ask> = {}) => foundIn(g, things, NAMES, { query: "", collection: "", level: "all", only: [], status: "", by: "", ...ask });
+  const way = (id: string, ask?: Partial<Ask>, open: string[] = []) =>
+    wayTo(
+      list(ask),
+      things.find((e) => e.id === id)!,
+      (f) => f.opens || open.includes(f.id),
+    )?.map((f) => f.id);
+  it("opens the object that an asset or a state is in, and only the heading for what's right under it", () => {
+    expect(way(`${CROAK.id}@croak-sheet.webp`)).toEqual([":objects", ":objects/toad"]);
+    expect(way("object:toad#croaking")).toEqual([":objects", ":objects/toad"]);
+    expect(way("object:toad")).toEqual([":objects"]);
+    expect(way("scene:pond")).toEqual([":scenes"]);
+  });
+  it("is the collection where it's open already, or else the first", () => {
+    const by = { by: "collection" as const };
+    expect(way(`${TOAD.id}@published`, by)).toEqual(["swamp", "swamp/toad"]);
+    expect(way(`${TOAD.id}@published`, by, ["mine/toad"])).toEqual(["mine", "mine/toad"]);
+  });
+  it("isn't there when the list is narrowed down to something else", () => {
+    expect(way(`${TOAD.id}@published`, { query: "imp" })).toBeUndefined();
+  });
+  it("folds the objects but not the headings, and the headings when there's nothing but assets under them", () => {
+    expect(foldsIn(list()).map((f) => f.id)).toEqual([":objects/toad", ":objects/imp", ":sets/menu"]);
+    expect(foldsIn(list({ level: "asset" })).map((f) => f.id)).toEqual(["toad", "imp", "menu"]);
+  });
+});
+
+describe("the versions of an asset", () => {
+  const listed = (a: typeof CROAK) => versionsIn(entriesOf(game([TOAD, CROAK, MENU])), a).map((e) => e.item.name);
+  it("are each listed, with what's published last", () => {
+    expect(listed(MENU)).toEqual(["b-s1.png", "b-s2.png"]);
+    expect(listed(CROAK)).toEqual(["croak-sheet.webp", "published"]);
+  });
+  it("aren't listed when there's only one", () => {
+    expect(listed(TOAD)).toEqual([]);
+  });
+});
+
 describe("what the sidebar lists", () => {
   const g = game([TOAD, CROAK, IMP, MENU], { states: [state("toad", "croaking", CROAK)], scenes: [scene("pond", "Pond", ["toad"])] });
   const find = (ask: Partial<Ask>) => {
@@ -82,6 +124,9 @@ describe("what the sidebar lists", () => {
   it("keeps an object folded that's looked for itself, and opens one that something in it is found of", () => {
     expect(find({ query: "toad" })).toMatchObject({ objects: { toad: ["croaking", "croak", "toad"] }, open: [] });
     expect(find({ query: "toad croak" })).toMatchObject({ objects: { toad: ["croaking", "croak"] }, open: ["toad"] });
+  });
+  it("finds an asset by the name of one of its versions", () => {
+    expect(find({ query: "b-s2" }).objects).toEqual({ menu: ["button"] });
   });
   it("has only assets when it's narrowed down to a type", () => {
     expect(find({ only: ["animation"] })).toMatchObject({ scenes: [], objects: { toad: ["croak"] }, open: ["toad"] });

@@ -46,16 +46,22 @@ def repeated(rgb):
     return out, float(apart[np.arange(h), path].mean())
 
 
+def repeating(path):
+    """The large picture as one that repeats, and how far apart its two sides are at the cut."""
+    picture = Image.open(path).convert("RGB")
+    if picture.width < 600:
+        sys.exit(f"{path} is only {picture.width} wide. This takes the large picture, before pixelate.")
+    out, apart = repeated(np.asarray(picture))
+    # It can start anywhere, so the cut goes in the middle, where it's easily seen.
+    return Image.fromarray(np.roll(out, out.shape[1] // 2, 1)), apart
+
+
 def repeat(a):
     for path in a.input:
-        picture = Image.open(path).convert("RGB")
-        if picture.width < 600:
-            sys.exit(f"{path} is only {picture.width} wide. This takes the large picture, before pixelate.")
-        out, apart = repeated(np.asarray(picture))
+        out, apart = repeating(path)
         to = a.output or free_name(path.parent, f"{path.stem}-repeat", ".png")
-        # It can start anywhere, so the cut goes in the middle, where it's easily seen.
-        h, w = out.shape[:2]
-        Image.fromarray(np.roll(out, w // 2, 1)).save(to)
+        w, h = out.size
+        out.save(to)
         log_made(to, {"kind": "repeat", "from": [str(path)]})
         print(to, f"{w}x{h}, its two sides are {apart:.3f} apart at the cut, which starts {w // 2} from the left")
 

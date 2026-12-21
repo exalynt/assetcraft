@@ -1,0 +1,50 @@
+{
+ "name": "arena/rain-near-ends",
+ "kind": "effect",
+ "published": "2026-12-21",
+ "from": "rain-near-ends",
+ "finished": {
+  ".assetcraft/published/arena/rain-near-ends.webp": "c5e101d128227970f53d4dbd2fe7e2b9e7646212"
+ },
+ "file": "rain-near-ends.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "rain-near-ends",
+   "file": "rain-near-ends.webp",
+   "effect": "arena/rain-ends.js",
+   "code": "rain-ends.js",
+   "opts": "{\"near\": 1}",
+   "fps": 15,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 512,
+    "h": 512,
+    "frames": 26,
+    "ms": 67,
+    "loop": false,
+    "origin": [
+     255,
+     337
+    ],
+    "own": [
+     42,
+     137,
+     427,
+     240
+    ]
+   }
+  }
+ ],
+ "files": {
+  "rain-ends.js": {
+   "sha1": "f4158ec76cb22851f0bb449180ec57e6f5ea2763"
+  }
+ },
+ "exported": {
+  "web/assets/arena/rain-near-ends.webp": "c5e101d128227970f53d4dbd2fe7e2b9e7646212"
+ }
+}

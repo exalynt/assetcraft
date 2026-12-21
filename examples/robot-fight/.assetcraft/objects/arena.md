@@ -19,6 +19,19 @@ assets:
     type: effect
     description: >-
       A loop, 427x240. Fewer, longer drops in front of the robots, that splash on the floor.
+  - id: rain-far-ends
+    type: effect
+    description: >-
+      Under 2 s, once. The rain behind the robots as it stops, with fewer and fewer drops. It goes on from the loop.
+  - id: rain-near-ends
+    type: effect
+    description: >-
+      Under 2 s, once. The same for the rain in front of them, until the last drops have splashed.
+  - id: splatter
+    type: effect
+    description: >-
+      A loop. Raindrops that burst on something that stands in the rain. It follows the head, the shoulder and the arm of each robot.
+    with: [object:arena#rain-near]
   - id: lightning
     type: effect
     description: >-
@@ -47,4 +60,11 @@ states:
     pieces:
       - {shows: object:arena#rain-near}
       - {shows: object:arena#rain-sound, volume: 0.25}
+  - id: rain-stopping
+    description: The rain in front of everything gets thinner and quieter, until it's over.
+    pieces:
+      - {shows: object:arena#rain-near-ends}
+      - {shows: object:arena#rain-sound, ms: 600, volume: 0.1}
+      - {shows: object:arena#rain-sound, ms: 1100, volume: 0.09}
+      - {shows: object:arena#rain-sound, ms: 1600, volume: 0.06}
 ---

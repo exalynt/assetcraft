@@ -1,0 +1,50 @@
+{
+ "name": "hud/fight-title",
+ "kind": "effect",
+ "published": "2026-12-21",
+ "from": "fight-title",
+ "finished": {
+  ".assetcraft/published/hud/fight-title.webp": "f112a9bbe6720d73f0ef82046ac600129edc8a8c"
+ },
+ "file": "fight-title.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "fight-title",
+   "file": "fight-title.webp",
+   "effect": "hud/title.js",
+   "code": "title.js",
+   "opts": "{\"word\": \"FIGHT!\", \"hold\": 0.7, \"size\": 5}",
+   "fps": 20,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 512,
+    "h": 512,
+    "frames": 22,
+    "ms": 50,
+    "loop": false,
+    "origin": [
+     255,
+     255
+    ],
+    "own": [
+     42,
+     195,
+     427,
+     120
+    ]
+   }
+  }
+ ],
+ "files": {
+  "title.js": {
+   "sha1": "d666f509b5f5e683a8e3f84ef527ec436da36f06"
+  }
+ },
+ "exported": {
+  "web/assets/hud/fight-title.webp": "f112a9bbe6720d73f0ef82046ac600129edc8a8c"
+ }
+}

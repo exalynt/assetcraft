@@ -55,6 +55,9 @@ textarea:focus-visible {
   height: 28px;
   color: #ffb3b9;
 }
+.leaf .hear-it {
+  border-radius: 7px;
+}
 .leaf .tool.harms:hover {
   background: #1a2b45;
 }
@@ -132,7 +135,7 @@ dialog small {
   align-items: flex-start;
   gap: 8px;
 }
-.parts section > :is(.ways-of, .assets, .swap, .inline) {
+.parts section > :is(.ways-of, .assets, .swap, .inline, .listen) {
   width: 100%;
 }
 .panel > form {
@@ -195,6 +198,151 @@ dialog small {
   background: #14233a;
 }
 
+/* With what hears the one that's in there now. */
+.swap-of {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.swap-of .swap {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---- how loud sounds are beside each other */
+.picks {
+  flex: none;
+  margin: 0 18px 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--back);
+}
+.picks .tool {
+  flex: 1;
+  height: 30px;
+  justify-content: center;
+  padding: 0 6px;
+  font-size: 13px;
+}
+.panel:has(> .balance) {
+  overflow: hidden;
+}
+.balance {
+  flex: 1;
+  min-height: 0;
+  padding: 0 18px 14px;
+  overflow-y: auto;
+}
+.balance section {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: 6px;
+}
+.level-head {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 2px 0;
+  color: var(--soft);
+  font-weight: 600;
+  text-align: left;
+}
+.level-head:hover {
+  color: var(--ink);
+}
+.level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin: 0 -8px;
+  padding: 0 3px 0 8px;
+  border-radius: 7px;
+  --rail: #22324a;
+}
+.level:hover {
+  background: #15243b;
+}
+.level.on {
+  background: #22406f;
+  --rail: #122546;
+}
+.level > .name {
+  flex: none;
+  width: 104px;
+  height: 100%;
+  font-weight: 600;
+  text-align: left;
+}
+.level > b {
+  flex: none;
+  width: 38px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.level .hear-it {
+  width: 24px;
+  height: 24px;
+}
+/* The part that's before its handle has the color of what it is. */
+.level input {
+  --at: calc(8px + (100% - 16px) * var(--loud));
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  appearance: none;
+  border-radius: 7px;
+  background: transparent;
+  cursor: ew-resize;
+}
+.level input::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--color) var(--at), var(--rail) var(--at));
+}
+.level input::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--color) var(--at), var(--rail) var(--at));
+}
+.level input::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -4px;
+  appearance: none;
+  border-radius: 50%;
+  background: #f2f6fc;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 50%);
+}
+.level input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: #f2f6fc;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 50%);
+}
+
+/* ---- what to delete */
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.choices input {
+  margin: 0;
+  accent-color: var(--blue);
+}
+
 /* ---- assets to pick from */
 .assets h3 {
   display: flex;
@@ -213,8 +361,24 @@ dialog small {
 .assets .row[aria-pressed="true"] {
   background: #22406f;
 }
-.assets .row > .icon {
+.assets .part {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.assets .part:hover {
+  background: #132032;
+}
+.plus-it {
+  flex: none;
+  width: 32px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
   color: var(--link);
+}
+.plus-it:hover {
+  background: #1a2b45;
 }
 .assets .pic {
   flex: none;
@@ -408,11 +572,6 @@ dialog form .assets > .found {
   height: 26px;
   margin-left: -8px;
   font-size: 13px;
-}
-.flag {
-  display: flex;
-  align-items: center;
-  gap: 3px;
 }
 .end-of {
   top: 3px;

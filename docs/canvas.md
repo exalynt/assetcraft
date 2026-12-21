@@ -1,48 +1,64 @@
 # The canvas, the editor and scenes
 
-`assetcraft canvas` opens everything your project has in your browser. It's for three things:
+`assetcraft canvas` opens all your project's assets in the browser. Use it to:
 
-- **See whether it all fits.** Theme, look and feel only show when things are together: a hero on the backdrop he walks on, beside the
-  enemies he fights, with the interface over it and the music under it. [Scenes](#scenes) play exactly that.
-- **Fit the pieces of one thing together.** In the [editor](#the-editor), you put a kick's sparks on the boot, and its sound on the frame that hits. Your
-  game [reads those places and times](in-your-game.md#play-a-state) from a file.
-- **Decide what goes in.** The [review](#review-and-publish) has each new version beside what your game has now.
+- **Check that everything fits together.** Put a hero on the backdrop they walk on, beside the enemies they fight, or play a whole
+  [scene](#scenes) with its interface and music.
+- **Line up the pieces of a state.** In the [editor](#the-editor), put a kick's sparks on the boot and its sound on the frame that hits.
+  Your game [reads those positions and times](in-your-game.md#play-a-state) from a file.
+- **Decide what to publish.** The [review](#review-and-publish) shows each new version beside the one your game has now.
 
 You don't draw here. To change the art itself, ask your agent.
 
 ![The canvas: the rooftop fight, everyone in it, Volt's states, and the animation, sound and effect that his kick is made of](images/canvas.webp)
 
-To try it with no GPU, open [the example](../examples/robot-fight/README.md).
+To try it without a GPU, open [the example](../examples/robot-fight/README.md).
 
 ## Find your way around
 
-It starts empty, and the sidebar has all there is:
+The canvas starts empty. Add things to it from the sidebar.
 
-- **Click something to put it on the canvas**, or drag it there. Click it again to go to it, and use its minus to
-  remove it. What's only on a branch of something else isn't there by itself yet, so a click adds it. The scenes, the objects, and the states and assets of each have *Add all* and *Remove all*.
-- **Open something to see what it's made of**, with the round button beside it. A scene branches out to its objects, an object to its
-  [states](#states) and other assets, and a state to its animation, effects and sounds. Go as far as you want, close any branch again, or
-  have *Open to* do it for everything at once. What you select is highlighted everywhere it is on the canvas, with the lines to it. Drag anything off its branch to have it by itself.
-- **Edit a scene or an object** with its *Edit* button, or a double-click. An object gets its [states](#states) there, with whatever effects and sounds they need. A double-click on a
-  state or an asset opens its object there, at that one.
-- **Add an object or a scene** with *Add object* and *Add scene* in the sidebar. An object gets a name, what it is, and the collections that it's in. A scene gets a name, what it shows and its size.
-- **Drag things beside each other**, such as an enemy onto the backdrop it walks in. Everything
-  is at its true size, and zooms in whole steps, so pixels stay pixels. Animations and effects play. *Tidy* lines everything up.
-- **Open an object in the sidebar** for its states and assets, search through all of it, or list only the scenes, the objects or some types of assets. If your project has
-  collections, such as its levels, pick one to list only what's in it, or press the button beside that to group everything by them. The status next to it lists only what
-  has *changed*, what's published, or what isn't. That changes the list, and never what's on the canvas.
-- **Select something** to see its size and colors. Those outside the palette its docs name are ringed.
-- **Play a [scene](#scenes)** right there, beside the art it's made of.
-- **Throw drafts away**, one version or all of an asset's. *Delete*, beside *Remove* on whatever you select and at the top of the editor, takes it out of the project: an asset, a state, a scene, or an object with all of its assets. When files go, it shows you which first, and Undo has the rest back.
+**In the sidebar**
 
-Ctrl+Z undoes a change. Ctrl and the wheel zoom, and Shift and dragging select several. A blue
-dot follows the name of whatever has a draft, and of every object, state and scene with one in it. What your
-agent makes is in the sidebar by itself, and beside the other versions when those are on the canvas. It
-only runs on your computer, until Ctrl+C, and keeps where you put things outside the project.
+- **Add something** by clicking it or dragging it onto the canvas. Click it again to go to it, or click its minus to remove it. *Add all*
+  and *Remove all* do this for a whole group.
+- **Open an object** to list its states and assets. An asset with several versions lists each of them, so you can add just one. Click the
+  asset itself to add them all.
+- **Search and filter** by type, by collection, or by status: changed, published or not published. You can also group the list by
+  collection. Filters only affect the list, not the canvas.
+- **Create something new** with *Add object* or *Add scene*.
 
-## Links to what your agent made
+**On the canvas**
 
-While the canvas is running, your agent gives you a link with whatever it shows you. It goes right to that, with all its versions beside each other:
+- **See what something is made of** with the round button beside it. A scene opens to its objects, an object to its [states](#states) and
+  other assets, and a state to its animation, effects and sounds. *Open to* does this for everything at once. Drag something off its
+  branch to keep it on the canvas by itself.
+- **Compare things** by dragging them next to each other. Everything is shown at its true size and zooms in whole steps, so pixels stay
+  sharp. *Tidy* lines everything up.
+- **Select something** to see its size and colors. Colors outside the palette in your docs are ringed. The selection is highlighted
+  everywhere it appears, and the sidebar opens to it. *Fold all*, beside the project's name, closes the sidebar's list again.
+- **Edit a scene or an object** with *Edit* or a double-click. Double-clicking a state or an asset opens its object at that point.
+- **Hear a sound** with the play button on it. Sounds have one everywhere they're listed, also in the details and in the editor.
+- **Jump to any part of a sound** by selecting it, and clicking or dragging along its wave in the details. The buttons below that go back and
+  forward. The waves in the review work the same way.
+- **Delete** an asset, a state, a scene, or an object with all its assets. If you picked a draft, it asks whether to delete only that
+  version, all the drafts, or the whole asset. If that deletes files, it lists them and asks first. Undo restores the docs, but not deleted files.
+
+A blue dot marks everything that has a draft, or contains something that does. New drafts from your agent appear in the sidebar, and
+beside the other versions if those are on the canvas.
+
+| Shortcut | Does |
+| --- | --- |
+| Ctrl+Z | Undoes a change |
+| Ctrl and the mouse wheel | Zooms |
+| Shift and drag | Selects several things |
+| Left and right arrow | Skip back and forward 5 seconds in the sound that's playing, or a tenth of a short one |
+
+The canvas is only available on your own computer, and runs until you press Ctrl+C. Your layout is saved outside the project.
+
+## Links from your agent
+
+While the canvas is running, your agent can give you a link that goes straight to what it made:
 
 ```text
 $ assetcraft link wrecker/heavy
@@ -51,29 +67,30 @@ wrecker/heavy: http://127.0.0.1:4747/#wrecker/heavy
 
 | `assetcraft link` | Goes to |
 | --- | --- |
-| `wrecker/heavy` | An asset, with every version of it |
+| `wrecker/heavy` | An asset, with all its versions side by side |
 | A file in `.assetcraft/drafts/` | Only that version |
 | `wrecker/heavy-attack`, `scene:fight` | A state or a scene, to play |
-| `wrecker` | An object, open to all it has |
-| `--review wrecker` | The [review](#review-and-publish) of an object, a state or a scene, or without a name, of everything |
+| `wrecker` | An object, opened to show everything it has |
+| `--review wrecker` | The [review](#review-and-publish) of an object, a state or a scene. Without a name, the review of everything |
 
-Only you open and close the canvas. When it isn't running there's no link, and your agent can tell you how to see it there: `assetcraft canvas --show wrecker/heavy` opens it at that. Each project keeps
-its address, so a link from yesterday works once the canvas is running again. A link only shows you something, and never publishes or changes anything in your project.
+Links only show things. They never publish or change anything. Each project keeps its address, so old links work again whenever its canvas
+is running.
+
+Your agent never opens or closes the canvas itself. If it isn't running, `assetcraft canvas --show wrecker/heavy` opens it at that asset.
 
 ## Review and publish
 
-*Review*, at the top right, counts what's changed. It has each asset as your project has it now beside the new one, playing. Where there are several
-versions, you pick one:
+*Review*, at the top right, counts the assets that have changed. It plays each new version beside the one your project has now. If there
+are several versions, pick one:
 
 ![The review: the slam as it is now beside the new one, and three versions of its sound to pick from](images/review.webp)
 
-*Publish* publishes what's ticked, and says what's left to do. In the editor, the review has only what that object's states or that scene use.
-[Publishing](publishing.md) says what happens to the files.
+*Publish* publishes everything you ticked, then says what's left to do. If you open the review from the editor, it only covers that object
+or scene. [Publishing](publishing.md) explains what happens to the files.
 
 ## States
 
-An object's animations, effects and sounds are separate files. A state puts them together, in the object's
-own doc: the first piece leads, and the others go along with it.
+An object's animations, effects and sounds are separate files. A state combines them. The first piece leads, and the others follow it:
 
 ```yaml
 states:
@@ -87,46 +104,65 @@ states:
       - {shows: object:combat#heavy-hit, at: [99, 91], after: heavy.hit}
 ```
 
-It isn't only for characters: a campfire burns with its crackle, and a menu is open with its music. Tell your agent "put
-Volt's kick together with its sound". On the canvas, select a state and play it with its sounds, or click
-anything in it to see which asset that is. Change it once, and it's changed in every scene.
+States aren't only for characters. A campfire can burn with its crackle, and a menu can open with its music. Ask your agent to "put Volt's
+kick together with its sound", or add a state in the editor. A change to a state applies in every scene that uses it.
 
 ### The editor
 
-When the spark is a little too far left, or the crash comes a moment late, double-click the state on the canvas. The editor has its frames in a row,
-with each effect and sound on a line under them:
+Double-click a state to fix sparks that are too far left, or a crash that comes too late. The editor shows the animation's frames in a
+row, with a line below for each effect and sound:
 
 ![The editor: Volt's kick frame by frame, with its sound and its sparks on lines below, and the sparks placed at X 99, Y 91](images/editor.webp)
 
-- **Add anything** with *Add to* under the lines: any effect, sound or picture of the project. It comes on at the frame that's shown. What isn't made yet, you can describe there, for your agent to make.
-- **Pick a piece** to change all that there is to say of it, at the right: what comes on, when it starts and ends, its place or what it goes along with, how loud it is, and whether it's mirrored or behind. *Remove* takes it out of the state, and the asset itself stays.
-- **Drag an effect or a sound** to the frame that it should come on, or use its arrows. What waits for a moment of the animation, such as the hit, still does.
-- **Name a moment** with *Add cue*, such as *hit*, for effects and sounds to wait for. Drag it, and all that waits for it goes along, in every state and scene.
-- **Drag an effect in the picture** to where it should be, use the arrow keys, or type its X and Y. One that follows a spot on the body still goes where that goes, as far from it as you put it.
-- **Go from frame to frame** with the buttons beside Play, or with the comma and the period.
-- **Zoom in** with the buttons at the top right or with Ctrl and the wheel, to see where each pixel goes. Drag the picture to move it, and *Fit* shows all of it again.
-- **Pick any layer** in the list beside the picture, or click the same spot again for what's behind. The grid has numbers for X and Y, and a point on each to drag.
-- **Play it all** with Space.
+**Change the pieces**
 
-*Add state*, over the list of states, adds another one: give it a name, and pick the animation or the picture that leads it. At the right, a state gets another name, a copy, or something else to lead it, or is
-deleted, unless a scene still shows it. Drag the states into order, since the first is how the object looks when nothing else is said. A click on the object's name changes that, what it is, and its collections.
+- **Add a piece** with *Add to*, below the lines. It starts at the frame you're on. If the asset doesn't exist yet, describe it there for
+  your agent to make.
+- **Change its timing** by dragging it to another frame, or with its arrows. A piece that waits for a cue, such as the hit, stays tied to
+  that cue.
+- **Change its position** by dragging it in the picture, with the arrow keys, or by typing X and Y. A piece that follows a spot on the
+  body keeps its distance from that spot.
+- **Change anything else** in the panel on the right: the asset, volume, mirroring, layer order, and what it follows. *Remove* takes the
+  piece out of the state, but keeps the asset.
+- **Name a moment** with *Add cue*, such as *hit*, so that effects and sounds can wait for it. If you drag the cue, everything that waits
+  for it moves too, in every state and scene.
 
-Each change is written in the object's file at once, with the rest of it as it was. *Undo* and Ctrl+Z take it back, one by one, in the file too. What would break a scene isn't written, and it says why. You can also tell your agent, or write it yourself:
+**Look around**
+
+- **Play** with Space, and step through the frames with the comma and period keys.
+- **Jump to any moment** by clicking or dragging along the top of the lines. If it's playing, it plays on from there with its sounds. This
+  works in the scene editor too.
+- **Go through a sound** by opening it by itself, and clicking its wave in place of the picture. A sound that you select in a state or a
+  step has its own wave and buttons in the panel, as in the details on the canvas.
+- **Zoom** with the buttons at the top right, or with Ctrl and the mouse wheel. Drag to move the picture. *Fit* shows all of it.
+- **Select a layer** in the list beside the picture, or click the same spot again to reach the one behind.
+- **Read positions** on the grid, which is numbered along X and Y and has a point on each axis to drag.
+
+**Manage states**
+
+- *Add state*, above the list of states, asks for a name and the animation or picture that leads the state.
+- The panel on the right renames, copies or deletes a state, or changes its lead. You can't delete a state that a scene uses.
+- Drag states to reorder them. The first one is the object's default.
+- Click the object's name to change its name, description or collections.
+
+Each change is saved to the object's file at once, and leaves the rest of the file alone. Undo reverts the file too. If a change would
+break a scene, it isn't saved, and the editor says why.
+
+You can make the same changes from the command line:
 
 ```bash
 assetcraft scene tune volt/heavy-attack heavy-hit.at=99,91 heavy-hit.after='heavy.hit - 40'   # 40 ms before the hit
 assetcraft scene tune volt/heavy-attack heavy-sound.volume=0.5
-assetcraft scene tune volt/heavy-attack heavy.cues.hit=9     # the hit itself is on another drawing, for all that waits for it
+assetcraft scene tune volt/heavy-attack heavy.cues.hit=9     # move the hit itself, with everything that waits for it
 ```
 
-**Your game plays it from the same numbers.** With `manifest` in `project.md`, each state is in a file for your code: which files to load, when each effect and
-sound starts, and where. It's written again whenever you change a published state here, so your code stays as it is. [In your game](in-your-game.md#play-a-state) shows how.
+**Your game can use the same numbers.** Set `manifest` in `project.md`, and assetcraft writes each published state to a file for your
+code, and updates it when you change the state here. See [In your game](in-your-game.md#play-a-state).
 
 ## Scenes
 
-A scene puts objects together the way people will see them, at the project's own size, and plays a short
-script of what they do. Ask your agent for one: "show me Volt and Wrecker fighting, with the
-damage building up until Wrecker falls apart." It's a small file in `.assetcraft/scenes/`:
+A scene shows objects together at your project's real size, and can play a short script. Ask your agent for one: "show me Volt and Wrecker
+fighting, with the damage building up until Wrecker falls apart." It's a small file in `.assetcraft/scenes/`:
 
 ```yaml
 size: [427, 240]
@@ -142,34 +178,48 @@ script:
     wrecker: {play: getting-hurt, after: volt.hit, wears: {damage: 2}}
 ```
 
-Every scene has an `id`, which is what commands and your agent call it, and a `name` for people. It goes on
-the canvas like everything else. The search finds one by its name, its ID, what's said of it, or anyone who's in it.
-Open the canvas there with `assetcraft canvas --scene <id>`, or while it's running, get a link with `assetcraft link scene:<id>`.
-Select it, and then:
+Open one with `assetcraft canvas --scene <id>`, or add it from the sidebar. Select it, and then:
 
-- **Play it** with the bar under it, with its sounds. Stop it anywhere, and drag the bar to look at any
-  moment. It goes on while you select something else, to compare. It shows the newest of everything. When
-  there are drafts to compare, *Published* beside the play button shows only what the project has, in all the scenes and states at once.
-- **Click anything in it** to see all it's made of: states, animations, stages of damage, effects and sounds, with
-  which go together. Try another in its place, turn it around, put damage on it, or go to it on the canvas.
-- **Drag things in it** while it's stopped. Where they stand is written in the scene's file at once, and Ctrl+Z puts it back.
-  What else you try in the details is only to look at, and isn't written. Drag its name to move the scene itself.
-- **Double-click it for the editor**, to change what happens in it.
+- **Play it** with the bar below it, or drag the bar to any moment. It keeps playing while you select other things. Scenes and states play
+  the newest versions. If there are drafts, *Published* beside the play button switches them all to what's published.
+- **Click something in it** to see its states, animations, damage, effects and sounds. You can try another version, mirror it or add
+  damage. These experiments aren't saved.
+- **Drag something in it** while it's stopped, to change where it starts. This is saved to the scene's file. To move the scene itself, drag
+  its name.
+- **Double-click it** to open the scene editor.
 
 ### The scene editor
 
-- **What's in the scene** is at the left, the front one first. *Add* puts any state or asset of the project in it. Drag a row to put it in front or behind, and click one for how
-  it starts: what it shows, its place, which way it faces, what it wears and how loud it is.
-- **The steps** are under the picture: *All of it*, one button for each step, and *Add step*. A step that's open plays over and over, unless you turn off *Play only step* over its lines. In *All of it*,
-  a click on anything opens its step.
-- **Drag the line between the picture and what's under it** to give either more room. It's the same in an object's editor, and stays as you left it. Double-click it to put it back.
-- **Each thing in a step has a line.** Drag a bar to change when it comes on, its end to change how long it takes when that's set, or the thing itself in the picture to change where it goes. The arrow keys do the same.
-- **All that can be changed of what's picked** is at the right: what it plays, when it starts and ends, where it stays, moves or jumps to, which way it faces and what it wears. It can start with the step, after a time, or
-  on a cue, such as Volt's hit. Something added can go along with an object, or with a spot on it.
+- **Objects** are on the left, front to back. *Add* puts any state or asset in the scene. Drag a row to change the order. Click one to set
+  how it starts: what it shows, its position, direction, overlays and volume.
+- **Steps** are below the picture. *All of it* shows the whole scene, and clicking anything there opens its step. An open step repeats
+  until you turn off *Play only step*. *Add step* adds one.
+- **Each thing in a step has a line.** Drag its bar to change when it starts, or the end of the bar to change its length, if the length is
+  set. Drag the thing itself in the picture to change where it goes. The arrow keys work too.
+- **The panel on the right** has everything else: what it plays, when it starts and ends, how it moves, which way it faces and which
+  overlays it wears. It can start with the step, after a delay, or on a cue such as Volt's hit. Something you add can also follow an
+  object, or a spot on one.
+- **Resize the picture** by dragging the line below it. Double-click the line to reset it. This works in the object editor too.
 
-Each change is written in the scene's file at once, with the rest as it was, and Undo takes it back.
+Changes are saved to the scene's file at once, and Undo reverts them.
 
-A scene is only for looking at. The project doesn't load it, and nothing in it reacts to anything: the
-script says what happens and when. What there's nothing of yet is an outline with its name.
-[The file format](format.md#scenes) has every field, and [examples/robot-fight](../examples/robot-fight/.assetcraft/scenes/fight.md)
-has a whole round.
+A scene is only a preview. Your project doesn't load it, and nothing in it reacts: the script decides what happens and when. An asset with
+no files yet is shown as an outline with its name.
+
+[The file format](format.md#scenes) describes every field, and the example has
+[a complete round](../examples/robot-fight/.assetcraft/scenes/fight.md).
+
+## Balance the sounds
+
+*Balance*, in the editor of an object or a scene, opens a slider for each of its sounds, so that a footstep can be quieter than a crash, and
+the music quieter than both:
+
+- **Drag a slider** to change one sound. If something is playing, you hear the change at once.
+- **Move several together** by clicking their names, with Shift for more than one. *All*, *Music*, *Voice* and *SFX* pick them
+  for you, and so does the name above a group. They keep their relation to each other.
+- **Play one by itself** with the button beside it.
+
+The balance belongs to the sound, so it applies in every state, scene and object that uses it. To make a sound quieter in only one place,
+select it there and use its own *Volume*, which comes on top. The panel shows how loud it is with both.
+
+[Your code can read the result](in-your-game.md#play-the-sounds), and [Balance the sounds](making.md#balance-the-sounds) has the command.

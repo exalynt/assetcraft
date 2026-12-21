@@ -4,7 +4,7 @@
  "published": "2026-12-21",
  "from": "health-fill-half",
  "finished": {
-  ".assetcraft/published/hud/health-fill-half.webp": "27ada899fa559c5bc664c9a369e0082c96d02a13"
+  ".assetcraft/published/hud/health-fill-half.webp": "9bd21dfbf905cd0c39c93f42539146f8e90138f5"
  },
  "file": "health-fill-half.webp",
  "recipe": [
@@ -16,10 +16,29 @@
    ],
    "ui": "panel",
    "corners": null,
-   "file": "health-fill-half.webp"
+   "file": "health-fill-half.webp",
+   "slices": {
+    "w": 1,
+    "h": 5,
+    "corners": {
+     "left": 0,
+     "right": 0,
+     "top": 2,
+     "bottom": 2
+    },
+    "drawn": [
+     60,
+     6
+    ]
+   }
   }
  ],
+ "files": {
+  "fill-half.png": {
+   "sha1": "aa66cf54bd7618fa4bddd127d6c68944ed774df3"
+  }
+ },
  "exported": {
-  "web/assets/hud/health-fill-half.webp": "27ada899fa559c5bc664c9a369e0082c96d02a13"
+  "web/assets/hud/health-fill-half.webp": "9bd21dfbf905cd0c39c93f42539146f8e90138f5"
  }
 }

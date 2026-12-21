@@ -5,6 +5,8 @@ import sys
 from ..shared.comfyui import FLUX_MODEL, FLUX_TEXT, FLUX_VAE, LORA, run, upload_hashed
 from ..shared.files import free_name, log, out_dir
 
+THRESHOLD = 40  # how much a pixel has to change to be taken from an edit, with --keep-box or --keep-mask
+
 
 def round16(n):
     return max(16, int(round(n / 16)) * 16)
@@ -54,11 +56,33 @@ def flux_graph(prompt, w, h, seed, lora, ref_names):
     return g
 
 
+def drawer(prompt, w, h, lora, refs, keep_box=None, keep_mask=None, threshold=THRESHOLD):
+    """What draws it for a seed. The same words, size, seed and references make the same picture again, which `assetcraft remake` counts on."""
+    from PIL import Image
+
+    names, base, keep = [upload_hashed(r, "ref") for r in refs], None, None
+    if keep_box or keep_mask:
+        if not refs:
+            sys.exit("--keep-box/--keep-mask need a --ref to keep.")
+        base = Image.open(refs[0]).convert("RGBA")
+        if keep_mask:
+            keep = Image.open(keep_mask).convert("L").resize(base.size)
+        else:
+            x, y, bw, bh = parse_box(keep_box)
+            keep = Image.new("L", base.size, 0)
+            keep.paste(255, (x, y, x + bw, y + bh))
+
+    def draw(seed):
+        img = Image.open(io.BytesIO(run(flux_graph(prompt, w, h, seed, lora, names))[0][1]))
+        return img if keep is None else keep_changes(img, base, keep, threshold)
+    return draw
+
+
 def make_images(args):
     from PIL import Image
 
     d, args.name = out_dir(args.name, args.out)
-    refs = [Image.open(r).convert("RGBA") for r in args.ref]
+    refs = [Image.open(r) for r in args.ref]
     if args.width and args.height:
         w, h = args.width, args.height
     elif refs:
@@ -70,32 +94,18 @@ def make_images(args):
     else:
         w, h = args.width or 1024, args.height or 1024
     w, h = round16(w), round16(h)
-    ref_names = [upload_hashed(r, "ref") for r in args.ref]
-
-    keep = None
-    if args.keep_box or args.keep_mask:
-        if not refs:
-            sys.exit("--keep-box/--keep-mask need a --ref to keep.")
-        if args.keep_mask:
-            keep = Image.open(args.keep_mask).convert("L").resize(refs[0].size)
-        else:
-            x, y, bw, bh = parse_box(args.keep_box)
-            keep = Image.new("L", refs[0].size, 0)
-            keep.paste(255, (x, y, x + bw, y + bh))
+    draw = drawer(args.prompt, w, h, args.lora, args.ref, args.keep_box, args.keep_mask, args.threshold)
 
     paths = []
     for i in range(args.n):
         seed = args.seed + i
-        _, blob = run(flux_graph(args.prompt, w, h, seed, args.lora, ref_names))[0]
-        img = Image.open(io.BytesIO(blob))
-        if keep is not None:
-            img = keep_changes(img, refs[0], keep, args.threshold)
+        img = draw(seed)
         p = free_name(d, f"{args.name}-s{seed}", ".png")
         img.save(p)
         paths.append(p)
         log(d, {"kind": "image", "what": args.name, "file": p.name, "prompt": args.prompt, "lora": args.lora, "seed": seed,
                 "size": [w, h], "refs": args.ref, "keep_box": args.keep_box, "keep_mask": args.keep_mask,
-                "model": FLUX_MODEL})
+                "threshold": args.threshold, "model": FLUX_MODEL})
         print(p)
     if len(paths) > 1:
         print(contact_sheet(paths, d, args.name))

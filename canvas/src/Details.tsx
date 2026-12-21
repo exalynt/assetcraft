@@ -1,12 +1,14 @@
 import { Thumb } from "./Frames.tsx";
+import { Listen } from "./HearIt.tsx";
 import { Icon, Line, oneOf } from "./kinds.tsx";
 import { idAt, isEntry, isScene, isSet, isState, isWhole, kindOf, nameOf } from "./layout.ts";
+import { percent, playsIn } from "./loud.ts";
 import { ObjectDetails } from "./ObjectDetails.tsx";
 import { pick, useChosen, useScene } from "./scene.ts";
 import { SceneDetails } from "./SceneDetails.tsx";
 import { StateDetails } from "./StateDetails.tsx";
-import { goTo, set, useCanvas } from "./store.ts";
-import type { Entry, Thing } from "./types.ts";
+import { goTo, loudOf, set, useCanvas } from "./store.ts";
+import type { Asset, Entry, Thing } from "./types.ts";
 
 const time = (s: number) => (s >= 10 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : `${s} s`);
 
@@ -74,7 +76,7 @@ function One({ entry }: { entry: Entry }) {
   const { item, asset, object } = entry;
   const entries = useCanvas((s) => s.entries);
   const versions = entries.filter((e) => e.asset === asset);
-  const drafts = versions.filter((e) => e.item.draft).length;
+  const loud = useCanvas(() => loudOf(asset.id));
   const n = item.colors.length;
   const fits = n - item.off.length;
   return (
@@ -82,7 +84,9 @@ function One({ entry }: { entry: Entry }) {
       <h2>{item.name}</h2>
       <p className="facts">
         {sizeOf(entry)}, {item.draft ? "draft" : "published"}
+        {item.sound && `, ${percent(loud)} in the sound balance`}
       </p>
+      {item.sound && <Listen entry={entry} name={item.name} />}
       {asset.description && <p>{asset.description}</p>}
       {versions.length > 1 && (
         <div role="group" aria-label="Versions" className="versions">
@@ -106,18 +110,28 @@ function One({ entry }: { entry: Entry }) {
           {item.off.length ? `${fits || "None"} of its ${n} colors ${fits === 1 ? "is" : "are"} in the palette.` : "All of its colors are in the palette."}
         </p>
       )}
-      {asset.hasDrafts && (
-        <div className="settle">
-          {item.draft && drafts > 1 && asset.kind !== "overlay" && (
-            <button type="button" className="do" onClick={() => set({ asking: { what: "throw-away", entry, all: false } })}>
-              Throw this one away
-            </button>
-          )}
-          <button type="button" className="do" onClick={() => set({ asking: { what: "throw-away", entry, all: true } })}>
-            Throw {drafts > 1 ? `all ${drafts} drafts` : "the draft"} away
-          </button>
-        </div>
-      )}
+      {item.sound && <Plays asset={asset} loud={loud} />}
+    </>
+  );
+}
+
+/* The states and the scenes that a sound comes on in, and how loud it is there. */
+function Plays({ asset, loud }: { asset: Asset; loud: number }) {
+  const game = useCanvas((s) => s.game!);
+  const plays = playsIn(game, asset);
+  if (!plays.length) return null;
+  return (
+    <>
+      <h3>Where it plays</h3>
+      <ul className="plays-in">
+        {plays.map(({ ref, kind, name, volumes }) => (
+          <li key={ref}>
+            <Icon of={kind} size={16} />
+            <span className="name">{name}</span>
+            <small>at {volumes.map((volume) => percent(volume * loud)).join(" and ")}</small>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

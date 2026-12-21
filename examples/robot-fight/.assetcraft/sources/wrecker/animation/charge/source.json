@@ -1,0 +1,12 @@
+{
+ "name": "wrecker/charge",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "charge",
+ "finished": {
+  ".assetcraft/published/wrecker/charge.webp": "efe58deb10a064e1b23a2f517eee868d33f40a72"
+ },
+ "exported": {
+  "web/assets/wrecker/charge.webp": "efe58deb10a064e1b23a2f517eee868d33f40a72"
+ }
+}

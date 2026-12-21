@@ -1,6 +1,7 @@
 /* The project's assets to pick one from, by their objects: what to add to a state, what to put in another's place, or what leads a new one. */
-import { useRef, useState } from "react";
-import { byObject } from "./changing.ts";
+import { useRef, useState, type ReactNode } from "react";
+import { byObject, isSound } from "./changing.ts";
+import { HearIt } from "./HearIt.tsx";
 import { aboutOf, Icon, Line } from "./kinds.tsx";
 import { versionFor } from "./layout.ts";
 import { Look } from "./Look.tsx";
@@ -28,6 +29,23 @@ export function longOf(asset: Asset, entry: Entry | undefined): string {
   if (sound) return exactly(sound.seconds * 1000);
   if (!picture?.steps.length) return "still";
   return exactly(picture.steps.reduce((sum, [, ms]) => sum + ms, picture.loop ? 0 : -REST));
+}
+
+type PickProps = { name: string; sound: boolean; entry: Entry | undefined; adds?: boolean; pick: () => void; children: ReactNode };
+
+/* Something to pick, with what hears it before that when it's a sound, and a plus when it's added. */
+export function PickRow({ name, sound, entry, adds, pick, children }: PickProps) {
+  return (
+    <div className="part">
+      {children}
+      {sound && <HearIt entry={entry} name={name} />}
+      {adds && (
+        <button type="button" className="plus-it" tabIndex={-1} aria-label={`Add ${name}`} onClick={pick}>
+          <Line name="plus" size={18} />
+        </button>
+      )}
+    </div>
+  );
 }
 
 type ListProps = { object: string; fits: (asset: Asset) => boolean; pick: (asset: Asset) => void; now?: string; adds?: boolean };
@@ -61,24 +79,24 @@ export function AssetList({ object, fits, pick, now, adds }: ListProps) {
             {assets.map((a) => {
               const entry = shown(a);
               return (
-                <button
-                  key={a.id}
-                  type="button"
-                  className="row on"
-                  aria-pressed={now === undefined ? undefined : a.id === now}
-                  data-tip={a.description || undefined}
-                  onClick={() => pick(a)}
-                >
-                  <span className="pic">{entry && <Look thing={entry} size={38} live={false} />}</span>
-                  <span className="name">
-                    <span className="kind">
-                      <Icon of={a.type} size={16} />
-                      {a.name}
+                <PickRow key={a.id} name={a.name} sound={isSound(a)} entry={entry} adds={adds} pick={() => pick(a)}>
+                  <button
+                    type="button"
+                    className="row on"
+                    aria-pressed={now === undefined ? undefined : a.id === now}
+                    data-tip={a.description || undefined}
+                    onClick={() => pick(a)}
+                  >
+                    <span className="pic">{entry && <Look thing={entry} size={38} live={false} />}</span>
+                    <span className="name">
+                      <span className="kind">
+                        <Icon of={a.type} size={16} />
+                        {a.name}
+                      </span>
+                      <small>{longOf(a, entry)}</small>
                     </span>
-                    <small>{longOf(a, entry)}</small>
-                  </span>
-                  {adds && <Line name="plus" size={18} />}
-                </button>
+                  </button>
+                </PickRow>
               );
             })}
           </div>

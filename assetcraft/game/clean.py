@@ -10,7 +10,7 @@ import yaml
 
 from ..animation import overlays
 from ..shared.comfyui import JOB, call
-from ..shared.files import HOME, NAME, digest, drafts_in, kept_here, repo, size, sources_in
+from ..shared.files import HOME, NAME, digest, drafts_in, is_file, kept_here, repo, size, sources_in
 from .made import LOG, drop_codes, find, items, logged, overlays_of, stays_for_others, to_look_at
 from .sources import drafts_of, is_published
 
@@ -42,6 +42,8 @@ def files_of(root, object, kind, what):
         file = Path(logged(folder).get(f"{what}.webp", {}).get("sequence", folder / f"{what}.yaml"))
         if file.parent == folder:
             found += [file, folder / what, *cut_for(folder, file)]
+    if kind == "picture":
+        found += [kept_here("touchups", root) / object / p.stem for p in found]
     found += [HOME / "previews" / f"{object}-{p.stem}-frames.png" for p in found if p.suffix == ".webp"]
     return [p for p in dict.fromkeys(found) if p.exists()]
 
@@ -80,7 +82,7 @@ def used_in(root, folder, going):
         for key in MADE_FROM:
             value = entry.get(key) or []
             for text in value if isinstance(value, list) else [value]:
-                used.update(place(p) for p in (root / text, folder / text, folder / Path(text).name) if p.is_file())
+                used.update(place(p) for p in (root / text, folder / text, folder / Path(text).name) if is_file(p))
     return used
 
 
@@ -94,6 +96,9 @@ def remove(root, going):
         log_of = logged(d)
         going |= {place(p) for p in d.iterdir() if p.is_file() and stays_for_others(d, p, log_of)}
     used = set().union(*(used_in(root, d, going) for d in folders))
+    # What was brought back to go on from can be made from others itself, which came with it.
+    while more := set().union(*(used_in(root, d, going - used) for d in folders)) - used - asked:
+        used |= more
     gone, stay = sorted(going - used), sorted(going & used & asked)
     gone = [p for p in gone if not any(p != q and p.is_relative_to(q) for q in gone)]  # what's in a folder goes with it
     room = size(files_in(gone))
@@ -119,7 +124,7 @@ def tidy(root, folder):
         (folder / LOG).unlink(missing_ok=True)
     if not any(folder.iterdir()):
         folder.rmdir()
-    for work in (kept_here("takes", root) / folder.name, kept_here("overlays", root) / folder.name):
+    for work in (kept_here(kind, root) / folder.name for kind in ("takes", "overlays", "touchups")):
         if work.is_dir() and not any(d.is_dir() for d in work.iterdir()):
             shutil.rmtree(work)
 

@@ -1,8 +1,8 @@
 /* At the right of the editor for a scene: what there is to say of all of it, of one that's in it from the start, and of a step. */
+import { Volume } from "./BalancePanel.tsx";
 import { addHere, editScene, openFrom } from "./editor.ts";
 import { changeSteps, copyName, newScene, putScene, sayScene, takeOut } from "./edits.ts";
-
-import { Num, NumLater, Share, Text } from "./Fields.tsx";
+import { Num, NumLater, Text } from "./Fields.tsx";
 import { Icon, Line } from "./kinds.tsx";
 import { isSound } from "./changing.ts";
 import { Part, Top, Way } from "./Panel.tsx";
@@ -91,7 +91,7 @@ export function PlacedPanel({ scene, doc, played, one }: Doing & { one: Placed }
   const lead = one.state ? null : asset;
   return (
     <>
-      <Top kind={<Icon of="object" size={20} />} name={name}>
+      <Top kind={<Icon of={(one.sound && asset?.type) || "object"} size={20} />} name={name}>
         {name === object ? "How it is when the scene starts" : `${object}, as it is when the scene starts`}
       </Top>
       <div className="parts">
@@ -108,9 +108,7 @@ export function PlacedPanel({ scene, doc, played, one }: Doing & { one: Placed }
           <SwapShown options={options.of(one.object, (a) => isSound(a) === one.sound, !one.sound)} now={shows} pick={(o) => o && void put({ shows: o.ref })} />
         </Part>
         {one.sound ? (
-          <Part title="Volume">
-            <Share name="Volume" value={said.volume ?? 1} set={(volume) => void put({ volume })} />
-          </Part>
+          <Volume where="this scene" asset={one.shows} type={asset?.type ?? "sfx"} value={said.volume ?? 1} set={(volume) => void put({ volume })} />
         ) : (
           <>
             <Part title="Place">

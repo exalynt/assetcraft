@@ -30,6 +30,7 @@ APP = Path(__file__).resolve().with_name("app")
 LOOK = 1.0  # seconds between two looks at whether something changed
 MOST = 10_000_000  # bytes that the page can send
 REF = re.compile(r"scene:[a-z0-9-]+|object:[a-z0-9-]+(#[a-z0-9-]+)?")
+SOUND = re.compile(r"[a-z0-9-]+/[a-z0-9-]+")
 DRAWN = re.compile(re.escape(FILE) + r"[0-9a-f]{20}\.webp")  # what only a scene shows
 
 
@@ -201,6 +202,10 @@ def handler(canvas, hosts):
 
         def edit(self, body):
             """Starts, changes, renames or takes out what's only written in the docs, which can all be undone."""
+            if body.get("do") == "balance":
+                if not all_volumes(sounds := body.get("volumes")):
+                    return self.refuse(400, "It needs how loud each sound is.")
+                return self.answer(canvas.undo.of(lambda: canvas.run("balance", "--", *(f"{name}={volume:g}" for name, volume in sounds.items()))))
             what, says, at = body.get("what"), body.get("says"), body.get("at")
             if not isinstance(what, str) or not REF.fullmatch(what):
                 return self.refuse(400, "It needs what's changed.")
@@ -277,6 +282,11 @@ def handler(canvas, hosts):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = os.name != "nt"  # on Windows that would share a port that's taken
+
+
+def all_volumes(sounds):
+    """Whether it's the names of sounds, each with how loud it is. assetcraft balance says what else is wrong with them."""
+    return isinstance(sounds, dict) and bool(sounds) and all(SOUND.fullmatch(k) and type(v) in (int, float) for k, v in sounds.items())
 
 
 def settings_of(over):

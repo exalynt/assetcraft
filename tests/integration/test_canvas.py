@@ -172,8 +172,8 @@ def test_drafts_are_thrown_away(canvas, game):
 
 def test_where_things_were_put_is_kept_out_of_the_game(canvas, game):
     game.commit()
-    canvas.post("/api/layout", {"open": False})
-    assert json.loads(canvas.get("/api/layout")) == {"open": False}
+    canvas.post("/api/layout", {"view": {"zoom": 2}})
+    assert json.loads(canvas.get("/api/layout")) == {"view": {"zoom": 2}}
     assert not game.changes() and game.kept_here("canvas").with_suffix(".json").is_file()
 
 
@@ -361,6 +361,14 @@ def test_a_step_is_changed_and_undone_and_the_rest_of_the_file_stays(edited, wri
     assert edited.post("/api/undo", {"undo": did["undo"]})["ok"] and written.read(SCENE) == STREET
 
 
+def test_the_sound_balance_is_changed_and_undone(edited, written):
+    did = edited.post("/api/edit", {"do": "balance", "volumes": {"robot/beep": 0.45}})
+    assert did["ok"] and edited.assets()["robot/beep"]["volume"] == 0.45
+    assert edited.post("/api/undo", {"undo": did["undo"]})["ok"] and written.read(OBJECT) == ROBOT_MD
+    assert edited.assets()["robot/beep"]["volume"] == 1
+    assert "no sound called" in edited.post("/api/edit", {"do": "balance", "volumes": {"robot/slide": 0.5}})["said"]
+
+
 def test_a_scene_that_is_not_right_has_no_doc_to_change(edited, written):
     written.replace(SCENE, "size: ", "size: 5 # ")
     assert scene_there(edited, "street")["doc"] is None
@@ -374,6 +382,7 @@ def test_an_object_that_a_scene_shows_is_not_deleted(edited, written):
 @pytest.mark.parametrize("body", [
     {}, {"do": "new", "what": "../x", "says": {}}, {"do": "change", "what": "object:robot"}, {"do": "delete", "what": "object:robot"},
     {"do": "rename", "what": "object:robot"}, {"do": "new", "what": "object:x", "says": {}, "at": "1"},
+    {"do": "balance"}, {"do": "balance", "volumes": {}}, {"do": "balance", "volumes": {"robot/beep": "0.5"}}, {"do": "balance", "volumes": {"--yes": 1}},
 ])
 def test_only_what_makes_sense_is_edited(edited, body):
     assert edited.refuses(edited.post, "/api/edit", body) == 400

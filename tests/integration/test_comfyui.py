@@ -1,9 +1,13 @@
 """Where ComfyUI is, and what's cleaned up there, with stand-ins for it."""
 import json
+import socket
+from functools import partial
 
 import pytest
 from games import NOWHERE
-from stand_ins import SomethingElse
+from stand_ins import Slow, SomethingElse
+
+from assetcraft.shared import comfyui as api
 
 
 class TestConnect:
@@ -54,6 +58,54 @@ class TestConnect:
         connected.saved.write_text("not json")
         r = connected.call("connect")
         assert "this computer" in r.stdout + r.stderr
+
+
+class TestNoAnswer:
+    """What's said when it's slow, and when it isn't there. These call the functions, since a command waits much longer."""
+
+    @pytest.fixture
+    def impatient(self, monkeypatch):
+        """Has every request go to an address, and give up soon."""
+        return lambda address: monkeypatch.setattr(api, "call", partial(api.call, base=f"http://{address}", timeout=0.2))
+
+    def test_one_that_is_slow_is_said_to_be_busy(self, impatient):
+        with Slow(times=1) as slow:
+            impatient(slow.address)
+            with pytest.raises(SystemExit, match="is there, at .* busy with another job, so wait and run the same command again"):
+                api.call("/history/a")
+
+    def test_one_too_busy_to_take_a_file_is_too(self, impatient):
+        with socket.create_server(("127.0.0.1", 0)) as never_reads:
+            impatient(f"127.0.0.1:{never_reads.getsockname()[1]}")
+            with pytest.raises(SystemExit, match="busy with another job"):
+                api.call("/upload/image", raw=bytes(30_000_000))
+
+    def test_one_that_is_off_is_not(self, impatient):
+        with socket.create_server(("127.0.0.1", 0)) as was_here:
+            port = was_here.getsockname()[1]
+        impatient(f"127.0.0.1:{port}")
+        with pytest.raises(SystemExit, match="isn't reachable at .* Start it and wait for it to load"):
+            api.call("/queue")
+
+    def test_nor_is_one_that_cannot_be_connected_to_in_time(self, monkeypatch):
+        """As with a firewall, or a closed port in WSL2."""
+        def connect(*args, **kwargs):
+            raise TimeoutError("timed out")
+        monkeypatch.setattr(socket, "create_connection", connect)
+        with pytest.raises(SystemExit, match="isn't reachable"):
+            api.call("/queue", base="http://127.0.0.1:9")
+
+    def test_a_job_that_is_queued_is_waited_for(self, impatient):
+        with Slow(times=2) as slow:
+            impatient(slow.address)
+            assert api.run({}) == [("a.png", b"a picture")]
+            assert slow.asked == 3
+
+    def test_but_no_longer_than_the_job_may_take(self, impatient):
+        with Slow(times=100) as slow:
+            impatient(slow.address)
+            with pytest.raises(SystemExit, match="took over 0.5s on prompt a"):
+                api.run({}, timeout=0.5)
 
 
 class TestClean:

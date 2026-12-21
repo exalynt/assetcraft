@@ -1,10 +1,11 @@
 /* What the editor has under the picture, the same for a scene and a state: lines with what comes on in them, and the moment that's shown over all of it. */
 import { createContext, useContext, useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { dragsAlong } from "./along.ts";
 import { Icon } from "./kinds.tsx";
 import { sight } from "./lanes.ts";
 import type { Kind } from "./layout.ts";
 import { Changed } from "./Name.tsx";
-import { useScene } from "./scene.ts";
+import { seek, useScene } from "./scene.ts";
 import { useUnder } from "./Split.tsx";
 import type { Asset, Thing } from "./types.ts";
 import { useRoom } from "./Viewer.tsx";
@@ -48,6 +49,11 @@ function Head({ at, room }: { at: (t: number) => number; room: number }) {
   }, [x, playing, room, scroller]);
   return <i aria-hidden="true" className="now" style={{ left: NAMES + x }} />;
 }
+
+/* Behind the times at the top, where a click or a drag goes to any moment. `to` says which one is so many pixels from the left. */
+export const Rule = ({ to }: { to: (x: number) => number }) => (
+  <span aria-hidden="true" className="seeks" {...dragsAlong((share, wide) => seek(to(share * wide)))} />
+);
 
 /* Have it in sight once it's picked. */
 export function useSeen(on: boolean) {

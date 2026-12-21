@@ -1,120 +1,98 @@
-# How the animation works
+# How animation works
 
-`assetcraft animate make` turns one sprite into an animation. The
-`assetcraft-pixel-animation` skill says how to use it. This says what it does, and why, for
-whoever changes it.
+This page explains how `assetcraft animate make` turns one sprite into an animation, and why, for anyone who changes that code. To learn
+how to use it, see [Working with your agent](workflow.md) or the `assetcraft-pixel-animation` skill.
 
 ## From a sprite to a sheet
 
-1. **Place.** The sprite goes pixel for pixel on a flat grey square of a
-   standard size, with its feet a sixteenth above the bottom. Each of its pixels
-   becomes a block, such as 5x5, so Wan sees a picture about 640 wide.
-2. **Animate.** Wan 2.2 makes one clip of 25 to 33 frames. The prompt tells it to
-   finish the whole movement within them. For an attack or a wave, the sprite is
-   also given as the last frame, so it ends where it began.
-3. **Back to pixels.** The grey is removed, and each block becomes one pixel: the
-   color most of it has, out of at most 40 from the sprite. Then stray pieces
-   go, such as the shadow Wan draws under a jump, and pale pixels on the outline
-   take the darkest color beside them.
-4. **Time.** About 12 drawings are kept of an attack, with the wind-up and the
-   hit held for about 280 ms each. A loop keeps 8, from the stretch that closes
-   on itself best.
-5. **Write.** The moving preview and the sheet go to `.assetcraft/drafts/`. The frames and
-   settings are kept, so `retime`, `touchup` and `fx` need no new clip.
+1. **Place.** The sprite goes on a flat grey square of a standard size, with its feet one sixteenth above the bottom. Each pixel becomes a
+   block, such as 5x5, so that Wan gets a picture about 640 pixels wide.
+2. **Animate.** Wan 2.2 makes one clip of 25 to 33 frames. The prompt tells it to finish the whole movement within them. For an attack or
+   a wave, the sprite is also the last frame, so that the clip ends where it began.
+3. **Convert back to pixels.** The grey is removed, and each block becomes one pixel in its most common color, from a palette of at most
+   40 colors taken from the sprite. Then stray pieces are removed, such as the shadow that Wan draws under a jump, and pale pixels on the
+   outline take the darkest color beside them.
+4. **Time.** An attack keeps about 12 drawings, with the wind-up and the hit held for about 280 ms each. A loop keeps 8, from the part of
+   the clip that repeats most smoothly.
+5. **Write.** The preview and the sheet go in `.assetcraft/drafts/`. The frames and settings are kept, so `retime`, `touchup` and `fx`
+   don't need a new clip.
 
 ## Overlays
 
-`assetcraft overlay` finds, for each pixel of each drawing, where it was in the
-starting picture, and gives it the art that's there.
+For each pixel of each drawing, `assetcraft overlay` finds where that pixel was in the starting picture, and takes the art from there.
 
-- **One drawing to the next.** It compares small patches, at a small size first.
-  Wan's every frame is used, not only the kept ones, since less moves between them.
-- **The unsure go along with the sure.** In one flat color, or along a straight
-  edge, every place looks the same. Without this, only about half of a plain
-  sprite was followed, though a detailed one was followed well.
-- **Then against the starting picture**, or small errors add up. Each pixel also
-  tries its neighbors' answer and the starting pose, which finds parts that were
-  hidden and came back.
-- **From both ends.** An attack ends in its starting pose, so it's followed
-  backwards too. A blow can cross half the frame in one drawing, which can't be
-  followed, but the way back up is slow.
-- **What's attached** takes the turn and the move that best fit the pixels around
-  its spot. On a body turned up to 30 degrees in known steps, the spot was never
-  more than a pixel off. It turns in steps of 7.5 degrees, or it shivered.
-- **`TORN`** is when many pixels next to each other came from far apart. The limit
-  comes from one character, so look at the pages as well.
+- **It tracks from one frame to the next**, by comparing small patches, first at a reduced size. It uses every frame of Wan's clip, not
+  only the kept ones, because less moves between them.
+- **Uncertain pixels follow certain ones.** In a flat color or along a straight edge, every position looks the same. Without this, only
+  about half of a plain sprite was tracked, although a detailed one worked well.
+- **It then compares with the starting picture**, because small errors add up. Each pixel also tries its neighbors' result and the starting
+  pose, which recovers parts that were hidden and came back.
+- **It tracks from both ends.** An attack ends in its starting pose, so it's also tracked backwards. A strike can cross half the frame in
+  one drawing, which can't be tracked, but the slow return can.
+- **Attached items** use the rotation and position that best fit the pixels around their spot. In a test with a body turned up to 30
+  degrees in known steps, the spot was never more than one pixel off. Items turn in steps of 7.5 degrees, because smaller steps made them
+  shiver.
+- **`TORN`** means that many neighboring pixels came from far apart. The threshold is based on a single character, so check the pages by
+  eye too.
 
-Tried, and left out:
+Two ideas were tried and dropped:
 
-- **Taking parts away.** What was behind an arm was never drawn. Filling it in from
-  the starting sprite worked until the body twisted.
-- **Coloring the parts before Wan**, so each pixel says which part it is. It's
-  followed much better through a twist, and 25 colors did better than 40, which
-  blurred into each other. But every animation has to be made again, and the
-  sprite's own colors put back.
+- **Removing parts.** Whatever was behind an arm was never drawn. Filling it in from the starting sprite worked only until the body
+  twisted.
+- **Coloring the parts before Wan sees them**, so that each pixel shows which part it belongs to. This tracks much better through a twist,
+  and 25 colors worked better than 40, which blurred together. But every animation would have to be made again, and the sprite's own
+  colors restored.
 
 ## Effects on a sprite
 
-`assetcraft effect --on` gives pixelfx the project's sprite where it expects its own
-character. pixelfx's own tool can't take one, so `on_sprite.mjs` runs the effect,
-with the same limits on what it can read and write.
+`assetcraft effect --on` gives pixelfx your sprite in place of its own character. pixelfx's own tool can't do that, so `on_sprite.mjs` runs
+the effect, with the same limits on what it can read and write.
 
-- **Room.** The frames were sized for a character of 24x38, so there's a margin as
-  big as the sprite, which doubles until nothing reaches the edge.
-- **Never scaled.** Making the effect bigger would give it other pixels than the
-  sprite's. So what an effect draws at a fixed size stays small on a big sprite.
+- **Margin.** pixelfx's frames were sized for a 24x38 character. assetcraft adds a margin as big as the sprite, and doubles it until
+  nothing reaches the edge.
+- **No scaling.** A scaled effect would have pixels of a different size than the sprite's. So anything an effect draws at a fixed size
+  stays small on a large sprite.
 
-## Effects of the project's own
+## Custom effects
 
-One is a file of code, `.assetcraft/drafts/<object>/<effect>.js`, and not in pixelfx's folder, so
-a new pixelfx can replace the old one, and the code is kept with the project.
+A project's own effect is a code file, `.assetcraft/drafts/<object>/<effect>.js`. It isn't in pixelfx's folder, so pixelfx can be replaced
+and the code stays with the project.
 
-- **Run in a copy.** pixelfx's tools only run what's in their own `src/fx`, and an
-  effect imports `../../core/index.js` from there. So `pixelfx.py` copies `src` and
-  `tools` to a temporary folder, with the effect in it, under `game/`.
-- **What's made with one keeps its code:** a preview in `.code/` beside it, an
-  animation in its take, and what's published with the rest that's kept of it. Otherwise
-  changing the code would change what was already picked. A sequence reads the file, as
-  it does its pictures, and has to be made again before it's published.
-- **Its limits.** The code can come from any repository. Node's permissions keep it
-  from other files and programs, and the user's variables are taken out first. Node
-  24 can't keep it off the network (25 can, checked in its docs and not here).
+- **It runs in a copy.** pixelfx's tools only run effects in their own `src/fx`, and an effect imports `../../core/index.js` from there. So
+  `pixelfx.py` copies `src` and `tools` to a temporary folder, and puts the effect in it under `game/`.
+- **Everything made with an effect keeps a copy of its code**: a preview in `.code/` beside it, an animation in its take, and a published
+  asset in its sources. Otherwise, editing the code would change versions you'd already picked. A sequence is different. It reads the file
+  itself, as it does its pictures, and has to be made again before it's published.
+- **Its access is limited**, since the code can come from any repository. Node's permissions block other files and programs, and your
+  environment variables are removed first. Node 24 can't block network access. Node 25 can, according to its docs, but this is untested
+  here.
 
 ## Sequences
 
-`assetcraft sequence` has one coordinate system, the pixels of the sprite's own frame,
-so what `parts cut` made lies where it was with no positions to give.
+`assetcraft sequence` uses one coordinate system, the pixels of the sprite's own frame. So parts from `parts cut` land where they were,
+without any positions.
 
-- **An animation goes back where its picture was.** `animate make` puts a sprite in
-  the middle of its frame, and a sprite without an arm has another middle. If the
-  take's first picture is in the sequence, the animation is moved to lie over it.
-- **Only quarter turns.** Any other angle makes new pixels at this size.
-- **What a throw says** is where it lands and how high it goes, not its speed. Those
-  can be read off a picture.
-- **Frames are 62 ms**, one of Wan's, and falling is the same for any other length.
+- **An animation lines up with its picture.** `animate make` centers a sprite in its frame, and a sprite without an arm has a different
+  center. If the take's first picture is in the sequence, the animation is moved to lie over it.
+- **Only quarter turns.** Any other angle would create new pixels at this size.
+- **A throw is defined by where it lands and how high it goes**, not by its speed, because you can read those off a picture.
+- **Frames last 62 ms**, the same as Wan's. Things fall at the same speed if you use another length.
 
 ## What was learned
 
-- **640x640, not 768x768.** At 768 square the character flashed dark and bright,
-  with every prompt tried, and it took half as long again.
-- **25 to 33 frames.** In 17 an attack never reached the ground. At 41 and over it
-  was too smooth.
-- **Attacks leave out the speed LoRA on the high-noise model**, which decides the
-  movement, and use 8 steps and cfg 3.5 there. With it, movement is small and
-  soft. Walks and waves are fine with it, at 4 steps.
-- **The negative prompt does nothing at cfg 1**, so what matters has to be in the
-  prompt itself.
-- **One picture for every view.** A side view drawn separately has other
-  proportions. Let Wan turn the character, then start the next animation from a
-  frame of that one, such as `goblin/turn@24`.
-- **Small lamps need care.** A pale edge can be nearest to a lamp's green, so a
-  color that's rare in the sprite is only used where Wan drew it.
-- **Don't name flames or smoke**, even to say there are none on something that
-  flies by rocket. Wan draws what it reads.
+- **Use 640x640, not 768x768.** At 768, the character flashed dark and bright with every prompt, and each clip took half as long again.
+- **Use 25 to 33 frames.** With 17, an attack never reached the ground. With 41 or more, it was too smooth.
+- **Leave the speed LoRA out of the high-noise model for attacks.** That model decides the movement. It runs 8 steps at cfg 3.5 there. With
+  the LoRA, movement is small and soft. Walks and waves are fine with it, at 4 steps.
+- **The negative prompt does nothing at cfg 1**, so put everything that matters in the prompt.
+- **Use one picture for every view.** A side view drawn separately has different proportions. Let Wan turn the character, then start the
+  next animation from a frame of that clip, such as `goblin/turn@24`.
+- **Protect rare colors.** A pale edge can be closest to a lamp's green, so a color that's rare in the sprite is only used where Wan drew
+  it.
+- **Don't mention flames or smoke**, even to rule them out for something that flies by rocket. Wan draws what it reads.
 
-## What was tried and dropped
+## What was dropped
 
-3D models rendered as pixel art (Blender, SpriteKiln), because it didn't look
-like pixel art. Cutting a picture into parts on joints, which is still here as
-`assetcraft parts`, moves too stiffly for most things. FLUX can't keep a
-character the same from one pose to the next.
+- **3D models rendered as pixel art**, with Blender or SpriteKiln, didn't look like pixel art.
+- **Cutting a picture into jointed parts** moves too stiffly for most things. It's still available as `assetcraft parts`.
+- **Drawing each pose with FLUX** doesn't work, because it can't keep a character the same from one pose to the next.

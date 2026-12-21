@@ -9,7 +9,7 @@ import { ReviewButton } from "./ReviewButton.tsx";
 import { UndoButton } from "./Player.tsx";
 import { pause, pick, play, useScene } from "./scene.ts";
 import { SceneEditor } from "./SceneEditor.tsx";
-import { useCanvas, type Editing } from "./store.ts";
+import { quiet, useCanvas, type Editing } from "./store.ts";
 
 /* What there is to say of all of the object or the scene, in place of what's picked in it. */
 const toWhole = () => useScene.setState((s) => ({ picked: null, act: null, panel: s.panel === "whole" ? null : "whole" }));
@@ -27,7 +27,10 @@ function Open({ scene: id, object, shows, from, step }: Editing) {
   const wrong = useScene((s) => s.wrong);
   const panel = useScene((s) => s.panel);
   const busy = useScene((s) => s.busy);
+  const picked = useScene((s) => s.picked);
   useEffect(() => dialog.current?.showModal(), []);
+  // A sound that's heard by itself is over once something else is looked at.
+  useEffect(() => quiet, [id, shows, panel, picked]);
   // It was deleted since, or it has another ID now.
   const gone = object ? !whole : !scene;
   useEffect(() => {

@@ -1,23 +1,25 @@
 /* An object in the editor: its states, the one that's open with its pieces by the frames of the first, and beside it all that can be changed of what's picked. It's written at once. */
 import { useEffect, useMemo, type CSSProperties, type KeyboardEvent } from "react";
 import { AddPanel } from "./AddPanel.tsx";
+import { BalanceButton, BalancePanel } from "./BalancePanel.tsx";
 import { choose, cueOf, endAt, moveCue, moveTo, pickCue, show, shownOf, step } from "./editor.ts";
 import { moveState, removePiece } from "./edits.ts";
 import { Frame, useUsed } from "./Frame.tsx";
 import { Wave } from "./Frames.tsx";
 import { Icon, KINDS, Line } from "./kinds.tsx";
 import { compares, isScene, isState, kindOf } from "./layout.ts";
-import { columnAt, columnsFor, fitted, frameAt, frameFrom, inRound, lanesOf, linesOf, startOf, type Bar, type Columns } from "./lanes.ts";
+import { columnAt, columnsFor, fitted, frameAt, frameFrom, inRound, lanesOf, linesOf, momentAt, startOf, type Bar, type Columns } from "./lanes.ts";
 import { Look } from "./Look.tsx";
+import { soundsOf } from "./loud.ts";
 import { Moved } from "./Moved.tsx";
 import { Changed } from "./Name.tsx";
 import { CuePanel, nameOf, NewCue, PiecePanel, typeOf } from "./PiecePanel.tsx";
 import { FrameButtons, HearButton, Modes, PlayButton } from "./Player.tsx";
 import { clock, exactly } from "./player.ts";
-import { pick, scrub, usePlayed, useScene } from "./scene.ts";
-import { set, useCanvas } from "./store.ts";
+import { pick, scrub, seek, usePlayed, useScene } from "./scene.ts";
+import { loudOf, set, stepOf, useCanvas } from "./store.ts";
 import { Split } from "./Split.tsx";
-import { NAMES, Row, Timeline, useSeen, useSlide } from "./Timeline.tsx";
+import { NAMES, Row, Rule, Timeline, useSeen, useSlide } from "./Timeline.tsx";
 import type { Entry, GameObject, Piece, Played, Stood, Thing } from "./types.ts";
 import { Viewer } from "./Viewer.tsx";
 import { AssetPanel, ObjectPanel, StatePanel } from "./WholePanel.tsx";
@@ -27,6 +29,7 @@ type Known = { object: GameObject; shows: string | null };
 export function ObjectEditor({ object, shows }: Known) {
   useCanvas((s) => s.things);
   const mode = useCanvas((s) => s.layout.mode);
+  const game = useCanvas((s) => s.game!);
   const { states, loose } = shownOf(object.id);
   const thing = useCanvas((s) => s.things.find((e) => e.id === shows));
   const played = usePlayed(shows);
@@ -51,7 +54,16 @@ export function ObjectEditor({ object, shows }: Known) {
             <Viewer id={shows} name={isScene(thing) ? thing.scene.name : (thing as Entry).item.name} played={played} />
             {played.wrong.length > 0 && <p className="cannot">{played.wrong.join(". ")}</p>}
             {played.pieces?.[0] && lines ? (
-              <Pieces key={shows} id={shows} object={object.id} thing={thing} played={played} pieces={played.pieces} lines={lines} />
+              <Pieces
+                key={shows}
+                id={shows}
+                object={object.id}
+                balances={soundsOf(game, object).length > 0}
+                thing={thing}
+                played={played}
+                pieces={played.pieces}
+                lines={lines}
+              />
             ) : (
               compares(thing, mode) && (
                 <div className="deck">
@@ -101,6 +113,8 @@ type PickedProps = { object: GameObject; thing?: Thing; played: Played | null; l
 function Picked({ object, thing, played, lines }: PickedProps) {
   const panel = useScene((s) => s.panel);
   const key = useScene((s) => s.picked?.piece);
+  const game = useCanvas((s) => s.game!);
+  if (panel === "balance") return <BalancePanel key={object.id} groups={soundsOf(game, object)} of={`object:${object.id}`} />;
   if (panel === "whole" || !thing) return <ObjectPanel key={object.id} object={object} />;
   if (!isScene(thing)) return "item" in thing ? <AssetPanel key={thing.asset.id} asset={thing.asset} object={object} /> : null;
   if (!isState(thing.scene)) return null;
@@ -174,9 +188,10 @@ function Item({ one, shows }: { one: Stood | Entry; shows: string | null }) {
 // ---------------------------------------------------------------- what comes on in a state, by its frames
 
 type Lines = NonNullable<ReturnType<typeof linesOf>>;
-type PiecesProps = { id: string; object: string; thing: Thing; played: Played; pieces: Piece[]; lines: Lines };
+/* `balances` is whether it has any sounds to have a balance of. */
+type PiecesProps = { id: string; object: string; balances: boolean; thing: Thing; played: Played; pieces: Piece[]; lines: Lines };
 
-function Pieces({ id, object, thing, played, pieces, lines: { columns, track } }: PiecesProps) {
+function Pieces({ id, object, balances, thing, played, pieces, lines: { columns, track } }: PiecesProps) {
   const [lead, ...rest] = pieces;
   const script = played.script!;
   const assets = useCanvas((s) => s.game!.assets);
@@ -195,6 +210,8 @@ function Pieces({ id, object, thing, played, pieces, lines: { columns, track } }
   const ends = columns.frames && !lead.loop && count > columns.starts.length;
   const width = (room: number) => fitted(count, room, area?.w ?? 44);
   const during = (t: number) => inRound(columns, lead, t);
+  const one = columns.frames ? "frame" : "moment";
+  const skips = Number(stepOf(script.length / 1000).toFixed(2));
   return (
     <>
       <Split />
@@ -202,11 +219,16 @@ function Pieces({ id, object, thing, played, pieces, lines: { columns, track } }
         <button type="button" className="tool square" aria-label="Back to the start" data-tip="Back to the start" onClick={() => scrub(0)}>
           <Line name="stop" />
         </button>
-        <FrameButtons go={(t, by) => frameFrom(columns, during(t), by, count)} one={columns.frames ? "frame" : "moment"}>
+        <FrameButtons
+          {...(lead.sound
+            ? { go: (t, by) => t + by * skips * 1000, to: seek, back: `Back ${skips} s`, on: `Forward ${skips} s` }
+            : { go: (t, by) => frameFrom(columns, during(t), by, count), back: `Previous ${one}`, on: `Next ${one}` })}
+        >
           <PlayButton />
         </FrameButtons>
         <Now columns={columns} during={during} length={columns.frames && lead.loop ? columns.ends : script.length} />
         {script.sounds.length > 0 && <HearButton />}
+        {balances && <BalanceButton />}
         <Modes thing={thing} />
       </div>
       <Timeline
@@ -233,6 +255,7 @@ function Pieces({ id, object, thing, played, pieces, lines: { columns, track } }
                   )
                 }
               >
+                <Rule to={(x) => momentAt(columns, x / wide)} />
                 {ends && (
                   <span className="ends-at" style={{ left: columns.starts.length * wide + 6 }}>
                     ends {exactly(columns.ends)}
@@ -295,7 +318,7 @@ function Pieces({ id, object, thing, played, pieces, lines: { columns, track } }
 }
 
 const Mark = ({ x, ms }: { x: number; ms: number }) => (
-  <button type="button" className="mark-at" style={{ left: x }} onClick={() => scrub(ms)}>
+  <button type="button" className="mark-at" style={{ left: x }} onClick={() => seek(ms)}>
     {clock(ms)}
   </button>
 );
@@ -345,7 +368,8 @@ function Block({ id, object, bar: { piece, from, to }, columns, count, wide, on,
   const left = (by ? target(by) : from) * wide;
   const ref = useSeen(on);
   const width = Math.max(28, (to - from) * wide - 2);
-  const loud = { "--color": KINDS[typeOf(piece)].color, "--loud": Math.max(0.15, piece.volume ?? 1) } as CSSProperties;
+  const balance = useCanvas(() => loudOf(piece.asset));
+  const loud = { "--color": KINDS[typeOf(piece)].color, "--loud": Math.max(0.15, (piece.volume ?? 1) * balance) } as CSSProperties;
   return (
     <>
       <button

@@ -1,0 +1,40 @@
+{
+ "name": "volt/flying-kick",
+ "kind": "attack",
+ "size": 128,
+ "fine": 5,
+ "frames": 25,
+ "seed": 1,
+ "strong": true,
+ "pieces": false,
+ "drawings": 12,
+ "prompt": "Pixel art game sprite, crisp dark outlines, flat colors, plain flat grey background, fixed camera, full body in view. A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a blue armored back hand and heavy armored boots, facing right. Fast, snappy game attack animation with strong exaggerated poses. It crouches, leaps up off the ground and flies to the right with one leg stretched out straight in front of it in a flying kick, its other leg tucked under it, its body leaning back, holds that pose in the air, then lands on both feet with bent knees and straightens up. The complete movement, from start to finish, happens within this one short shot of 25 frames, about 1.6 seconds: it starts at once, and it is back in its starting pose at the end. It keeps the same size and the same parts. No smoke, no fire, no sparks, no dust.",
+ "sprite": ".assetcraft/published/volt/volt.png",
+ "character": "A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a blue armored back hand and heavy armored boots",
+ "does": "It crouches, leaps up off the ground and flies to the right with one leg stretched out straight in front of it in a flying kick, its other leg tucked under it, its body leaning back, holds that pose in the air, then lands on both feet with bent knees and straightens up",
+ "facing": "right",
+ "effects": [],
+ "plan": [
+  [
+   1,
+   1
+  ],
+  [
+   2,
+   2
+  ],
+  [
+   3,
+   9
+  ],
+  [
+   4,
+   1
+  ],
+  [
+   15,
+   4
+  ]
+ ],
+ "drawn": 25
+}

@@ -1,0 +1,26 @@
+{
+ "name": "wrecker/giving-out",
+ "kind": "sfx",
+ "published": "2026-12-21",
+ "from": "giving-out",
+ "finished": {
+  ".assetcraft/published/wrecker/giving-out.mp3": "84b4ecd752e4511394514b6a1d864cdc51e626fb"
+ },
+ "file": "giving-out-s3-2.mp3",
+ "recipe": [
+  {
+   "text": "a dying robot's low beeps slow down, wobble and slide down in pitch until its power runs out, close, dry, no music",
+   "seed": 3,
+   "duration": 2.4,
+   "model": "stable_audio_3_small_sfx.safetensors",
+   "kind": "sfx",
+   "what": "giving-out",
+   "file": "giving-out-s3-2.mp3",
+   "seconds": 2.46,
+   "level": -18.0
+  }
+ ],
+ "exported": {
+  "web/assets/wrecker/giving-out.mp3": "84b4ecd752e4511394514b6a1d864cdc51e626fb"
+ }
+}

@@ -6,7 +6,7 @@ theme: A loud Saturday-night robot brawl. Punchy and a little funny, with sparks
 look: Chunky robots with thick dark outlines, 3 shades to each material, and light from the top left. A robot stands 64 pixels tall.
 move: A clear wind-up that's held, a hit that snaps, and weight in every landing.
 sound: Metal, motors, sparks and hydraulics. Dry and close.
-music: Driving synth bass, distorted guitar stabs and metallic, industrial drums, 100 to 150 bpm.
+music: Driving synth bass, distorted guitar stabs and metallic, industrial drums, 100 to 160 bpm.
 never: Blood, people, lettering on a robot.
 export: web/assets/{object}/{asset}
 manifest: web/assets.json

@@ -1,9 +1,10 @@
 /* Everything that has changed, beside what the game has of it now, to pick what's published. And then what came of it, with what's left to do. */
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import * as api from "./api.ts";
 import { useUsed } from "./Frame.tsx";
-import { Frames, Wave } from "./Frames.tsx";
-import { Icon, KINDS, Line } from "./kinds.tsx";
+import { Frames } from "./Frames.tsx";
+import { Heard } from "./HearIt.tsx";
+import { Icon, Line } from "./kinds.tsx";
 import { Look } from "./Look.tsx";
 import { trackOf, clock } from "./player.ts";
 import {
@@ -23,7 +24,7 @@ import {
   type Steps,
 } from "./review.ts";
 import { Badge } from "./ReviewButton.tsx";
-import { play, refreshed, set, useCanvas } from "./store.ts";
+import { refreshed, set, useCanvas } from "./store.ts";
 import type { Entry } from "./types.ts";
 import "./loading.css";
 import "./review.css";
@@ -226,7 +227,11 @@ function Side({ entry, beside, title }: { entry: Entry; beside?: Entry | null; t
           </small>
         )}
       </div>
-      {picture ? <Shown entry={entry} beside={beside?.item.picture ? beside : entry} /> : <Heard entry={entry} name={title.toLowerCase()} />}
+      {picture ? (
+        <Shown entry={entry} beside={beside?.item.picture ? beside : entry} />
+      ) : (
+        <Heard entry={entry} name={`${entry.asset.name}, ${title.toLowerCase()}`} long />
+      )}
     </div>
   );
 }
@@ -252,23 +257,6 @@ function Shown({ entry, beside }: { entry: Entry; beside: Entry }) {
   );
 }
 
-function Heard({ entry, name }: { entry: Entry; name: string }) {
-  const playing = useCanvas((s) => s.playing === entry.id);
-  const { seconds } = entry.item.sound!;
-  return (
-    <div className="hear" style={{ "--color": KINDS[entry.asset.type].color } as CSSProperties}>
-      <button type="button" className="tool round on" aria-label={`${playing ? "Stop" : "Play"} ${entry.asset.name}, ${name}`} onClick={() => play(entry)}>
-        <Line name={playing ? "pause" : "play"} size={18} />
-      </button>
-      <span className="heard">
-        <Wave entry={entry} />
-        {playing && <span className="head" style={{ animationDuration: `${seconds}s` }} />}
-      </span>
-      <small>{clock(seconds * 1000)}</small>
-    </div>
-  );
-}
-
 function OneVersion({ entry, on, pick }: { entry: Entry; on: boolean; pick: () => void }) {
   const { item, asset } = entry;
   // A sound's play button is beside the label, since a click on it isn't a pick.
@@ -281,7 +269,7 @@ function OneVersion({ entry, on, pick }: { entry: Entry; on: boolean; pick: () =
           {item.name.replace(`${asset.name}-`, "")}
         </span>
       </label>
-      {item.sound && <Heard entry={entry} name={item.name} />}
+      {item.sound && <Heard entry={entry} name={item.name} long />}
     </div>
   );
 }

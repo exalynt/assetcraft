@@ -4,23 +4,23 @@
  "published": "2026-12-21",
  "from": "heavy-sound",
  "finished": {
-  ".assetcraft/published/wrecker/heavy-sound.mp3": "561ef9ee28d35257f588d0f41171f6a1288c2212"
+  ".assetcraft/published/wrecker/heavy-sound.mp3": "cc272099888aa76c10336205a5da8cab0e7eee46"
  },
- "file": "heavy-sound-s2.mp3",
+ "file": "heavy-sound-s5.mp3",
  "recipe": [
   {
-   "text": "grinding gears heave up, then one huge iron slam on the ground with rattling scrap metal",
-   "seed": 2,
+   "text": "one huge heavy iron claw slams into the ground at once, deep metal boom with cracking concrete and rattling scrap, dry and close",
+   "seed": 5,
    "duration": 2.0,
    "model": "stable_audio_3_small_sfx.safetensors",
    "kind": "sfx",
    "what": "heavy-sound",
-   "file": "heavy-sound-s2.mp3",
+   "file": "heavy-sound-s5.mp3",
    "seconds": 2.09,
    "level": -23.0
   }
  ],
  "exported": {
-  "web/assets/wrecker/heavy-sound.mp3": "561ef9ee28d35257f588d0f41171f6a1288c2212"
+  "web/assets/wrecker/heavy-sound.mp3": "cc272099888aa76c10336205a5da8cab0e7eee46"
  }
 }

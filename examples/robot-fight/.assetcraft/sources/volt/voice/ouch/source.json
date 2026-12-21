@@ -1,0 +1,26 @@
+{
+ "name": "volt/ouch",
+ "kind": "voice",
+ "published": "2026-12-21",
+ "from": "ouch",
+ "finished": {
+  ".assetcraft/published/volt/ouch.mp3": "7f95c6a15fc096d4bcbd4baad09d259cf519a394"
+ },
+ "file": "ouch-s11.mp3",
+ "recipe": [
+  {
+   "text": "Agh!",
+   "profile": "Robot Fight Volt knight",
+   "seed": 11,
+   "model": "Qwen3-TTS-12Hz-1.7B-Base",
+   "kind": "voice",
+   "what": "ouch",
+   "file": "ouch-s11.mp3",
+   "seconds": 0.77,
+   "level": -23.0
+  }
+ ],
+ "exported": {
+  "web/assets/volt/ouch.mp3": "7f95c6a15fc096d4bcbd4baad09d259cf519a394"
+ }
+}

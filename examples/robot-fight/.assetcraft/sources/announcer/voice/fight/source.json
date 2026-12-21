@@ -1,0 +1,26 @@
+{
+ "name": "announcer/fight",
+ "kind": "voice",
+ "published": "2026-12-21",
+ "from": "fight",
+ "finished": {
+  ".assetcraft/published/announcer/fight.mp3": "a7f145cd5ccc405d9e6603e8b2bce5051d46a0f2"
+ },
+ "file": "fight-s1.mp3",
+ "recipe": [
+  {
+   "text": "Fight!",
+   "profile": "Robot Fight titan",
+   "seed": 1,
+   "model": "Qwen3-TTS-12Hz-1.7B-Base",
+   "kind": "voice",
+   "what": "fight",
+   "file": "fight-s1.mp3",
+   "seconds": 0.62,
+   "level": -23.0
+  }
+ ],
+ "exported": {
+  "web/assets/announcer/fight.mp3": "a7f145cd5ccc405d9e6603e8b2bce5051d46a0f2"
+ }
+}

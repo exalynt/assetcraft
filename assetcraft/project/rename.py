@@ -133,7 +133,7 @@ def say_in_script(doc, old, new):
 
 def folders(root, object):
     """Where an object's files are: in the repository, and on this computer."""
-    places = [drafts_in(root), published_in(root), sources_in(root), *(kept_here(kind, root) for kind in ("takes", "overlays", "originals"))]
+    places = [drafts_in(root), published_in(root), sources_in(root), *(kept_here(kind, root) for kind in ("takes", "overlays", "originals", "touchups"))]
     return [p / object for p in places if (p / object).is_dir()]
 
 

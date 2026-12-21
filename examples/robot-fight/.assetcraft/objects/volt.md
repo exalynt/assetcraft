@@ -8,6 +8,7 @@ look: >-
   A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a blue armored back hand and heavy armored boots
 sound: >-
   Clean servos, tight metal and bright electric snaps.
+voice: Robot Fight Volt knight
 assets:
   - id: volt
     type: sprite
@@ -24,9 +25,9 @@ assets:
       128x128. A loop, in place. A confident, springy walk with its pistol held out.
   - id: run
     type: animation
-    cues: {step: 7, step-2: 10, step-3: 14, step-4: 17}
+    cues: {step: 10, other-step: 14}
     description: >-
-      128x128. A loop, in place. A sprint leaning far forward, arms pumping.
+      128x128. A loop, in place. A sprint leaning far forward, both arms pumping hard, the one with the pistol too.
   - id: crouch
     type: animation
     description: >-
@@ -46,11 +47,33 @@ assets:
     cues: {hit: 8}
     description: >-
       128x128. It winds up, then swings its back leg into one powerful high kick to the right, and sets it down again.
+  - id: flying-kick
+    type: animation
+    cues: {hit: 3}
+    description: >-
+      128x128. It leaps, flies to the right with one leg stretched out straight and its body leaning back, and holds that. It ends in the air, and land goes on from there. The game moves it forward.
   - id: shoot
     type: animation
     cues: {fire: 4}
     description: >-
       128x128. It braces, levels its pistol to the right, recoils once, and lowers it. No flash or shot drawn.
+  - id: knockback
+    type: animation
+    description: >-
+      128x128. A hard hit takes it off both feet, and it flies backwards with its arms and legs flung out in front. It ends in the air, and land goes on from there. The game moves it back.
+  - id: land
+    type: animation
+    description: >-
+      128x128. It comes down on both feet in a deep crouch, and straightens up. It goes after anything that ends in the air.
+  - id: knockdown
+    type: animation
+    cues: {land: 6}
+    description: >-
+      128x128. A heavy hit throws it over backwards, and it crashes down flat on its back. The game moves it back.
+  - id: get-up
+    type: animation
+    description: >-
+      128x128. It lies flat on its back, pushes itself up onto one knee, and stands up again.
   - id: hurt
     type: animation
     description: >-
@@ -73,6 +96,18 @@ assets:
     type: animation
     description: >-
       No art: where the end of its pistol is in each frame, for the muzzle flash.
+  - id: crown
+    type: animation
+    description: >-
+      No art: where the top of its head is in each frame, for the rain that splatters on it.
+  - id: shoulder
+    type: animation
+    description: >-
+      No art: where its back shoulder is in each frame, for the rain that splatters on it.
+  - id: forearm
+    type: animation
+    description: >-
+      No art: where its gun arm is in each frame, for the rain that splatters on it.
   - id: destroyed
     type: animation
     description: >-
@@ -107,6 +142,22 @@ assets:
     description: >-
       Several small electric pops, then one big explosion and metal parts clattering down.
     with: object:volt#destroyed
+  - id: lets-go
+    type: voice
+    description: >-
+      Let's do this!
+  - id: too-slow
+    type: voice
+    description: >-
+      Too slow! For when he gets out of the way.
+  - id: trash
+    type: voice
+    description: >-
+      Time to take out the trash! Before the last blow.
+  - id: ouch
+    type: voice
+    description: >-
+      Agh! When a heavy hit gets him.
 states:
   - id: standing
     pieces:
@@ -122,9 +173,7 @@ states:
     pieces:
       - {shows: object:volt#run}
       - {shows: object:volt#step-sound, after: run.step, volume: 0.5}
-      - {shows: object:volt#step-sound, after: run.step-2, volume: 0.5}
-      - {shows: object:volt#step-sound, after: run.step-3, volume: 0.5}
-      - {shows: object:volt#step-sound, after: run.step-4, volume: 0.5}
+      - {shows: object:volt#step-sound, after: run.other-step, volume: 0.5}
   - id: crouching
     pieces:
       - {shows: object:volt#crouch}
@@ -145,6 +194,13 @@ states:
       - {shows: object:volt#heavy}
       - {shows: object:volt#heavy-sound, after: heavy.hit - 60, volume: 0.6}
       - {shows: object:combat#heavy-hit, at: [99, 91], after: heavy.hit}
+  - id: flying-attack
+    description: A kick out of the air that lands with all of its weight.
+    pieces:
+      - {shows: object:volt#flying-kick}
+      - {shows: object:combat#whoosh, after: 60, volume: 0.5}
+      - {shows: object:volt#heavy-sound, after: flying-kick.hit, volume: 0.7}
+      - {shows: object:combat#heavy-hit, at: [102, 77], after: flying-kick.hit + 60}
   - id: shooting
     description: It fires its pistol, with the flash and the sound. How far the shot flies is up to the scene.
     pieces:
@@ -154,7 +210,28 @@ states:
   - id: getting-hurt
     pieces:
       - {shows: object:volt#hurt}
-      - {shows: object:volt#hurt-sound, after: 186, volume: 0.5}
+      - {shows: object:volt#hurt-sound, volume: 0.5}
+  - id: knocked-back
+    description: A hard hit throws it back, and it lands on its feet. How far it goes is up to the scene.
+    pieces:
+      - {shows: object:volt#knockback}
+      - {shows: object:volt#hurt-sound, volume: 0.5}
+  - id: landing
+    description: It comes down out of the air, and dust rolls out.
+    pieces:
+      - {shows: object:volt#land}
+      - {shows: object:volt#step-sound, volume: 0.8}
+      - {shows: object:combat#landing, at: [60, 120]}
+  - id: knocked-down
+    description: The heaviest hits put it on its back, with a crash. It stays down until it gets up. How far it goes is up to the scene.
+    pieces:
+      - {shows: object:volt#knockdown}
+      - {shows: object:volt#hurt-sound, volume: 0.5}
+      - {shows: object:combat#fall-sound, after: knockdown.land, volume: 0.6}
+      - {shows: object:combat#landing, at: [50, 120], after: knockdown.land}
+  - id: getting-up
+    pieces:
+      - {shows: object:volt#get-up}
   - id: breaking-apart
     pieces:
       - {shows: object:volt#destroyed}

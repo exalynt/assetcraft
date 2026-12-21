@@ -1,0 +1,26 @@
+{
+ "name": "volt/trash",
+ "kind": "voice",
+ "published": "2026-12-21",
+ "from": "trash",
+ "finished": {
+  ".assetcraft/published/volt/trash.mp3": "d83f7c51f193c37d021e6e1c2b96b96ae3eed587"
+ },
+ "file": "trash-s11.mp3",
+ "recipe": [
+  {
+   "text": "Time to take out the trash!",
+   "profile": "Robot Fight Volt knight",
+   "seed": 11,
+   "model": "Qwen3-TTS-12Hz-1.7B-Base",
+   "kind": "voice",
+   "what": "trash",
+   "file": "trash-s11.mp3",
+   "seconds": 1.73,
+   "level": -23.0
+  }
+ ],
+ "exported": {
+  "web/assets/volt/trash.mp3": "d83f7c51f193c37d021e6e1c2b96b96ae3eed587"
+ }
+}

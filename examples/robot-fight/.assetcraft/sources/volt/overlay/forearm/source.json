@@ -1,0 +1,12 @@
+{
+ "name": "volt/forearm",
+ "kind": "overlay",
+ "published": "2026-12-21",
+ "from": "forearm",
+ "finished": {
+  ".assetcraft/published/volt/forearm.json": "5a2a46e7f65941d2adabc76ab110020524126ddc"
+ },
+ "exported": {
+  "web/assets/volt/forearm.json": "5a2a46e7f65941d2adabc76ab110020524126ddc"
+ }
+}

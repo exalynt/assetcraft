@@ -35,16 +35,24 @@ assetcraft sequence .assetcraft/drafts/troll/drops-club.yaml            # only w
 
 ## The steps
 
-1. **The starting pose.** If the project has the character, use its own sprite: `--crop x,y,w,h` takes one frame out of a sheet. If there's none, draw one with `assetcraft-pixel-generation`, and let the user pick it before animating. Every movement of a character comes from that one picture.
+1. **The starting pose.** If the project has the character, use its own sprite: `--crop x,y,w,h` takes one frame out of a sheet. Fix any wrong pixel in it first, with `assetcraft touchup`, or it's in every drawing. If there's none, draw one with `assetcraft-pixel-generation`, and let the user pick it before animating. Every movement of a character comes from that one picture.
 2. **Make one clip** with `make`. Tell the user what's being made, and that ComfyUI shows its progress in its Logs panel (Ctrl+`), if they want to watch.
 3. **Look at `frames.png`**, at the path it prints: every frame of the clip with its number, and the kept ones in red. `assetcraft look` has only the kept ones, larger, with how long each is shown, and an overlay on what it goes with. Check that the movement is complete, nothing is broken or missing, and the holds are on the right poses. Act on any warning it prints.
 4. **Fix what's wrong with the smallest step that does it:**
    - Broken frames (a third arm, a second ball, a flash): `retime --drop`, or `--keep` with other frames.
    - A hold on the wrong pose, too slow or too fast: `retime --keep 0:2,3:3,8:9,12:9,...`, where each is a frame and its ticks of 31 ms, or `--speed`.
    - A few wrong pixels: `touchup`, as below.
-   - A wrong movement: `again` with a clearer `--does`. Change the seed only when the words are already right. After two tries that fail the same way, show the user the best and say what's wrong.
+   - A wrong movement: `again` with a clearer `--does`. It keeps the words, the seed and the sprite it was made with, so read its notes. See "Coming back to one". Change the seed only when the words are already right. After two tries that fail the same way, show the user the best and say what's wrong.
 5. **Show it**: a link to the animation, one to its sheet, and the one to it on the canvas, where it plays beside the published one. That's the last line of `assetcraft look troll/club`. Never open or close the canvas yourself. When it isn't running, that line says how the user can, so suggest it. Add a sentence on anything that still isn't right. You only see still frames, so the user judges the motion.
 6. **Publish it** once they approve: `assetcraft publish` puts the same sheet where the project loads it, prints each frame's duration for `anims.create`, and keeps every drawing, so it can still be changed later. Never change a project's art before that.
+
+## Coming back to one
+
+`again`, `retime`, `touchup` and `fx` go on from a published animation as from a draft, on any computer. **Only `again` can go wrong**, since it uses the character's words and its sprite as they were back then. `assetcraft show troll/club` has a `note` when either has changed since, and `again` says it before it starts:
+
+- **The `look` in its doc is another now:** give it as `--character`, word for word. Read the old `--does` too: it can still name a claw that's a fist by now.
+- **The sprite is another now:** add `--sprite .assetcraft/published/troll/troll.png`. The others of its animations still show the old one, so tell the user which those are, and let them say whether to make them all again. When the change is small and lies flat on the body, an overlay does it without.
+- Change one thing at a time: the words, or the seed.
 
 ## Asking for a movement
 

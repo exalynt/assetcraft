@@ -45,6 +45,42 @@ def windows_path(program, path):
     return subprocess.check_output(["wslpath", "-w", str(path)], text=True).strip()  # it only knows files that exist
 
 
+def write_frames(program, strip, out, w, h, seconds, layer):
+    """An Aseprite file with a frame for each of the pictures side by side in `strip`, on one layer, each shown for so many seconds."""
+    out.touch()  # for its Windows path
+    run(program, f"""
+local strip = Image{{ fromFile = app.params.file0 }}
+local sprite = Sprite({w}, {h}, ColorMode.RGB)
+local times = {{ {", ".join(map(str, seconds))} }}
+sprite.layers[1].name = "{layer}"
+for i, seconds in ipairs(times) do
+  if i > 1 then sprite:newEmptyFrame(i) end
+  sprite.frames[i].duration = seconds
+  local cel = Image({w}, {h}, ColorMode.RGB)
+  cel:drawImage(strip, Point(-(i - 1) * {w}, 0))
+  sprite:newCel(sprite.layers[1], i, cel, Point(0, 0))
+end
+sprite:saveAs(app.params.file1)
+""", strip, out)
+
+
+def read_frames(program, file, strip, w, h, count):
+    """Its frames side by side in `strip` again, with whatever layers it has by now as one."""
+    run(program, f"""
+local sprite = app.open(app.params.file1)
+if #sprite.frames ~= {count} or sprite.width ~= {w} or sprite.height ~= {h} then
+  error("it has to stay {count} frame{'s' if count != 1 else ''} of {w}x{h}")
+end
+local strip = Image({w * count}, {h}, ColorMode.RGB)
+for i = 1, #sprite.frames do
+  local page = Image({w}, {h}, ColorMode.RGB)
+  page:drawSprite(sprite, i)
+  strip:drawImage(page, Point((i - 1) * {w}, 0))
+end
+strip:saveAs(app.params.file0)
+""", strip, file)
+
+
 def run(program, script, *files):
     """Run a Lua script in it, with these files as its params file0, file1 and so on."""
     with tempfile.TemporaryDirectory(dir=files[0].parent) as tmp:

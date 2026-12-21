@@ -1,106 +1,149 @@
 # Publishing, sharing and cleaning up
 
-Everything you try is a draft, which only you have. Publishing picks one: it goes into git and into your game, and the other versions are deleted.
-[In your game](in-your-game.md) says how your code loads it.
+Every version you make is a draft, which stays on your computer. Publishing a version copies it to where your game loads it, stores it for
+git, and deletes the other versions. [In your game](in-your-game.md) explains how your code loads it.
 
-## Publish it, and change it later
+## Publish
 
-Try as many versions as you like: the project doesn't change. When one is good enough, say
-so, or run:
+When a version is good enough, tell your agent, or run:
 
 ```bash
 assetcraft publish robot/jump
 assetcraft publish .assetcraft/drafts/robot/boing-s2.mp3     # the second version of a sound
-assetcraft publish robot --ready                             # what the robot and its states have one draft of
-assetcraft publish scene:rooftop-fight --ready               # what there's one draft of in that scene
+assetcraft publish robot --ready                             # everything of the robot that has exactly one draft
+assetcraft publish scene:rooftop-fight --ready               # the same, for everything in a scene
 ```
 
-**The other versions are deleted at once**, so there's only what you picked. Publishing isn't
-final. To change it later, just ask, or run any command on it again: the new one starts from
-the published one and is a draft, and the project keeps what it has until you publish another.
-Don't like where it's going? Throw the draft away, and the published one is as it was:
+`--ready` skips assets with several versions, so that you can pick. For an object, it includes the assets that its states use from other
+objects.
+
+**assetcraft doesn't keep old versions. Git does.** If you may want to go back to a published version, commit it before you publish
+another.
+
+## Change it later
+
+Publishing isn't final. Ask for a change, or run any command on the asset again. That makes a new draft from the published version, and
+your project keeps the published one until you replace it:
 
 ```bash
-assetcraft animate retime robot/jump --speed 1.25   # a newer draft
-assetcraft publish robot/jump                       # this one, then
-assetcraft clean robot/jump --yes                   # or not
+assetcraft animate retime robot/jump --speed 1.25   # make a new draft
+assetcraft publish robot/jump                       # keep it
+assetcraft clean robot/jump --yes                   # or throw it away
 ```
 
-**assetcraft keeps no older versions. Git does.** If you may want to go back to a published
-version, commit it before you publish another.
+### Change a published picture
 
-The finished file is in `.assetcraft/published/`, and what it's made from in `.assetcraft/sources/`. Git
-keeps both, so the asset can be changed on any computer.
+A sprite is made from a larger picture, which is too big for git. To redraw part of a sprite, bring that picture back first:
 
-| Published              | What's kept                                          | Size                     |
-| ---------------------- | ---------------------------------------------------- | ------------------------ |
-| An animation           | Every drawing, also those it doesn't use, its sprite and settings | about 50 KB at 128x128 |
-| An overlay or a sequence | Its settings and its art                             | a few KB                 |
-| A picture, an effect or a sound | How it was made: the words, the seed and the options | about 1 KB      |
-| An effect of the project's own | Its code too                                    | about 10 KB              |
+> Give the robot a gripper instead of a claw.
 
-It asks before keeping more than 1 MB. The large picture that a sprite was made from stays
-on your computer, in `~/.local/share/assetcraft/originals/`. Without it, its prompt and
-seed make it again.
+```bash
+assetcraft remake robot/robot              # bring back the large picture
+assetcraft image "Change the claw to a blunt gripper. Keep the rest the same" --name robot/robot-edit --ref .assetcraft/drafts/robot/idea-s2.png --keep-box 780,340,210,200 -n 3
+assetcraft pixelate .assetcraft/drafts/robot/robot-edit-s*.png -o .assetcraft/drafts/robot/robot.png --like robot/robot
+```
 
-## Work on it together, or on another computer
+`--like` keeps the size, position and colors, and every published pixel outside the part you redrew. So the rest of the sprite never
+changes, however often you edit it. Pixels you fixed by hand with `assetcraft touchup` stay too.
 
-Drafts stay on your computer: git leaves them out. Publishing puts an asset where git has it,
-and commits nothing itself. So to share it, publish it, commit `.assetcraft/` with your project's copies, and
-push. Publish what's good enough for now, and a better one over it later.
+`remake` uses the original picture if it's still on your computer. Otherwise it draws it again. The result is identical on the computer
+that made it, but can differ slightly with another GPU or version of ComfyUI. `remake` tells you if it does.
 
-Whoever pulls it can go on from there: retime an animation, touch it up, play it in a
-scene. Only making new versions needs ComfyUI. An asset that's in the docs
-and has nothing on a computer is listed there as `not published`: nobody may have started on it,
-or someone may have drafts of it that you can't see.
+## What's kept
+
+The finished file goes in `.assetcraft/published/`, and what it was made from in `.assetcraft/sources/`. Commit both, and you can change
+the asset on any computer.
+
+| Published | What's kept | Size |
+| --- | --- | --- |
+| An animation | Every drawing, including unused ones, the sprite and the settings | about 50 KB at 128x128 |
+| An overlay or a sequence | Its settings and art | a few KB |
+| A picture, an effect or a sound | The prompt, seed and options | about 1 KB |
+| A spoken line | The same, and its saved voice, once for all lines in that voice | about 150 KB for a voice |
+| Your own effect | The same, with its code | about 10 KB |
+
+If an asset would add more than 1 MB, nothing is published until you confirm with `--big`.
+
+## Share it, or use another computer
+
+Publishing doesn't commit anything. To share an asset, publish it, commit `.assetcraft/` and your project's copies, and push. It doesn't
+have to be perfect: you can publish a better version later.
+
+Anyone who pulls it can use it in scenes, retime it, touch it up, or remake its overlays, all without a GPU. Only making new versions
+needs ComfyUI.
+
+**Voices are shared too.** When you publish the first line in a saved voice, assetcraft copies the voice to `.assetcraft/voices/` and adds
+its name to the object's file, as `voice`. New lines for that object then use the same voice, on any computer. If you published lines
+before assetcraft did this, `assetcraft validate` tells you what to run. A clone of a real person's voice isn't copied by itself, since git
+keeps it for good. If they agree to that, run `assetcraft voice-profile keep <name>`.
+
+Drafts and large pictures stay on the computer that made them, and so do saved voices that no published line uses. An asset that's in the
+docs but has no files on this computer is listed as `not published`. Someone else may have drafts of it.
 
 ## Throw drafts away
 
+`clean` only lists what it would delete, until you add `--yes`:
+
 ```bash
-assetcraft clean                    # the drafts there are, and what's left in ComfyUI
-assetcraft clean robot/jump         # what would go
-assetcraft clean robot/jump --yes   # delete it
-assetcraft clean robot --yes        # all of the robot's drafts
-assetcraft clean .assetcraft/drafts/robot/boing-s2.mp3 --yes   # only this version
-assetcraft clean --comfyui --yes    # take assetcraft's files off ComfyUI's lists, for every repository
+assetcraft clean                    # list all drafts, and assetcraft's files in ComfyUI
+assetcraft clean robot/jump         # list the drafts of one asset
+assetcraft clean robot/jump --yes   # delete them
+assetcraft clean robot --yes        # delete all of the robot's drafts
+assetcraft clean .assetcraft/drafts/robot/boing-s2.mp3 --yes   # delete one version
+assetcraft clean --comfyui --yes    # remove assetcraft's files and jobs from ComfyUI, for every project
 ```
 
-What was never published is gone for good then, since git ignores drafts, so it names that
-first. What's published, saved voices, the models and what you made in ComfyUI yourself stay.
+Git ignores drafts, so **a deleted draft that was never published can't be recovered**. `clean` lists those first. It never touches
+published assets, saved voices, models, or your own work in ComfyUI.
 
-## Take an asset out of the project
+## Delete an asset
 
 ```bash
-assetcraft delete robot/boing         # what would go
+assetcraft delete robot/boing         # list what it would delete
 assetcraft delete robot/boing --yes   # delete it
-assetcraft delete object:robot        # the same for all of the robot: its doc, its states and every asset
+assetcraft delete object:robot        # list what it would delete for the whole robot
 ```
 
-That's all of it: what's published, what it's made from, its drafts, your project's copy and its line in the docs. It won't
-while a state, a scene or a sequence still uses it, and says which. It doesn't look through your code, so check that first. Git still has what you committed.
+This deletes the published file, what it was made from, its drafts, your project's copy and its entry in the docs. It refuses if a state,
+a scene or a sequence still uses the asset. It doesn't check your code, so do that first. Git still has everything you committed.
 
-## Where things are
+## Where files are stored
 
-| What                                      | Where                                          |
-| ----------------------------------------- | ---------------------------------------------- |
-| What your project has, and how it should look | Markdown in `.assetcraft/`, which you commit  |
-| Drafts                                    | `.assetcraft/drafts/<object>/`, which git ignores |
-| What's published                          | `.assetcraft/published/<object>/`, which you commit |
-| What published assets are made from       | `.assetcraft/sources/<object>/<kind>/<asset>/`, which you commit |
-| Your project's copies of what's published, and the file that describes them | Where `export` and `manifest` in `.assetcraft/project.md` say |
-| Saved voices                              | `~/.local/share/assetcraft/voices/`            |
-| Each clip, to change an animation later   | `~/.local/share/assetcraft/takes/<project>/`   |
-| Each overlay, to make it again            | `~/.local/share/assetcraft/overlays/<project>/` |
-| Large pictures that sprites were made from | `~/.local/share/assetcraft/originals/<project>/` |
-| The skills, for each agent                | Its own folder, as [Agents](agents.md) says |
-| Where you put things on the canvas, and its address | `~/.local/share/assetcraft/canvas/`            |
-| Pictures that only a scene needs, made again when they're gone | `~/.local/share/assetcraft/scenes/` |
-| What was installed where                  | `~/.local/share/assetcraft/install.json`       |
-| Where ComfyUI is, if not on this computer | `~/.local/share/assetcraft/settings.json`      |
+**In your project**
 
-`<project>` is a name for this copy of it, so two clones or worktrees never share clips. It's kept beside the drafts, in
-`.assetcraft/drafts/.name-here`, so moving or renaming the folder loses none.
+| What | Where | In git |
+| --- | --- | --- |
+| Project, collection, object and scene files | `.assetcraft/` | yes |
+| Published assets | `.assetcraft/published/<object>/` | yes |
+| What they were made from | `.assetcraft/sources/<object>/<kind>/<asset>/` | yes |
+| Your project's copies, and the manifest | Wherever `export` and `manifest` in `project.md` say | yes |
+| Voices that published lines use | `.assetcraft/voices/` | yes |
+| Drafts | `.assetcraft/drafts/<object>/` | no |
 
-Back up `voices/` if a project uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL`,
-`PIXELFX_DIR` and `ASEPRITE_PATH` change where it keeps its files, and finds ComfyUI,
-pixelfx and Aseprite.
+**On your computer**, in `~/.local/share/assetcraft/`
+
+| What | Where |
+| --- | --- |
+| Saved voices, for all your projects | `voices/` |
+| Animation clips, for changing an animation later | `takes/<project>/` |
+| Overlays, for making them again | `overlays/<project>/` |
+| Still pictures being touched up | `touchups/<project>/` |
+| Large pictures that sprites were made from | `originals/<project>/` |
+| Pictures that only scenes need. They're made again if they're missing | `scenes/` |
+| The canvas's layout and address | `canvas/` |
+| ComfyUI's address, if it's on another computer | `settings.json` |
+| What was installed where | `install.json` |
+
+`<project>` is a unique name for each copy of a project, so clones and worktrees never share clips. It's saved in
+`.assetcraft/drafts/.name-here`, so you can move or rename the folder safely.
+
+The skills go in each agent's own folder. See [Agents](agents.md).
+
+These environment variables change the defaults:
+
+| Variable | Sets |
+| --- | --- |
+| `ASSETCRAFT_HOME` | The folder for assetcraft's own files |
+| `COMFYUI_URL` | ComfyUI's address |
+| `PIXELFX_DIR` | The pixelfx folder |
+| `ASEPRITE_PATH` | The Aseprite program |

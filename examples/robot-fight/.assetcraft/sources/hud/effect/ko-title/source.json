@@ -1,0 +1,50 @@
+{
+ "name": "hud/ko-title",
+ "kind": "effect",
+ "published": "2026-12-21",
+ "from": "ko-title",
+ "finished": {
+  ".assetcraft/published/hud/ko-title.webp": "e46eb982aa574059009ef08c1755c239317dd456"
+ },
+ "file": "ko-title.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "ko-title",
+   "file": "ko-title.webp",
+   "effect": "hud/title.js",
+   "code": "title.js",
+   "opts": "{\"word\": \"K.O.!\", \"hold\": 0.9, \"size\": 5.4, \"seed\": 3}",
+   "fps": 20,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 512,
+    "h": 512,
+    "frames": 26,
+    "ms": 50,
+    "loop": false,
+    "origin": [
+     255,
+     256
+    ],
+    "own": [
+     42,
+     196,
+     427,
+     120
+    ]
+   }
+  }
+ ],
+ "files": {
+  "title.js": {
+   "sha1": "d666f509b5f5e683a8e3f84ef527ec436da36f06"
+  }
+ },
+ "exported": {
+  "web/assets/hud/ko-title.webp": "e46eb982aa574059009ef08c1755c239317dd456"
+ }
+}

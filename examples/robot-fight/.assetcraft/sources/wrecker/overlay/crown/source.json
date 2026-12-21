@@ -1,0 +1,12 @@
+{
+ "name": "wrecker/crown",
+ "kind": "overlay",
+ "published": "2026-12-21",
+ "from": "crown",
+ "finished": {
+  ".assetcraft/published/wrecker/crown.json": "5086a743665f406bd81cda6b1d07ecc563734ce5"
+ },
+ "exported": {
+  "web/assets/wrecker/crown.json": "5086a743665f406bd81cda6b1d07ecc563734ce5"
+ }
+}

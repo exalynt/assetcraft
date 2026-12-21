@@ -4,8 +4,9 @@ import type { Node, NodeProps } from "@xyflow/react";
 import { edit } from "./editor.ts";
 import { deleteIt } from "./edits.ts";
 import { Frames, Thumb, Wave } from "./Frames.tsx";
+import { Head as Along, HearIt } from "./HearIt.tsx";
 import { Icon, KINDS, Line } from "./kinds.tsx";
-import { hasEditor, inBox, isScene, picOf, sizeOf, TILE, type Heading, type Laid, type Tree, type Way } from "./layout.ts";
+import { hasEditor, inBox, isEntry, isScene, picOf, sizeOf, TILE, type Heading, type Laid, type Tree, type Way } from "./layout.ts";
 import { Look } from "./Look.tsx";
 import { Changed, Name, Title } from "./Name.tsx";
 import { SceneThing, StillScene } from "./SceneThing.tsx";
@@ -92,12 +93,13 @@ const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) {
           type="button"
           className="tool round harms nodrag nopan"
           aria-label={`Delete ${name}`}
-          data-tip={`Delete ${name} from the project`}
+          data-tip={`Delete ${name}…`}
           onClick={() => deleteIt(thing)}
         >
           <Line name="trash" size={16} />
         </button>
       )}
+      {thing && isEntry(thing) && thing.item.sound && <HearIt entry={thing} name={name} />}
       <Turn path={path} name={name} count={count} open={open} />
     </div>
   );
@@ -121,7 +123,6 @@ const Lines = memo(function Lines({ data }: NodeProps<LinesNode>) {
 
 function SoundCard({ entry }: { entry: Entry }) {
   const playing = useCanvas((s) => s.playing === entry.id);
-  const { seconds } = entry.item.sound!;
   return (
     <div className="card fill" style={{ "--color": KINDS[entry.asset.type].color } as CSSProperties}>
       <button type="button" className="play nodrag" aria-label={`${playing ? "Stop" : "Play"} ${entry.item.name}`} onClick={() => play(entry)}>
@@ -131,7 +132,7 @@ function SoundCard({ entry }: { entry: Entry }) {
       </button>
       <div className="heard">
         <Wave entry={entry} />
-        {playing && <div className="head" style={{ animationDuration: `${seconds}s` }} />}
+        <Along entry={entry} />
       </div>
     </div>
   );

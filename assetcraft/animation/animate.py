@@ -14,6 +14,7 @@ from ..shared.comfyui import run
 from ..shared.files import kept_here, repo, sources_in
 from .export import GREY, finish, game_sheet
 from .pixels import clean
+from .since import changed_since, look_in_doc
 from .takes import animations, home, is_draft, kept_of, open_take, sprite_of, takes
 from .timing import auto_plan, parse_plan
 from .wan import DRAWINGS, KEEP, KINDS, LOOK, graph, video_pixels
@@ -26,9 +27,16 @@ def make(a):
         for key in ("kind", "character", "does", "facing", "size", "frames", "seed", "strong", "pieces", "drawings"):
             if getattr(a, key) is None:
                 setattr(a, key, old[key])
-        sprite, a.sprite = Image.open(old_dir / "sprite.png").convert("RGBA"), old["sprite"]
+        look = old.get("look") if a.character == old["character"] else look_in_doc(a.name.split("/")[0])
+        given = bool(a.sprite)
+        if given:
+            sprite = sprite_of(a.sprite)
+        else:
+            sprite, a.sprite = Image.open(old_dir / "sprite.png").convert("RGBA"), old["sprite"]
+        for said in changed_since(a.name, {"character": a.character, "sprite": a.sprite, "look": look}, None if given else sprite):
+            print("note:", said, flush=True)  # before the clip is made, since that takes a while
     else:
-        sprite = sprite_of(a.sprite, tuple(int(v) for v in a.crop.split(",")) if a.crop else None)
+        sprite, look = sprite_of(a.sprite, tuple(int(v) for v in a.crop.split(",")) if a.crop else None), look_in_doc(a.name.split("/")[0])
     if a.frames % 4 != 1:
         sys.exit("--frames is 25, 29 or 33 (Wan needs 4n+1).")
     if not 25 <= a.frames <= 33:
@@ -46,6 +54,8 @@ def make(a):
          "strong": a.kind == "attack" if a.strong is None else a.strong, "pieces": a.pieces, "drawings": a.drawings or DRAWINGS[a.kind],
          "prompt": f"{LOOK} {character}, facing {a.facing}. {intro} {does}. {limit} {KEEP}",
          "sprite": a.sprite, "character": a.character, "does": a.does, "facing": a.facing, "effects": []}
+    if look is not None:  # to tell later whether it has changed
+        s["look"] = look
     sprite.save(d / "sprite.png")
     flat = Image.new("RGBA", sprite.size, GREY)
     flat.alpha_composite(sprite)

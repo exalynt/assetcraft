@@ -14,15 +14,17 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { dragsAlong } from "./along.ts";
 import { Wave } from "./Frames.tsx";
 import { Grid, GuideTools } from "./Guides.tsx";
 import { KINDS, Line } from "./kinds.tsx";
 import { allThere, usedIn } from "./pictures.ts";
 import { pointAt, type Area } from "./player.ts";
+import { playAt, useScene } from "./scene.ts";
 import { Screen } from "./Screen.tsx";
 import { Sign } from "./Sign.tsx";
 import { useCanvas } from "./store.ts";
-import type { Played } from "./types.ts";
+import type { Entry, Played } from "./types.ts";
 import { fitted, heldIn, movedBy, stepFrom, zoomedTo, type View } from "./zoom.ts";
 
 /* How much room there is in something, in screen pixels. */
@@ -76,12 +78,22 @@ export function Viewer({ id, name, played }: { id: string; name: string; played:
       {w > 0 && h > 0 && played.size && drawn ? (
         <Large key={id} id={id} name={name} played={played} size={played.size} drawn={drawn} room={[w, h]} />
       ) : entry?.item.sound ? (
-        <div className="heard" style={{ "--color": KINDS[entry.asset.type].color } as CSSProperties}>
-          <Wave entry={entry} />
-        </div>
+        <Waves entry={entry} />
       ) : (
         played.size && <Sign here="waiting" />
       )}
+    </div>
+  );
+}
+
+/* A sound that's open by itself, which plays from wherever its waveform is clicked. */
+function Waves({ entry }: { entry: Entry }) {
+  const length = entry.item.sound!.seconds * 1000;
+  const along = useScene((s) => Math.min(100, ((s.t ?? 0) / length) * 100));
+  return (
+    <div className="heard along" style={{ "--color": KINDS[entry.asset.type].color } as CSSProperties} {...dragsAlong((share) => playAt(share * length))}>
+      <Wave entry={entry} />
+      <span className="head" style={{ animation: "none", width: `${along}%` }} />
     </div>
   );
 }

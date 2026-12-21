@@ -1,93 +1,182 @@
 """Turns a large picture into true pixels, at a standard size."""
+import re
 import sys
+from pathlib import Path
+from types import SimpleNamespace
 
 from ..shared.files import log_made
-from ..shared.palette import nearest, pick_palette, read_palette
+from ..shared.palette import nearest, oklab, pick_palette, read_palette
 from ..shared.sizes import SCENES
 from .cutout import cut_out, outputs_for
+
+FAR = 0.11  # in OKLab, from the nearest color there is: another color, and not another shade of it
+MUCH = 0.08  # of what changed, that's so far off that it gets colors of its own
+NEW = 3  # of those: a shade for the light, one for the dark and one between
 
 
 def pixelate_all(args):
     """Each grid cell takes the palette color most of it has, instead of a blend of them all, so edges stay crisp.
 
-    Several inputs share one palette and one pixel size, so a character keeps its colors from frame to frame.
+    Several inputs share one palette and one pixel size, so a character keeps its colors from frame to frame. With --each they share nothing,
+    since they're versions to choose from.
     """
     import numpy as np
-    from PIL import Image
-    from scipy import ndimage
 
     if bool(args.width) == bool(args.size):
         sys.exit("Pass --size for a sprite, or -w for a whole scene.")
     if args.tall and not args.size:
         sys.exit("--tall goes with --size.")
+    if args.each:
+        for source, out in zip(args.input, versions_for(args.input, args.output)):
+            pixelate_all(SimpleNamespace(**{**vars(args), "input": [source], "output": str(out), "each": False}))
+        return
     outs = outputs_for(args.input, args.output, f"-{args.size or args.width}")
-    pictures = []
-    for path in args.input:
-        if args.transparent == "model":
-            img = cut_out(path)
-        else:
-            img = Image.open(path).convert("RGBA")
-            if args.transparent:
-                img = key_out(img, args.transparent, args.tolerance)
-        a = np.asarray(img)
-        solid = a[..., 3] >= 128
-        if not solid.any():
-            sys.exit(f"Nothing is left of {path} once its background is gone. Try another --transparent.")
-        # The outermost pixels are mixed with the background, so they don't get a say in the colors.
-        sure = ndimage.binary_erosion(solid, iterations=2, border_value=1)
-        pictures.append((a[..., :3], solid, sure if sure.any() else solid))
-
+    pictures = [cut(path, args.transparent, args.tolerance) for path in args.input]
     if args.palette:
         palette = read_palette(args.palette)
     else:
         palette = pick_palette(np.concatenate([rgb[sure] for rgb, _, sure in pictures]), args.colors)
+    cell = cell_of(pictures[0], args.size, args.tall, args.width)
+    for source, picture, out in zip(args.input, pictures, outs):
+        small = gridded(picture, cell, palette)
+        at = standing(small, args.size) if args.size else None
+        finish(args, source, placed(small, args.size, at), out, cell, at, {"palette": args.palette})
 
-    if args.size:
-        if pictures[0][1].all():
-            sys.exit("A sprite needs its background gone: add --transparent model.")
-        rows, cols = (np.ptp(np.nonzero(pictures[0][1].any(axis))[0]) + 1 for axis in (1, 0))
-        room = args.size - 2 * (args.size // 16)
-        cell = rows / args.tall if args.tall else max(rows, cols) / room
+
+def finish(args, source, done, out, cell, at, more):
+    """Write it, and say in the log all that's needed to make another that lines up with it."""
+    import numpy as np
+    from PIL import Image
+
+    h, w = done.shape[:2]
+    if not args.size and (w, h) not in SCENES:
+        print(f"note: {w}x{h} isn't a standard size. Sprites take --size, and scenes are", ", ".join(f"{x}x{y}" for x, y in SCENES))
+    Image.fromarray(done).resize((w * args.scale, h * args.scale), Image.NEAREST).save(out)
+    log_made(out, {"kind": "pixelate", "what": re.sub(r"-s\d+(-\d+)?$", "", Path(out).stem), "from": [source],
+                   "together": args.input if len(args.input) > 1 else None, "size": args.size, "tall": args.tall, "width": args.width, "colors": args.colors,
+                   "scale": args.scale, "transparent": args.transparent, "tolerance": args.tolerance, "cell": cell, "at": at, **more})
+    colors = len(np.unique(done[done[..., 3] > 0][:, :3], axis=0))
+    print(out, f"{w}x{h}", f"{colors} colors", f"x{args.scale}" if args.scale > 1 else "")
+
+
+def versions_for(inputs, output):
+    """A file for each, numbered as the pictures they're from: robot.png is robot-s2.png for idea-s2.png. Or a folder, as without --each."""
+    out = Path(output)
+    if not out.suffix or len(inputs) == 1:
+        return outputs_for(inputs, output, "")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    numbers = [m[1] if (m := re.search(r"-s(\d+(?:-\d+)?)$", Path(i).stem)) else str(n) for n, i in enumerate(inputs, 1)]
+    if len(set(numbers)) < len(numbers):
+        numbers = [str(n) for n, _ in enumerate(inputs, 1)]
+    return [out.with_name(f"{out.stem}-s{n}{out.suffix}") for n in numbers]
+
+
+# ---------------------------------------------------------------- the steps
+
+def cut(path, transparent, tolerance):
+    """Its colors, what of it isn't background, and what's surely the subject's own color."""
+    import numpy as np
+    from PIL import Image
+    from scipy import ndimage
+
+    if transparent == "model":
+        img = cut_out(path)
     else:
-        cell = pictures[0][0].shape[1] / args.width
-    for source, (rgb, solid, sure), out in zip(args.input, pictures, outs):
-        h, w = solid.shape
-        gw, gh = max(1, round(w / cell)), max(1, round(h / cell))
-        where = (np.arange(h) * gh // h)[:, None] * gw + np.arange(w) * gw // w
-        votes = np.bincount((where * len(palette) + nearest(rgb, palette)).ravel(),
-                            weights=np.where(sure, 1, solid * 0.01).ravel(), minlength=gw * gh * len(palette))
-        index = votes.reshape(gh, gw, -1).argmax(-1)
-        share = np.bincount(where.ravel(), weights=solid.ravel(), minlength=gw * gh) / np.bincount(where.ravel())
-        alpha = share.reshape(gh, gw) >= 0.5
-        # A pixel on its own is dirt left from the background.
-        alpha &= ndimage.convolve(alpha.astype(int), np.ones((3, 3), int), mode="constant") > 1
-        small = np.dstack([palette[index] * alpha[..., None], alpha * 255]).astype("uint8")
-        done = Image.fromarray(small, "RGBA")
-        if args.size:
-            done = on_square(done, args.size)
-            gw = gh = args.size
-        elif over := next((gh - y for x, y in SCENES if x == gw and 0 < gh - y <= 3), 0):
-            # Pictures are multiples of 16 tall, so a 16:9 one is a little too tall.
-            gh -= over
-            done = done.crop((0, over // 2, gw, over // 2 + gh))
-        if not args.size and (gw, gh) not in SCENES:
-            print(f"note: {gw}x{gh} isn't a standard size. Sprites take --size, and scenes are", ", ".join(f"{x}x{y}" for x, y in SCENES))
-        done.resize((gw * args.scale, gh * args.scale), Image.NEAREST).save(out)
-        log_made(out, {"kind": "pixelate", "from": [source], "together": args.input if len(args.input) > 1 else None, "size": args.size, "tall": args.tall,
-                       "width": args.width, "colors": args.colors, "palette": args.palette, "scale": args.scale, "transparent": args.transparent,
-                       "tolerance": args.tolerance})
-        print(out, f"{gw}x{gh}", f"{len(np.unique(index[alpha]))} colors", f"x{args.scale}" if args.scale > 1 else "")
+        img = Image.open(path).convert("RGBA")
+        if transparent:
+            img = key_out(img, transparent, tolerance)
+    a = np.asarray(img)
+    solid = a[..., 3] >= 128
+    if not solid.any():
+        sys.exit(f"Nothing is left of {path} once its background is gone. Try another --transparent.")
+    # The outermost pixels are mixed with the background, so they don't get a say in the colors.
+    sure = ndimage.binary_erosion(solid, iterations=2, border_value=1)
+    return a[..., :3], solid, sure if sure.any() else solid
+
+
+def cell_of(picture, size, tall, width):
+    """How many of the large picture's pixels go in one of the finished one's."""
+    import numpy as np
+
+    solid = picture[1]
+    if not size:
+        return solid.shape[1] / width
+    if solid.all():
+        sys.exit("A sprite needs its background gone: add --transparent model.")
+    rows, cols = (int(np.ptp(np.nonzero(solid.any(axis))[0])) + 1 for axis in (1, 0))
+    return rows / tall if tall else max(rows, cols) / (size - 2 * (size // 16))
+
+
+def cells(shape, cell):
+    """Which cell each pixel of the large picture is in, counted along the rows, and how many cells there are down and across."""
+    import numpy as np
+
+    h, w = shape
+    gw, gh = max(1, round(w / cell)), max(1, round(h / cell))
+    return (np.arange(h) * gh // h)[:, None] * gw + np.arange(w) * gw // w, gh, gw
+
+
+def gridded(picture, cell, palette):
+    """The whole large picture as true pixels, where they are in it."""
+    import numpy as np
+    from scipy import ndimage
+
+    rgb, solid, sure = picture
+    where, gh, gw = cells(solid.shape, cell)
+    if gh > solid.shape[0] or gw > solid.shape[1]:
+        sys.exit("It's smaller than what it should become, and pixelate only makes a picture smaller. Give it the large picture, or a smaller size.")
+    votes = np.bincount((where * len(palette) + nearest(rgb, palette)).ravel(),
+                        weights=np.where(sure, 1, solid * 0.01).ravel(), minlength=gw * gh * len(palette))
+    index = votes.reshape(gh, gw, -1).argmax(-1)
+    share = np.bincount(where.ravel(), weights=solid.ravel(), minlength=gw * gh) / np.bincount(where.ravel())
+    alpha = share.reshape(gh, gw) >= 0.5
+    # A pixel on its own is dirt left from the background.
+    alpha &= ndimage.convolve(alpha.astype(int), np.ones((3, 3), int), mode="constant") > 1
+    return np.dstack([palette[index] * alpha[..., None], alpha * 255]).astype("uint8")
+
+
+def standing(small, size):
+    """Where the grid's corner goes on a standard square, so that the sprite stands where `on_square` puts it."""
+    import numpy as np
+
+    rows, cols = (np.nonzero(small[..., 3].any(axis))[0] for axis in (1, 0))
+    if not len(rows):
+        sys.exit("Nothing is left of it at that size. Use a bigger --tall.")
+    x, y = spot((int(np.ptp(cols)) + 1, int(np.ptp(rows)) + 1), size)
+    return [x - int(cols[0]), y - int(rows[0])]
+
+
+def placed(small, size, at):
+    """The grid on its square, or a scene without the few rows that are too many."""
+    import numpy as np
+
+    h, w = small.shape[:2]
+    if not size:
+        # Pictures are multiples of 16 tall, so a 16:9 one is a little too tall.
+        over = next((h - y for x, y in SCENES if x == w and 0 < h - y <= 3), 0)
+        return small[over // 2:h - (over - over // 2)]
+    (x, y), page = at, np.zeros((size, size, *small.shape[2:]), small.dtype)
+    top, left, bottom, right = max(0, y), max(0, x), min(size, y + h), min(size, x + w)
+    if top < bottom and left < right:
+        page[top:bottom, left:right] = small[top - y:bottom - y, left - x:right - x]
+    return page
+
+
+def spot(wide_and_tall, size):
+    """In the middle, standing a sixteenth above the bottom, as every frame of it will."""
+    (w, h), floor = wide_and_tall, size - size // 16
+    if w > size or h > floor:
+        sys.exit(f"The sprite is {w}x{h}, too big for {size}x{size}. Use a bigger --size.")
+    return (size - w) // 2, floor - h
 
 
 def on_square(sprite, size):
-    """Pixel for pixel on a standard square: in the middle, standing a sixteenth above the bottom, as every frame of it will."""
-    sprite = sprite.crop(sprite.getbbox())
-    floor = size - size // 16
-    if sprite.width > size or sprite.height > floor:
-        sys.exit(f"The sprite is {sprite.width}x{sprite.height}, too big for {size}x{size}. Use a bigger --size.")
+    """Pixel for pixel on a standard square."""
     from PIL import Image
+
+    sprite = sprite.crop(sprite.getbbox())
     page = Image.new("RGBA", (size, size))
-    page.paste(sprite, ((size - sprite.width) // 2, floor - sprite.height))
+    page.paste(sprite, spot(sprite.size, size))
     return page
 
 
@@ -109,3 +198,78 @@ def key_out(img, color, tolerance):
     a[..., 3] = np.where(dist <= tolerance, 0, a[..., 3])
     from PIL import Image
     return Image.fromarray(a.astype("uint8"), "RGBA")
+
+
+# ---------------------------------------------------------------- a change to one that's finished
+
+def pixelate_onto(args, like):
+    """Changed versions of a finished one's large picture, in its size, its place and its colors. A pixel whose part of the large picture is as
+    it was stays as it is in the finished one, so nothing moves or shifts but what was changed, and what was touched up by hand is kept.
+
+    `like` has the finished one's settings, and `before`, the large picture that the changed ones were drawn from.
+    """
+    import numpy as np
+    from PIL import Image
+
+    own = colors_of(like.finished)
+    settings = SimpleNamespace(**{**like.settings, "input": args.input[:1]})
+    before = np.asarray(Image.open(like.before).convert("RGB")).astype(int)
+    outs = versions_for(args.input, args.output) if len(args.input) > 1 else outputs_for(args.input, args.output, "")
+    for source, out in zip(args.input, outs):
+        now = np.asarray(Image.open(source).convert("RGB")).astype(int)
+        if now.shape != before.shape:
+            sys.exit(f"{source} is {now.shape[1]}x{now.shape[0]}, and {like.before} is {before.shape[1]}x{before.shape[0]}. Draw it from that one, with --ref, "
+                     f"and -W {before.shape[1]} -H {before.shape[0]}.")
+        differs = (now != before).any(-1)
+        picture = cut(source, settings.transparent, settings.tolerance)
+        where, gh, gw = cells(differs.shape, like.cell)
+        changed = np.bincount(where.ravel(), weights=differs.ravel(), minlength=gw * gh).reshape(gh, gw) > 0
+        new = read_palette(args.new_colors) if args.new_colors else None if args.same_colors else new_colors(picture, changed.ravel()[where], own)
+        palette = own if new is None else np.unique(np.vstack([own, new]), axis=0)
+        settings.colors = len(palette)
+        small = gridded(picture, like.cell, palette)
+        if settings.size and small[..., 3].any():
+            solid = small[..., 3] > 0
+            if placed(solid, settings.size, like.at).sum() < solid.sum():
+                print(f"CUT OFF: {source} goes past the {settings.size}x{settings.size} frame. Without --like, give it a bigger --size")
+        mask = placed(changed, settings.size, like.at)
+        done = np.where(mask[..., None], placed(small, settings.size, like.at), like.finished).astype("uint8")
+        finish(settings, source, done, out, like.cell, like.at, {"palette": hexes(palette), "like": like.name})
+        say_changes(done, like, mask)
+        if len(added := [c for c in colors_of(done) if not (own == c).all(1).any()]):
+            print(f"  it has colors that {like.name} doesn't: {hexes(added)}. Without them: --same-colors")
+
+
+def colors_of(pixels):
+    import numpy as np
+
+    return np.unique(pixels[pixels[..., 3] > 0][:, :3], axis=0).astype(float)
+
+
+def say_changes(done, like, mask):
+    import numpy as np
+
+    moved = (done != like.finished).any(-1)
+    if not moved.any():
+        return print(f"  the same as {like.name}, to the pixel")
+    rows, cols = (np.nonzero(moved.any(axis))[0] for axis in (1, 0))
+    print(f"  {int(moved.sum())} pixels are different from {like.name}, all from {cols[0]},{rows[0]} to {cols[-1]},{rows[-1]}")
+    if lost := int((like.touched & mask).sum()):
+        print(f"  {lost} of them had been touched up by hand, and that's gone where it was drawn again. Look there")
+
+
+def hexes(colors):
+    return ",".join("#%02x%02x%02x" % tuple(int(v) for v in c) for c in colors)
+
+
+def new_colors(picture, changed, palette):
+    """A few for what the finished one has no color for, such as a blue eye on a red robot, which would come out as the nearest one there is."""
+    import numpy as np
+
+    rgb, _, sure = picture
+    pixels = rgb[sure & changed]
+    if not len(pixels):
+        return None
+    off = oklab(pixels) - oklab(palette)[nearest(pixels, palette)]
+    far = pixels[np.sqrt((off ** 2).sum(-1)) > FAR]
+    return pick_palette(far, NEW) if len(far) > MUCH * len(pixels) else None

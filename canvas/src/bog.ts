@@ -9,8 +9,14 @@ export function asset(object: string, name: string, type: AssetType, versions: s
     picture: { w: size, h: size, cols: frames || 1, rows: 1, steps: Array.from({ length: frames }, (_, i) => [i, 100]) },
   }));
   const hasDrafts = items.some((i) => i.draft);
-  const about = { kind: type, listed: true, hasDrafts, cues: [], moments: {}, description: "", to: null, with: [], from: [] };
+  const about = { kind: type, listed: true, hasDrafts, cues: [], moments: {}, volume: 1, description: "", to: null, with: [], from: [] };
   return { id, object, name, type, status: versions.includes("published") ? "published" : hasDrafts ? "draft" : "not published", items, ...about };
+}
+
+/* A sound, which is published. */
+export function sound(object: string, name: string, type: "sfx" | "music" | "voice" = "sfx", volume = 1): Asset {
+  const one = asset(object, name, type, ["published"]);
+  return { ...one, volume, items: one.items.map((item) => ({ ...item, picture: undefined, sound: { seconds: 1, wave: [0.5] } })) };
 }
 
 export function game(assets: Asset[], more: Partial<Game> = {}): Game {

@@ -1,0 +1,26 @@
+{
+ "name": "combat/fall-sound",
+ "kind": "sfx",
+ "published": "2026-12-21",
+ "from": "fall-sound",
+ "finished": {
+  ".assetcraft/published/combat/fall-sound.mp3": "02d1aa4c75db5bb86d3f9f43cc7aaef8e345bc3c"
+ },
+ "file": "fall-sound-s3.mp3",
+ "recipe": [
+  {
+   "text": "a heavy armored metal robot falling flat on its back on a concrete rooftop, one huge metallic crash with rattling armor plates",
+   "seed": 3,
+   "duration": 1.5,
+   "model": "stable_audio_3_small_sfx.safetensors",
+   "kind": "sfx",
+   "what": "fall-sound",
+   "file": "fall-sound-s3.mp3",
+   "seconds": 1.52,
+   "level": -23.0
+  }
+ ],
+ "exported": {
+  "web/assets/combat/fall-sound.mp3": "02d1aa4c75db5bb86d3f9f43cc7aaef8e345bc3c"
+ }
+}

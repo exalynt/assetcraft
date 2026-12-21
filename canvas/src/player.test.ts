@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { cellAt, cellsAt, changeFrom, layersOf, nextOf, onward, placeAt, pointAt, pointed, telling, versionsOf, type Cell, type Solid } from "./player.ts";
+import {
+  cellAt,
+  cellsAt,
+  changeFrom,
+  layersOf,
+  momentOf,
+  nextOf,
+  onward,
+  placeAt,
+  pointAt,
+  pointed,
+  telling,
+  versionsOf,
+  type Cell,
+  type Solid,
+} from "./player.ts";
 import type { Asset, Played, Script, Track } from "./types.ts";
 
 const track = (more: Partial<Track> = {}): Track => ({
@@ -131,4 +146,8 @@ it("counts an overlay's versions by the rows that one takes", () => {
   const sheet = (rows: number, steps: [number, number][]) => ({ items: [{ on: "hop", picture: { w: 10, h: 10, cols: 2, rows, steps } }] }) as unknown as Asset;
   const four = [0, 1, 2, 3].map((n): [number, number] => [n, 100]);
   expect([versionsOf(sheet(6, four)), versionsOf(sheet(3, four.slice(0, 2))), versionsOf({ items: [] } as unknown as Asset)]).toEqual([3, 3, 0]);
+});
+
+it("says a sound's moment in minutes and seconds, and a short one's in tenths", () => {
+  expect([momentOf(12.9, 110), momentOf(59.99, 110), momentOf(110.04, 110.04), momentOf(0.42, 2)]).toEqual(["0:12", "0:59", "1:50", "0.4 s"]);
 });

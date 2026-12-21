@@ -1,0 +1,12 @@
+{
+ "name": "wrecker/shoulder",
+ "kind": "overlay",
+ "published": "2026-12-21",
+ "from": "shoulder",
+ "finished": {
+  ".assetcraft/published/wrecker/shoulder.json": "0e43568376c69c6fcd1a44f84bbb264b024f51fd"
+ },
+ "exported": {
+  "web/assets/wrecker/shoulder.json": "0e43568376c69c6fcd1a44f84bbb264b024f51fd"
+ }
+}

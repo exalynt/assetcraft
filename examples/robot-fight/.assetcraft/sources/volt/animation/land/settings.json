@@ -1,0 +1,41 @@
+{
+ "name": "volt/land",
+ "kind": "action",
+ "size": 128,
+ "fine": 5,
+ "frames": 25,
+ "seed": 1,
+ "strong": true,
+ "pieces": false,
+ "drawings": 12,
+ "prompt": "Pixel art game sprite, crisp dark outlines, flat colors, plain flat grey background, fixed camera, full body in view. A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a blue armored back hand and heavy armored boots, facing right. Snappy game animation with clear, exaggerated poses. It is hit hard in the chest and blown off both feet: it flies backwards through the air with its chest pushed back, both arms and both legs flung out in front of it, both feet high above the ground, then it lands on both feet in a deep crouch, and straightens up. The complete movement, from start to finish, happens within this one short shot of 25 frames, about 1.6 seconds: it starts at once, and it is back in its starting pose at the end. It keeps the same size and the same parts. No smoke, no fire, no sparks, no dust.",
+ "sprite": ".assetcraft/published/volt/volt.png",
+ "character": "A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a blue armored back hand and heavy armored boots",
+ "does": "It is hit hard in the chest and blown off both feet: it flies backwards through the air with its chest pushed back, both arms and both legs flung out in front of it, both feet high above the ground, then it lands on both feet in a deep crouch, and straightens up",
+ "facing": "right",
+ "effects": [],
+ "look": "A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a blue armored back hand and heavy armored boots",
+ "plan": [
+  [
+   17,
+   3
+  ],
+  [
+   18,
+   2
+  ],
+  [
+   19,
+   1
+  ],
+  [
+   20,
+   1
+  ],
+  [
+   24,
+   1
+  ]
+ ],
+ "drawn": 25
+}

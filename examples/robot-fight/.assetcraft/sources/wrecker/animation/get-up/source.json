@@ -1,0 +1,12 @@
+{
+ "name": "wrecker/get-up",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "get-up",
+ "finished": {
+  ".assetcraft/published/wrecker/get-up.webp": "7806501cfec0ace28a24e014790b5cef9475b568"
+ },
+ "exported": {
+  "web/assets/wrecker/get-up.webp": "7806501cfec0ace28a24e014790b5cef9475b568"
+ }
+}

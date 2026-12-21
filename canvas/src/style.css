@@ -261,8 +261,15 @@ p {
   border-bottom: 1px solid var(--edge);
 }
 /* The project, over all that's in it. */
-.side h1 {
+.project {
   flex: none;
+  display: flex;
+  align-items: center;
+  padding-right: 10px;
+}
+.side h1 {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 1.4em; /* before its name is known, so that nothing under it moves */
   margin: 0;
   padding: 12px 16px 10px;
@@ -273,31 +280,6 @@ p {
   color: var(--ink);
   font-size: 17px;
   font-weight: 700;
-}
-.rail {
-  width: 56px;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 14px 0;
-  overflow-y: auto;
-  border-right: 1px solid var(--edge);
-  background: var(--side);
-}
-.rail img {
-  margin-bottom: 8px;
-}
-.rail .tool {
-  width: 44px;
-  height: 44px;
-}
-.rail hr {
-  width: 28px;
-  margin: 6px 0;
-  border: 0;
-  border-top: 1px solid #26364b;
 }
 .find {
   display: flex;
@@ -495,6 +477,12 @@ p {
   height: 40px;
   justify-content: center;
 }
+/* How many versions an asset has, before its plus. */
+.part > .versions {
+  width: auto;
+  gap: 1px;
+  padding: 0 2px;
+}
 .fold[aria-expanded="true"] > .icon:first-child {
   transform: rotate(90deg);
 }
@@ -608,6 +596,29 @@ p {
 }
 :is(.row, .leaf) .changed {
   margin-right: auto;
+}
+/* Hears a sound by itself, the same wherever there's one. */
+.hear-it {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #1d2f4a;
+  color: var(--ink);
+}
+.hear-it svg {
+  width: 10px;
+  fill: currentColor;
+}
+.hear-it:hover:not(:disabled),
+.hear-it.on {
+  background: #2f62c4;
+  color: #fff;
+}
+.hear-it:disabled {
+  opacity: 0.4;
 }
 /* What adds, removes and goes to a thing, the same wherever it is. */
 .mark {
@@ -765,13 +776,52 @@ p {
   width: 30px;
   height: 22px;
 }
-.settle {
+/* Where a sound plays, and how loud it is there. */
+.plays-in {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plays-in li {
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
-.settle .do:not(.yes) {
-  border: 1px solid var(--line);
+.plays-in .name {
+  font-weight: 600;
+}
+.plays-in small {
+  flex: none;
+  margin-left: auto;
+  color: var(--soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.listen {
+  flex: none;
+  padding: 10px 10px 6px;
+  border-radius: 9px;
+  background: var(--back);
+}
+.listen .heard {
+  display: block;
+  height: 56px;
+  margin: 0;
+}
+.listen > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.listen small {
+  margin-left: auto;
+  color: var(--soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- the canvas. Inside React Flow's view a px is one of the game's pixels, and --zoom brings text and lines back to the screen's. */
@@ -1063,6 +1113,10 @@ p {
   margin-right: 4px;
   overflow: hidden;
 }
+.along {
+  cursor: pointer;
+  touch-action: none;
+}
 .thumb .heard,
 .tiles .heard,
 .versions .heard {
@@ -1344,6 +1398,9 @@ p {
   align-items: center;
   border-radius: 8px;
 }
+.list .part {
+  scroll-margin: 44px 0; /* so that what's scrolled to has some of what's around it */
+}
 .part .row {
   flex: 1 1 0;
   min-width: 0;
@@ -1583,7 +1640,6 @@ dialog.editor::backdrop {
 }
 .num input[type="range"] {
   width: 130px;
-  accent-color: #de7cb3;
 }
 /* As high whatever is in it, so that nothing moves when another step or state is opened. How high is up to Split.tsx. */
 .under {
@@ -1667,6 +1723,14 @@ dialog.editor::backdrop {
   font-size: 12.5px;
   line-height: 22px;
 }
+.lane > .seeks {
+  inset: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+.lane > .ends-at {
+  pointer-events: none;
+}
 .lit-frame {
   top: 0;
   height: 100%;
@@ -1682,6 +1746,9 @@ dialog.editor::backdrop {
 .flag {
   top: 2px;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
   padding: 0 7px;
   border-radius: 5px;
   background: #f6cf8d;
@@ -1713,9 +1780,10 @@ dialog.editor::backdrop {
   background: #3a2c17;
   color: #f6cf8d;
 }
+/* In the color of what it is: music, a voice line or a sound effect. */
 .sounds {
-  background: #38213c;
-  color: #f3bfdd;
+  background: color-mix(in srgb, var(--color) 22%, #0f1626);
+  color: color-mix(in srgb, var(--color) 50%, #fff);
 }
 .block {
   top: 0;
@@ -1761,7 +1829,14 @@ dialog.editor::backdrop {
   font-size: 13px;
   line-height: 21px;
   text-align: left;
-  text-overflow: ellipsis;
+}
+.run.sounds:has(.icon) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.run .name {
+  display: block;
 }
 
 /* ---- asking, and what's wrong */

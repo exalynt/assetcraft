@@ -8,32 +8,36 @@ description: Make spoken lines for the characters or the narrator of a game, a v
 ```bash
 assetcraft voice "AUDITION TEXT, 12-20 s" --voice "warm, friendly female storyteller" --name narrator/audition -n 3
 assetcraft voice-profile create "Narrator" --from .assetcraft/drafts/narrator/audition-s2.mp3
-assetcraft voice "Congratulations!" "Try again!" --profile narrator --name narrator/lines
+assetcraft change object:narrator '{voice: Narrator}'           # the narrator speaks in it from now on
+assetcraft voice "Congratulations!" "Try again!" --name narrator/lines      # in the object's own voice. --profile takes another
 assetcraft voice-profile list                       # or: voice-profile delete NAME
 assetcraft level .assetcraft/drafts/narrator/*.mp3             # how loud each one is
+assetcraft balance narrator/lines-1=0.8                        # how loud it is beside the project's other sounds. Without any, it lists them all
 assetcraft status                                   # is ComfyUI up?
 ```
 
 A `--voice` description gives a different-sounding speaker on every request, so it's only for auditions and one-off lines. For any character with more than one line:
 
-1. Check `voice-profile list`. If it's new, make 2 or 3 auditions, each 12-20 s of speech in the character's manner (6-30 s clones best), and let the user pick.
+1. **See whether it has a voice already**: `assetcraft show <object>` says it under `voice`, and then every line is in that one, so go to step 4, or to step 3 when it adds that the doc names no `voice`. Never pick another from `voice-profile list` because its name fits, or design a new one, unless the user asks for another voice. If it has none, make 2 or 3 auditions, each 12-20 s of speech in the character's manner (6-30 s clones best), and let the user pick.
 2. `voice-profile create "<Character>" --from <pick>`. It reads the words from `prompts.jsonl`, and copies the clip to `~/.local/share/assetcraft/voices/`, so the auditions can go afterwards.
-3. Make every line with `--profile <Character>`, several in one run, since the model takes 10-30 s to load and unloads itself at the end. `--keep-loaded` keeps it for the next run. Files are `<asset>-<line>-s<seed>.mp3`.
+3. Have the object speak in it, with the `assetcraft change` command that this prints. With no doc yet, use `--profile <Character>` for the first lines, and publishing one writes it.
+4. Make every line without `--voice` or `--profile`, several in one run, since the model takes 10-30 s to load and unloads itself at the end. `--keep-loaded` keeps it for the next run. Files are `<asset>-<line>-s<seed>.mp3`.
 
 To fix one line, make it again with another `--seed`, or change its punctuation.
 
+- **Publishing a line puts its voice in the project**, in `.assetcraft/voices/`, for git, so that anyone can make the next line in it. A name that's taken there can't be given to another voice.
 - `voice-profile create` refuses a clip it didn't make. Never clone a real person's voice unless the user confirms that person agreed in writing; only then pass `--consented`.
 
 **Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Its `theme`, `sound` and `never` say what its characters can sound like. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## How loud it is
 
-Every line comes out equally loud, a whisper as much as a shout, at -23 LUFS, and so does every sound effect and piece of music. **The code sets the volume of each, where it plays it.** When you put lines in the code, start them at 1, with the music lower while they're spoken, say it's a guess, and let the user change it by ear.
+Every line comes out equally loud, a whisper as much as a shout, at -23 LUFS, and so does every sound effect and piece of music. **The sound balance says how loud each is beside the rest**, from 0 to 1. Lines are at 1 without anything set, so leave them there and have the music lower, with `assetcraft balance`, say it's a guess, and let the user change it by ear, with *Balance* in the editor on their canvas. The code plays each at the `volume` that the manifest has for it, and at 1 when it has none. Making the music softer only while someone speaks is the code's. A project whose code sets its own volumes already goes on that way, unless the user wants them in the balance.
 
-- **To let the user hear a line in time with what happens**, put it in a scene, with `assetcraft-scenes`. A scene has volumes of its own, to try some out, and the project's stay as they are.
-- **"Too loud" or "too quiet"** is most often about its volume in the project, so change it there. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
+- **To let the user hear a line in time with what happens**, put it in a scene, with `assetcraft-scenes`. It can be quieter there than elsewhere, with a `volume` of its own in the scene.
+- **"Too loud" or "too quiet"** is most often about its place in the balance, so change it there. When it's only so in one state or scene, change its `volume` in that one, which comes on top. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
 - **You can't hear them, but `assetcraft level <files>` measures any sound**, also one from elsewhere. Without `--to` it changes nothing.
-- **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change the volume in the code by the difference: half for each 6 dB that the new one is louder.
+- **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change its volume in the balance by the difference: half for each 6 dB that the new one is louder.
 
 ## Files to review
 

@@ -11,14 +11,16 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   its file, and before that says when the skills installed are from another version. `root.py` is the help of them all.
 - `shared/` is what the others use: the ComfyUI API and the models' names, the palette code, the standard
   sizes, where files go in `files.py`, and the game's docs in `docs.py`. It imports none of them.
-- `pictures/` has FLUX in `image.py`, `cutout.py` and `pixelate.py`, and what's made from one picture.
+- `pictures/` has FLUX in `image.py`, `cutout.py` and `pixelate.py`, and what's made from one picture. The same words, seed and references have to draw
+  the same picture again, so whatever changes what's asked of the model breaks going on with what's published. `pixelate` logs where the sprite stands and how large its
+  cells are, and `pixelate_onto` puts a changed one there, over the finished one's own pixels.
   `parts.py` moves its parts, or takes them off it. `backdrop.py` makes a large one repeat sideways, and shows
   layers going by. `ui.py` makes a button's states, what stretches, and a shine, all from one finished drawing.
   `damage.py` breaks a still sprite in stages, all in code. It knows how that looks, and not what the sprite is made of, or what comes out of it. A seed has to go on making the same sheet, so never change the order of its random numbers.
   `add.py` takes in what was made somewhere else, byte for byte, with how its sheet is cut and timed.
 - `animation/` is Wan. Read `docs/animation.md` before changing it. `animate.py` has what the commands do, with
   the request in `wan.py`, the true pixels in `pixels.py`, the timing in `timing.py`, what comes out in
-  `export.py`, and fixing it by hand in `touchup.py`. `takes.py` knows where each clip is, and what was done with it,
+  `export.py`, and fixing it by hand in `touchup.py`. `since.py` says when a character's `look` or sprite has changed since. `takes.py` knows where each clip is, and what was done with it,
   and makes a take again from what's kept of a published one, whenever something opens it.
   - `overlay.py` follows the body through an animation, so any art can go along. It
     has no art of its own, and knows nothing about what it's for. `still.py` puts the same on a still picture, where
@@ -29,17 +31,24 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 - `effects/` runs pixelfx, in `pixelfx.py`, with `on_sprite.mjs` for an effect on a sprite. `effect.py` finds, shows and exports them.
   `own.py` is for those a game has of its own, `<object>/<effect>.js` among the drafts, or with what's published. What's made with one keeps a copy of its code.
 - `sound/` makes sounds and music in `generate.py`, and lines and saved voices in `voices.py`.
+  - A saved voice is this computer's, in `HOME`, and a project has its own copy in `.assetcraft/voices/` of each that a published line is in, which goes first.
+    `publish` puts it there, and its name in the object's doc as `voice`, but never a real person's by itself. A line's log has the sha1 of its clip,
+    so another voice that's given the same name later is never taken for it.
   - `samples.py` reads and writes a sound's samples. ComfyUI only hands
     over FLAC, from its temp folder, and the MP3 or Opus is made here, with PyAV, as ComfyUI would.
   - `loop.py` joins a sound's end to its start.
+  - `like.py` makes variations of a sound effect, to have one that's heard often differ on purpose. It comes near that one sound and not near the rest of a set,
+    so it's no way to keep an object's sounds consistent: the same words at the end of each prompt are, as the skill says. A sound it starts from can be no shorter than `LEAST`.
   - `level.py` measures how loud a sound is, and sets it. It knows nothing about what a sound is for: how
-    loud each one should be is the game's to say, so add no levels for kinds of sound, and no mixing.
+    loud each one should be is the game's to say, in `project/balance.py`, so add no levels for kinds of sound, and no mixing.
   - `heard.py` says when a sound is first heard and when it's loudest, for `level` and `look`.
 - `game/` settles on a draft in `publish.py`. The finished file goes in `.assetcraft/published/<object>/`, and what it's made from in
   `.assetcraft/sources/<object>/<kind>/<asset>/`, which `sources.py` reads and writes. `made.py` tells what a draft is by
   `prompts.jsonl`, so whatever makes a file there logs it, with `log` or `log_made`. A new kind of asset, or a new
   setting that something is made from, has to survive being published, worked on from nothing but what git has, and published
   again without the finished file changing.
+  - `remake.py` goes on with a published picture: it does the steps in its recipe again, among the drafts and under the names they had, for `remake`, `--like` and
+    `touchup.py`, which is for still pictures. What's brought back has `stays` in the log, so it's no draft of its own. A new step that makes a large picture goes in `replay`.
   - `export.py` copies what's published to where the game loads it, for `publish` too: `--to`, or the nearest `export` in the docs. The copy is the
     same to the byte. Nothing of assetcraft's own reads it, and `source.json` has what went where, only to tell a copy from a file that's the user's.
   - `clean.py` deletes drafts, for `publish` too, but for those that another draft is made from. It knows
@@ -51,6 +60,8 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   `init.py` sets a game up. `manifest.py` writes the file that a project's code reads, after each command that changes what's published, a state or a cue, which `cli/` calls it for. It says
   only what git has, so that it's the same on every computer, and only through `built` in `show.py`, so that the two never differ. A game's code is written from what `show.py` says with `--json`: files, sheet frames counted from 0, places and ms. So
   whatever changes how something plays has to be in there too.
+  - `balance.py` is the sound balance: a sound's `volume` in its entry, which goes for it wherever it plays. What a state or a scene says comes on top. The manifest has it with the asset,
+    and a state's pieces have the two multiplied, so that the code never has to. At 1 it's left out everywhere.
   - `look.py` makes one picture for an agent to look at, of whatever it's given: each version of an asset, a state or a scene moment by moment, a whole object. Its numbers and places are those
     that the other commands take, so a new way to count frames or places goes there too. It draws what `game_of` and `preview.py` say, and works out nothing about how things play.
   - `left.py` says what's between now and a finished set, and how each thing is done, by asking the code that does it. It only reads, and nothing it says is kept.
@@ -77,7 +88,9 @@ The sidebar's filters, the status too, are only for its list, and never hide wha
 Publishing is only in the review: `review.ts` says what's in it, with no React in it, `Review.tsx` shows it, and `assetcraft/canvas/review.py` publishes what's picked, one by one, so that
 one that can't be doesn't stop the rest. Its button is blue and only opens it, and the one that publishes is green.
 The canvas has only what was put there, so nothing new goes on by itself but another version of an asset that's on. A click in the sidebar adds a thing or goes to it, and never takes it off.
+An asset with several versions has them under it in the sidebar, by `versionsIn` in `tree.ts`. The asset's own row stands for all of them, and a version's only for itself.
 The sidebar only knows what's there by itself: what's on a branch of something else is added all the same. What's selected is highlighted wherever else it is, by `twinsOf`, on every branch that's open.
+The sidebar opens and scrolls to it too, by `wayTo` in `tree.ts`, and leaves that open. It never changes what the list is narrowed down to for that.
 Only a scene and an object have an editor of their own, by `hasEditor`, so only those have the Edit button.
 Whatever is made of something opens to that on branches beside it, from left to right: a scene, an object, a state. `kidsOf` in `layout.ts` says what's on them, and they end at the assets.
 What's on a branch is a card, and opening one closes no other, so that two can be compared. An animation's frames are only in the editor.
@@ -91,10 +104,12 @@ frames of its first piece, each as wide as the others, and a scene's by its seco
 all of a state's pieces and where a scene's objects start, is written at once, and Undo writes the old value back. What else is tried in a scene is never written.
 Whatever isn't the setting of a piece that's there, such as a piece, a state, a cue or an object that's new, renamed or deleted, goes through `edits.ts`. `changing.ts` works out what the doc says then, with no React in it, and
 `/api/edit` writes it, with a number that Undo takes it back by. All that's written goes one after the other, by `inTurn` in `scene.ts`. assetcraft refuses what breaks something, so the page only checks names itself.
-It asks before it does something only when files go. Whatever is deleted goes through `deleteIt` there, from the buttons over what's selected, its card on a branch, or the top of the editor, and never from the details. The panel at the right of the editor has all that can be changed of what's picked, in `PiecePanel.tsx` and `WholePanel.tsx`, `AddPanel.tsx` has what to add,
+It asks before it does something only when files go. Whatever is deleted goes through `deleteIt` there, from the buttons over what's selected, its card on a branch, or the top of the editor, and never from the details. Of an asset's draft, the dialog asks what's meant, by `deleting.ts`: that version, all the drafts, or the asset. Nothing else throws drafts away. The panel at the right of the editor has all that can be changed of what's picked, in `PiecePanel.tsx` and `WholePanel.tsx`, `AddPanel.tsx` has what to add,
 and `Making.tsx` the dialogs. What it says never assumes that a project is a game.
 `Guides.tsx` is what's over the picture there: the layers, and a grid with a point on each axis, by `grid.ts`. What of it is shown is in the browser, by `guides.ts`,
 and so is how much of the height the lines have, which `Split.tsx` is dragged for. That's the same in both editors, and never goes by what's in the lines, so that nothing moves when a step or a state is opened.
+The sound balance is in both editors, in `BalancePanel.tsx`: `loud.ts` says which sounds are in it and how several move together, with no React in it, and `balance.ts` has them heard as they're dragged and written once they're let go of.
+How loud a sound is comes only from `loudOf` in `store.ts`, and `HearIt.tsx` is what plays one, wherever it's shown. Its waveform plays from wherever it's clicked in the details and the review, but not on the canvas, where a thing is dragged by it. `seek` in `scene.ts` goes to another moment and plays on, and `scrub` stops there. The details only tell and play, and never change anything.
 How large the picture is there, and what's in the middle of it, is `zoom.ts`, with no React in it, and `Viewer.tsx` zooms and moves it.
 A piece that follows a spot is moved by its `offset`, and any other by `at`, which `placeOf` in `scene.ts` says.
 A scene's own objects and steps are changed there too. `scripting.ts` works out what its doc says then, with no React in it, and `putScene` in `edits.ts` writes it. `step` and `act` in `scene.ts` are the step that's open and what's picked in it,
@@ -110,7 +125,7 @@ say how, so a new skill or command, or a new limit, goes in its tables too.
 `shared/docs.py` reads it, `project/validate.py`, `scenes/script.py` and `scenes/states.py` check it, and `kit/assetcraft-organize` and `kit/assetcraft-scenes` teach it, so
 change all of them together. As in docqet, a doc is found by its frontmatter and named by `<type>:<id>`, but for the project, which there's one of, and
 where its file is says nothing. People and agents write the docs. assetcraft only writes an asset's entry
-when it's published without one, or takes it out when it's deleted, where things stand in a scene, how a state's pieces are tuned, an ID that's renamed, and what `new`, `change` and `delete` are told to, which is how the canvas edits objects, their states and scenes. All of it
+when it's published without one, or takes it out when it's deleted, where things stand in a scene, how a state's pieces are tuned, the sound balance, the `voice` of an object that has none when a line of it is published, an ID that's renamed, and what `new`, `change` and `delete` are told to, which is how the canvas edits objects, their states and scenes. All of it
 leaves the rest of the file as it was: `with_field` in `shared/docs.py` writes one setting, and `shared/rewrite.py` whatever is different from what a doc should say. What can be
 worked out from the files isn't a field. A collection is whatever the user divides the game up by, and no code knows what.
 
@@ -154,7 +169,7 @@ The README only introduces assetcraft, so what something does in detail goes in 
   else is tracked: no versions, no history, no reasons. Git has those.
 - `clean` deletes nothing without `--yes`. `publish` is a yes for the other versions of that asset, and only those, so `--ready` leaves an asset with several to the user.
   `export` writes over nothing that the user changed, but for one asset with `--replace`, and deletes its old copies only with `--yes`. All of them only delete what assetcraft made.
-  Saved voices always stay.
+  Saved voices always stay, but for `voice-profile delete`, and the project's copy stays even then while something speaks in it.
 - A new model needs a license that allows commercial use, and its source and
   license in `docs/comfyui.md`. Ask before a large download.
 - pixelfx stays at the commit in `install/pixelfx.py`, with the patch beside it. Read what changed before moving it. It's

@@ -18,7 +18,7 @@ assetcraft ui shine .assetcraft/drafts/menu/button-drawing.png --name menu/start
 assetcraft publish .assetcraft/drafts/menu/button.webp                                   # only once it's approved: see assetcraft-publish
 ```
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Put its `theme` and `look` in the prompt, give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Put its `look` in the prompt word for word, the project's and the object's, the same in every prompt, since other words draw another style. Take from its `theme` only what can be seen, or the model draws that too. Give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## The steps
 
@@ -47,6 +47,7 @@ Its corners never change. One column and one row between them repeat, so the she
 | 3 | disabled | gray and flat |
 
 - **Never draw a state with FLUX**: it comes out as another button. For a button in another color, change the large picture with `assetcraft image "Make the button blue. Keep the rest the same" --ref`, and take that through the same steps.
+- **To change one that's published**, `assetcraft remake menu/button` brings back its large drawing, and says how to go on: change a part of that with `--ref` and `--keep-box`, `pixelate --like menu/button`, and `assetcraft ui` again with the options that `assetcraft show menu/button` has.
 - Don't let color alone say what's chosen. Add an arrow or an outline in the code.
 
 ## Words and titles

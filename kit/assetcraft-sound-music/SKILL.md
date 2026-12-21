@@ -11,6 +11,7 @@ assetcraft music "..." --name shop/theme --lyrics lyrics.txt     # sung. Without
 assetcraft loop .assetcraft/drafts/shop/theme-s1.mp3           # theme-s1-loop.mp3, which the code repeats, and -loop-join.mp3 to hear the join
 assetcraft loop .assetcraft/drafts/shop/theme-s1.mp3 --pick 2  # the next best place to join it
 assetcraft level .assetcraft/drafts/shop/*.mp3                 # how loud each one is
+assetcraft balance shop/theme=0.4                              # how loud it is beside the project's other sounds. Without any, it lists them all
 assetcraft status                                   # is ComfyUI up?
 ```
 
@@ -51,12 +52,12 @@ The model can't play a tune again that it made before, so tracks share a sound, 
 
 ## How loud it is
 
-All music comes out equally loud, at -23 LUFS, and so does every sound effect and spoken line. So at the same volume, music is as loud as what it plays under: **the code sets its volume, where it plays it**. When you put it in the code, start at 0.3 to 0.5 under effects and voices, say it's a guess, and let the user change it by ear. A loop is as loud as the piece it's from.
+All music comes out equally loud, at -23 LUFS, and so does every sound effect and spoken line. So at the same volume, music is as loud as what it plays under: **the sound balance says how loud it is beside the rest**, from 0 to 1. When the project starts using it, start at 0.3 to 0.5 under effects and voices with `assetcraft balance`, say it's a guess, and let the user change it by ear, with *Balance* in the editor on their canvas. The code plays it at the `volume` that the manifest has for it, and without a manifest, write that in the code. A project whose code sets its own volumes already goes on that way, unless the user wants them in the balance. A loop is as loud as the piece it's from.
 
-- **To let the user hear it under a fight, or a place's other sounds**, put it in a scene, with `assetcraft-scenes`. A scene has volumes of its own, to try some out, and the project's stay as they are.
-- **"Too loud" or "too quiet"** is most often about its volume in the project, so change it there. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
+- **To let the user hear it under a fight, or a place's other sounds**, put it in a scene, with `assetcraft-scenes`. It can be quieter there than elsewhere, with a `volume` of its own in the scene.
+- **"Too loud" or "too quiet"** is most often about its place in the balance, so change it there. When it's only so in one state or scene, change its `volume` in that one, which comes on top. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
 - **You can't hear them, but `assetcraft level <files>` measures any sound**, also one from elsewhere. Without `--to` it changes nothing.
-- **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change the volume in the code by the difference: half for each 6 dB that the new one is louder.
+- **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change its volume in the balance by the difference: half for each 6 dB that the new one is louder.
 
 ## Files to review
 

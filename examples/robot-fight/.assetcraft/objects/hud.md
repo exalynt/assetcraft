@@ -22,6 +22,22 @@ assets:
     type: ui
     description: >-
       What fills the frame, 7 pixels high, red, for the last quarter. It stretches sideways.
+  - id: health-loss
+    type: effect
+    description: >-
+      A hit on a health bar. The 34 pixels that were lost flash white with a burst of sparks, and then drain away toward what's left.
+  - id: round-1-title
+    type: effect
+    description: >-
+      427 wide, 1.4 s. ROUND 1 slams in, in blue steel letters on a dark band, gets a shine and tears apart sideways.
+  - id: fight-title
+    type: effect
+    description: >-
+      The same for FIGHT!, larger, and in gold and orange.
+  - id: ko-title
+    type: effect
+    description: >-
+      The same for K.O.!, the largest, in gold and orange.
   - id: button
     type: ui
     description: >-
@@ -45,20 +61,20 @@ states:
       - {shows: object:hud#health-frame, size: [146, 17]}
       - {shows: object:hud#health-fill-full, size: [134, 6], at: [73, 12]}
   - id: most-health
-    description: After the first hit.
+    description: After the first hit. Every hit takes a quarter, and has health-loss where the health ends then.
     pieces:
       - {shows: object:hud#health-frame, size: [146, 17]}
-      - {shows: object:hud#health-fill-full, size: [86, 6], at: [49, 12]}
+      - {shows: object:hud#health-fill-full, size: [100, 6], at: [56, 12]}
   - id: some-health
-    description: Down to less than half.
+    description: Down to half.
     pieces:
       - {shows: object:hud#health-frame, size: [146, 17]}
-      - {shows: object:hud#health-fill-half, size: [52, 6], at: [32, 12]}
+      - {shows: object:hud#health-fill-half, size: [66, 6], at: [39, 12]}
   - id: low-health
-    description: The last of it.
+    description: The last quarter.
     pieces:
       - {shows: object:hud#health-frame, size: [146, 17]}
-      - {shows: object:hud#health-fill-low, size: [22, 6], at: [17, 12]}
+      - {shows: object:hud#health-fill-low, size: [32, 6], at: [22, 12]}
   - id: no-health
     description: It's over.
     pieces:

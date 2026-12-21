@@ -92,7 +92,8 @@ def states_told(root, docs, objects, assets, newest, before):
         else:
             found[state.name] = state_facts(state, out["pieces"], assets)
     for name in late:
-        if (old := before["states"].get(name)) and all(a in assets and assets[a] == before["assets"].get(a) for a in assets_of_state(old)):
+        if (old := before["states"].get(name)) and all(
+                a in assets and but_volume(assets[a]) == but_volume(before["assets"].get(a)) for a in assets_of_state(old)):
             found[name] = old
     return found, late
 
@@ -101,12 +102,18 @@ def state_facts(state, told, assets):
     """Its pieces by the names of their assets, whose files and frames are in `assets`."""
     names = [named(p["shows"]) for p in state.pieces]
     frames = assets[names[0]].get("sheet", {}).get("frames")
-    pieces = [{"asset": name} | {k: v for k, v in how_it_goes(state, n, told, frames).items() if v is not None} for n, name in enumerate(names)]
+    pieces = [{"asset": name} | {k: v for k, v in how_it_goes(state, n, told, frames, assets[name].get("volume", 1)).items() if v is not None}
+              for n, name in enumerate(names)]
     for p in pieces:
         if "follows" in p:  # its `points` have where it is all the time, and not only when it comes on
             p["follows"] = f"{names[0].partition('/')[0]}/{p['follows']}"
             p.pop("place", None)
     return {"loop": told[0]["loop"], **({"ms": sum(ms for _, ms in frames)} if frames else {}), "pieces": pieces}
+
+
+def but_volume(facts):
+    """All of an asset but how loud it is, which says nothing of whether the project still has the same file."""
+    return facts and {k: v for k, v in facts.items() if k != "volume"}
 
 
 def assets_of_state(said):
@@ -119,7 +126,7 @@ def facts_of(root, docs, x, moves, folder):
     to = {finished: os.path.relpath(root / name, folder).replace(os.sep, "/") for name, finished in copies.items()}
     out, step = {"type": x.type}, (x.published.get("recipe") or [{}])[0]
     if all(Path(f).suffix.lower() in AUDIO for f in to):
-        return out | {"file": next(iter(to.values()))}
+        return out | {"file": next(iter(to.values()))} | ({"volume": x.volume} if x.volume != 1 else {})
     if all(f.endswith(".json") for f in to):  # where a spot is in each frame, and no picture
         return out | {"points": next(iter(to.values()))}
     items = asset_of(root, docs, replace(x, drafts=[]), {}, moves, [])["items"]

@@ -106,7 +106,7 @@ export function AssetPanel({ asset, object }: { asset: Asset; object: GameObject
               Add state with it
             </button>
           )}
-          <button type="button" className="do harms" onClick={() => set({ asking: { what: "delete", asset } })}>
+          <button type="button" className="do harms" onClick={() => set({ asking: { what: "delete", asset, item: null } })}>
             <Line name="trash" size={18} />
             Delete asset
           </button>

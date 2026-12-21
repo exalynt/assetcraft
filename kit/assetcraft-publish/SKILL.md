@@ -28,6 +28,7 @@ assetcraft publish troll/club --to art/troll-club.webp                    # with
 assetcraft publish troll/club --no-export                                 # and leave the project's copy as it is
 assetcraft export                                                         # copy all that's published to the project. Also troll/club, troll or collection:swamp
 assetcraft show troll/club                                                # how the published one was made, and how to change it
+assetcraft remake troll/troll                                             # the large picture that a published one was made from, to change a part of it
 assetcraft clean troll/tongue --yes                                       # throw its drafts away. If it was published, it's that one again
 assetcraft clean .assetcraft/drafts/troll/roar-s2.mp3 --yes               # only this version
 assetcraft delete troll/tongue                                            # what would go if it left the project for good. --yes does it. object:troll is all of it
@@ -138,13 +139,14 @@ Work on it as if it had never been finished: there's nothing to bring back first
 | A sequence | `assetcraft sequence troll/fall` puts its file back, with its pictures. Change that, and run it again |
 | An effect | `assetcraft show` has its name and options: preview it again with others, under the same name. For one of the project's own, `assetcraft effect new` puts its code back |
 | What `assetcraft add` took in | Change it where it's from, and add it again under the same name |
-| A picture | `assetcraft show` has the prompt, the seed and every step. Edit the one in `.assetcraft/published/` with `--ref`, or make it again |
+| A picture | `assetcraft remake` brings back the large picture it was made from, to change a part of that. A few pixels are for `assetcraft touchup`. Never use the finished one as a `--ref`: `assetcraft-pixel-generation` has the steps, under "Going on with a picture" |
 | A sound, music or a spoken line | `assetcraft show` has the words and the seed. Make more, under the same name |
-| A button, a panel or a layer of a background | `assetcraft show` has where its drawing is, and the options |
+| A button, a panel or a layer of a background | `assetcraft remake` too, and `assetcraft show` has the options for the steps after that |
 
 - After an animation is changed and published, or a still picture that an overlay is on, `assetcraft overlay <object>` makes its overlays again, and those have to be published too. A sequence that plays it has to be made and published again as well.
-- A large picture that something was drawn from is kept on this computer only. Elsewhere, its prompt and seed make it again.
-- A spoken line needs its saved voice, which is only on this computer: tell the user to back up `~/.local/share/assetcraft/voices/` if the project uses one.
+- A large picture that something was drawn from is kept on this computer only. `assetcraft remake` draws it again from its prompt and seed, and says whether it's the same. On another computer it can be a little different.
+- When a character's sprite or its `look` has changed, its animations are still as they were. `assetcraft show troll/club` says so under `note`, and what to do.
+- A spoken line needs its saved voice. Publishing one keeps the voice in `.assetcraft/voices/`, for git, and writes its name in the object's doc as `voice`, so that the next line can be made in it on any computer. Lines from before that: `assetcraft validate` says what to run. A real person's voice is never put there by itself. Ask the user whether that person agrees to their clip being in the repository, and only then run `assetcraft voice-profile keep <name>`.
 - **assetcraft keeps no older versions.** If they may want to go back to a published one, it has to be in git: say so before publishing over one that isn't committed, and leave the commit to them.
 
 ## Throwing away

@@ -11,6 +11,7 @@ import {
   inRound,
   lanesOf,
   later,
+  momentAt,
   runsOf,
   sight,
   startOf,
@@ -136,6 +137,12 @@ describe("a scene by its seconds", () => {
       ["step", 900, 1200, 0],
     ]);
   });
+});
+
+it("finds the moment at any place between the frames, and after the last", () => {
+  const c = { starts: [0, 100, 400], ends: 500, frames: true };
+  expect([0, 0.5, 1.5, 2.5, -1].map((column) => momentAt(c, column))).toEqual([0, 50, 250, 450, 0]);
+  for (const ms of [30, 250, 480, 900]) expect(momentAt(c, columnAt(c, ms))).toBeCloseTo(ms, -1);
 });
 
 describe("keeping the moment in sight", () => {

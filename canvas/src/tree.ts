@@ -2,8 +2,8 @@
  * What the sidebar lists, and in what order Tidy lines things up: the scenes, and the objects with their states and assets.
  * None of it knows about React or the page, so it can be tested by itself.
  */
-import { isEntry, isSet, isState, ROWS, type By } from "./layout.ts";
-import type { Asset, AssetType, Game, GameObject, Scene, State, Thing } from "./types.ts";
+import { baseOf, isEntry, isSet, isState, ROWS, type By } from "./layout.ts";
+import type { Asset, AssetType, Entry, Game, GameObject, Scene, State, Thing } from "./types.ts";
 
 export const TYPES: AssetType[] = ["sprite", "animation", "effect", "backdrop", "ui", "sfx", "music", "voice"];
 
@@ -79,6 +79,12 @@ export function lined(game: Game, by: By): Lined[] {
   ];
 }
 
+/* The versions that an asset opens to: the drafts by their names, and then what's published. With only one there's nothing to open. */
+export function versionsIn(entries: Entry[], asset: Asset): Entry[] {
+  const all = entries.filter((e) => e.asset.id === asset.id);
+  return all.length > 1 ? [...all.filter((e) => e.item.draft), ...all.filter((e) => !e.item.draft)] : [];
+}
+
 // ---------------------------------------------------------------- looking for something
 
 /* Whether all the words that are searched for are somewhere in what's said of it. */
@@ -121,7 +127,8 @@ export function foundIn(game: Game, things: Thing[], names: Record<AssetType, st
   const aboutObject = (o: GameObject) => [o.name, o.id, ...o.collections.map((c) => collections.get(c))];
   const objects = new Map(game.objects.map((o) => [o.id, aboutObject(o)]));
   const ofType = (a: Asset) => !only.length || only.includes(a.type);
-  const fits = (a: Asset) => said(query, [a.name, a.type, names[a.type], a.status, a.description, ...(objects.get(a.object) ?? [])]);
+  const fits = (a: Asset) =>
+    said(query, [a.name, a.type, names[a.type], a.status, a.description, ...a.items.map((i) => i.name), ...(objects.get(a.object) ?? [])]);
   const looked = new Set<Scene>(only.length ? [] : lookedFor(game, query, [...game.scenes, ...game.states]).filter(shown));
   const inIt = collection ? isIn(game, collection) : () => true;
   const part: Game = {
@@ -158,3 +165,28 @@ export function foundIn(game: Game, things: Thing[], names: Record<AssetType, st
   };
   return listed[level]().filter((s) => s.scenes.length + s.objects.length + s.assets.length > 0);
 }
+
+// ---------------------------------------------------------------- what's folded in it
+
+/* Something in the list that opens, by its ID there, and whether it's open when nobody has turned it. */
+export type Fold = { id: string; opens: boolean };
+export const foldOf = (section: Found, { object, opens }: FoundObject): Fold => ({ id: `${section.id}/${object.id}`, opens });
+const heading = (section: Found): Fold => ({ id: section.id, opens: true });
+
+/*
+ * What has to be open for the row of this thing to be seen, or null when it isn't listed. A version goes by its asset, which has a row without being
+ * opened. In several collections, it's where all of that is open already, or else the first.
+ */
+export function wayTo(found: Found[], thing: Thing, isOpen: (fold: Fold) => boolean): Fold[] | null {
+  const base = baseOf(thing);
+  const ways = found.flatMap((s): Fold[][] => {
+    const listed = [...s.scenes.map((one) => one.ref), ...s.objects.map((o) => `object:${o.object.id}`), ...s.assets.map((a) => a.id)];
+    if (listed.includes(base)) return [[heading(s)]];
+    const inside = s.objects.filter((o) => [...o.states.map((one): string => one.ref), ...[...o.assets, ...o.rest].map((a) => a.id)].includes(base));
+    return inside.map((o) => [heading(s), foldOf(s, o)]);
+  });
+  return ways.find((way) => way.every(isOpen)) ?? ways[0] ?? null;
+}
+
+/* What Fold all folds: every object, but not the headings that they're under, so that there's still a list. */
+export const foldsIn = (found: Found[]): Fold[] => found.flatMap((s) => (s.assets.length ? [heading(s)] : s.objects.map((o) => foldOf(s, o))));

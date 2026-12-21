@@ -26,6 +26,7 @@ OWN = {
     "add": "take in a finished picture or sheet that was made somewhere else",
     "loop": "make music or ambience repeat without a gap",
     "level": "say how loud sounds are, or make a copy louder or quieter",
+    "balance": "how loud the project's sounds are beside each other, wherever they're played",
     "look": "one enlarged picture of an asset, a state, a scene or an object, for an agent to look at",
     "canvas": "see all of the project's assets beside each other, in the browser",
     "link": "a link to something on the running canvas, for an agent to give the user",

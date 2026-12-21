@@ -21,24 +21,10 @@ def hand_out(d, s, program, asked):
     if program:
         strip, out = d / "strip.png", d / "touchup.aseprite"
         page.save(strip)
-        out.touch()  # for its Windows path
         ticks = {}
         for f, t in s["plan"]:
             ticks.setdefault(f, t)
-        aseprite.run(program, f"""
-local strip = Image{{ fromFile = app.params.file0 }}
-local sprite = Sprite({size}, {size}, ColorMode.RGB)
-local times = {{ {", ".join(str(ticks[f] * TICK / 1000) for f in order)} }}
-sprite.layers[1].name = "character"
-for i, seconds in ipairs(times) do
-  if i > 1 then sprite:newEmptyFrame(i) end
-  sprite.frames[i].duration = seconds
-  local cel = Image({size}, {size}, ColorMode.RGB)
-  cel:drawImage(strip, Point(-(i - 1) * {size}, 0))
-  sprite:newCel(sprite.layers[1], i, cel, Point(0, 0))
-end
-sprite:saveAs(app.params.file1)
-""", strip, out)
+        aseprite.write_frames(program, strip, out, size, size, [ticks[f] * TICK / 1000 for f in order], "character")
         print(out)
         if windows := aseprite.windows_path(program, out):
             print("the same, for a program on Windows:", windows)
@@ -61,19 +47,7 @@ def bring_back(d, s):
     if file.suffix == ".aseprite":
         program = aseprite.find() or sys.exit("It went out to Aseprite, which isn't here now. To start over with a PNG: run it with --png")
         strip = d / "strip.png"
-        aseprite.run(program, f"""
-local sprite = app.open(app.params.file1)
-if #sprite.frames ~= {len(order)} or sprite.width ~= {size} or sprite.height ~= {size} then
-  error("it has to stay {len(order)} frames of {size}x{size}")
-end
-local strip = Image({size * len(order)}, {size}, ColorMode.RGB)
-for i = 1, #sprite.frames do
-  local page = Image({size}, {size}, ColorMode.RGB)
-  page:drawSprite(sprite, i)
-  strip:drawImage(page, Point((i - 1) * {size}, 0))
-end
-strip:saveAs(app.params.file0)
-""", strip, file)
+        aseprite.read_frames(program, file, strip, size, size, len(order))
     page = np.asarray(Image.open(strip).convert("RGBA")).copy()
     if page.shape[:2] != (size, size * len(order)):
         sys.exit(f"It has to stay {len(order)} drawings of {size}x{size} side by side, {size * len(order)}x{size}. It's {page.shape[1]}x{page.shape[0]}.")

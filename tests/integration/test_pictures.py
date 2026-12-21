@@ -53,3 +53,11 @@ def test_hills_become_a_layer_that_repeats(game):
     assert abs(np.diff(np.append(tops, tops[0]))).max() <= 4, "there's a step where it repeats"
     game.run("backdrop scroll far.png:0.2 near.png:1:20 --name menu/layers --seconds 1")
     assert (game.draft_folder("menu") / "layers.webp").is_file()
+
+
+def test_a_sprite_isnt_made_larger_by_pixelate(game):
+    sprite = Image.new("RGBA", (64, 64))
+    ImageDraw.Draw(sprite).rectangle((24, 24, 40, 60), fill="#3060c0")
+    sprite.save(game.root / "small.png")
+
+    assert "only makes a picture smaller" in game.refuses("pixelate small.png -o large.png --size 128")

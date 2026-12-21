@@ -1,0 +1,50 @@
+{
+ "name": "arena/rain-far-ends",
+ "kind": "effect",
+ "published": "2026-12-21",
+ "from": "rain-far-ends",
+ "finished": {
+  ".assetcraft/published/arena/rain-far-ends.webp": "897f6a28b70bbe54287adbbfcb86de2b479aa605"
+ },
+ "file": "rain-far-ends.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "rain-far-ends",
+   "file": "rain-far-ends.webp",
+   "effect": "arena/rain-ends.js",
+   "code": "rain-ends.js",
+   "opts": null,
+   "fps": 15,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 512,
+    "h": 512,
+    "frames": 20,
+    "ms": 67,
+    "loop": false,
+    "origin": [
+     255,
+     351
+    ],
+    "own": [
+     42,
+     151,
+     427,
+     240
+    ]
+   }
+  }
+ ],
+ "files": {
+  "rain-ends.js": {
+   "sha1": "f4158ec76cb22851f0bb449180ec57e6f5ea2763"
+  }
+ },
+ "exported": {
+  "web/assets/arena/rain-far-ends.webp": "897f6a28b70bbe54287adbbfcb86de2b479aa605"
+ }
+}

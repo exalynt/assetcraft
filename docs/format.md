@@ -1,45 +1,43 @@
-# The format: the project, its collections, objects, assets and scenes
+# The file format
 
-What a project's assets are is written down in its repository, in `.assetcraft/`, as
-Markdown files with a few fields at the top. You and your agent write them, and
-assetcraft reads them.
+assetcraft describes a project's assets in Markdown files in `.assetcraft/`, with a few fields at the top of each. You and your agent write
+them, and assetcraft reads them.
 
-| | Is | Such as |
+| | Is | For example |
 | --- | --- | --- |
-| **Project** | All of it, and what's true everywhere. There's one | Bog and Ember |
-| **Collection** | Any way you want to divide it up. An object can be in several | The swamp, level 2, enemies, power-ups |
-| **Object** | One character, place, thing or screen, put together from its assets | The toad, the swamp's scenery, the main menu |
-| **Asset** | One piece of an object, which the project loads | The toad's croak |
-| **Scene** | A preview of some part of the project, with any number of objects in it | The fight at the pond |
+| **Project** | Everything, with the rules that apply everywhere. There's only one | Bog and Ember |
+| **Collection** | Any group of objects. An object can be in several | The swamp, level 2, enemies, power-ups |
+| **Object** | One character, place, thing or screen, with its assets | The toad, the swamp's scenery, the main menu |
+| **Asset** | One file of an object, which your project loads | The toad's croak |
+| **Scene** | A preview with any number of objects | The fight at the pond |
 
-An asset has **drafts** while you're trying versions of it, and is **published** once you
-say one is good. Drafts stay on the computer they're made on, and what's published goes in
-git, where it can still be changed and published again. None of that is written in these files.
+An asset is a **draft** while you try versions of it, and **published** once you pick one. These files never record which: see
+[Publishing](publishing.md).
 
 ## A small example
 
 ```text
 .assetcraft/
-  .gitignore                 written by assetcraft: git leaves the drafts out
+  .gitignore                 written by assetcraft, so git ignores the drafts
   project.md
   collections/swamp.md
   collections/enemies.md
   objects/toad.md
   objects/swamp.md
   scenes/pond-fight.md
-  drafts/toad/               what you're trying. Git leaves it out
-    croak-s1.mp3             one of the versions you're choosing from
-    croak-s2.mp3             another
+  drafts/toad/               versions you're trying. Git ignores them
+    croak-s1.mp3
+    croak-s2.mp3
     prompts.jsonl            how each was made
   published/toad/
-    idle.webp                the finished one
+    idle.webp                the finished file
   sources/toad/
-    animation/idle/          what that's made from, to change it later
+    animation/idle/          what it was made from, to change it later
 public/assets/toad/
-  idle.webp                  the project's copy, which it loads
+  idle.webp                  the project's own copy, which it loads
 ```
 
-`drafts/`, `published/` and `sources/` are assetcraft's own: nothing in them is moved or renamed by hand.
+`drafts/`, `published/` and `sources/` belong to assetcraft. Don't move or rename anything in them by hand.
 
 `project.md`:
 
@@ -112,100 +110,92 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 
 ## Several projects in one repository
 
-The project is the nearest folder with a `.assetcraft/` in it, from where you run `assetcraft`
-up to the top of the git repository. With none in the repository, it's all of it. So for a project in
-a folder of its own, run `assetcraft init --here` there first, and then everything in that
-folder. Every path in its docs starts from there.
+assetcraft uses the nearest folder with a `.assetcraft/` in it, starting where you run it and going up to the top of the git repository. If
+there is none, the project is the whole repository.
 
-Once a repository has one like that, a command that's run outside of them starts nothing: it says
-which there are.
+To give a project its own folder, run `assetcraft init --here` in it, and run every later command in that folder. All paths in its files
+start there. Once a repository has a project like that, a command run outside of them doesn't start a new project. It lists the existing
+ones instead.
 
-## What makes a file a doc
+## How files are identified
 
-Its frontmatter, the part between the two lines of `---`, starts with what it is:
-`assetcraft: project`, `collection`, `object` or `scene`. Then comes its `id`, but for the project,
-which there's only one of.
+A file's frontmatter, the part between the two `---` lines, starts with its type: `assetcraft: project`, `collection`, `object` or `scene`.
+Every type except the project then needs an `id`.
 
-- **Where the file is, and what it's called, say nothing.** Move, rename and sort the
-  docs in `.assetcraft/` as you like. Nothing breaks. The folders above are only where
-  assetcraft puts a doc that it starts itself. Only `drafts/`, `published/` and `sources/` aren't read.
-- **An ID is lowercase words joined by hyphens**, such as `bog-toad`. There's one doc of
-  each type with an ID, so a collection and an object can both be `swamp`.
-- **Anything else is named by its reference**, its type and its ID, the same everywhere:
-  `collection:swamp`, `object:toad`, `scene:pond-fight`. An asset is its object's
-  reference, `#` and its own ID: `object:toad#croak`. So is a state: `object:toad#croaking`.
-- **The body is yours.** Whatever more there is to say goes under the frontmatter, in any
-  shape. No tool reads anything out of it, but `show` has it, for an object also what's under its project and
-  its collections. Nothing is said in both places.
-- Text can be Markdown. Use `>-` for longer text over several lines.
+- **File names and folders don't matter.** Organize the files in `.assetcraft/` as you like. The folders above are only where assetcraft
+  puts the files it creates. It doesn't read files in `drafts/`, `published/` or `sources/`.
+- **An ID is lowercase words joined by hyphens**, such as `bog-toad`. It has to be unique within its type, so a collection and an object can
+  both be `swamp`.
+- **A reference is a type and an ID**: `collection:swamp`, `object:toad`, `scene:pond-fight`. For an asset or a state, add `#` and its ID
+  to its object's reference: `object:toad#croak`, `object:toad#croaking`.
+- **The text below the frontmatter is yours.** Use it for anything else worth saying. assetcraft doesn't interpret it, but `show` prints
+  it, along with the text of the object's project and collections.
+- **Field values can be Markdown.** Use `>-` for text over several lines.
 
-To change an ID, run `assetcraft rename object:toad object:bog-toad`. It changes every
-doc that names it, scenes too, and an object's files. A state's goes the same way:
-`assetcraft rename object:toad#croaking object:toad#grumbling`.
+To change an ID everywhere it's used, run `assetcraft rename object:toad object:bog-toad`. This also renames an object's files. It works
+for states too: `assetcraft rename object:toad#croaking object:toad#grumbling`.
 
-## The fields
+## Fields
 
-Every doc has these, and needs them, but that the project has no `id`:
+Every file needs these, except that a project has no `id`:
 
 | Field | Is |
 | --- | --- |
 | `assetcraft` | `project`, `collection`, `object` or `scene` |
 | `id` | Its ID |
-| `name` | What people call it |
+| `name` | Its name, for people |
 | `description` | What it is, in a sentence or two |
 
-Any of them but a scene can have these, for everything that belongs to it. Use the ones that say something:
+A project, a collection or an object can also have these. They apply to everything in it, and all are optional:
 
-| Field | Says |
+| Field | Is |
 | --- | --- |
 | `theme` | The mood, and who it's for |
-| `look` | How it's drawn. An object's is what it looks like, in the words that every picture and animation of it uses |
-| `colors` | What `--palette` takes: a finished picture, by its path from the project's folder, or a list of hex colors in quotes, `['#203010', '#80a040']` |
+| `look` | How it's drawn. For an object, what it looks like, in the words used for all its pictures and animations |
+| `colors` | The palette, as `--palette` takes it: the path of a finished picture, from the project's folder, or a list of quoted hex colors, `['#203010', '#80a040']` |
 | `move` | How things move |
-| `sound` | What its sounds are made of |
-| `music` | The style, the instruments and the tempo |
-| `never` | What to stay away from |
+| `sound` | What its sounds are like |
+| `music` | The style, instruments and tempo |
+| `never` | What to avoid |
+| `export` | Where your project loads its files from. See [Where the project loads it from](#where-the-project-loads-it-from) |
+| `manifest` | Only for the project: the file that describes the published assets to your code. See [What the project's code needs to know](#what-the-projects-code-needs-to-know) |
 
-| `export` | Where the project loads its files from. See [Where the project loads it from](#where-the-project-loads-it-from) |
-| `manifest` | Only the project's: one file that says how to show all of those. See [What the project's code needs to know](#what-the-projects-code-needs-to-know) |
+These rules add up. The toad follows the project, then its collections in the order it lists them, then its own file. If two rules
+conflict, the later one wins. `colors` and `export` don't add up: only the last one counts.
 
-They add up. The toad has to fit what the project says, then what its collections say, in the
-order that it names them, then what its own doc says. Where two can't both be true, the nearest
-one to the object counts: its own doc, or else the last of its collections that says anything.
-`colors` and `export` are always only the nearest.
-
-A project needs no **collections**. Make one to sort by, or when a part of the project has something of its own to
-say. A small game inside a larger one is a collection too.
+**Collections** are optional. Use one to group objects, or when part of the project has its own rules. A small game inside a larger one can
+be a collection too.
 
 An **object** also has:
 
 | Field | Is |
 | --- | --- |
 | `collections` | The collections it's in, as a list |
+| `voice` | The name of the saved voice it speaks in, as `assetcraft voice-profile list` shows it. `assetcraft voice` uses it for the object's lines. An object has one voice, so give a second speaker an object of its own |
 | `assets` | Its assets, as a list |
-| `states` | The ways its assets are put together, as a list. See [States](#states) |
+| `states` | The ways its assets are combined, as a list. See [States](#states) |
 
 Each **asset** has:
 
 | Field | Is |
 | --- | --- |
-| `id` (needed) | Its ID, the same as in `--name toad/croak`. Each asset of an object has its own, so a sound that goes with `jump` is `jump-sound`, say |
-| `type` (needed) | `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a sequence is an `animation`. What `assetcraft add` takes in is what its `--type` says |
+| `id` (required) | Its ID, as in `--name toad/croak`. It has to be unique within the object, so call the sound for `jump` something like `jump-sound` |
+| `type` (required) | `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. Overlays and sequences are `animation`. For an asset from `assetcraft add`, use the same type as its `--type` |
 | `description` | What it is, in enough detail to make it |
-| `with` | Another asset it belongs to, or a list of them, such as the animation a sound goes with |
-| `cues` | Moments of it that a scene can time other things by, each with the number of its frame: `{hit: 13}`. For an animation that's the number in its `frames.png`, for a sequence its own, and for anything else it counts the sheet's frames from 0 |
+| `with` | Another asset it belongs with, or a list of them, such as the animation that a sound is for |
+| `cues` | Named moments that states and scenes can wait for, each with a frame number: `{hit: 13}`. For an animation, use the number in its `frames.png`. For a sequence, use its own frame numbers. For anything else, count the sheet's frames from 0 |
+| `volume` | For a sound: how loud it is beside the project's other sounds, from 0 to 1. Without it, 1. See [Balance the sounds](making.md#balance-the-sounds) |
 
-What can be worked out isn't written down: an asset's size, its frames, its length, how
-many versions there are, whether it's published, and where the project loads it from.
+Leave out anything assetcraft can read from the files: an asset's size, frames, length, versions, status, and where your project loads it
+from.
 
 ## States
 
-An object's assets are separate files: an animation, the sound that goes with it, the spark where it hits. A
-**state** puts them together as people will see and hear them. A campfire burns, with its flames and its
-crackle. A menu is open. A robot stands, walks, or kicks with a crash. Any object can have them, whatever it
-is, and none has to: one that's a single picture, or a shelf of sounds that others use, does without.
+An object's animation, its sound and its sparks are separate assets. A **state** combines them into what people see and hear: a campfire
+burning with its crackle, an open menu, or a robot that kicks with a crash. States are optional. An object that's a single picture, or a set
+of sounds that others use, doesn't need any.
 
-They're in the object's doc, after its assets:
+List them in the object's file, after its assets:
 
 ```yaml
 states:
@@ -224,62 +214,71 @@ states:
       - {shows: object:combat#spark, at: [99, 91], after: kick.hit}
 ```
 
-**The first state is how the object is** when a scene says nothing else. Each has:
+**The first state is the object's default**, which scenes show unless they say otherwise. Each state has:
 
 | Field | Is |
 | --- | --- |
-| `id` (needed) | Its ID, which none of the object's assets can have too: `kicking` for the state that plays `kick` |
-| `pieces` (needed) | The assets it's put together from, which can be any object's |
-| `description` | What there is to say of it |
+| `id` (required) | Its ID. It can't be the same as one of the object's assets, so the state that plays `kick` could be `kicking` |
+| `pieces` (required) | The assets it combines, from any object |
+| `description` | Anything worth saying about it |
 
-**The first piece leads**, and has to be something that's seen. It's where the object stands, and the state
-lasts as long as it does. It has only `shows`, and `size` for UI that stretches. The others go along with it,
-wherever it goes, and mirrored when it is:
+**The first piece leads.** It has to be something visible. It sets where the object stands and how long the state lasts, and only takes
+`shows`, and `size` for UI that stretches. The other pieces move with it, and are mirrored with it:
 
 | Field | Is |
 | --- | --- |
-| `shows` (needed) | The asset |
-| `at` | Where it is in the first piece's own frame, in pixels from its top left: the middle of its bottom, or an effect's origin. Without it, it's where the object stands |
-| `follows` | A spot on the first piece instead, such as `belly`, which `assetcraft overlay toad/belly --point` finds |
-| `offset` | With `follows`, how far it is from that spot, in pixels: `[4, -2]` is 4 to the right and 2 up |
-| `behind` | `true` draws it behind the first piece, and not in front |
-| `after` | When it comes on: so many ms, or a cue of another piece by its asset's ID, such as `kick.hit`. `kick.hit - 40` is 40 ms before that, and `kick.hit + 40` after it, with a space on both sides of the sign. Nothing comes before the state starts |
-| `ms` | For how long. Without it, a loop or a still picture is there for as long as the first piece |
-| `flip`, `size`, `volume` | As in a scene |
+| `shows` (required) | The asset |
+| `at` | Its position in the first piece's frame, in pixels from the top left. This places the middle of its bottom edge, or an effect's origin. Without it, the piece goes where the object stands |
+| `follows` | Instead of `at`, a spot on the first piece to follow, such as `belly`. `assetcraft overlay toad/belly --point` finds the spot |
+| `offset` | With `follows`, its distance from that spot in pixels: `[4, -2]` is 4 right and 2 up |
+| `behind` | `true` draws it behind the first piece |
+| `after` | When it starts: a number of ms, or a cue of another piece, such as `kick.hit`. Use `kick.hit - 40` for 40 ms earlier, or `kick.hit + 40` for later, with a space on both sides of the sign. A piece can't start before the state does |
+| `ms` | How long it lasts. Without it, a loop or a still picture lasts as long as the first piece |
+| `flip`, `size`, `volume` | The same as in a [scene](#scenes). A `volume` here comes on top of the sound's own |
 
-- **When the first piece plays once, so do the others.** One that's longer than it still plays to its end.
-- **When it goes on and on, one with an `after` or an `ms` comes in each of its rounds**, as a footstep does, and
-  any other goes on and on by itself, as rain or a crackle does.
+- **If the first piece plays once**, so do the others. A longer one still plays to its end.
+- **If the first piece loops**, a piece with `after` or `ms` plays once in each round, such as a footstep. Any other piece loops by itself,
+  such as rain or a crackle.
 
-`assetcraft scene tune robot/kicking spark.at=96,93 spark.after='kick.hit - 40'` writes such a change, and leaves the rest of the
-file as it is. A piece is called by its asset's ID, and the second one of the same asset is `spark:2`. It takes `at`, `follows`, `offset`, `after`, `ms`, `volume`, `flip` and `behind`. `kick.cues.hit=9` moves the cue in the kick's own
-entry, for all that waits for it, in the scenes too.
+To change a piece and leave the rest of the file alone, use `scene tune`:
 
-**To build one in the project's code**, `assetcraft show robot/kicking --json --published` has every piece as code needs it:
+```bash
+assetcraft scene tune robot/kicking spark.at=96,93 spark.after='kick.hit - 40'
+assetcraft scene tune robot/kicking kick.cues.hit=9     # move the cue itself, for everything that waits for it
+```
 
-| | Is |
+Refer to a piece by its asset's ID. If a state uses the same asset twice, the second one is `spark:2`. You can set `at`, `follows`,
+`offset`, `after`, `ms`, `volume`, `flip` and `behind`.
+
+A state has no files or status of its own. If something should be a single animation in your project, such as a robot falling to pieces,
+make a [sequence](making.md#sequences). If something isn't part of the object, such as how far a shot flies or who gets hurt, put it in a
+scene.
+
+### State data for your code
+
+Your code can read states from the [manifest](#what-the-projects-code-needs-to-know). For a single state,
+`assetcraft show robot/kicking --json --published` prints the same information, with these fields for each piece:
+
+| Field | Is |
 | --- | --- |
-| `file` | What to load: the project's own copy, when it has one |
-| `sheet` | How wide and high a frame is, how many are in a row, whether it loops, and `frames`: each step with its frame and its ms. An effect has its `origin` too |
-| `cues` | On which frame each comes, and after how many ms |
-| `starts`, `lasts` | In ms, from when the state starts |
-| `on_frame` | The first piece's frame that it starts on |
-| `place` | Where it goes in the first piece's own frame. For one that follows a spot, it's where that is when it comes on, with its `offset` |
-| `points` | With `follows`, the file that says where that spot is in each frame. Add the `offset` to it, when there is one |
+| `file` | The file to load: your project's own copy, if it has one |
+| `sheet` | The frame's width and height, the number of columns, whether it loops, and `frames`: each step's frame and duration in ms. Effects also have an `origin` |
+| `cues` | The frame and time in ms of each cue |
+| `starts`, `lasts` | When it starts, from the start of the state, and how long it lasts, in ms |
+| `on_frame` | The first piece's frame when it starts |
+| `place` | Its position in the first piece's frame. For a piece that follows a spot, where that spot is when the piece starts, including its `offset` |
+| `points` | With `follows`, the file with the spot's position in each frame. Add the `offset`, if there is one |
 
-All frames there are counted from 0 in the sheet. The number of a cue in the docs is a drawing's, which is another one.
-
-A state only says what goes together. It has no status and no file of its own. The project's code can read it from the [manifest](#what-the-projects-code-needs-to-know). What should
-be one animation in the project, such as a robot falling to pieces, is a sequence. What isn't part of the
-object is the scene's: how far a shot flies, or who gets hurt.
+These frame numbers count the sheet's frames from 0. They aren't the same as the cue numbers in the docs, which count an animation's
+original drawings.
 
 ## Scenes
 
-A scene puts objects together as people will see them, at the project's own size, and can play a
-short script of what they do: a fight, an arrival, damage that builds up until something breaks.
-The [canvas](canvas.md#scenes) plays it. It's only for looking at. The project never loads it,
-it has no status, and it always shows the newest version of everything in it, or only what's
-published, if you ask for that.
+A scene shows objects together at your project's real size, and can play a short script: a fight, an arrival, or damage that builds up
+until something breaks. You play it on the [canvas](canvas.md#scenes).
+
+A scene is only a preview. Your project never loads it, and it has no status. It shows the newest version of everything, or only what's
+published if you choose that.
 
 `scenes/pond-fight.md`:
 
@@ -307,101 +306,93 @@ script:
 
 | Field | Is |
 | --- | --- |
-| `id`, `name`, `description` (needed) | As in every doc. The canvas finds a scene by them, and by the objects in it |
-| `size` (needed) | How wide and high it is, in the project's own pixels |
-| `objects` (needed) | What's in it from the start, from back to front. One that's just started has `[]` |
-| `script` | What happens: steps, one after the other. Without one, everything stands there and plays by itself |
-| `repeat` | `true` starts the script over at its end. Otherwise it stops on its last moment |
+| `id`, `name`, `description` (required) | The same as in every file. The canvas searches them, along with the objects in the scene |
+| `size` (required) | Its width and height, in your project's pixels |
+| `objects` (required) | What's in it at the start, from back to front. Use `[]` for a scene you've just started |
+| `script` | What happens, as a list of steps. Without it, everything stands in place and plays by itself |
+| `repeat` | `true` starts the script again when it ends. Otherwise it stops on the last moment |
 
 Each of the **`objects`** has:
 
 | Field | Is |
 | --- | --- |
-| `shows` (needed) | What it shows whenever the script has it do nothing else: `object:toad` in its first state, `object:toad#croaking` in another, or `object:toad#idle`, only that asset. A sound plays all the time |
-| `at` | Where the middle of its bottom is, or an effect's origin. Without it, it stands in the middle of the scene's bottom, and an effect fills the scene |
+| `shows` (required) | What it shows when the script doesn't say otherwise: `object:toad` for its first state, `object:toad#croaking` for another, or `object:toad#idle` for a single asset. A sound plays all the time |
+| `at` | The position of the middle of its bottom edge, or of an effect's origin. Without it, the object stands at the middle of the scene's bottom edge, and an effect fills the scene |
 | `flip` | `true` mirrors it |
-| `wears` | Which version of its overlays is on it, such as `{damage: 2}` |
-| `id` | What the script calls it. Without one, that's its object's ID, so only a second one of the same object needs it |
-| `size` | For UI that stretches, or something that there's nothing of yet |
-| `volume` | A sound's, from 0 to 1 |
+| `wears` | The version of each overlay on it, such as `{damage: 2}` |
+| `id` | Its name in the script. The default is its object's ID, so you only need this for a second copy of the same object |
+| `size` | The size of UI that stretches, or of an asset with no files yet |
+| `volume` | A sound's volume, from 0 to 1 |
 
-In a **step** of the `script`, everything starts together, and the next step begins when every object
-in it is done. `wait: 500` is a pause. An object's ID says what it does, as one thing or as a list,
-which is a queue:
+Everything in a **step** of the `script` starts together, and the next step begins when every object in it is done. `wait: 500` is a pause.
+For each object, give one action, or a list of actions to do in order:
 
 | Field | Does |
 | --- | --- |
-| `play` | Plays another of its object's states or assets once |
-| `to`, with `ms` | Goes there, by whole pixels, in that time |
+| `play` | Plays another of the object's states or assets once |
+| `to`, with `ms` | Moves it there in that time, in whole pixels |
 | `at` | Puts it there at once |
-| `flip`, `wears` | Mirrors it, or changes what it wears, until that's changed again |
-| `after` | Waits so many ms, or for a cue of something that's playing in the same step, such as `toad.hit`, or `toad.hit + 40`. A state has the cues of its first piece |
-| `ms` | For how long. A loop and a still picture need it, and so does a state that starts with one |
-| `stay` | `true` keeps its last frame, instead of going back to what it `shows` |
+| `flip`, `wears` | Mirrors it, or changes its overlays, until you change them again |
+| `after` | Waits a number of ms, or for a cue of something playing in the same step, such as `toad.hit` or `toad.hit + 40`. A state has the cues of its first piece |
+| `ms` | Sets how long it lasts. Required for a loop or a still picture, and for a state that starts with one |
+| `stay` | `true` keeps the last frame, instead of returning to what it `shows` |
 
-`add` is for what isn't part of any object's state. It brings on one asset, or a list of them, that's gone when it's over. It doesn't hold the next
-step up, unless it's alone in its own:
+Use `add` for things that aren't part of an object's state. It takes one asset or a list of them, and removes each one when it's over. The
+next step doesn't wait for them, unless there's nothing else in the step:
 
 | Field | Is |
 | --- | --- |
-| `shows` (needed) | The asset: most often an effect or a sound |
-| `at`, and `to` | Where it is, and where it goes, if it moves |
-| `follows` | An object it goes along with, `toad`, or a spot on it, `toad.head`, which `assetcraft overlay toad/head --point` finds |
-| `behind` | The object it's drawn behind. Otherwise it's in front |
-| `after`, `ms`, `flip`, `stay`, `volume` | As above. `stay` keeps it to the end |
+| `shows` (required) | The asset, usually an effect or a sound |
+| `at`, `to` | Where it is, and where it moves to |
+| `follows` | An object to follow, `toad`, or a spot on one, `toad.head`. `assetcraft overlay toad/head --point` finds the spot |
+| `behind` | The object to draw it behind. Otherwise it's in front |
+| `after`, `ms`, `flip`, `stay`, `volume` | The same as above. `stay` keeps it until the end of the scene |
 
-Nothing in a scene reacts to anything: there are no hits that count, no input and no physics. What
-isn't published and has no drafts on this computer is an outline with its name. What waits for a cue of that
-comes when it starts, since only its frames say when the cue is.
+Nothing in a scene reacts: there's no input, physics or hit detection. An asset with no files on this computer is shown as an outline with
+its name. Anything that waits for a cue of that asset starts when the asset does, because the cue's time depends on its frames.
 
 ## Drafts and published assets
 
-1. **Every version you try is a draft**, in `.assetcraft/drafts/<object>/`. Its number is in
-   its name: `croak-s1.mp3`, `croak-s2.mp3`. An animation's earlier takes are kept on your
-   computer too.
-2. **`assetcraft publish` settles on the one you like**, and deletes the other versions
-   of that asset at once, with its clips. The finished file goes in `.assetcraft/published/<object>/`. A version that
-   another draft is made from stays until that one is done.
-3. **To change it later, work on it again.** The next thing you make of it starts from the
-   published one, and is a draft beside it. The project keeps the one it has until you publish
-   another. `assetcraft clean toad/croak --yes` throws the draft away, and the published
-   one is as it was.
-4. **`assetcraft delete toad/croak` takes it out of the project**, with its entry in the doc, once no state, scene or
-   sequence uses it anymore. It only says what would go, until `--yes`. A state, a scene and a collection have no files but what's written
-   of them, and `assetcraft delete object:toad` takes the toad out with all of its assets.
+[Publishing](publishing.md) explains how to publish, change, share and delete assets. `assetcraft list` and the canvas show each asset's
+status, based on the files on this computer:
 
-What a published asset is made from is kept in `.assetcraft/sources/<object>/<kind>/<asset>/`:
-its prompt, seed and settings, and an animation's drawings. It's small, and each time you
-publish another it's replaced.
+| Status | Means |
+| --- | --- |
+| `not published` | It's in the docs, but has no files here. Someone may have drafts of it on another computer |
+| `draft` | It has drafts here, and was never published |
+| `published` | It has a finished version. If there are newer drafts here, `list` says so |
+
+Drafts are numbered in their file names: `croak-s1.mp3`, `croak-s2.mp3`. When you publish one, the others are deleted, except for a version
+that another draft is made from.
 
 ### Where the project loads it from
 
-`export` in `project.md` says where the project has its own copy of what's published:
+`export` in `project.md` says where your project keeps its own copies of published assets:
 
 ```yaml
 export: public/assets/{object}/{asset}
 ```
 
-The toad's croak goes to `public/assets/toad/croak.mp3` then, each time it's published. Its ending comes by itself.
+With this, the toad's croak is copied to `public/assets/toad/croak.mp3` each time you publish it. The file extension is added for you.
 
-- **It's from the project's folder**, and can be anywhere in the repository, so `../../public/bog/{object}/{asset}` is fine
-  for one of several projects in it.
-- **Without it, nothing is copied**: what's published is only in `.assetcraft/published/`. So you can publish before
-  there's any code to load it.
-- **A collection or an object can have its own**, in its doc. An object's only needs `{asset}`. For one asset, it's
+- **The path starts at the project's folder**, and can lead anywhere in the repository. If the repository has several projects, something
+  like `../../public/bog/{object}/{asset}` works.
+- **Without `export`, nothing is copied.** You can publish before there's any code to load the assets.
+- **A collection or an object can set its own `export`.** An object's only needs `{asset}`. For a single asset, use
   `assetcraft publish toad/croak --to sounds/croak.mp3`, which is remembered.
-- **An overlay has a file for each animation it's on**, and `{asset}` is `walk-hat` and `idle-hat` for those. With `--to`, `{move}` is
-  the animation: `--to 'art/toad-{move}-hat.webp'`. One on a still picture has a single file, named after that: `hull-flag`.
-- **When it changes, run `assetcraft export`**, which copies everything to its new place. With `--yes`, it also deletes the copies
-  that are still at the old one. `assetcraft list` and `validate` say which copies are missing, or aren't the version that's published.
-- **An object whose doc isn't written yet waits**, when a collection has its own: it may be in that one. `publish` says so, and once
-  the doc has a `description`, with its `collections` if it's in any, `assetcraft export toad/croak` copies it.
-- **It never writes over a file that was changed there**, unless git has it as it is.
+- **An overlay has one file for each animation it's on**, and `{asset}` becomes `walk-hat`, `idle-hat` and so on. With `--to`, use `{move}`
+  for the animation: `--to 'art/toad-{move}-hat.webp'`. An overlay on a still picture has one file, named after the picture: `hull-flag`.
+- **After you change `export`, run `assetcraft export`** to copy everything to the new place. Add `--yes` to delete the old copies too.
+  `assetcraft list` and `validate` report copies that are missing or outdated.
+- **An object with no file of its own may not be copied yet.** If any collection sets its own `export`, assetcraft can't tell whether the
+  object belongs to it, and `publish` says so. Give the object a file with a `description`, and `collections` if it's in any, and then run
+  `assetcraft export toad/croak`.
+- **Files you changed by hand are never overwritten**, unless git has the changes.
 
 ### What the project's code needs to know
 
-How wide is a frame of the toad's hop, and how long is each one shown? `manifest` in `project.md` is a file that says so for
-everything that's published, so nobody has to copy numbers into code:
+`manifest` in `project.md` names a file that describes everything you've published: frame sizes, durations, cues and states. Your code
+reads it, so nobody has to copy numbers by hand:
 
 ```yaml
 manifest: src/assets.json
@@ -420,88 +411,81 @@ manifest: src/assets.json
 }
 ```
 
-Its `assets` are what's published, by name:
+`assets` describes each published asset, by name:
 
-| | Is |
+| Field | Is |
 | --- | --- |
-| `type` | What it is, as in its doc |
-| `file` | The project's copy, by its path from the manifest's own folder |
-| `sheet` | How wide and high a frame is, how many are in a row, whether it loops, and `frames`: each step with its frame, counted from 0, and its ms. An effect has its `origin` too |
-| `cues` | On which frame each comes, and after how many ms |
-| `slices` | For what `assetcraft ui` stretches: how big the piece is, and its corners |
-| `damage` | For what `assetcraft damage` made: from how much damage each frame is for, and where the spots are |
-| `on` | An overlay has a file for each animation it's on, or one for its still picture, so that's by the name of it: `file`, `sheet`, and with several versions, `versions`: the first frame of each |
-| `points` | For a spot that's followed, the file that says where it is in each frame, instead of `file` |
+| `type` | Its type, as in the docs |
+| `file` | Your project's copy, relative to the manifest's own folder |
+| `sheet` | The frame's width and height, the number of columns, whether it loops, and `frames`: each step's frame, counted from 0, and its duration in ms. Effects also have an `origin` |
+| `cues` | The frame and time in ms of each cue |
+| `volume` | For a sound: its volume in the sound balance, from 0 to 1. Without it, 1 |
+| `slices` | For stretchable UI from `assetcraft ui`: the size of the piece, and its corners |
+| `damage` | For a sheet from `assetcraft damage`: how much damage each frame starts at, and where the holes are |
+| `on` | For an overlay: its `file` and `sheet` for each animation or still picture it's on, by name. An overlay with several versions also has `versions`, the first frame of each |
+| `points` | For a spot that things follow: the file with its position in each frame, instead of `file` |
 
-Its `states` say how those go together, as you've put them on the canvas or in the docs. `loop` says whether the state goes on and on, and `ms` how long its
-first piece takes, once around for a loop. Each of its `pieces` names its `asset`, whose file and frames are above. The first one leads, and the others have:
+`states` describes how the assets go together. For each state, `loop` says whether it loops, and `ms` is the length of its first piece, or
+of one round of a loop. Each of its `pieces` names an `asset` from the list above. The first piece leads, and the others have:
 
-| | Is |
+| Field | Is |
 | --- | --- |
-| `starts`, `on_frame` | When it comes on: how many ms after the first piece begins, and which frame of that is shown then |
-| `lasts` | For how many ms. Without it, until the first piece is over |
-| `each_round` | `true` when the state loops and this one comes again in every round, such as a footstep. Any other in a loop goes on and on by itself, such as rain |
-| `place` | Where it is in the first piece's own frame, from its top left: an effect's `origin`, or else the middle of its bottom |
-| `follows`, `offset` | Instead of a `place`, the spot that it goes along with, whose asset has the `points`, and how far from that it is |
-| `behind`, `flip`, `volume`, `size` | As in the state |
+| `starts`, `on_frame` | When it starts, in ms after the first piece, and which frame of the first piece is shown then |
+| `lasts` | How long it lasts, in ms. Without it, until the first piece is over |
+| `each_round` | `true` if it plays again in every round of a loop, such as a footstep. Other pieces in a loop repeat by themselves, such as rain |
+| `place` | Its position in the first piece's frame, from the top left. This places an effect's `origin`, or the middle of the bottom edge of anything else |
+| `follows`, `offset` | Instead of `place`, the spot it follows, whose asset has the `points`, and its distance from that spot |
+| `behind`, `flip`, `size` | The same as in the state |
+| `volume` | How loud to play it, from 0 to 1. The sound balance is already in it, so don't multiply by the asset's own `volume` again. Without it, 1 |
 
-- **A state is all there, or not at all.** When one of its pieces isn't published, or the project's copy of it is an older version, the state stays as it
-  was, or it isn't in the file when there's none from before that still fits. `validate` says which piece it's about, and so does `export`.
-- **It's written by itself** whenever something is published, exported, renamed or deleted, or a state or a cue changes, on the canvas too. After changing
-  a doc by hand, `assetcraft export` writes it, and `validate` says when it's out of date. Never change it by hand.
-- **It has only what the project has a copy of**, as that copy is. Drafts aren't in it, and it's the same on every computer.
-- **It never writes over a file that isn't assetcraft's.**
-
-**assetcraft doesn't keep old versions. Git does.** If you may want to go back to a published
-version, commit it before you publish another: `.assetcraft/`, and the project's copy. Drafts
-are never in git, so a version you didn't publish is gone for good.
-
-### On another computer, or with others
-
-**Publishing is how an asset gets to everyone else**, and to your own other computer. Publish it, commit
-`.assetcraft/` with the project's copy, and push: `publish` itself does neither. It doesn't have to be final: publish what's good enough for
-now, and publish a better one over it later.
-
-Whoever pulls that can use it, play it in the scenes, and go on with it: retime an animation, touch up its
-drawings, make its overlays again. None of that needs a GPU. Only making new versions needs ComfyUI.
-
-`assetcraft list` and the canvas say what the files on this computer say:
-
-| | Is |
-| --- | --- |
-| `not published` | It's in a doc, and there's nothing of it here. Nobody may have started on it, or someone may have drafts of it on another computer: a doc can't tell |
-| `draft` | There are drafts of it here, and it was never published |
-| `published` | There's a finished one, in git once it's committed. With newer drafts here, `list` says so |
-
-Besides drafts, two things stay on the computer they were made on: the large pictures
-that a sprite was drawn from, and saved voices.
+- **The manifest updates by itself** when you publish, export, rename or delete something, or change a state or a cue with a command or on
+  the canvas. If you edit a doc by hand, run `assetcraft export`. `validate` tells you when the manifest is out of date. Don't edit it by
+  hand.
+- **States are complete or left out.** If a piece isn't published, or your project's copy of it is outdated, the state keeps its previous
+  version. If there's no previous version that still fits, the state is left out. `validate` and `export` name the piece.
+- **It only describes files your project has**, exactly as they are. It never includes drafts, and is the same on every computer.
+- **It never overwrites a file that assetcraft didn't create.**
 
 ## Commands
 
+Every command has `--help`. None of these needs a GPU.
+
+**See what's there**
+
 | Command | Does |
 | --- | --- |
-| `assetcraft init [name]` | Starts `project.md`, for you to fill in. With `--here`, in this folder, for one of several projects in a repository |
-| `assetcraft list` | Every object with its assets and states, and the scenes. `--collection`, `--type` and `--status` narrow it down, and `--type scene` is only the scenes |
-| `assetcraft show object:toad` | The toad, with everything from the project and its collections that it has to fit, and what's written under their frontmatter. Also takes `project`, a collection, an asset, a state or a scene, and `toad` or `toad/croak`. `--published` leaves the drafts out |
-| `assetcraft validate` | What's wrong in the docs, such as a reference to nothing, an ID used twice or a field that isn't one. Exits 1 if anything is |
-| `assetcraft left` | What's still to do until all of it is published and in the project, and how. Also takes an object, a state or a scene. [More](checking.md#assetcraft-left) |
-| `assetcraft look toad/croak` | One enlarged picture of every version, with numbered frames, for an agent to look at. Also takes a state, `scene:pond-fight`, `toad`, a collection or `project`. [More](checking.md#assetcraft-look) |
-| `assetcraft canvas` | All of it in the browser, to see beside each other: the assets, the objects in each of their states, and the scenes. Groups the objects and scenes by collection. `--scene pond-fight` opens it at a scene, `--state toad/croaking` at a state, and `--show toad/croak` at anything |
-| `assetcraft link toad/croak` | A link that goes right to it on the running canvas. Also takes a version's file, a state, `toad` or `scene:pond-fight`, and with `--review`, goes to the review. [More](canvas.md#links-to-what-your-agent-made) |
-| `assetcraft add sign.png --name shop/sign` | Takes in a finished picture that was made somewhere else, as a draft. For a sheet, `--frame 48x32 --ms 90` says how it's cut and timed |
-| `assetcraft publish toad --ready` | Publishes what there's one draft of: the toad's own assets, and those of others that its states use. Also takes a state, `toad/croaking`, or a scene, `scene:pond-fight`, for all that's seen or heard in it |
-| `assetcraft clean <file> --yes` | Throws away one version, by its file in `.assetcraft/drafts/`. With an asset or an object, all its drafts |
-| `assetcraft delete toad/croak` | What would go if it were taken out of the project, and with `--yes`, takes it out. Also takes a state, `toad/croaking`, a scene, or `object:toad` for all of it |
-| `assetcraft export` | Copies what's published to where the project loads it. Also takes an asset, an object or a collection. For one asset, `--replace` also writes over a copy that was changed by hand |
-| `assetcraft scene preview pond-fight` | The scene as a moving `.webp`, and a page of its moments. Also takes a state, `toad/croaking` |
-| `assetcraft scene place pond-fight toad=140,226` | Writes where the toad starts, and leaves the rest of the file as it is. It's what dragging it on the canvas does |
-| `assetcraft scene tune toad/croaking croak.after=300` | Writes where, when and how loud a piece of a state comes on, and leaves the rest of the file as it is |
-| `assetcraft rename <old> <new>` | Changes an ID everywhere: a collection's, an object's, a state's or a scene's |
-| `assetcraft new object:toad '{name: The toad, description: It hops.}'` | Starts a doc, or a state: `object:toad#croaking '{pieces: [{shows: object:toad#croak}]}'`. `--at 1` puts a state first. With a `type`, it's the entry of an asset that's still to be made |
-| `assetcraft change object:toad '{look: Fat.}'` | Changes these fields of a doc, a state or an asset's entry, each to all of its new value, and leaves the rest of the file as it is, with its comments. `null` takes one out, and `--at 1` puts a state first. It's refused when it breaks anything, in a scene too |
+| `assetcraft list` | Lists every object with its assets and states, and the scenes. Filter with `--collection`, `--type` and `--status`. `--type scene` lists only scenes |
+| `assetcraft show object:toad` | Shows the toad, with everything that applies to it from the project and its collections. Also takes `project`, a collection, an asset, a state, a scene, or a short name such as `toad` or `toad/croak`. `--published` leaves drafts out |
+| `assetcraft validate` | Finds mistakes in the docs, such as a broken reference, a duplicate ID or an unknown field. Exits 1 if there are any |
+| `assetcraft left` | Lists [what's still to do](checking.md#assetcraft-left) for the project, or for an object, a state or a scene |
+| `assetcraft look toad/croak` | Makes [one enlarged picture](checking.md#assetcraft-look) of every version, for an agent to look at. Also takes a state, `scene:pond-fight`, `toad`, a collection or `project` |
+| `assetcraft canvas` | Opens [the canvas](canvas.md). Start at something with `--scene pond-fight`, `--state toad/croaking` or `--show toad/croak` |
+| `assetcraft link toad/croak` | Prints [a link](canvas.md#links-from-your-agent) to it on the running canvas. Also takes a version's file, a state, `toad` or `scene:pond-fight`. `--review` links to the review |
+| `assetcraft scene preview pond-fight` | Saves a scene or a state as a moving `.webp`, with a page of its moments |
 
-`list`, `show`, `validate` and `left` take `--json`. Nothing here needs a GPU. You can
-always write in a doc yourself too, or ask your agent, which has the `assetcraft-organize` skill for it.
+**Change the docs**
 
-A project doesn't need any docs to begin with. What has none is still made, listed and
-published, and publishing the first asset of an object starts its doc.
+| Command | Does |
+| --- | --- |
+| `assetcraft init [name]` | Starts `project.md`. Use `--here` for one of several projects in a repository |
+| `assetcraft new object:toad '{name: The toad, description: It hops.}'` | Starts a file, or adds a state: `object:toad#croaking '{pieces: [{shows: object:toad#croak}]}'`. `--at 1` puts a state first. With a `type`, it adds an entry for an asset that you'll make later |
+| `assetcraft change object:toad '{look: Fat.}'` | Replaces the given fields of a file, a state or an asset's entry, and keeps everything else, including comments. `null` removes a field, and `--at 1` puts a state first. It's refused if it would break anything |
+| `assetcraft rename <old> <new>` | Changes the ID of a collection, an object, a state or a scene, everywhere |
+| `assetcraft scene place pond-fight toad=140,226` | Sets where the toad starts, like dragging it on the canvas |
+| `assetcraft scene tune toad/croaking croak.after=300` | Sets where, when and how loud a piece of a state plays |
+| `assetcraft balance toad/croak=0.5` | Sets how loud a sound is [beside the others](making.md#balance-the-sounds), everywhere it plays. Takes several at once, and lists them all without any |
+
+**Manage assets**
+
+| Command | Does |
+| --- | --- |
+| `assetcraft add sign.png --name shop/sign` | Imports a finished picture as a draft. For a sheet, add `--frame 48x32 --ms 90` |
+| `assetcraft publish toad --ready` | Publishes every asset that has exactly one draft, for an object and the assets its states use, a state, or a scene |
+| `assetcraft export` | Copies published assets to your project. Also takes an asset, an object or a collection. For one asset, `--replace` overwrites a copy that was changed by hand |
+| `assetcraft clean <file> --yes` | Deletes one draft in `.assetcraft/drafts/`. With an asset or an object, deletes all its drafts |
+| `assetcraft delete toad/croak` | Lists what would be deleted with an asset, a state, a scene or `object:toad`. `--yes` deletes it |
+
+`list`, `show`, `validate` and `left` accept `--json`.
+
+You don't need any docs to start. You can make, list and publish assets without them, and publishing an object's first asset creates its
+file. Your agent can write the rest with the `assetcraft-organize` skill.

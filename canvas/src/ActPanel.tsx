@@ -1,8 +1,9 @@
 /* At the right of the editor for one thing in a step of a scene: what one that's in it does there, or what comes on by itself. */
+import { Volume } from "./BalancePanel.tsx";
 import { canShow, isSound, refOf } from "./changing.ts";
 import { openFrom } from "./editor.ts";
 import { removeAct, setAct } from "./edits.ts";
-import { NumLater, Share } from "./Fields.tsx";
+import { NumLater } from "./Fields.tsx";
 import { Icon, Line } from "./kinds.tsx";
 import { tieOf } from "./lanes.ts";
 import { Part, Swap, Top, Way } from "./Panel.tsx";
@@ -253,9 +254,7 @@ export function AddedPanel({ scene, doc, played, step, act: spot }: Of) {
           )}
         </Part>
         {sound ? (
-          <Part title="Volume">
-            <Share name="Volume" value={added.volume ?? 1} set={(volume) => void put({ volume })} />
-          </Part>
+          <Volume where="this scene" asset={asset.id} type={asset.type} value={added.volume ?? 1} set={(volume) => void put({ volume })} />
         ) : (
           <>
             <Part title="Place">

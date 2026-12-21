@@ -127,8 +127,9 @@ describe("what's deleted on the canvas", () => {
   it("is asked about first when it has files", () => {
     deleteIt(thing("object:toad"));
     expect(now().asking).toMatchObject({ what: "delete-object", object: { id: "toad" } });
-    deleteIt(now().entries.find((e) => e.asset === CROAK)!);
-    expect(now().asking).toEqual({ what: "delete", asset: CROAK });
+    const draft = now().entries.find((e) => e.asset === CROAK && e.item.draft)!;
+    deleteIt(draft);
+    expect(now().asking).toEqual({ what: "delete", asset: CROAK, item: draft.item });
     expect(api.edit).not.toHaveBeenCalled();
   });
 });

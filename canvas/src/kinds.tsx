@@ -70,8 +70,7 @@ export function KindIcon({ type, size }: { type: AssetType; size: number }) {
 }
 
 const LINES = {
-  panelShut: "M3 3.5h14v13H3zM8 3.5v13M14 7.5L11.5 10L14 12.5",
-  panelOpen: "M3 3.5h14v13H3zM8 3.5v13M11.5 7.5L14 10L11.5 12.5",
+  foldAll: "M6 3.5L10 7.5L14 3.5M6 16.5L10 12.5L14 16.5",
   search: "M8.8 3.2a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM13 13l4 4",
   undo: "M7 4L3.5 7.5L7 11M3.5 7.5H12a4.2 4.2 0 0 1 0 8.4H8",
   flag: "M5 17V3.5h10l-2.5 3.5l2.5 3.5H5",
@@ -111,6 +110,7 @@ const LINES = {
   copy: "M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7",
   trash: "M4 5.5h12M8 5.5V3.5h4v2M5.5 5.5l.7 11h7.6l.7-11M8.4 8.5v5M11.6 8.5v5",
   pen: "M4 16l.8-3.4L13.4 4l2.6 2.6l-8.6 8.6z",
+  balance: "M5 3.5v5.5M5 13v3.5M3 11h4M10 3.5v1.5M10 9v7.5M8 7h4M15 3.5v7M15 14.5v2M13 12.5h4",
   mirror: "M10 3.5v13M7.5 6v8H3zM12.5 6v8H17z",
 };
 

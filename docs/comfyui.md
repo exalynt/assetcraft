@@ -1,44 +1,41 @@
-# ComfyUI
+# ComfyUI and its models
 
-The models run in [ComfyUI](https://www.comfy.org/download), and `assetcraft` asks it
-for things over its API. It only works while ComfyUI is running. `assetcraft` looks
-for it in the first of these that's there:
+assetcraft runs its models in [ComfyUI](https://www.comfy.org/download), through ComfyUI's API, so ComfyUI has to be running. assetcraft
+uses the first of these addresses that's set:
 
-1. `COMFYUI_URL`, for one run or one shell.
-2. The address that `assetcraft connect` saved.
-3. This computer, at <http://127.0.0.1:8188>, ComfyUI's own default.
+1. `COMFYUI_URL`, for one command or one shell
+2. The address saved with `assetcraft connect`
+3. <http://127.0.0.1:8188>, ComfyUI's default on this computer
 
-The paths below are those of ComfyUI Desktop on Windows, where it was set up, on an
-RTX 5080 with 16 GB, which Wan needs nearly all of. From WSL, ComfyUI on the same
-computer's Windows is at the default address with
-[mirrored networking](https://learn.microsoft.com/windows/wsl/networking#mirrored-mode-networking).
+The setup described here was tested with ComfyUI Desktop on Windows, on an RTX 5080 with 16 GB. The paths below are for that setup. Wan,
+the animation model, uses nearly all of that memory.
+
+**From WSL**, turn on [mirrored networking](https://learn.microsoft.com/windows/wsl/networking#mirrored-mode-networking) to reach ComfyUI
+on Windows at the default address.
 
 ## On another computer
 
-The models and the voice nodes go on the computer with ComfyUI. `assetcraft` and
-pixelfx, which needs no GPU, stay on yours.
+Install ComfyUI, the models and the voice nodes on the computer with the GPU. Install assetcraft on yours.
 
-1. Start ComfyUI with `--listen 0.0.0.0 --port 8188`, so that other computers can
-   reach it. In ComfyUI Desktop, that's **Startup arguments** on the build's page.
-2. Let port 8188 through that computer's firewall, for your own network only.
-3. On yours, say where it is. It's saved once ComfyUI answers there:
+1. Start ComfyUI with `--listen 0.0.0.0 --port 8188`, so that other computers can reach it. In ComfyUI Desktop, that's **Startup
+   arguments** on the build's page.
+2. Allow port 8188 through that computer's firewall, for your own network only.
+3. On your computer, save the address. This only works if ComfyUI answers:
 
 ```bash
 assetcraft connect 192.168.1.50:8188
-assetcraft connect          # where it's looked for, and whether it answers
-assetcraft connect --here   # back to this computer
+assetcraft connect          # show the current address, and whether ComfyUI answers
+assetcraft connect --here   # go back to this computer
 ```
 
-ComfyUI has no password, so anyone who reaches that port can use it. Never open it
-to the internet. Over Tailscale or another VPN, `--listen` can have only that
-address, with `127.0.0.1` for the computer itself: `--listen 127.0.0.1,100.64.0.5`.
-With SSH, it needn't listen to others at all, and there's nothing to say here:
-`ssh -N -L 8188:127.0.0.1:8188 you@gpu-computer`.
+**Never open this port to the internet.** ComfyUI has no password, so anyone who can reach it can use it. There are two safer options:
+
+- **Tailscale or another VPN:** listen only on the VPN address and on the computer itself, such as `--listen 127.0.0.1,100.64.0.5`.
+- **SSH:** run `ssh -N -L 8188:127.0.0.1:8188 you@gpu-computer`. ComfyUI doesn't need `--listen`, and you don't need `assetcraft connect`.
 
 ## Models
 
-Put each in the models folder, under the name given here, since `assetcraft`
-asks for it by that name. The folder is
+Put each file in ComfyUI's models folder, under exactly the name given here. The folder is
 `%LOCALAPPDATA%\Comfy-Desktop\ComfyUI-Shared\models`.
 
 | File | Get it from | License |
@@ -63,41 +60,31 @@ asks for it by that name. The folder is
 | **Music** | | |
 | `checkpoints/ace_step_1.5_turbo_aio.safetensors` | [Comfy-Org/ace_step_1.5_ComfyUI_files](https://huggingface.co/Comfy-Org/ace_step_1.5_ComfyUI_files/resolve/main/checkpoints/ace_step_1.5_turbo_aio.safetensors) | MIT code, Apache 2.0 weights |
 
-`assetcraft status` lists any it can't find for pictures, animations, sound
-effects and music, and says if the voice nodes below are missing.
+`assetcraft status` lists missing models for pictures, animations, sound effects and music, and tells you if the voice nodes are missing.
 
-Before adding a model, check that its license allows commercial use. YuE2 music,
-for one, doesn't.
+Before you add a model of your own, check that its license allows commercial use. YuE2, a music model, doesn't.
 
 ## Voices
 
-Voices use a community node pack,
-[flybirdxx/ComfyUI-Qwen-TTS](https://github.com/flybirdxx/ComfyUI-Qwen-TTS),
-at commit 6f6faee. It's code that runs on ComfyUI's computer, so read what changed before
-moving to a newer one.
+Voices use a community node pack, [flybirdxx/ComfyUI-Qwen-TTS](https://github.com/flybirdxx/ComfyUI-Qwen-TTS), at commit 6f6faee. It runs
+code on ComfyUI's computer, so read the changes before you update it.
 
-1. Clone it into `custom_nodes`, in
-   `%LOCALAPPDATA%\Comfy-Desktop\ComfyUI-Installs\ComfyUI\ComfyUI`.
-2. Add `librosa soundfile accelerate tiktoken sox onnxruntime` to ComfyUI's own
-   Python.
-3. Put these three, each a folder, in `models\qwen-tts` beside `custom_nodes`.
-   All are Apache 2.0:
-   [Qwen3-TTS-12Hz-1.7B-VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign),
-   [Qwen3-TTS-12Hz-1.7B-Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) and
-   [Qwen3-TTS-Tokenizer-12Hz](https://huggingface.co/Qwen/Qwen3-TTS-Tokenizer-12Hz).
+1. Clone it into the `custom_nodes` folder in `%LOCALAPPDATA%\Comfy-Desktop\ComfyUI-Installs\ComfyUI\ComfyUI`.
+2. Install `librosa soundfile accelerate tiktoken sox onnxruntime` in ComfyUI's own Python.
+3. Download these three folders into `models\qwen-tts`, beside `custom_nodes`. All are Apache 2.0:
+   - [Qwen3-TTS-12Hz-1.7B-VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign)
+   - [Qwen3-TTS-12Hz-1.7B-Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base)
+   - [Qwen3-TTS-Tokenizer-12Hz](https://huggingface.co/Qwen/Qwen3-TTS-Tokenizer-12Hz)
 4. Restart ComfyUI.
 
 ## Day to day
 
-- **Progress:** the Logs panel in ComfyUI's window, Ctrl+`.
-- **Memory:** models stay loaded until something else needs the room.
-  `assetcraft unload` frees the GPU now, for a game or another program.
-- **Disk:** everything `assetcraft` sends ComfyUI, and gets back, is in ComfyUI's `temp`
-  folder, which it empties when it starts and stops. `assetcraft clean --comfyui` lists
-  assetcraft's, and with `--yes` takes them and their jobs off ComfyUI's lists. Versions
-  before this one left files in `input` and `output/assetcraft`, to delete there by hand.
-- **Updates:** ComfyUI Desktop updates itself. Make one of each kind of asset
-  afterwards to check that nothing broke. The voice pack is the likeliest to,
-  since it depends on the `transformers` version.
-- **Restart** from its menu, or, at its own address:
+- **See progress** in the Logs panel of ComfyUI's window, with Ctrl+`.
+- **Free the GPU** with `assetcraft unload`. Otherwise, models stay loaded until something else needs the memory.
+- **Free disk space** with `assetcraft clean --comfyui`, which lists assetcraft's files in ComfyUI. Add `--yes` to remove them and their
+  jobs. ComfyUI also empties its `temp` folder, where they're stored, whenever it starts or stops. Older versions of assetcraft left files
+  in `input` and `output/assetcraft`, which you can delete by hand.
+- **After an update**, make one asset of each kind to check that everything still works. ComfyUI Desktop updates itself. The voice nodes
+  are the most likely to break, since they depend on the version of `transformers`.
+- **Restart ComfyUI** from its menu, or with this command, using its own address:
   `curl -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8188/v2/manager/reboot`

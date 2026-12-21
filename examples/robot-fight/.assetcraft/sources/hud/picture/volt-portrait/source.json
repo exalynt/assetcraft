@@ -1,0 +1,61 @@
+{
+ "name": "hud/volt-portrait",
+ "kind": "picture",
+ "published": "2026-12-21",
+ "from": "volt-portrait",
+ "finished": {
+  ".assetcraft/published/hud/volt-portrait.png": "c14bfd495c98e1ad9a9a036fab03359c7af268a4"
+ },
+ "file": "volt-portrait.png",
+ "recipe": [
+  {
+   "what": "volt-portrait",
+   "kind": "pixelate",
+   "from": [
+    "volt-portrait-idea-s1.png"
+   ],
+   "size": 48,
+   "tall": 44,
+   "width": null,
+   "colors": 32,
+   "palette": "volt.png",
+   "scale": 1,
+   "transparent": "auto",
+   "tolerance": 40.0,
+   "file": "volt-portrait.png"
+  },
+  {
+   "kind": "image",
+   "what": "volt-portrait-idea",
+   "file": "volt-portrait-idea-s1.png",
+   "prompt": "pixel art portrait, close-up bust of the robot in image 1, only its head and shoulders, filling the picture, facing right in three-quarter view. A heroic knight-like helmet in cobalt blue steel with a low crest and a bright glowing yellow visor, broad blue shoulder plates with silver trim. Bold thick dark outline, 3 shades to each material, light from the top left, plain flat green background, no text",
+   "lora": 1.0,
+   "seed": 1,
+   "size": [
+    1008,
+    1008
+   ],
+   "refs": [
+    "volt-2.png"
+   ],
+   "keep_box": null,
+   "keep_mask": null,
+   "model": "flux-2-klein-4b-fp8.safetensors"
+  }
+ ],
+ "files": {
+  "volt-portrait-idea-s1.png": {
+   "sha1": "eda431aeec6dc06b1637c3225c40ecf912e11ab7",
+   "only": "on the computer it was made on"
+  },
+  "volt.png": {
+   "sha1": "15793f161ff36a77669e4a4a31719aedda49ee93"
+  },
+  "volt-2.png": {
+   "sha1": "6ec307508a80315731c037603ab522916cf714d9"
+  }
+ },
+ "exported": {
+  "web/assets/hud/volt-portrait.png": "c14bfd495c98e1ad9a9a036fab03359c7af268a4"
+ }
+}

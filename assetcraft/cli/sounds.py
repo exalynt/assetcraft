@@ -13,10 +13,16 @@ app = command.app()
 
 @app.command("sfx", help="Stable Audio 3 Small SFX")
 def sfx(
-    text: Annotated[str, typer.Argument(show_default=False)],
-    name: Name, out: Out = None, n: N = 1, seed: Seed = 1, format: Format = "mp3", level: Level = LEVEL,
-    duration: Annotated[float, typer.Option("-d", "--duration", help="seconds, from 1 to 120")] = 2.0,
+    name: Name, text: Annotated[str | None, typer.Argument(help="what makes the sound, what it does, and how it ends", show_default=False)] = None,
+    out: Out = None, n: N = 1, seed: Seed = 1, format: Format = "mp3", level: Level = LEVEL,
+    duration: Annotated[float | None, typer.Option("-d", "--duration", help="seconds, from 1 to 120 (default: 2)", show_default=False)] = None,
+    like: Annotated[str | None, typer.Option("--like", metavar="SOUND", help="variations of this sound effect, a file or <object>/<asset>, for one that's "
+                                             "heard often: the same sound, a little different. As long as that one, and in its words without others")] = None,
 ):
+    if not text and not like:
+        command.wrong("Say what makes the sound, or which one it's a variation of, with --like.")
+    if like and duration:
+        command.wrong("With --like, it's as long as that sound, so leave out -d.")
     command.run(make_sfx, locals())
 
 

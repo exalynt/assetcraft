@@ -39,6 +39,8 @@ export type Asset = {
   cues: string[];
   /* The number of the frame that its doc has each on. */
   moments: Record<string, number>;
+  /* How loud a sound is in the sound balance, from 0 to 1. */
+  volume: number;
   description: string;
   items: Item[];
   /* Where the project's copy goes when it's published, without its ending. Null when the docs don't say. */

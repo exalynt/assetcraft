@@ -1,0 +1,26 @@
+{
+ "name": "volt/lets-go",
+ "kind": "voice",
+ "published": "2026-12-21",
+ "from": "lets-go",
+ "finished": {
+  ".assetcraft/published/volt/lets-go.mp3": "eea20855404c98f9a6de740d6df5e16a4692f56e"
+ },
+ "file": "lets-go-s11.mp3",
+ "recipe": [
+  {
+   "text": "Let's do this!",
+   "profile": "Robot Fight Volt knight",
+   "seed": 11,
+   "model": "Qwen3-TTS-12Hz-1.7B-Base",
+   "kind": "voice",
+   "what": "lets-go",
+   "file": "lets-go-s11.mp3",
+   "seconds": 1.01,
+   "level": -23.0
+  }
+ ],
+ "exported": {
+  "web/assets/volt/lets-go.mp3": "eea20855404c98f9a6de740d6df5e16a4692f56e"
+ }
+}
