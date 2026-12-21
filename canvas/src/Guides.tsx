@@ -140,7 +140,7 @@ export function Grid({ id, played, zoom, corner, room }: Of & { zoom: number; co
       <svg aria-hidden="true" width={room[0]} height={room[1]}>
         <path d={lines(false)} />
         <path className="named" d={lines(true)} />
-        <path className="zero" d={`M${zx} 0V${room[1]}M0 ${zy}H${room[0]}`} />
+        <path className="zero" d={`M${Math.round(zx)} 0V${room[1]}M0 ${Math.round(zy)}H${room[0]}`} />
         {point && <path className="to-it" d={`M${x} ${TOP}V${y}M${LEFT} ${y}H${x}`} />}
         {point && <circle cx={x} cy={y} r={5} />}
       </svg>

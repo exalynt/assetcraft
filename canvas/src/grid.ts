@@ -12,12 +12,12 @@ export function stepFor(zoom: number): number {
 
 export type Tick = { value: number; at: number; named: boolean };
 
-/* The lines along one side that's so long, with 0 at `zero`. */
+/* The lines along one side that's so long, with 0 at `zero`. Each is on a whole pixel of the screen, so that they all look the same between whole steps. */
 export function ticksOf(zero: number, zoom: number, long: number): Tick[] {
   const step = stepFor(zoom);
   const each = step / PARTS;
   const ticks: Tick[] = [];
   for (let n = Math.ceil(-zero / zoom / each); zero + n * each * zoom <= long; n++)
-    ticks.push({ value: n * each || 0, at: zero + n * each * zoom, named: n % PARTS === 0 });
+    ticks.push({ value: n * each || 0, at: Math.round(zero + n * each * zoom), named: n % PARTS === 0 });
   return ticks;
 }

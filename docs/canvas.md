@@ -33,10 +33,13 @@ The canvas starts empty. Add things to it from the sidebar.
 - **See what something is made of** with the round button beside it. A scene opens to its objects, an object to its [states](#states) and
   other assets, and a state to its animation, effects and sounds. *Open to* does this for everything at once. Drag something off its
   branch to keep it on the canvas by itself.
-- **Compare things** by dragging them next to each other. Everything is shown at its true size and zooms in whole steps, so pixels stay
-  sharp. *Tidy* lines everything up.
+- **Compare things** by dragging them next to each other. Everything is shown at its true size. *Tidy* lines everything up.
+- **Zoom** in small steps, such as 1.2x or 1.8x, with the buttons at the bottom, or with Ctrl and the mouse wheel. Pixels are all
+  equally large only at whole ones, such as 1x or 2x, which is what *Fit* goes to.
 - **Select something** to see its size and colors. Colors outside the palette in your docs are ringed. The selection is highlighted
   everywhere it appears, and the sidebar opens to it. *Fold all*, beside the project's name, closes the sidebar's list again.
+- **Minimize the details** with the button at their top right, to see more of the canvas. They stay that way, showing only the name of
+  whatever you select, until you maximize them.
 - **Edit a scene or an object** with *Edit* or a double-click. Double-clicking a state or an asset opens its object at that point.
 - **Hear a sound** with the play button on it. Sounds have one everywhere they're listed, also in the details and in the editor.
 - **Jump to any part of a sound** by selecting it, and clicking or dragging along its wave in the details. The buttons below that go back and
@@ -138,7 +141,7 @@ row, with a line below for each effect and sound:
   works in the scene editor too.
 - **Go through a sound** by opening it by itself, and clicking its wave in place of the picture. A sound that you select in a state or a
   step has its own wave and buttons in the panel, as in the details on the canvas.
-- **Zoom** with the buttons at the top right, or with Ctrl and the mouse wheel. Drag to move the picture. *Fit* shows all of it.
+- **Zoom** with the buttons at the top right, or with Ctrl and the mouse wheel, in the same small steps as on the canvas. Drag to move the picture. *Fit* shows all of it.
 - **Select a layer** in the list beside the picture, or click the same spot again to reach the one behind.
 - **Read positions** on the grid, which is numbered along X and Y and has a point on each axis to drag.
 

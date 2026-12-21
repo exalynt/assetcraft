@@ -28,6 +28,7 @@ import { ReviewButton } from "./ReviewButton.tsx";
 import { undo, useChosen } from "./scene.ts";
 import type { SceneNode } from "./SceneThing.tsx";
 import { add, dragEnds, dragStarts, goToScene, moved, remove, set, skip, useCanvas, zoomBy, ZOOMS } from "./store.ts";
+import { wheelSteps } from "./zoom.ts";
 import { Tools } from "./Tools.tsx";
 
 type Any = ThingNode | SceneNode | WholeNode | CardNode | LinesNode | HeadingNode;
@@ -133,16 +134,16 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
   useEffect(() => {
     const el = stage.current!;
     set({ stage: el });
-    let last = 0;
-    // Zooming goes by whole steps, which React Flow's own doesn't.
+    const stepOf = wheelSteps();
+    // Zooming goes by the steps in zoom.ts, which React Flow's own doesn't.
     const wheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       e.stopPropagation();
-      if (e.timeStamp - last < 140) return;
-      last = e.timeStamp;
+      const by = stepOf(e);
+      if (!by) return;
       const { left, top } = el.getBoundingClientRect();
-      zoomBy(e.deltaY < 0 ? 1 : -1, { x: e.clientX - left, y: e.clientY - top });
+      zoomBy(by, { x: e.clientX - left, y: e.clientY - top });
     };
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !(e.target as HTMLElement).closest("input, textarea")) {

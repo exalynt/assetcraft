@@ -712,8 +712,21 @@ p {
 .details header > .tool:first-child {
   margin-left: -10px;
 }
-.details header > .tool:last-child {
+.details header > .folds {
   margin-left: auto;
+}
+.details header > .folds + .tool {
+  margin-left: -7px;
+}
+.details header > .name {
+  color: var(--ink);
+  font-size: 14px;
+}
+/* Its buttons stay where they were, since it's at the right. */
+.details.minimized {
+  width: auto;
+  max-width: 100%;
+  padding-bottom: 12px;
 }
 .facts {
   margin-top: -8px;
@@ -1190,9 +1203,10 @@ p {
   background: var(--line);
 }
 .zoom {
-  min-width: 30px;
+  min-width: 44px;
   text-align: center;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .nothing {
   position: absolute;

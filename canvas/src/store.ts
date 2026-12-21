@@ -2,6 +2,7 @@
 import type { ReactFlowInstance } from "@xyflow/react";
 import { create } from "zustand";
 import * as api from "./api.ts";
+import { useGuides } from "./guides.ts";
 import {
   bounds,
   called,
@@ -37,10 +38,11 @@ import {
 } from "./layout.ts";
 import { bothBack, withTried, type Over } from "./saving.ts";
 import { lined, type Level, type Status } from "./tree.ts";
+import { nextStep } from "./zoom.ts";
 import type { Use } from "./api.ts";
 import type { Asset, AssetType, Entry, Game, GameObject, Item, Mode, Ref, Scene, Stood, Thing } from "./types.ts";
 
-/* Only whole steps, so that a pixel of the art is always as large as the one beside it. */
+/* What it goes to by itself. Only whole steps, so that a pixel of the art is as large as the one beside it. Zooming by hand goes by the smaller ones in zoom.ts. */
 export const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 6, 8];
 const BAR = 64; // screen pixels at the bottom, where the tools are
 const DETAILS = 332; // screen pixels at the right, where the details are. As in style.css
@@ -148,10 +150,10 @@ const now = useCanvas.getState;
 
 // ---------------------------------------------------------------- the view
 
-/* What's free of the canvas: it goes under the tools, and under the details of what's selected when there's room for those beside it. */
+/* What's free of the canvas: it goes under the tools, and under the details of what's selected when there's room for those beside it, unless they're minimized. */
 const size = () => {
   const [wide, high] = [now().stage?.clientWidth || 1100, now().stage?.clientHeight || 800];
-  return { w: now().selected.length && wide >= 820 ? wide - DETAILS : wide, h: high - BAR };
+  return { w: now().selected.length && useGuides.getState().details && wide >= 820 ? wide - DETAILS : wide, h: high - BAR };
 };
 
 /* What's in sight, in the game's own pixels. */
@@ -163,16 +165,25 @@ function view(): Box {
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* `glides` there when what's seen changes, so that it's clear where it went. */
-const look = (x: number, y: number, zoom: number, glides = false) =>
+const look = (x: number, y: number, zoom: number, glides = false) => {
+  aim = zoom;
   void now().flow?.setViewport({ x: Math.round(x), y: Math.round(y), zoom }, glides && !calm() ? { duration: 220 } : undefined);
+};
 
-/* The nearest whole step, for when it's still gliding between two. */
-const whole = (zoom: number) => ZOOMS.reduce((best, z) => (Math.abs(z - zoom) < Math.abs(best - zoom) ? z : best));
+/* How large it was made last, for when it's still gliding there. Null until then. */
+let aim: number | null = null;
+const zoomNow = () => aim ?? now().flow?.getViewport().zoom ?? 2;
 
 /* As large as this goes by whole steps, in the middle of the view. */
 const most = (box: Box, beside = 32, above = 24) => {
   const { w, h } = size();
   return ZOOMS.findLast((z) => box.w * z <= w - beside && box.h * z <= h - above) ?? ZOOMS[0];
+};
+
+/* This zoom when all of it fits then, also between two whole steps, or else as large as it goes. */
+const upTo = (zoom: number, box: Box, beside: number, above: number) => {
+  const { w, h } = size();
+  return box.w * zoom <= w - beside && box.h * zoom <= h - above ? zoom : Math.min(zoom, most(box, beside, above));
 };
 
 /* All of it, as large as it goes. With `home`, no smaller than that, starting from the top left when there's more. */
@@ -226,9 +237,8 @@ function focus(paths: string[]) {
   const { things, layout, flow } = now();
   const box = bounds(things, layout, paths, true);
   if (!box || !flow) return;
-  const before = whole(flow.getViewport().zoom);
   const { w, h } = size();
-  const zoom = Math.min(Math.max(before, 1), most(box, 48, AROUND.above + AROUND.below));
+  const zoom = upTo(Math.max(zoomNow(), 1), box, 48, AROUND.above + AROUND.below);
   look((w - box.w * zoom) / 2 - box.x * zoom, Math.max(AROUND.above, (h - box.h * zoom) / 2) - box.y * zoom, zoom, true);
 }
 
@@ -237,7 +247,7 @@ export function zoomBy(step: 1 | -1, at?: Pos) {
   const { flow } = now();
   if (!flow) return;
   const { x, y, zoom } = flow.getViewport();
-  const next = step > 0 ? ZOOMS.find((z) => z > zoom + 0.001) : ZOOMS.findLast((z) => z < zoom - 0.001);
+  const next = nextStep(zoom, step, ZOOMS[0], ZOOMS.at(-1)!);
   if (!next) return;
   const { w, h } = size();
   const c = at ?? { x: w / 2, y: h / 2 };
@@ -250,8 +260,8 @@ function reveal(paths: string[]) {
   const box = bounds(things, layout, paths);
   if (!box || !flow) return;
   const at = flow.getViewport();
-  const zoom = whole(at.zoom);
-  if (most(box, 48, AROUND.above) < zoom) return focus(paths);
+  const zoom = zoomNow();
+  if (upTo(zoom, box, 48, AROUND.above) < zoom) return focus(paths);
   const { w, h } = size();
   const into = (from: number, start: number, length: number, room: number, before: number) =>
     Math.max(Math.min(from, room - 12 - (start + length) * zoom), before - start * zoom);
@@ -264,7 +274,7 @@ function revealOpen(path: string) {
   const [box, own] = [bounds(things, layout, [path]), bounds(things, layout, [path], true)];
   if (!box || !own || !flow) return;
   const { w, h } = size();
-  const zoom = Math.max(1, Math.min(whole(flow.getViewport().zoom), most(box, 48, AROUND.above + 12)));
+  const zoom = Math.max(1, upTo(zoomNow(), box, 48, AROUND.above + 12));
   const room = h - AROUND.above - 12;
   if (box.h * zoom <= room && box.w * zoom <= w - 48) return reveal([path]);
   const top = Math.max(box.y, Math.min(own.y + own.h / 2 - room / zoom / 2, box.y + box.h - room / zoom));

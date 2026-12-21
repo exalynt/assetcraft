@@ -4,6 +4,7 @@ import { Line } from "./kinds.tsx";
 import { here, levelsOf, type Level } from "./layout.ts";
 import { undo } from "./scene.ts";
 import { expandTo, fit, removeAll, tidy, useCanvas, zoomBy } from "./store.ts";
+import { zoomName } from "./zoom.ts";
 
 export function Tools() {
   const layout = useCanvas((s) => s.layout);
@@ -63,5 +64,5 @@ function OpenTo() {
 
 function ZoomNow() {
   const zoom = useViewportStore((s) => s.transform[2]);
-  return <span className="zoom">{zoom < 1 ? `1/${Math.round(1 / zoom)}` : zoom}x</span>;
+  return <span className="zoom">{zoomName(zoom)}</span>;
 }

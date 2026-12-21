@@ -1,4 +1,5 @@
 import { Thumb } from "./Frames.tsx";
+import { turn, useGuides } from "./guides.ts";
 import { Listen } from "./HearIt.tsx";
 import { Icon, Line, oneOf } from "./kinds.tsx";
 import { idAt, isEntry, isScene, isSet, isState, isWhole, kindOf, nameOf } from "./layout.ts";
@@ -18,7 +19,7 @@ function sizeOf({ item }: Entry) {
   return `${p.w}×${p.h}${p.steps.length ? `, ${p.steps.length} frames` : ""}`;
 }
 
-/* What's selected, over the right side of the canvas: one thing in full, what a scene is made of, or the colors that a few of them have. */
+/* What's selected, over the right side of the canvas: one thing in full, what a scene is made of, or the colors that a few of them have. Minimized, it's only the name, whatever is selected next. */
 export function Details() {
   const selected = useCanvas((s) => s.selected);
   const all = useCanvas((s) => s.things);
@@ -27,11 +28,12 @@ export function Details() {
   const picked = all.filter((e) => ids.has(e.id));
   const [one] = picked;
   const dragging = useCanvas((s) => s.dragging);
+  const open = useGuides((s) => s.details);
   if (!picked.length) return null;
   return (
-    <section aria-label="Selected" className={`details${scene || isWhole(one) ? " inside" : ""}${dragging ? " away" : ""}`}>
-      <Top one={picked.length === 1 ? one : null} />
-      {picked.length > 1 ? (
+    <section aria-label="Selected" className={`details${scene || isWhole(one) ? " inside" : ""}${dragging ? " away" : ""}${open ? "" : " minimized"}`}>
+      <Top picked={picked} open={open} />
+      {!open ? null : picked.length > 1 ? (
         <Few picked={picked} />
       ) : isEntry(one) ? (
         <One entry={one} />
@@ -46,25 +48,40 @@ export function Details() {
   );
 }
 
-/* What kind of thing it is, with the way back from an object to the scene that it was picked in. */
-function Top({ one }: { one: Thing | null }) {
+/* What kind of thing it is, with the way back from an object to the scene that it was picked in. While it's minimized, it's the name instead. */
+function Top({ picked, open }: { picked: Thing[]; open: boolean }) {
+  const one = picked.length === 1 ? picked[0] : null;
   const game = useCanvas((s) => s.game!);
   const inScene = useScene((s) => s.picked);
   const from = one && isScene(one) && !isState(one.scene) && inScene ? one.scene : null;
   const object = from && game.objects.find((o) => o.id === inScene!.object);
   const kind = object ? (isSet(game, object) ? "set" : "object") : one && kindOf(one);
+  const name = from ? (object?.name ?? inScene!.object) : one ? nameOf(one) : `${picked.length} selected`;
   return (
     <header>
-      {from && (
+      {open && from && (
         <button type="button" className="tool round" aria-label={`Back to ${from.name}`} data-tip={`Back to ${from.name}`} onClick={() => pick(null)}>
           <Line name="back" size={18} />
         </button>
       )}
       {kind && <Icon of={kind} size={18} />}
-      <span>
-        {kind && oneOf(kind)}
-        {from ? ` in ${from.name}` : one && isEntry(one) ? ` of ${one.object.name}` : ""}
-      </span>
+      {open ? (
+        <span>
+          {kind && oneOf(kind)}
+          {from ? ` in ${from.name}` : one && isEntry(one) ? ` of ${one.object.name}` : ""}
+        </span>
+      ) : (
+        <strong className="name">{name}</strong>
+      )}
+      <button
+        type="button"
+        className="tool round folds"
+        aria-label={open ? "Minimize" : "Maximize"}
+        data-tip={open ? "Minimize" : "Maximize"}
+        onClick={() => turn("details")}
+      >
+        <Line name={open ? "minus" : "down"} size={18} />
+      </button>
       <button type="button" className="tool round" aria-label="Close" data-tip="Close" onClick={() => set({ selected: [] })}>
         <Line name="close" size={18} />
       </button>

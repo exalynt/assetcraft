@@ -1,5 +1,5 @@
 /*
- * The large picture in the editor. It starts as large as it fits, and goes by whole steps, so that a pixel of the art is as large as the one beside it.
+ * The large picture in the editor. It starts as large as it fits by a whole step, so that a pixel of the art is as large as the one beside it, and zooms by small ones.
  * As on the canvas, Ctrl and the wheel zoom, and the wheel by itself moves it. So does dragging it anywhere but on something that can be moved.
  */
 import {
@@ -25,7 +25,7 @@ import { Screen } from "./Screen.tsx";
 import { Sign } from "./Sign.tsx";
 import { useCanvas } from "./store.ts";
 import type { Entry, Played } from "./types.ts";
-import { fitted, heldIn, movedBy, stepFrom, zoomedTo, type View } from "./zoom.ts";
+import { fitted, heldIn, movedBy, stepFrom, wheelSteps, zoomedTo, zoomName, type View } from "./zoom.ts";
 
 /* How much room there is in something, in screen pixels. */
 export function useRoom<T extends HTMLElement>(): [RefObject<T | null>, [number, number]] {
@@ -155,7 +155,7 @@ function Large({ id, name, played, size, drawn, room }: Shows) {
           >
             <Line name="minus" size={19} />
           </button>
-          <span className="zoom">{zoom < 1 ? `1/${Math.round(1 / zoom)}` : zoom}x</span>
+          <span className="zoom">{zoomName(zoom)}</span>
           <button
             type="button"
             className="tool square"
@@ -185,9 +185,9 @@ function Ground({ view, go, zoomBy, children }: Moves) {
   const [moving, setMoving] = useState(false);
   const moved = useRef(false);
 
-  const zooms = useEffectEvent((e: WheelEvent) => {
+  const zooms = useEffectEvent((e: WheelEvent, by: 1 | -1) => {
     const { left, top, width, height } = ref.current!.getBoundingClientRect();
-    zoomBy(e.deltaY < 0 ? 1 : -1, [e.clientX - left - width / 2, e.clientY - top - height / 2]);
+    zoomBy(by, [e.clientX - left - width / 2, e.clientY - top - height / 2]);
   });
   const scrolls = useEffectEvent((e: WheelEvent) => {
     const [x, y] = e.shiftKey && !e.deltaX ? [e.deltaY, 0] : [e.deltaX, e.deltaY];
@@ -195,14 +195,13 @@ function Ground({ view, go, zoomBy, children }: Moves) {
   });
   useEffect(() => {
     const el = ref.current!;
-    let last = 0;
+    const stepOf = wheelSteps();
     const wheel = (e: WheelEvent) => {
       e.preventDefault(); // or the browser zooms the whole page, which React's own listener can't stop
       if (from.current) return;
       if (!e.ctrlKey && !e.metaKey) return scrolls(e);
-      if (e.timeStamp - last < 140) return;
-      last = e.timeStamp;
-      zooms(e);
+      const by = stepOf(e);
+      if (by) zooms(e, by);
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
