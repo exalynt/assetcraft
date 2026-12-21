@@ -1,39 +1,54 @@
 /*
  * Where things are on the canvas. It's all in the game's own pixels, and none of
  * it knows about React or the page, so it can be tested by itself.
+ *
+ * What's put on the canvas has a place there. Any of it can be opened, to show what it's made of in a frame
+ * under it: a scene its objects, an object its states and assets, a state its pieces, and an animation its frames.
+ * What's in a frame can be opened too. It has no place of its own, so the same thing can be in several.
  */
-import type { Asset, AssetType, Entry, Game, GameObject, Level, Ref, Scene, State, Stood, Thing } from "./types.ts";
+import type { Entry, Game, Mode, Lead, Ref, Scene, State, Stood, Thing, Whole } from "./types.ts";
+import type { Lined } from "./tree.ts";
 
 export type Pos = { x: number; y: number };
-export type Box = Pos & { w: number; h: number };
-export type Heading = Pos & { id: string; name: string; type?: AssetType | Level; ids: string[] };
-/* An open sprite sheet: how far under its sprite it is, and how much what's below moved to make room. */
-export type Sheet = { dy: number; room: number };
-/* What's sorted by: "collection", "object", "type", or "kind:level" for the groups whose kind is level. */
+export type Size = { w: number; h: number };
+export type Box = Pos & Size;
+export type Heading = Pos & { id: string; name: string; type?: "scene" | "object"; ids: string[] };
+/* An open one: how far under it its frame is, and how far down it moved what was in the way. */
+export type Opened = { dy: number; moved: Record<string, number> };
+/* What the objects are grouped by: nothing, "collection", or "kind:level" for the groups whose kind is level. */
 export type By = string;
-export type Show = "all" | "working" | "published";
+export type Show = "all" | "drafts" | "published";
 
 export type Layout = {
+  /* Where each thing is. Whatever isn't here isn't on the canvas. */
   pos: Record<string, Pos>;
-  /* Taken off the canvas. Whatever isn't here is on it, so something new is too. */
+  /* The versions that aren't on it, of an asset that has others there. One in neither is new, and goes beside those. */
   off: Record<string, true>;
-  sheet: Record<string, Sheet>;
+  /* By the thing's path: its ID, after those of all that it's in. */
+  opened: Record<string, Opened>;
+  /* Only Tidy makes these. */
   heads: Heading[];
-  /* Whether everything is still where Tidy put it. Then it's kept tidy as things change. */
-  tidy: boolean;
   by: By;
   show: Show;
 };
 
 export const LABEL = 14; // the room for a name under each thing
-export const HEAD: { w: number; h: number } = { w: 70, h: 14 };
-export const SOUND = { w: 96, h: 22 };
+export const NAME = 26; // the same in a frame, where names are shown from 1x
+export const HEAD: Size = { w: 70, h: 14 };
+export const SOUND: Size = { w: 96, h: 22 };
+export const TILE = 38; // one of the few assets that stand for an object without a look of its own
+const PAD = 10; // around what's in a frame
 const UNSIZED: [number, number] = [160, 90]; // a scene that doesn't say how big it is
 const BIG = 400; // a picture larger than this isn't at its true size yet, so it's shown smaller
-const ROWS: AssetType[] = ["sprite", "animation", "effect", "ui", "sfx", "music", "voice", "backdrop"];
-export const TYPES: AssetType[] = ["sprite", "animation", "effect", "backdrop", "ui", "sfx", "music", "voice"];
 
-export const empty = (by: By): Layout => ({ pos: {}, off: {}, sheet: {}, heads: [], tidy: true, by, show: "all" });
+export const empty = (by: By = ""): Layout => ({ pos: {}, off: {}, opened: {}, heads: [], by, show: "all" });
+
+/* A thing in a frame goes by its path, which starts with what's on the canvas itself. */
+const IN = ">";
+export const pathIn = (path: string, id: string) => `${path}${IN}${id}`;
+export const idAt = (path: string) => path.slice(path.lastIndexOf(IN) + 1);
+export const rootOf = (path: string) => path.split(IN)[0];
+export const isInside = (path: string) => path.includes(IN);
 
 // ---------------------------------------------------------------- what there is
 
@@ -49,7 +64,7 @@ export function entriesOf(game: Game): Entry[] {
 }
 
 /* Whether it's the reference of what can be played on the canvas: a scene, or a state of an object. */
-export const canPlay = (id: string): id is Ref => id.startsWith("scene:") || id.startsWith("object:");
+export const canPlay = (id: string): id is Ref => id.startsWith("scene:") || (id.startsWith("object:") && id.includes("#"));
 export const isState = (s: Scene | State): s is State => "object" in s;
 
 /* The states and the scenes, which are shown and played in the same way. */
@@ -59,221 +74,257 @@ export function scenesOf(game: Game): Stood[] {
     const [w, h] = scene.newest.size ?? UNSIZED;
     const all = [...(scene.newest.still ?? []), ...(scene.newest.script?.tracks ?? []), ...(scene.newest.script?.sounds ?? [])];
     const uses = [...new Set(all.map((t) => t.asset))].flatMap((id) => assets.get(id) ?? []);
-    return { id: scene.ref, scene, w, h, working: uses.some((a) => a.working), published: uses.some((a) => a.items.some((i) => !i.draft)) };
+    return { id: scene.ref, scene, w, h, hasDrafts: uses.some((a) => a.hasDrafts), published: uses.some((a) => a.items.some((i) => !i.draft)) };
   });
 }
 
-export const isScene = (e: Thing): e is Stood => "scene" in e;
-export const isEntry = (e: Thing): e is Entry => !isScene(e);
-export const nameOf = (e: Thing) => (isScene(e) ? e.scene.name : e.item.name);
-/* What a thing is a version of. A scene has none, so it's only itself. */
-export const baseOf = (e: Thing) => (isScene(e) ? e.id : e.asset.id);
+/* The objects that there's anything of here. Each looks like its first state, or else its sprite, or else a few of its assets. */
+export function wholesOf(game: Game, entries: Entry[], scenes: Stood[]): Whole[] {
+  return game.objects.flatMap((object) => {
+    const mine = entries.filter((e) => e.object === object);
+    const states = scenes.filter((s) => isState(s.scene) && s.scene.object === object.id);
+    if (!mine.length && !states.length) return [];
+    const lead = { newest: leadOf(mine, states, "newest"), published: leadOf(mine, states, "published") };
+    const [a, b] = [sizeOf(lead.newest), sizeOf(lead.published)];
+    const about = { hasDrafts: mine.some((e) => e.item.draft), published: mine.some((e) => !e.item.draft) };
+    return [{ id: `object:${object.id}`, object, lead, w: Math.max(a.w, b.w), h: Math.max(a.h, b.h), ...about }];
+  });
+}
 
-export const moves = (e: Thing): e is Entry => !isScene(e) && !!e.item.picture && e.item.picture.steps.length > 0;
+const LOOKS = ["sprite", "backdrop", "animation"] as const;
+
+function leadOf(entries: Entry[], states: Stood[], mode: Mode): Lead {
+  const state = states.find((s) => mode === "newest" || s.published);
+  if (state) return state;
+  const one = [...Map.groupBy(entries, (e) => e.asset).values()].flatMap((versions) => versionFor(versions, mode) ?? []);
+  return LOOKS.map((t) => one.find((e) => e.asset.type === t)).find((e) => !!e) ?? one.slice(0, 4);
+}
+
+export function sizeOf(lead: Lead): Size {
+  if (!Array.isArray(lead)) return { w: lead.w, h: lead.h };
+  return { w: lead.length > 1 ? 2 * TILE : TILE, h: lead.length > 2 ? 2 * TILE : TILE };
+}
+
+/* The one of these versions that a state or a scene would show. */
+const versionFor = (versions: Entry[], mode: Mode) =>
+  mode === "published" ? versions.find((e) => !e.item.draft) : (versions.find((e) => e.item.draft) ?? versions[0]);
+export const modeFor = (show: Show): Mode => (show === "published" ? "published" : "newest");
+
+export const isScene = (e: Thing): e is Stood => "scene" in e;
+export const isEntry = (e: Thing): e is Entry => "item" in e;
+export const isWhole = (e: Thing): e is Whole => "lead" in e;
+/* In its object's frame, a state goes by its name without that object's. */
+export const shortOf = (e: Thing) => (isScene(e) && isState(e.scene) ? e.scene.short : nameOf(e));
+export const nameOf = (e: Thing) => (isScene(e) ? e.scene.name : isWhole(e) ? e.object.name : e.item.name);
+/* What a thing is a version of. Only an asset has versions, so the others are only themselves. */
+export const baseOf = (e: Thing) => (isEntry(e) ? e.asset.id : e.id);
+
+export const moves = (e: Thing): e is Entry => isEntry(e) && !!e.item.picture && e.item.picture.steps.length > 0;
 /* What other things are put on, to see them there. */
 export function isUnder(e: Thing): boolean {
   if (isEntry(e)) return e.asset.type === "backdrop";
+  if (isWhole(e)) return !Array.isArray(e.lead.newest) && isUnder(e.lead.newest);
   return !isState(e.scene) || !!e.scene.newest.objects?.[0]?.shows.endsWith("/backdrop");
 }
 
-/* With "working", an asset that's being worked on has its published one beside its versions, to compare. */
+/* With "drafts", an asset that has any has its published one beside them, to compare. */
 export function isShown(e: Thing, show: Show): boolean {
   if (show === "all") return true;
-  if (isScene(e)) return show === "working" ? e.working : e.published;
-  return show === "working" ? e.asset.working : !e.item.draft;
+  if (isEntry(e)) return show === "drafts" ? e.asset.hasDrafts : !e.item.draft;
+  return show === "drafts" ? e.hasDrafts : e.published;
 }
 
-export const here = <T extends Thing>(entries: T[], l: Layout): T[] => entries.filter((e) => !l.off[e.id] && l.pos[e.id] && isShown(e, l.show));
+export const here = <T extends Thing>(things: T[], l: Layout): T[] => things.filter((e) => l.pos[e.id] && isShown(e, l.show));
 
-/* Every way there is to sort this game, with the one that says the most about it first. */
-export function waysToSort(game: Game): { by: By; name: string }[] {
-  const kinds = [...new Set(game.groups.map((g) => g.kind))];
-  return [
-    ...(game.collections.length > 1 ? [{ by: "collection", name: "Collection" }] : []),
-    ...kinds.map((k) => ({ by: `kind:${k}`, name: k[0].toUpperCase() + k.slice(1) })),
-    { by: "object", name: "Object" },
-    { by: "type", name: "Type" },
-    ...(game.collections.length === 1 ? [{ by: "collection", name: "Collection" }] : []),
-  ];
-}
+// ---------------------------------------------------------------- what it's made of
 
-/* Whether all the words that are searched for are somewhere in what's said of it. */
-export function said(query: string, about: (string | null | undefined)[]): boolean {
-  const text = about.join(" ").toLowerCase();
-  return query
-    .toLowerCase()
-    .split(/\s+/)
-    .every((word) => text.includes(word));
-}
+type Index = { byId: Map<string, Thing>; versions: Map<string, Entry[]>; states: Map<string, Stood[]>; assets: Map<string, Entry[]> };
+const indexes = new WeakMap<Thing[], Index>();
 
-/* Those of these scenes or states that are looked for, by their ID, their name and what's said of them, and by whoever is in them. */
-export function lookedFor<T extends Scene>(game: Game, query: string, all: T[]): T[] {
-  const names = new Map(game.objects.map((o) => [o.id, o.name]));
-  const within = (s: Scene) => game.collections.find((c) => c.id === s.collection)?.name;
-  const what = (s: Scene) => (isState(s) ? "object states" : "scenes");
-  return all.filter((s) => said(query, [s.id, s.name, s.description, what(s), within(s), ...s.uses.flatMap((o) => [o, names.get(o)])]));
-}
-
-/* A sound is only heard, and a backdrop or the weather is only where it is. */
-const STANDS: AssetType[] = ["sprite", "animation", "ui"];
-
-/* The objects that a scene is about: those that stand in it, or else all of them. */
-export function aboutOf(game: Game, scene: Scene): string[] {
-  const type = new Map(game.assets.map((a) => [a.id, a.type]));
-  const all = scene.newest.objects ?? [];
-  const stands = all.filter((o) => STANDS.includes(type.get(o.shows)!));
-  const found = [...new Set((stands.length ? stands : all).map((o) => o.object))];
-  return found.length ? found : scene.uses;
-}
-
-export type Section = { id: string; name: string; level: Level; type?: AssetType; assets: Asset[]; scenes: (Scene | State)[] };
-
-/* Everything under its headings: the scenes, then each object with its states, and then the assets. No ID has a colon, so none is used twice. */
-export function sections(game: Game, by: By, names: Record<AssetType, string>): Section[] {
-  const states = Map.groupBy(game.states, (s) => s.object);
-  const each = game.objects.map((o): Section => ({ id: `:object/${o.id}`, name: o.name, level: "object", assets: [], scenes: states.get(o.id) ?? [] }));
-  return [...scenesUnder(game, by), ...each, ...assetsUnder(game, by, names)];
-}
-
-/* A scene is under its collection, or the group that all it's about is in. When there's none, it's with the others like it. */
-function scenesUnder(game: Game, by: By): Section[] {
-  const kind = by.startsWith("kind:") ? by.slice(5) : null;
-  const groups = new Map(game.objects.map((o) => [o.id, o.groups]));
-  const all = (s: Scene, group: string) => aboutOf(game, s).length > 0 && aboutOf(game, s).every((o) => groups.get(o)?.includes(group));
-  let found: { id: string; name: string; scenes: Scene[] }[] = [];
-  if (kind) found = game.groups.filter((g) => g.kind === kind).map((g) => ({ id: g.id, name: g.name, scenes: game.scenes.filter((s) => all(s, g.id)) }));
-  else if (by === "collection" && game.collections.length > 1)
-    found = game.collections.map((c) => ({ id: c.id, name: c.name, scenes: game.scenes.filter((s) => s.collection === c.id) }));
-  const placed = new Set(found.flatMap((s) => s.scenes));
-  found.unshift({ id: "", name: "Scenes", scenes: game.scenes.filter((s) => !placed.has(s)) });
-  return found.filter((s) => s.scenes.length).map((s) => ({ ...s, id: `:scene/${s.id}`, level: "scene", assets: [] }));
-}
-
-/* The assets of an object that's in two levels are under both, and what has none comes last. */
-function assetsUnder(game: Game, by: By, names: Record<AssetType, string>): Section[] {
-  const objects = new Map(game.objects.map((o) => [o.id, o]));
-  const of = (id: string, name: string, has: (object: GameObject) => boolean): Section => ({
-    ...{ id, name, level: "asset", scenes: [] },
-    assets: game.assets.filter((a) => has(objects.get(a.object)!)),
-  });
-  let found: Section[];
-  if (by === "type")
-    found = TYPES.map((t) => ({ ...of(t, names[t], () => true), type: t })).map((s) => ({ ...s, assets: s.assets.filter((a) => a.type === s.type) }));
-  else if (by === "object") found = game.objects.map((o) => of(o.id, o.name, (one) => one === o));
-  else {
-    const kind = by.startsWith("kind:") ? by.slice(5) : null;
-    if (kind) found = game.groups.filter((g) => g.kind === kind).map((g) => of(g.id, g.name, (o) => o.groups.includes(g.id)));
-    else found = game.collections.map((c) => of(c.id, c.name, (o) => o.collection === c.id));
-    const inside = new Set(found.flatMap((s) => s.assets));
-    found.push({ ...of("", kind ? `No ${kind}` : "No collection", () => true), assets: game.assets.filter((a) => !inside.has(a)) });
+function indexOf(things: Thing[]): Index {
+  let index = indexes.get(things);
+  if (!index) {
+    const entries = things.filter(isEntry);
+    index = {
+      byId: new Map(things.map((e) => [e.id, e])),
+      versions: Map.groupBy(entries, (e) => `object:${e.asset.object}#${e.asset.name}`),
+      states: Map.groupBy(things.filter(isScene), (s) => (isState(s.scene) ? s.scene.object : "")),
+      assets: Map.groupBy(entries, (e) => e.asset.object),
+    };
+    indexes.set(things, index);
   }
-  return found.filter((s) => s.assets.length).map((s) => ({ ...s, assets: inRows(s.assets) }));
+  return index;
 }
 
-const inRows = (assets: Asset[]) => ROWS.flatMap((t) => assets.filter((a) => a.type === t));
+export const thingAt = (things: Thing[], path: string) => indexOf(things).byId.get(idAt(path));
+
+/* The things that this one is put together from, one level down. An animation has frames, which are no things. */
+export function partsOf(things: Thing[], e: Thing, show: Show): Thing[] {
+  const { byId, versions, states, assets } = indexOf(things);
+  if (isEntry(e)) return [];
+  if (isWhole(e)) {
+    const mine = states.get(e.object.id) ?? [];
+    // What's in one of its states is found there.
+    const inState = new Set(mine.flatMap((s) => piecesOf(s.scene)));
+    const rest = (assets.get(e.object.id) ?? []).filter((a) => !inState.has(`object:${a.asset.object}#${a.asset.name}`));
+    return [...mine, ...rest].filter((p) => isShown(p, show));
+  }
+  if (isState(e.scene)) return [...new Set(piecesOf(e.scene))].flatMap((ref) => versionFor(versions.get(ref) ?? [], modeFor(show)) ?? []);
+  return e.scene.uses.flatMap((o) => byId.get(`object:${o}`) ?? []).filter((p) => isShown(p, show));
+}
+const piecesOf = (s: Scene | State) => (isState(s) ? s.pieces.map((p) => p.shows) : []);
+
+/* How many things or frames it opens to. With none, it can't be opened. */
+export const countOf = (things: Thing[], e: Thing, show: Show) => (moves(e) ? e.item.picture!.steps.length : partsOf(things, e, show).length);
+
+/* What's in the frame of an open one. Places are from the frame's own corner. */
+type Inner = Size & { parts: (Pos & Held)[]; sheet: Entry | null };
+type Held = { thing: Thing; path: string; inner: Inner | null };
+
+function innerOf(things: Thing[], l: Layout, path: string, e: Thing): Inner | null {
+  if (!l.opened[path]) return null;
+  if (moves(e)) return { w: e.item.picture!.cols * e.w, h: e.item.picture!.rows * e.h, parts: [], sheet: e };
+  const held = partsOf(things, e, l.show).map((thing): Held => {
+    const at = pathIn(path, thing.id);
+    return { thing, path: at, inner: innerOf(things, l, at, thing) };
+  });
+  if (!held.length) return null;
+  const { at, w, h } = pack(held, wideFor(held), true);
+  return { w: w + 2 * PAD, h: h + 2 * PAD, parts: held.map((one, n) => ({ ...one, x: at[n].x + PAD, y: at[n].y + PAD })), sheet: null };
+}
+
+export type Laid = Box & { path: string; thing: Thing; depth: number };
+/* The frame of an open one, by that one's path. `up` is how far under it the frame is, and `at` where the line between them goes, from the frame's side. */
+export type Frame = Box & { path: string; depth: number; sheet: Entry | null; up: number; at: number };
+type All = { things: Laid[]; frames: Frame[]; paths: Map<string, string> };
+
+let last: { things: Thing[]; layout: Layout; all: All } | null = null;
+
+/* Everything that's seen on the canvas and where, with what's in frames. `paths` finds a thing by its ID, by itself before in a frame. */
+export function laid(things: Thing[], l: Layout): All {
+  if (last?.things === things && last.layout === l) return last.all;
+  const all: All = { things: [], frames: [], paths: new Map() };
+  const lay = (e: Thing, path: string, at: Pos, inner: Inner | null, dy: number, depth: number) => {
+    all.things.push({ ...at, w: e.w, h: e.h, path, thing: e, depth });
+    if (!inner) return;
+    const corner = { x: at.x, y: at.y + e.h + dy };
+    all.frames.push({ ...corner, w: inner.w, h: inner.h, path, depth, sheet: inner.sheet, up: dy, at: Math.min(e.w, inner.w) / 2 });
+    for (const p of inner.parts) lay(p.thing, p.path, { x: corner.x + p.x, y: corner.y + p.y }, p.inner, NAME, depth + 1);
+  };
+  for (const e of here(things, l)) lay(e, e.id, l.pos[e.id], innerOf(things, l, e.id, e), l.opened[e.id]?.dy ?? LABEL, 0);
+  for (const one of all.things.toSorted((a, b) => a.depth - b.depth)) if (!all.paths.has(one.thing.id)) all.paths.set(one.thing.id, one.path);
+  last = { things, layout: l, all };
+  return all;
+}
 
 // ---------------------------------------------------------------- how much room they take
 
 export const hits = (a: Box, b: Box, gap = 0) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 
-const sheetSize = (e: Entry) => ({ w: e.item.picture!.cols * e.w, h: e.item.picture!.rows * e.h });
+const bare = (l: Layout, e: Thing): Box => ({ ...l.pos[e.id], w: e.w, h: e.h });
+const named = (l: Layout, e: Thing): Box => ({ ...l.pos[e.id], w: e.w, h: e.h + LABEL });
 
-export function stripOf(l: Layout, e: Thing): Box | null {
-  const open = l.sheet[e.id];
-  const at = l.pos[e.id];
-  return open && at && moves(e) ? { x: at.x, y: at.y + e.h + open.dy, ...sheetSize(e) } : null;
-}
-
-export function boxOf(l: Layout, e: Thing): Box {
-  const at = l.pos[e.id];
-  const strip = stripOf(l, e);
-  return { ...at, w: strip ? Math.max(e.w, strip.w) : e.w, h: strip ? strip.y + strip.h - at.y : e.h + LABEL };
-}
-
-const headsHere = (entries: Thing[], l: Layout) => {
-  const ids = new Set(here(entries, l).map((e) => e.id));
-  return l.heads.filter((h) => h.ids.some((id) => ids.has(id)));
+/* Its frame, or null when it isn't open. */
+export const frameOf = (things: Thing[], l: Layout, e: Thing): Box | null => {
+  const inner = l.pos[e.id] && innerOf(things, l, e.id, e);
+  return inner ? { x: l.pos[e.id].x, y: l.pos[e.id].y + e.h + l.opened[e.id].dy, w: inner.w, h: inner.h } : null;
 };
-export { headsHere };
 
-export function bounds(entries: Thing[], l: Layout, ids?: string[]): Box | null {
-  const boxes = here(entries, l)
-    .filter((e) => !ids || ids.includes(e.id))
-    .map((e) => boxOf(l, e));
-  if (!ids) boxes.push(...headsHere(entries, l).map((h) => ({ x: h.x, y: h.y, ...HEAD })));
+export function headsHere(things: Thing[], l: Layout): Heading[] {
+  const ids = new Set(here(things, l).map((e) => e.id));
+  return l.heads.filter((h) => h.ids.some((id) => ids.has(id)));
+}
+
+/* The room that all of it takes, or only what's at these paths, each with its frame. */
+export function bounds(things: Thing[], l: Layout, paths?: string[]): Box | null {
+  const all = laid(things, l);
+  const wanted = (one: { path: string }) => !paths || paths.includes(one.path);
+  const boxes: Box[] = [...all.things.filter(wanted).map((one) => ({ ...one, h: one.h + LABEL })), ...all.frames.filter(wanted)];
+  if (!paths) boxes.push(...headsHere(things, l).map((h) => ({ x: h.x, y: h.y, ...HEAD })));
   if (!boxes.length) return null;
   const x = Math.min(...boxes.map((b) => b.x));
   const y = Math.min(...boxes.map((b) => b.y));
   return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
 }
 
-// ---------------------------------------------------------------- tidy
+// ---------------------------------------------------------------- in rows
 
-/* About how wide its name is under it at 2x, the closest that names are shown at. */
-const nameWidth = (e: Thing) => Math.ceil((30 + nameOf(e).length * 7 + (!isScene(e) && e.item.draft ? 42 : 0)) / 2);
+/* About how wide its name is under it, with the button that opens it. By itself that's at 2x, the closest that names are shown at, and in a frame at 1x. */
+const nameWidth = (e: Thing, inside: boolean) =>
+  Math.ceil((64 + (inside ? shortOf(e) : nameOf(e)).length * 7 + (isEntry(e) && e.item.draft ? 42 : 0)) / (inside ? 1 : 2));
+type Packed = Pick<Held, "thing" | "inner">;
+const cellOf = ({ thing, inner }: Packed, inside: boolean) => Math.max(thing.w, inner?.w ?? 0, nameWidth(thing, inside));
 
-/* Rows of things that stand on one line. Sounds start a row of their own, and so do backdrops and scenes. */
-function pack(l: Layout, list: Thing[], x0: number, y0: number, wide: number) {
-  const pos: Record<string, Pos> = {};
-  let y = y0;
-  let x = 0;
-  let last = "";
-  let row: { e: Thing; x: number }[] = [];
+/* About as wide as it's high, but for what's wider by itself. */
+const wideFor = (held: Held[]) =>
+  Math.min(
+    900,
+    Math.max(260, Math.ceil(1.4 * Math.sqrt(held.reduce((sum, one) => sum + (cellOf(one, true) + 10) * (one.thing.h + (one.inner?.h ?? 0) + 34), 0)))),
+  );
+
+/* Rows of things that stand on one line. Sounds start a row of their own, and so do backdrops, scenes and objects. */
+function pack(list: Packed[], wide: number, inside = false): Size & { at: Pos[] } {
+  const under = inside ? NAME : LABEL;
+  const at: Pos[] = [];
+  let [x, y, w] = [0, 0, 0];
+  let kindBefore = "";
+  let row: { n: number; x: number }[] = [];
   const flush = () => {
-    const up = Math.max(...row.map((r) => r.e.h));
-    const down = Math.max(...row.map((r) => (l.sheet[r.e.id] && moves(r.e) ? sheetSize(r.e).h + LABEL : 0)));
-    for (const r of row) pos[r.e.id] = { x: x0 + r.x, y: y + up - r.e.h };
-    y += up + down + LABEL + 6;
+    const up = Math.max(...row.map((r) => list[r.n].thing.h));
+    const down = Math.max(...row.map((r) => (list[r.n].inner ? list[r.n].inner!.h + under : 0)));
+    for (const r of row) at[r.n] = { x: r.x, y: y + up - list[r.n].thing.h };
+    y += up + down + under + 6;
     row = [];
     x = 0;
   };
-  for (const e of list) {
-    const open = !!l.sheet[e.id];
-    const w = open && moves(e) ? Math.max(e.w, sheetSize(e).w) : e.w;
-    const cell = Math.max(w, nameWidth(e));
-    const kind = isScene(e) ? "scene" : e.item.sound ? "sound" : e.asset.type === "backdrop" ? "backdrop" : "picture";
-    if (row.length && (x + cell > wide || kind !== last)) flush();
-    last = kind;
-    row.push({ e, x: x + (open ? 0 : Math.floor((cell - e.w) / 2)) });
+  for (const [n, one] of list.entries()) {
+    const e = one.thing;
+    const cell = cellOf(one, inside);
+    const kind = isScene(e) ? "scene" : isWhole(e) ? "object" : e.item.sound ? "sound" : e.asset.type === "backdrop" ? "backdrop" : "picture";
+    if (row.length && (x + cell > wide || kind !== kindBefore)) flush();
+    kindBefore = kind;
+    row.push({ n, x: x + (one.inner ? 0 : Math.floor((cell - e.w) / 2)) });
     x += cell + 10;
+    w = Math.max(w, x - 10);
   }
   if (row.length) flush();
-  return { pos, y };
+  return { at, w, h: Math.max(0, y - 6) };
 }
 
-/* Everything that's on, under the headings it's sorted by. Something under two of them goes under the first. */
-export function tidied(entries: Thing[], l: Layout, parts: Section[], wide: number): Layout {
-  const on = entries.filter((e) => !l.off[e.id] && isShown(e, l.show));
+/* Everything that's on, under headings. Something under two of them goes under the first, and what isn't shown now goes below it all. */
+export function tidied(things: Thing[], l: Layout, parts: Lined[], wide: number): Layout {
+  const opened = Object.fromEntries(Object.keys(l.opened).map((path) => [path, { dy: LABEL, moved: {} }]));
+  const next: Layout = { ...l, opened, pos: { ...l.pos }, heads: [] };
+  const on = things.filter((e) => l.pos[e.id]);
   const byBase = Map.groupBy(on, baseOf);
-  const sheet = Object.fromEntries(Object.keys(l.sheet).map((id) => [id, { dy: LABEL, room: 0 }]));
-  const next: Layout = { ...l, sheet, pos: { ...l.pos }, heads: [], tidy: true };
-  const done = new Set<string>();
+  const hold = (thing: Thing) => ({ thing, inner: innerOf(things, next, thing.id, thing) });
+  const done = new Set<Thing>();
   let y = 0;
-  for (const part of parts) {
-    const mine = [...part.assets.map((a) => a.id), ...part.scenes.map((s) => s.ref)].filter((id) => !done.has(id));
-    const list = mine.flatMap((id) => byBase.get(id) ?? []);
-    mine.forEach((id) => done.add(id));
+  const line = (list: Thing[]) => {
+    const { at, h } = pack(list.map(hold), wide);
+    list.forEach((e, n) => {
+      next.pos[e.id] = { x: at[n].x, y: at[n].y + y };
+      done.add(e);
+    });
+    y += h + 14;
+  };
+  for (const { bases, ...head } of parts) {
+    const list = bases.flatMap((id) => byBase.get(id) ?? []).filter((e) => !done.has(e) && isShown(e, l.show));
     if (!list.length) continue;
-    // An object's states are under its name too, so its assets say that they're those.
-    const name = part.level === "asset" && !part.type ? `${part.name} assets` : part.name;
-    const type = part.type ?? (part.level === "asset" ? undefined : part.level);
-    next.heads.push({ id: `heading:${part.id}`, name, type, x: 0, y, ids: list.map((e) => e.id) });
-    const out = pack(next, list, 0, y + 18, wide);
-    Object.assign(next.pos, out.pos);
-    y = out.y + 8;
+    next.heads.push({ ...head, id: `heading:${head.id}`, x: 0, y, ids: list.map((e) => e.id) });
+    y += 18;
+    line(list);
   }
+  line(on.filter((e) => !done.has(e)));
   return next;
 }
 
-// ---------------------------------------------------------------- putting one more on
+// ---------------------------------------------------------------- putting things on, and taking them off
 
 /* The empty place nearest to where it's wanted, inside the view, or else below everything. */
-export function freePlace(entries: Thing[], l: Layout, e: Thing, view: Box, near: Pos): Pos {
-  const taken: Box[] = here(entries, l)
-    .filter((o) => o.id !== e.id)
-    .map((o) => boxOf(l, o));
-  taken.push(...headsHere(entries, l).map((h) => ({ x: h.x, y: h.y, ...HEAD })));
-  const need = { w: e.w, h: e.h + LABEL };
+export function freePlace(things: Thing[], l: Layout, need: Size, view: Box, near: Pos): Pos {
+  const taken: Box[] = here(things, l).flatMap((o) => [named(l, o), frameOf(things, l, o) ?? []].flat());
+  taken.push(...headsHere(things, l).map((h) => ({ x: h.x, y: h.y, ...HEAD })));
   let best: Pos | null = null;
   let far = Infinity;
   for (let y = Math.ceil(view.y); y <= view.y + view.h - need.h; y += 4)
@@ -285,79 +336,168 @@ export function freePlace(entries: Thing[], l: Layout, e: Thing, view: Box, near
       }
     }
   if (best) return best;
-  const all = bounds(entries, l);
-  return all ? { x: all.x, y: all.y + all.h + 10 } : { x: 0, y: 0 };
+  const all = bounds(things, l);
+  return all ? { x: all.x, y: all.y + all.h + 16 } : { x: 0, y: 0 };
+}
+
+const without = <T>(all: Record<string, T>, drop: (key: string) => boolean): Record<string, T> =>
+  Object.fromEntries(Object.entries(all).filter(([key]) => !drop(key)));
+
+/* Which versions aren't on, of the assets that have others there. */
+function marked(things: Thing[], l: Layout): Layout {
+  const entries = things.filter(isEntry);
+  const on = new Set(entries.filter((e) => l.pos[e.id]).map(baseOf));
+  return { ...l, off: Object.fromEntries(entries.filter((e) => on.has(baseOf(e)) && !l.pos[e.id]).map((e) => [e.id, true as const])) };
+}
+
+/* Put these on, in rows when there are several: around this place, or where there's room for them in the view. */
+export function put(things: Thing[], l: Layout, list: Thing[], view: Box, wide: number, at?: Pos): Layout {
+  const before = { ...l, pos: without(l.pos, (id) => list.some((e) => e.id === id)) };
+  const block = pack(
+    list.map((thing) => ({ thing, inner: null })),
+    wide,
+  );
+  const middle = at ?? { x: view.x + view.w / 2, y: view.y + view.h / 2 };
+  const near = { x: Math.round(middle.x - block.w / 2), y: Math.round(middle.y - block.h / 2) };
+  const corner = at ? near : freePlace(things, before, block, view, near);
+  const pos = { ...before.pos, ...Object.fromEntries(list.map((e, n) => [e.id, { x: corner.x + block.at[n].x, y: corner.y + block.at[n].y }])) };
+  return marked(things, { ...before, pos });
+}
+
+/* Put each of these exactly there. */
+export const putAt = (things: Thing[], l: Layout, to: Record<string, Pos>): Layout =>
+  marked(things, forgotten({ ...l, pos: { ...l.pos, ...to } }, Object.keys(to)));
+
+export function takeOff(things: Thing[], l: Layout, ids: string[]): Layout {
+  const next = ids.reduce((now, id) => shut(things, now, id), l);
+  return marked(things, { ...next, pos: without(next.pos, (id) => ids.includes(id)) });
 }
 
 /*
  * The layout for the game as it is now. One that's published takes the place of
  * the version it was, a new version goes beside the others, and what's gone is
- * forgotten.
+ * forgotten. Nothing else goes on by itself.
  */
-export function followed(entries: Thing[], l: Layout, view: Box): Layout {
-  const have = new Set(entries.map((e) => e.id));
+export function followed(things: Thing[], l: Layout, view: Box): Layout {
+  const have = new Set(things.map((e) => e.id));
   const left: Record<string, Pos[]> = {};
-  for (const [id, at] of Object.entries(l.pos)) if (!have.has(id) && !l.off[id]) (left[id.split("@")[0]] ??= []).push(at);
-  const keep = <T>(all: Record<string, T>) => Object.fromEntries(Object.entries(all).filter(([id]) => have.has(id)));
+  for (const [id, at] of Object.entries(l.pos)) if (!have.has(id)) (left[id.split("@")[0]] ??= []).push(at);
+  const on = new Set(Object.keys(l.pos).map((id) => id.split("@")[0]));
   const swap = (ids: string[]) => [
-    ...new Set(ids.flatMap((id) => (have.has(id) ? [id] : entries.filter((e) => baseOf(e) === id.split("@")[0]).map((e) => e.id)))),
+    ...new Set(ids.flatMap((id) => (have.has(id) ? [id] : things.filter((e) => baseOf(e) === id.split("@")[0]).map((e) => e.id)))),
   ];
-  const next: Layout = { ...l, pos: keep(l.pos), off: keep(l.off), sheet: keep(l.sheet), heads: l.heads.map((h) => ({ ...h, ids: swap(h.ids) })) };
-  for (const e of entries) {
-    if (next.pos[e.id] || next.off[e.id]) continue;
-    const beside = entries.find((o) => baseOf(o) === baseOf(e) && next.pos[o.id] && !next.off[o.id]);
-    const middle = { x: view.x + (view.w - e.w) / 2, y: view.y + (view.h - e.h) / 2 };
-    const near = beside ? { x: next.pos[beside.id].x + beside.w + 10, y: next.pos[beside.id].y + beside.h - e.h } : middle;
-    next.pos[e.id] = left[baseOf(e)]?.shift() ?? freePlace(entries, next, e, beside ? around(near, view) : view, near);
+  const next: Layout = {
+    ...l,
+    pos: without(l.pos, (id) => !have.has(id)),
+    off: without(l.off, (id) => !have.has(id)) as Record<string, true>,
+    opened: without(l.opened, (path) => !path.split(IN).every((id) => have.has(id))),
+    heads: l.heads.map((h) => ({ ...h, ids: swap(h.ids) })),
+  };
+  for (const [base, versions] of Map.groupBy(things.filter(isEntry), baseOf)) {
+    if (!on.has(base)) continue;
+    const fresh = versions.filter((e) => !next.pos[e.id] && !next.off[e.id]);
+    // The only one of it that was on is gone, so another takes its place.
+    if (!fresh.length && !versions.some((e) => next.pos[e.id])) fresh.push(versions[0]);
+    for (const e of fresh) {
+      const beside = versions.find((o) => next.pos[o.id]);
+      const near = beside && { x: next.pos[beside.id].x + beside.w + 10, y: next.pos[beside.id].y + beside.h - e.h };
+      next.pos[e.id] = left[base]?.shift() ?? freePlace(things, next, { w: e.w, h: e.h + LABEL }, near ? around(near, view) : view, near ?? view);
+    }
   }
-  return next;
+  return roomy(things, marked(things, next));
 }
 
 /* As much room as the view has, around a place that may be out of sight. */
 const around = (at: Pos, view: Box): Box => ({ x: at.x - view.w / 2, y: at.y - view.h / 2, w: view.w, h: view.h });
 
-// ---------------------------------------------------------------- sprite sheets
+// ---------------------------------------------------------------- opening things
 
-/* Open its sheet under it. What's below makes room, but what stands on a backdrop or a scene stays on it. */
-export function openSheet(entries: Thing[], l: Layout, e: Entry): Layout {
-  const at = l.pos[e.id];
-  const under = at.y + e.h;
-  const others = here(entries, l).filter((o) => o.id !== e.id);
-  const strips = others.map((o) => stripOf(l, o)).filter((s) => !!s);
-  let sheet: Box = { x: at.x, y: under + LABEL, ...sheetSize(e) };
-  for (let n = 0; n < 40; n++) {
-    const hit = strips.find((s) => hits(sheet, s, 2));
-    if (!hit) break;
-    sheet = { ...sheet, y: hit.y + hit.h + 6 };
-  }
-  const bare = (o: Thing): Box => ({ ...l.pos[o.id], w: o.w, h: o.h });
+/*
+ * Make room for the frame of an open one. All that's in its way moves down, with all that's below, so that it stays as it was to each other. A frame
+ * that's in the way only goes farther from what it's of. What stands on a backdrop or a scene goes along with that. `because` is the one whose
+ * opening it is, so that shutting that moves it all back.
+ */
+function roomFor(things: Thing[], l: Layout, e: Thing, because = e.id): Layout {
+  const frame = frameOf(things, l, e);
+  if (!frame) return l;
+  const others = here(things, l).filter((o) => o.id !== e.id);
   const drops = others.filter(isUnder);
-  const stays = (o: Thing) => l.pos[o.id].y < under || drops.some((d) => d !== o && l.pos[d.id].y < under && hits(bare(o), bare(d)));
-  const below = others.filter((o) => !stays(o));
-  const heads = headsHere(entries, l).filter((h) => h.y >= under);
-  const tops = [
-    ...below.filter((o) => hits(sheet, boxOf(l, o), 6)).map((o) => l.pos[o.id].y),
-    ...heads.filter((h) => hits(sheet, { x: h.x, y: h.y, ...HEAD }, 6)).map((h) => h.y),
-  ];
-  const onDrop = drops.some((d) => hits(bare(e), bare(d)));
-  const room = onDrop || !tops.length ? 0 : Math.max(0, sheet.y + sheet.h + 10 - Math.min(...tops));
-  const pos = { ...l.pos };
-  if (room) for (const o of below) pos[o.id] = { x: pos[o.id].x, y: pos[o.id].y + room };
-  return {
-    ...l,
-    pos,
-    heads: l.heads.map((h) => (room && heads.includes(h) ? { ...h, y: h.y + room } : h)),
-    sheet: { ...l.sheet, [e.id]: { dy: sheet.y - under, room } },
+  if (drops.some((d) => hits(bare(l, e), bare(l, d)))) return l; // it's over the backdrop, as it is itself
+
+  const below = (b: Box) => b.y >= frame.y || hits(frame, b, 6);
+  const goes = (o: Thing): boolean => {
+    if (hits(bare(l, o), bare(l, e))) return false; // it stands on this one
+    const drop = !isUnder(o) && drops.find((d) => hits(bare(l, o), bare(l, d)));
+    return drop ? goes(drop) : below(named(l, o));
   };
+  const gone = others.filter(goes).map((o) => ({ id: o.id, box: named(l, o) }));
+  const stretched = others.flatMap((o) => {
+    const box = goes(o) ? null : frameOf(things, l, o);
+    return box && below(box) ? [{ id: FRAME + o.id, box }] : [];
+  });
+  const heads = headsHere(things, l).map((h) => ({ id: h.id, box: { x: h.x, y: h.y, ...HEAD } }));
+  const all = [...gone, ...stretched, ...heads.filter((h) => below(h.box))];
+  const room = Math.max(0, ...all.filter((one) => hits(frame, one.box, 6)).map((one) => frame.y + frame.h + 10 - one.box.y));
+  return room ? shifted(l, because, Object.fromEntries(all.map((one) => [one.id, room]))) : l;
 }
 
-export function shutSheet(entries: Thing[], l: Layout, e: Entry): Layout {
-  const { room } = l.sheet[e.id];
-  const from = l.pos[e.id].y + e.h + room;
-  const sheet = { ...l.sheet };
-  delete sheet[e.id];
-  if (!room) return { ...l, sheet };
-  const pos = { ...l.pos };
-  for (const o of here(entries, l)) if (o !== e && pos[o.id].y >= from) pos[o.id] = { x: pos[o.id].x, y: pos[o.id].y - room };
-  return { ...l, pos, sheet, heads: l.heads.map((h) => (h.y >= from ? { ...h, y: h.y - room } : h)) };
+/* A frame that moves down without what it's of goes by this and that one's ID. */
+const FRAME = "frame:";
+
+const lower = (l: Layout, by: Record<string, number>): Layout => ({
+  ...l,
+  pos: Object.fromEntries(Object.entries(l.pos).map(([id, at]) => [id, by[id] ? { x: at.x, y: at.y + by[id] } : at])),
+  heads: l.heads.map((h) => (by[h.id] ? { ...h, y: h.y + by[h.id] } : h)),
+  opened: Object.fromEntries(Object.entries(l.opened).map(([path, o]) => [path, by[FRAME + path] ? { ...o, dy: o.dy + by[FRAME + path] } : o])),
+});
+
+function shifted(l: Layout, because: string, by: Record<string, number>): Layout {
+  const { dy, moved } = l.opened[because];
+  const sum = { ...moved };
+  for (const [id, room] of Object.entries(by)) sum[id] = (sum[id] ?? 0) + room;
+  return lower({ ...l, opened: { ...l.opened, [because]: { dy, moved: sum } } }, by);
+}
+
+/* Room for every frame, for when what's in them has changed. Making room for one can put something in the way of another, so it goes on until it's done. */
+export function roomy(things: Thing[], l: Layout): Layout {
+  const open = here(things, l).filter((e) => l.opened[e.id]);
+  let now = l;
+  for (let n = 0; n < 8; n++) {
+    const next = open.toSorted((a, b) => now.pos[a.id].y - now.pos[b.id].y).reduce((so, e) => roomFor(things, so, e), now);
+    if (next === now) break;
+    now = next;
+  }
+  return now;
+}
+
+export function openUp(things: Thing[], l: Layout, path: string): Layout {
+  const root = thingAt(things, rootOf(path));
+  if (l.opened[path] || !root || !l.pos[root.id]) return l;
+  const next = { ...l, opened: { ...l.opened, [path]: { dy: LABEL, moved: {} } } };
+  return roomy(things, roomFor(things, isInside(path) ? next : clearOfFrames(things, next, root), root, path));
+}
+
+/* A frame that opens goes under those of others in its row, instead of moving them. */
+function clearOfFrames(things: Thing[], l: Layout, e: Thing): Layout {
+  let frame = frameOf(things, l, e);
+  if (!frame) return l;
+  const under = l.pos[e.id].y + e.h;
+  const frames = here(things, l).flatMap((o) => (o.id !== e.id && l.pos[o.id].y < under && frameOf(things, l, o)) || []);
+  for (const f of frames.toSorted((a, b) => a.y - b.y)) if (hits(frame, f, 2)) frame = { ...frame, y: f.y + f.h + LABEL };
+  return { ...l, opened: { ...l.opened, [e.id]: { ...l.opened[e.id], dy: frame.y - under } } };
+}
+
+/* Shut it and all that's open in it, and move back what made room. */
+export function shut(things: Thing[], l: Layout, path: string): Layout {
+  const mine = (one: string) => one === path || one.startsWith(path + IN);
+  let next = l;
+  for (const [one, { moved }] of Object.entries(l.opened))
+    if (mine(one)) next = lower(next, Object.fromEntries(Object.entries(moved).map(([id, room]) => [id, -room])));
+  return next === l ? l : roomy(things, { ...next, opened: without(next.opened, mine) });
+}
+
+/* These were moved by hand since, so they stay there when what they made room for is shut. */
+export function forgotten(l: Layout, ids: string[]): Layout {
+  const opened = Object.fromEntries(Object.entries(l.opened).map(([path, o]) => [path, { ...o, moved: without(o.moved, (id) => ids.includes(id)) }]));
+  return { ...l, opened };
 }

@@ -1,10 +1,11 @@
+import { Thumb } from "./Frames.tsx";
 import { KINDS, Line } from "./kinds.tsx";
-import { isEntry, isScene, isState, nameOf } from "./layout.ts";
+import { idAt, isEntry, isState, isWhole, nameOf } from "./layout.ts";
+import { ObjectDetails } from "./ObjectDetails.tsx";
 import { useChosen } from "./scene.ts";
 import { SceneDetails } from "./SceneDetails.tsx";
 import { StateDetails } from "./StateDetails.tsx";
-import { set, useCanvas } from "./store.ts";
-import { Thumb } from "./Sidebar.tsx";
+import { goTo, set, useCanvas } from "./store.ts";
 import type { Entry, Thing } from "./types.ts";
 
 const time = (s: number) => (s >= 10 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : `${s} s`);
@@ -20,11 +21,12 @@ export function Details() {
   const selected = useCanvas((s) => s.selected);
   const all = useCanvas((s) => s.things);
   const scene = useChosen();
-  const picked = all.filter((e) => selected.includes(e.id));
+  const ids = new Set(selected.map(idAt));
+  const picked = all.filter((e) => ids.has(e.id));
   const [one] = picked;
   if (!picked.length) return null;
   return (
-    <section aria-label="Selected" className={`details${scene ? " inside" : ""}`}>
+    <section aria-label="Selected" className={`details${scene || isWhole(one) ? " inside" : ""}`}>
       <button type="button" className="tool round shut" aria-label="Clear the selection" onClick={() => set({ selected: [] })}>
         <Line name="close" size={18} />
       </button>
@@ -32,6 +34,8 @@ export function Details() {
         <Few picked={picked} />
       ) : isEntry(one) ? (
         <One entry={one} />
+      ) : isWhole(one) ? (
+        <ObjectDetails whole={one} />
       ) : isState(one.scene) ? (
         <StateDetails key={one.id} state={one.scene} />
       ) : (
@@ -59,13 +63,7 @@ function One({ entry }: { entry: Entry }) {
       {versions.length > 1 && (
         <div role="group" aria-label="Versions" className="versions">
           {versions.map((e) => (
-            <button
-              key={e.id}
-              type="button"
-              aria-pressed={e === entry}
-              title={e.item.draft ? e.item.name : "The published one"}
-              onClick={() => set({ selected: [e.id] })}
-            >
+            <button key={e.id} type="button" aria-pressed={e === entry} title={e.item.draft ? e.item.name : "The published one"} onClick={() => goTo([e.id])}>
               <Thumb entry={e} />
               {!e.item.draft && <Line name="check" size={13} />}
             </button>
@@ -78,7 +76,7 @@ function One({ entry }: { entry: Entry }) {
           {item.off.length ? `${fits || "None"} of its ${n} colors ${fits === 1 ? "is" : "are"} in the palette.` : "All of its colors are in the palette."}
         </p>
       )}
-      {asset.working && (
+      {asset.hasDrafts && (
         <div className="settle">
           {item.draft && (
             <button type="button" className="do yes" onClick={() => set({ asking: { what: "publish", entry } })}>
@@ -101,7 +99,7 @@ function Few({ picked }: { picked: Thing[] }) {
   return (
     <>
       <h2>{picked.length} selected</h2>
-      <p className="facts">{[...new Set(picked.map((e) => (isScene(e) ? nameOf(e) : e.object.name)))].join(", ")}</p>
+      <p className="facts">{[...new Set(picked.map((e) => (isEntry(e) ? e.object.name : nameOf(e))))].join(", ")}</p>
       {drawn.length <= 6 && drawn.map((e) => <Colors key={e.id} entry={e} name={e.item.name} />)}
       {drawn.length > 1 && <p>{shared ? `They share ${shared} color${shared > 1 ? "s" : ""}.` : "They share no colors."}</p>}
     </>

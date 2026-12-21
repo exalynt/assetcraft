@@ -1,26 +1,27 @@
 /* What plays a scene or a state, right under it on the canvas. It stays the same size at any zoom. */
 import { NodeToolbar, Position, useViewportStore } from "@xyflow/react";
 import { Line } from "./kinds.tsx";
-import { here, isState } from "./layout.ts";
+import { isScene, isState, laid } from "./layout.ts";
 import { clock } from "./player.ts";
-import { hear, pause, play, scrub, stop, useChosen, usePlayed, useScene } from "./scene.ts";
+import { hear, pause, play, scrub, stop, usePlayed, useScene } from "./scene.ts";
 import { useCanvas } from "./store.ts";
 import type { Script } from "./types.ts";
 
 /* It's there for the scene that's selected, and for one that goes on playing while something else is. */
 export function Player() {
   const id = useScene((s) => s.id);
-  const chosen = useChosen();
+  const path = useScene((s) => s.path);
+  const chosen = useCanvas((s) => s.selected.length === 1 && s.selected[0] === path);
   const playing = useScene((s) => s.playing);
   const wrong = useScene((s) => s.wrong);
   const dragging = useCanvas((s) => s.dragging);
-  const stood = useCanvas((s) => here(s.scenes, s.layout).find((one) => one.id === id));
+  const stood = useCanvas((s) => laid(s.things, s.layout).things.find((one) => one.path === path)?.thing);
   const played = usePlayed(id);
   const zoom = useViewportStore((s) => s.transform[2]);
-  if (!stood) return null;
+  if (!path || !stood || !isScene(stood)) return null;
   const width = Math.min(760, Math.max(380, stood.w * zoom));
   return (
-    <NodeToolbar nodeId={stood.id} isVisible={(chosen === id || playing) && !dragging} position={Position.Bottom} offset={32} className="nopan nowheel">
+    <NodeToolbar nodeId={path} isVisible={(chosen || playing) && !dragging} position={Position.Bottom} offset={32} className="nopan nowheel">
       <div className="player" role="group" aria-label={`Play ${stood.scene.name}`} style={{ width }}>
         {wrong && (
           <p role="alert" className="cannot">

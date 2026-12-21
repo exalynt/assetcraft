@@ -257,26 +257,25 @@ What it can't do:
 assetcraft canvas
 ```
 
-It opens everything your project has on a canvas in your browser, so you can see whether it all
-looks and sounds like one thing:
+It opens a canvas in your browser, to see whether what your project has looks and sounds like one thing.
+It starts empty, and the sidebar has all there is:
 
+- **Click something to put it on the canvas**, or drag it there. Click it again to go to it, and use its × to take
+  it off. The scenes, the objects, and the states and assets of each have *Add all* and *Remove all*.
+- **Expand something to see what it's made of**, with the button by its name. A scene opens to its objects, an object to its
+  [states](#states) and other assets, a state to its animation, effects and sounds, and an animation to its frames, with
+  the one that's playing lit. What's in there can be expanded too, and dragged out to have it by itself.
 - **Drag things beside each other**, such as an enemy onto the backdrop it walks in. Everything
-  is at its true size, and zooms in whole steps, so pixels stay pixels. Animations and effects play.
-- **Pick from the sidebar**, which has the assets, the objects and the scenes, each in a list of its own. The search
-  looks through all three. Click something to put it on the canvas or take it off.
-- **See each object whole**, in every one of its [states](#states): a kick with its sound and its spark, a walk
-  with its footsteps.
-- **Sort the assets** by collection, object or type, or by any kind of group your project has, such as
-  its levels. *Tidy* lines everything up again.
-- **Show sprite sheets** under their animations, with the frame that's playing lit.
+  is at its true size, and zooms in whole steps, so pixels stay pixels. Animations and effects play. *Tidy* lines everything up.
+- **Open an object in the sidebar** for its states and assets, search through all of it, or list only some types. If your project has
+  collections or groups, such as its levels, *Group by* puts the objects and scenes under those.
 - **Select something** to see its size and colors. Those outside the palette its docs name are ringed.
 - **Play a [scene](#scenes)** right there, beside the art it's made of.
-- **See only what you're working on**, or only what's published. Publish a version, or throw its
-  drafts away, right there.
+- **See only your drafts**, or only what's published. Publish a version, or throw its drafts away, right there.
 
-Ctrl+Z undoes a move. Ctrl and the wheel zoom, and Shift and dragging select several. What your
-agent makes appears by itself. It only runs on your computer, until Ctrl+C, and keeps where you
-put things outside the project.
+Ctrl+Z undoes a change. Ctrl and the wheel zoom, and Shift and dragging select several. What your
+agent makes is under *Drafts* in the sidebar by itself, and beside the other versions when those are on the canvas. It
+only runs on your computer, until Ctrl+C, and keeps where you put things outside the project.
 
 ### States
 
@@ -319,9 +318,9 @@ script:
     wrecker: {play: getting-hurt, after: volt.hit, wears: {damage: 2}}
 ```
 
-Every scene has an `id`, which is what commands and your agent call it, and a `name` for people. It's on
-the canvas with everything else. The search finds one by its name, its ID, what's said of it, or anyone who's in it.
-Double-click it to have it fill the view, or open the canvas there with `assetcraft canvas --scene <id>`.
+Every scene has an `id`, which is what commands and your agent call it, and a `name` for people. It goes on
+the canvas like everything else. The search finds one by its name, its ID, what's said of it, or anyone who's in it.
+Double-click it there to have it fill the view, or open the canvas there with `assetcraft canvas --scene <id>`.
 Select it, and then:
 
 - **Play it** with the bar under it, with its sounds. Stop it anywhere, and drag the bar to look at any

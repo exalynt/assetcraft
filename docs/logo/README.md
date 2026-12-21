@@ -20,6 +20,9 @@ The letters are outlines, so no font is needed to show them.
 | `social-preview.png` | 1280×640, for the repository's social preview in its GitHub settings |
 | `colors.json`, `colors.css` | The colors and the three gradients, as data and as CSS custom properties |
 
+These are the only copies to change. The canvas's page takes its logo, mark and favicon from here when
+it's built, so after changing one, run `npm run build` in `canvas/` and commit what it makes.
+
 ## Colors
 
 | | |

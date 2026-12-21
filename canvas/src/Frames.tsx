@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { fileUrl } from "./api.ts";
+import { KINDS } from "./kinds.tsx";
 import type { Entry, Picture } from "./types.ts";
 
 const share = (i: number, n: number) => (n > 1 ? (i / (n - 1)) * 100 : 0);
@@ -69,5 +70,21 @@ export function Wave({ entry }: { entry: Entry }) {
     <svg aria-hidden="true" className="wave" viewBox={`0 0 ${wave.length * 2} 40`} preserveAspectRatio="none">
       <path d={wave.map((v, i) => `M${i * 2 + 1} ${20 - Math.max(0.8, v * 18)}V${20 + Math.max(0.8, v * 18)}`).join("")} />
     </svg>
+  );
+}
+
+/* A small still of it, for wherever it's listed. */
+export function Thumb({ entry, size = 30 }: { entry: Entry; size?: number }) {
+  if (entry.item.sound)
+    return (
+      <span className="heard" style={{ "--color": KINDS[entry.asset.type].color } as CSSProperties}>
+        <Wave entry={entry} />
+      </span>
+    );
+  const k = Math.min(1, size / Math.max(entry.w, entry.h));
+  return (
+    <span className={`frame${k < 1 ? " shrunk" : ""}`} style={{ width: Math.round(entry.w * k), height: Math.round(entry.h * k) }}>
+      <Frames entry={entry} still />
+    </span>
   );
 }

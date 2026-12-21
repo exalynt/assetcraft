@@ -116,13 +116,13 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 2. **Set the stage first**: the backdrop, and who stands where. Put feet on the floor that's drawn, and look at how far an attack reaches to see how close two fighters have to be.
 3. **Then the script, a step at a time**: who comes in, what they do, what answers it. Keep it under about 20 s. Two short scenes say more than one long one.
 4. **`validate`, then look at it yourself**: read the page that `assetcraft scene preview` prints. Check that feet stay on the floor, that each hit touches what it hits, that nobody slides while standing, and that whoever goes left faces left. Fix that before the user sees it.
-5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself, and has every scene on it, under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
+5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself, and has every scene under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
 
 `note:` lines say what isn't shown as it will be, such as an asset that isn't published and has no drafts on this computer. They aren't mistakes. What waits for a cue of one of those comes when it starts, until there are frames to say when.
 
 ## What the user can do there
 
-A scene is on the canvas with everything else, at the same size, so it can be seen beside its assets. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Published*, only what's published. They can click anything in it to see all that it's made of, try another of its states or assets, or another stage of damage, in its place, hear its sounds, and go from there to any of it on the canvas.
+A scene goes on the canvas like everything else, at the same size, so it can be seen beside its assets, and expands to the objects in it. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Published*, only what's published. They can click anything in it to see all that it's made of, try another of its states or assets, or another stage of damage, in its place, hear its sounds, and go from there to any of it on the canvas.
 
 While it's stopped, they can drag things in it, and **Save place writes where they stand in the scene's file**. So read that file again before you change it, and leave their places as they are. What they only try isn't written anywhere: when they say "keep that one", you write it.
 

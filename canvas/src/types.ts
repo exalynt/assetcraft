@@ -1,7 +1,5 @@
 /* What `assetcraft canvas` sends. See assetcraft/canvas/game.py. */
 export type AssetType = "sprite" | "animation" | "effect" | "backdrop" | "ui" | "sfx" | "music" | "voice";
-/* The three things a project has, from the smallest: assets, objects put together from them, and scenes with objects in them. */
-export type Level = "asset" | "object" | "scene";
 export type Status = "not published" | "draft" | "published";
 
 /* A sheet at its true size: a frame of w by h, in so many columns and rows. Each step is a frame and how many ms it's shown. A still one has none. */
@@ -33,7 +31,7 @@ export type Asset = {
   status: Status;
   /* Whether its object's doc has it. */
   listed: boolean;
-  working: boolean;
+  hasDrafts: boolean;
   /* The moments that its doc names. */
   cues: string[];
   description: string;
@@ -119,7 +117,11 @@ export type Tried = { at?: [number, number]; shows?: string; wears?: Record<stri
 
 /* An item with what it belongs to, and the room it takes in the game's own pixels. */
 export type Entry = { id: string; item: Item; asset: Asset; object: GameObject; w: number; h: number };
-/* A scene or a state on the canvas, by its reference, and whether anything in it is being worked on, or published. */
-export type Stood = { id: Ref; scene: Scene | State; w: number; h: number; working: boolean; published: boolean };
+/* A scene or a state on the canvas, by its reference, and whether anything in it has drafts, or is published. */
+export type Stood = { id: Ref; scene: Scene | State; w: number; h: number; hasDrafts: boolean; published: boolean };
+/* What an object looks like by itself: one of its states, one of its assets, or a few of those when none says what it looks like. */
+export type Lead = Stood | Entry | Entry[];
+/* An object as one thing, by its reference, such as object:toad. */
+export type Whole = { id: string; object: GameObject; lead: Record<Mode, Lead>; w: number; h: number; hasDrafts: boolean; published: boolean };
 /* Everything that can be put on the canvas. */
-export type Thing = Entry | Stood;
+export type Thing = Entry | Stood | Whole;

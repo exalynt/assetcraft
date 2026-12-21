@@ -95,7 +95,7 @@ p {
 .tool:hover:not(:disabled) {
   background: #1a2a41;
 }
-.tool[aria-pressed="true"]:not(:has(.knob)) {
+.tool[aria-pressed="true"] {
   background: #22365a;
 }
 .tool:disabled {
@@ -245,32 +245,6 @@ p {
   right: 4px;
   top: 4px;
 }
-.levels {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  gap: 2px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--back);
-}
-.levels button {
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  border-radius: 8px;
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 600;
-}
-.levels button:hover {
-  color: var(--ink);
-}
-.levels button[aria-pressed="true"] {
-  background: #1a2947;
-  color: var(--ink);
-}
 .types {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -326,16 +300,6 @@ p {
   text-align: center;
   color: var(--soft);
 }
-.bare {
-  display: block;
-  margin: 0 0 6px 26px;
-  color: var(--dim);
-  font-size: 13px;
-  text-align: left;
-}
-button.bare:hover {
-  color: var(--link);
-}
 .group {
   height: 40px;
   display: flex;
@@ -356,6 +320,12 @@ button.bare:hover {
 .fold .icon {
   color: var(--dim);
 }
+.part > .fold {
+  flex: none;
+  width: 24px;
+  height: 40px;
+  justify-content: center;
+}
 .fold[aria-expanded="true"] .icon {
   transform: rotate(90deg);
 }
@@ -370,9 +340,26 @@ button.bare:hover {
   font-size: 12.5px;
   font-weight: 400;
 }
+/* What an object has, under it. */
+.within {
+  margin: 0 0 6px 15px;
+  padding-left: 8px;
+  border-left: 1px solid var(--edge);
+}
+.group.small {
+  height: 32px;
+  gap: 5px;
+  padding-left: 5px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.group.small .count {
+  flex: 1;
+}
 .tool.all {
   height: 30px;
-  padding: 0 9px;
+  padding: 0 7px;
   color: var(--link);
   font-size: 13px;
 }
@@ -425,7 +412,7 @@ button.bare:hover {
 .shrunk .px {
   image-rendering: auto;
 }
-.thumb .heard {
+:is(.thumb, .tiles) .heard {
   width: 28px;
   height: 20px;
 }
@@ -445,10 +432,22 @@ button.bare:hover {
   display: grid;
   place-items: center;
 }
-.row.on .mark {
+.mark.off {
+  margin: 0 8px 0 4px;
   border-color: #1c3157;
   background: #1c3157;
   color: #9dc0fb;
+}
+.mark.off:hover {
+  border-color: #bb464e;
+  background: #a23a41;
+  color: #fff;
+}
+.side .part .row:hover:not(:disabled) {
+  background: #132032;
+}
+.side .part.picked .row:hover:not(:disabled) {
+  background: transparent;
 }
 
 /* ---- what's selected */
@@ -613,6 +612,66 @@ button.bare:hover {
 .far .label:not(.strong) {
   display: none;
 }
+/* What opens it. */
+.more {
+  height: 17px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: 2px;
+  padding: 0 3px 0 6px;
+  border-radius: 9px;
+  background: #1c3157;
+  color: #9dc0fb;
+  font-size: 11.5px;
+  font-weight: 600;
+  pointer-events: auto;
+}
+.more:hover {
+  background: #2f62c4;
+  color: #fff;
+}
+.more .icon.line {
+  color: inherit;
+  transform: rotate(90deg);
+}
+.more[aria-expanded="true"] .icon {
+  transform: rotate(-90deg);
+}
+/* What an open one is made of, joined to it by a line. */
+.inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #0c1727;
+  outline: calc(1px / var(--zoom)) solid var(--line);
+}
+.inner.strong {
+  outline-color: var(--blue);
+}
+.stalk {
+  position: absolute;
+  width: calc(1px / var(--zoom));
+  background: var(--line);
+}
+.inner.strong .stalk {
+  background: var(--blue);
+}
+/* An object looks like its first state or one of its assets. The few assets of one that looks like nothing are side by side. */
+.look,
+.tiles {
+  position: absolute;
+}
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: 4px;
+  background: #101b2c;
+}
+.tiles span:not(.frame, .heard) {
+  display: grid;
+  place-items: center;
+}
 .heading {
   position: absolute;
   left: 0;
@@ -632,13 +691,6 @@ button.bare:hover {
 }
 .heading:hover {
   background: #1a2a41;
-}
-.strip {
-  position: absolute;
-  left: 0;
-  background: #0d1828;
-  outline: calc(1px / var(--zoom)) solid var(--line);
-  outline-offset: calc(-1px / var(--zoom));
 }
 .strip .cell {
   position: absolute;
@@ -678,6 +730,7 @@ button.bare:hover {
   overflow: hidden;
 }
 .thumb .heard,
+.tiles .heard,
 .versions .heard {
   flex: none;
   margin: 0;
@@ -747,29 +800,6 @@ button.bare:hover {
   text-align: center;
   font-weight: 600;
 }
-.knob {
-  width: 32px;
-  height: 18px;
-  border-radius: 9px;
-  background: #33465f;
-  position: relative;
-}
-.knob::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-}
-[aria-pressed="true"] > .knob {
-  background: #4f82e0;
-}
-[aria-pressed="true"] > .knob::after {
-  left: 16px;
-}
 .nothing {
   position: absolute;
   inset: 42% 24px auto;
@@ -806,10 +836,12 @@ button.bare:hover {
 .scene > .label {
   pointer-events: auto;
 }
-.far .scene > .label {
+.far :is(.scene, .object) > .label,
+.far .label.inside {
   display: flex;
 }
-.small .scene > .label:not(.strong) {
+.small :is(.scene, .object) > .label:not(.strong),
+.small .label.inside:not(.strong) {
   display: none;
 }
 .unsized {

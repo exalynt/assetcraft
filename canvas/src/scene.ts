@@ -4,7 +4,7 @@
  */
 import { create } from "zustand";
 import * as api from "./api.ts";
-import { canPlay, here } from "./layout.ts";
+import { canPlay, idAt, laid } from "./layout.ts";
 import { cellsAt, onward, type Cell } from "./player.ts";
 import { hush, ready, soundFrom } from "./sounds.ts";
 import { goToScene, keep, keepOnce, refreshed, useCanvas, type Over } from "./store.ts";
@@ -16,6 +16,8 @@ export type Picked = { key: string | null; object: string; asset: string };
 type State = {
   /* The one that was selected last. It goes on playing while something else is selected, so it can be compared. */
   id: Ref | null;
+  /* Which one of it on the canvas that is, as it can be in a frame too. */
+  path: string | null;
   picked: Picked | null;
   /* Where its script is, in ms, or null while everything stands where it starts. */
   t: number | null;
@@ -27,7 +29,7 @@ type State = {
 };
 
 const still = { picked: null, t: null, playing: false, wrong: "" };
-export const useScene = create<State>(() => ({ id: null, heard: true, tried: {}, ...still }));
+export const useScene = create<State>(() => ({ id: null, path: null, heard: true, tried: {}, ...still }));
 const set = useScene.setState;
 const now = useScene.getState;
 
@@ -47,7 +49,10 @@ const playedOf = (id: string | null): Played | null => (id && now().tried[id]) |
 const played = () => playedOf(now().id);
 
 /* The scene or the state that's selected, when nothing else is. */
-export const chosenOf = (selected: string[]) => (selected.length === 1 && canPlay(selected[0]) ? selected[0] : null);
+export function chosenOf(selected: string[]): Ref | null {
+  const id = selected.length === 1 ? idAt(selected[0]) : "";
+  return canPlay(id) ? id : null;
+}
 export const useChosen = () => useCanvas((s) => chosenOf(s.selected));
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -197,7 +202,6 @@ function followLink(): boolean {
   const id = decodeURIComponent(location.hash.slice(1));
   if (!canPlay(id)) return false;
   history.replaceState(null, "", location.pathname);
-  useCanvas.setState({ level: id.startsWith("scene:") ? "scene" : "object" });
   goToScene(id);
   return true;
 }
@@ -211,14 +215,16 @@ export function keepUp() {
         hush();
         set({ ...still, id });
       } else if (!id) set({ picked: null });
+      if (id) set({ path: s.selected[0] });
     }
     const other = modeOf(s) !== modeOf(before);
     if (other) stop();
     if (s.over !== before.over || s.game !== before.game || other)
       for (const id of new Set([...Object.keys(s.over), ...Object.keys(before.over)]))
         if (s.game !== before.game || other || s.over[id] !== before.over[id]) void workAgain(id);
-    const { id, t } = now();
-    if (id && t !== null && (s.layout !== before.layout || s.things !== before.things) && !here(s.scenes, s.layout).some((one) => one.id === id)) stop();
+    const { path, t } = now();
+    if (path && t !== null && (s.layout !== before.layout || s.things !== before.things) && !laid(s.things, s.layout).things.some((one) => one.path === path))
+      stop();
   });
   // A page that isn't seen gets no frames, and its sounds would go on alone.
   const away = () => document.hidden && pause();

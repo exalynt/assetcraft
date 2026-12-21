@@ -7,9 +7,10 @@
   assetcraft canvas --state toad/croaking
                              open at one of an object's states
 
-It has the project's assets, its objects in each of their states, and its scenes. Put them beside each other, see an animation's sprite sheet, and
-play sounds. What's being worked on and what's published can be shown apart, and the assets sorted by collection, by any kind of group, by object
-or by type. New versions appear as they're made. A version can be published
+It starts empty. The sidebar has the project's scenes, and its objects with their states and assets, to put beside each other. Any of them can be
+expanded to what it's made of: a scene to its objects, an object to its states and assets, a state to its pieces, and an animation to its frames.
+Drafts and what's published can be shown apart, and the objects grouped by collection or by any kind of group. New drafts are in the sidebar as
+they're made, and beside the other versions of what's on the canvas. A version can be published
 there, and drafts thrown away. A scene can be played, and its objects dragged to where they should stand, which Save writes in its file.
 It's only for this computer, and it runs until Ctrl+C. Where you put things on the canvas is kept in ~/.local/share/assetcraft/canvas,
 and nothing of that goes in the project.

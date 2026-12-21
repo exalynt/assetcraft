@@ -167,7 +167,7 @@ A **group** also has:
 
 | Field | Is |
 | --- | --- |
-| `kind` (needed) | What groups like this one are called, in one word of your own, such as `level`, `chapter` or `role`. assetcraft never takes it to mean anything. It's a heading to sort by |
+| `kind` (needed) | What groups like this one are called, in one word of your own, such as `level`, `chapter` or `role`. assetcraft never takes it to mean anything. It's something to group by |
 | `within` | The collection it's in |
 
 An **object** also has:
@@ -379,7 +379,7 @@ that a sprite was drawn from, and saved voices.
 | `assetcraft list` | Every object with its assets and states, and the scenes. `--collection`, `--group`, `--type` and `--status` narrow it down, and `--type scene` is only the scenes |
 | `assetcraft show object:toad` | The toad, with everything from its collection and groups that it has to fit. Also takes a collection, a group, an asset, a state or a scene, and `toad` or `toad/croak` |
 | `assetcraft validate` | What's wrong in the docs, such as a reference to nothing, an ID used twice or a field that isn't one. Exits 1 if anything is |
-| `assetcraft canvas` | All of it in the browser, to see beside each other: the assets, the objects in each of their states, and the scenes. Sorts the assets by collection, by each `kind` of group, by object and by type. `--scene pond-fight` opens it at a scene, and `--state toad/croaking` at a state |
+| `assetcraft canvas` | All of it in the browser, to see beside each other: the assets, the objects in each of their states, and the scenes. Groups the objects and scenes by collection or by each `kind` of group. `--scene pond-fight` opens it at a scene, and `--state toad/croaking` at a state |
 | `assetcraft scene preview pond-fight` | The scene as a moving `.webp`, and a page of its moments. Also takes a state, `toad/croaking` |
 | `assetcraft scene place pond-fight toad=140,226` | Writes where the toad starts, and leaves the rest of the file as it is. It's what Save does on the canvas |
 | `assetcraft rename <old> <new>` | Changes an ID everywhere |

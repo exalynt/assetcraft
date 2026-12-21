@@ -23,7 +23,7 @@ An asset has drafts while versions of it are being tried, only on the computer t
 assetcraft init "Bog and Ember"          # starts .assetcraft/ and the project's collection, to fill in. Moves what an older assetcraft left
 assetcraft list                          # every object with its states and its assets, and whether each is published. And the scenes
 assetcraft list --group swamp --status draft     # also --collection and --type. --type scene is only the scenes
-assetcraft canvas                        # all of it in the user's browser, sorted by any kind of group. Runs until it's stopped
+assetcraft canvas                        # all of it in the user's browser, grouped by any kind of group. Runs until it's stopped
 assetcraft show toad                     # one object, with all it has to fit from its collection and groups. Also group:swamp, scene:pond-fight, toad/croak, or a state, toad/croaking
 assetcraft scene preview toad/croaking   # a state by itself: a page of its moments, to look at yourself, and all of it as a moving .webp
 assetcraft canvas --state toad/croaking  # for the user: it plays in their browser, with its sounds

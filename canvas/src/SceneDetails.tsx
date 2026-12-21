@@ -1,9 +1,9 @@
 /* What's in the scene that's selected, and everything that the object that's picked in it is made of. */
+import { Thumb } from "./Frames.tsx";
 import { aboutOf, KindIcon, Line, NOTHING } from "./kinds.tsx";
-import { TYPES } from "./layout.ts";
+import { TYPES } from "./tree.ts";
 import { versionsOf } from "./player.ts";
 import { overOf, pick, tryOut, usePlayed, useScene } from "./scene.ts";
-import { Thumb } from "./Sidebar.tsx";
 import { goToScene, play, set, showOnBoard, useCanvas } from "./store.ts";
 import { SceneThumb } from "./SceneThumb.tsx";
 import type { Asset, Placed, Played, Scene, State } from "./types.ts";

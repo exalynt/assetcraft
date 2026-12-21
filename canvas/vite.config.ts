@@ -11,7 +11,8 @@ const proxy = { target: canvas, changeOrigin: true, headers: { Origin: canvas } 
 
 export default defineConfig({
   plugins: [react()],
-  server: { proxy: { "/api": proxy, "/file": proxy } },
+  /* The logo is only in docs/logo, outside this folder, which the dev server has to be told it can read. */
+  server: { proxy: { "/api": proxy, "/file": proxy }, fs: { allow: [".", "../docs/logo"] } },
   build: {
     /* In the Python package, and committed, since installing it builds nothing. Names without a hash, so git sees one file change. */
     outDir: "../assetcraft/canvas/app",

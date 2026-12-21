@@ -1,52 +1,75 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Background, NodeToolbar, Position, ReactFlow, useViewportStore, type NodeChangeset, type OnNodeDrag } from "@xyflow/react";
 import { Line } from "./kinds.tsx";
-import { HEAD, headsHere, here, hits, isScene, isState, isUnder, moves } from "./layout.ts";
-import { nodeTypes, type HeadingNode, type ThingNode } from "./nodes.tsx";
+import { countOf, HEAD, headsHere, hits, idAt, isEntry, isInside, isScene, isState, isUnder, isWhole, laid, thingAt, type Laid } from "./layout.ts";
+import { nodeTypes, type FrameNode, type HeadingNode, type ThingNode, type WholeNode } from "./nodes.tsx";
 import { Player } from "./Player.tsx";
 import { forget, overOf, placesOf, savePlaces, useChosen } from "./scene.ts";
 import type { SceneNode } from "./SceneThing.tsx";
-import { add, dragEnds, dragStarts, goToScene, moved, remove, set, sheets, undo, useCanvas, zoomBy, ZOOMS } from "./store.ts";
+import { add, dragEnds, dragStarts, expand, goToScene, moved, remove, set, undo, useCanvas, zoomBy, ZOOMS } from "./store.ts";
 import { Tools } from "./Tools.tsx";
 
-type Any = ThingNode | SceneNode | HeadingNode;
+type Any = ThingNode | SceneNode | WholeNode | FrameNode | HeadingNode;
 export const DRAGGED = "application/x-assetcraft";
+const OPEN = 3000; // frames are over everything else, and each is over what it's in
+
+function nodeOf({ thing, path, x, y, w, h, depth }: Laid, picked: boolean, drops: Laid[]): ThingNode | SceneNode | WholeNode {
+  const inside = depth > 0;
+  const back = !inside && isUnder(thing);
+  const front = picked ? 2000 : 1000;
+  const measured = { width: w, height: h };
+  const same = {
+    ...{ id: path, position: { x, y }, ...measured, measured, selected: picked, deletable: !inside },
+    zIndex: inside ? OPEN + 2 * depth : back ? (isEntry(thing) ? 0 : 1) : front,
+  };
+  if (isScene(thing))
+    return { ...same, type: "scene", data: { stood: thing }, ariaLabel: `${thing.scene.name}, ${isState(thing.scene) ? "a state of an object" : "a scene"}` };
+  if (isWhole(thing)) return { ...same, type: "whole", data: { whole: thing }, ariaLabel: `${thing.object.name}, an object` };
+  // A name over a backdrop or a scene would be over the art too, so it's only there when it's pointed at.
+  const named = inside || back || !drops.some((d) => hits({ x, y, w, h }, d));
+  const ariaLabel = `${thing.item.name}, ${thing.asset.type} of ${thing.object.name}${thing.item.draft ? ", a draft" : ""}`;
+  return { ...same, type: "thing", data: { entry: thing, named }, ariaLabel };
+}
 
 /* Everything that's on, as React Flow's nodes. Where they are is the store's to say. */
 function useNodes(): Any[] {
-  const all = useCanvas((s) => s.things);
+  const things = useCanvas((s) => s.things);
   const layout = useCanvas((s) => s.layout);
   const selected = useCanvas((s) => s.selected);
+  const pulled = useCanvas((s) => s.pulled);
   return useMemo(() => {
-    const on = here(all, layout);
-    const bare = (e: (typeof on)[number]) => ({ ...layout.pos[e.id], w: e.w, h: e.h });
-    const drops = on.filter(isUnder).map(bare);
+    const all = laid(things, layout);
+    const drops = all.things.filter((one) => !one.depth && isUnder(one.thing));
     const picked = new Set(selected);
-    const heads = headsHere(all, layout).map((heading): HeadingNode => {
+    const heads = headsHere(things, layout).map((heading): HeadingNode => {
       const measured = { width: HEAD.w, height: HEAD.h };
-      return { id: heading.id, type: "heading", position: { x: heading.x, y: heading.y }, ...measured, measured, zIndex: 500, data: { heading } };
-    });
-    const things = on.map((entry): ThingNode | SceneNode => {
-      const back = isUnder(entry);
-      const measured = { width: entry.w, height: entry.h };
-      const same = { id: entry.id, position: layout.pos[entry.id], ...measured, measured, selected: picked.has(entry.id) };
-      const front = picked.has(entry.id) ? 2000 : 1000;
-      if (isScene(entry)) {
-        const what = isState(entry.scene) ? "a state of an object" : "a scene";
-        return { ...same, type: "scene", zIndex: back ? 1 : front, data: { stood: entry }, ariaLabel: `${entry.scene.name}, ${what}` };
-      }
-      // A name over a backdrop or a scene would be over the art too, so it's only there when it's pointed at.
-      const named = back || !drops.some((d) => hits(bare(entry), d));
       return {
-        ...same,
-        type: "thing",
-        zIndex: back ? 0 : front,
-        data: { entry, sheet: layout.sheet[entry.id], named },
-        ariaLabel: `${entry.item.name}, ${entry.asset.type} of ${entry.object.name}${entry.item.draft ? ", a draft" : ""}`,
+        id: heading.id,
+        type: "heading",
+        position: { x: heading.x, y: heading.y },
+        ...measured,
+        measured,
+        zIndex: 500,
+        deletable: false,
+        data: { heading },
       };
     });
-    return [...heads, ...things];
-  }, [all, layout, selected]);
+    const frames = all.frames.map((frame): FrameNode => {
+      const measured = { width: frame.w, height: frame.h };
+      const same = { id: `frame:${frame.path}`, position: { x: frame.x, y: frame.y }, ...measured, measured, zIndex: OPEN + 2 * frame.depth + 1 };
+      return {
+        ...same,
+        type: "frame",
+        draggable: false,
+        selectable: false,
+        focusable: false,
+        deletable: false,
+        data: { frame, strong: picked.has(frame.path) },
+      };
+    });
+    const nodes = all.things.map((one) => nodeOf(pulled[one.path] ? { ...one, ...pulled[one.path], depth: 99 } : one, picked.has(one.path), drops));
+    return [...heads, ...frames, ...nodes];
+  }, [things, layout, selected, pulled]);
 }
 
 function changed(changes: NodeChangeset<Any>) {
@@ -65,7 +88,7 @@ function changed(changes: NodeChangeset<Any>) {
   }
   if (picks) set({ selected: [...picked] });
   if (Object.keys(to).length) moved(to);
-  if (gone.length) remove(gone.filter((id) => !id.startsWith("heading:")));
+  if (gone.length) remove(gone);
 }
 
 export function Stage({ onMoved }: { onMoved: () => void }) {
@@ -115,8 +138,9 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
         onInit={(flow) => set({ flow: flow as never })}
         onNodeClick={(_, node) => {
           if (node.type === "heading") set({ selected: node.data.heading.ids.filter((id) => nodes.some((n) => n.id === id)) });
+          if (node.type === "frame") set({ selected: [node.data.frame.path] });
         }}
-        onNodeDoubleClick={(_, node) => node.type === "scene" && goToScene(node.id)}
+        onNodeDoubleClick={(_, node) => node.type === "scene" && goToScene(node.data.stood.id)}
         onNodeDragStart={pick}
         onNodeDragStop={dragEnds}
         onSelectionDragStart={dragStarts}
@@ -142,7 +166,7 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
         <Bar />
         <Player />
       </ReactFlow>
-      {ready && !nodes.length && <p className="nothing">Click anything in the sidebar, or drag it here.</p>}
+      {ready && !nodes.length && <p className="nothing">Click anything in the sidebar to put it here, or drag it.</p>}
       <Tools />
     </main>
   );
@@ -176,14 +200,15 @@ function Zoom() {
 /* What can be done with the things that are selected, right above them. */
 function Bar() {
   const selected = useCanvas((s) => s.selected);
-  const entries = useCanvas((s) => s.entries);
-  const sheet = useCanvas((s) => s.layout.sheet);
+  const things = useCanvas((s) => s.things);
+  const layout = useCanvas((s) => s.layout);
   const dragging = useCanvas((s) => s.dragging);
-  const picked = entries.filter((e) => selected.includes(e.id));
-  const moving = picked.filter(moves).map((e) => e.id);
-  const open = moving.length > 0 && moving.every((id) => sheet[id]);
   const scene = useChosen();
-  const draft = picked.length === 1 && picked[0].item.draft ? picked[0] : null;
+  const opens = selected.filter((path) => countOf(things, thingAt(things, path)!, layout.show) > 0);
+  const open = opens.length > 0 && opens.every((path) => layout.opened[path]);
+  const inside = selected.filter(isInside);
+  const one = selected.length === 1 ? thingAt(things, selected[0]) : undefined;
+  const draft = one && isEntry(one) && one.item.draft ? one : null;
   return (
     <NodeToolbar
       nodeId={selected}
@@ -201,15 +226,21 @@ function Bar() {
         </button>
       )}
       {scene && <SceneActions id={scene} />}
-      {moving.length > 0 && (
-        <button type="button" className="do" aria-pressed={open} onClick={() => sheets(moving, !open)}>
+      {opens.length > 0 && (
+        <button type="button" className="do" aria-pressed={open} onClick={() => expand(opens, !open)}>
           <Line name="sheet" size={18} />
-          {open ? "Hide sheet" : "Show sheet"}
+          {open ? "Collapse" : "Expand"}
         </button>
       )}
-      <button type="button" className="do" onClick={() => remove(selected)}>
-        Take off
-      </button>
+      {inside.length > 0 ? (
+        <button type="button" className="do" title="Put it on the canvas by itself too. Dragging it out does the same" onClick={() => add(inside.map(idAt))}>
+          Take out
+        </button>
+      ) : (
+        <button type="button" className="do" onClick={() => remove(selected)}>
+          Take off
+        </button>
+      )}
     </NodeToolbar>
   );
 }

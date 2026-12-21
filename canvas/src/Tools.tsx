@@ -1,22 +1,21 @@
 import { useViewportStore } from "@xyflow/react";
 import { Line } from "./kinds.tsx";
-import { here, moves, waysToSort, type Show } from "./layout.ts";
-import { fit, sheets, show, tidy, undo, useCanvas, zoomBy } from "./store.ts";
+import { countOf, here, isInside, type Show } from "./layout.ts";
+import { clear, expand, fit, show, tidy, undo, useCanvas, zoomBy } from "./store.ts";
 
 const SHOWS: { show: Show; name: string; title: string }[] = [
   { show: "all", name: "All", title: "Everything there is" },
-  { show: "working", name: "Working on", title: "What has drafts, beside the published one if there is one" },
+  { show: "drafts", name: "Drafts", title: "What has drafts, beside the published one if there is one" },
   { show: "published", name: "Published", title: "What's published, as the project has it" },
 ];
 
 export function Tools() {
-  const game = useCanvas((s) => s.game);
   const layout = useCanvas((s) => s.layout);
-  const entries = useCanvas((s) => s.entries);
+  const things = useCanvas((s) => s.things);
   const past = useCanvas((s) => s.past.length);
-  const moving = here(entries, layout).filter(moves);
-  const open = moving.length > 0 && moving.every((e) => layout.sheet[e.id]);
-  const way = game && waysToSort(game).find((w) => w.by === layout.by);
+  const on = here(things, layout);
+  const opened = Object.keys(layout.opened).filter((path) => !isInside(path));
+  const opens = on.filter((e) => countOf(things, e, layout.show) > 0).map((e) => e.id);
   return (
     <div role="group" aria-label="Canvas tools" className="tools">
       <button type="button" className="tool square" aria-label="Undo" title="Undo (Ctrl+Z)" onClick={undo} disabled={!past}>
@@ -31,23 +30,20 @@ export function Tools() {
         ))}
       </div>
       <span className="rule" />
-      <button type="button" className="tool" onClick={tidy}>
-        Tidy by {way?.name.toLowerCase() ?? "object"}
+      <button type="button" className="tool" title="Line everything up" disabled={!on.length} onClick={tidy}>
+        Tidy
       </button>
       <button
         type="button"
         className="tool"
-        aria-pressed={open}
-        disabled={!moving.length}
-        onClick={() =>
-          sheets(
-            moving.map((e) => e.id),
-            !open,
-          )
-        }
+        title={opened.length ? "Hide what everything is made of" : "Show what everything here is made of"}
+        disabled={!opened.length && !opens.length}
+        onClick={() => (opened.length ? expand(opened, false) : expand(opens, true))}
       >
-        Sprite sheets
-        <span aria-hidden="true" className="knob" />
+        {opened.length ? "Collapse all" : "Expand all"}
+      </button>
+      <button type="button" className="tool" title="Take everything off the canvas" disabled={!Object.keys(layout.pos).length} onClick={clear}>
+        Clear
       </button>
       <span className="rule" />
       <button type="button" className="tool square" aria-label="Zoom out" onClick={() => zoomBy(-1)}>

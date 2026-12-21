@@ -58,9 +58,11 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   works even when the rest has broken. Only `status.py`, for `assetcraft status`, uses more.
 
 The page is in `canvas/`, at the top of the repository: React, TypeScript and React Flow (`@xyflow/react`), which does the panning, dragging and
-selecting. `layout.ts` is where everything goes, with no React in it, and `store.ts` is all that's known and all that can be done.
-It has three levels, kept apart in the sidebar and on the canvas: assets, objects in each of their states, and scenes. `sections` in `layout.ts` says what's under what.
-A scene is a thing on the canvas like the others, and so is a state, by its reference, with the same selection, zoom, details and Undo, so they get no page or panel of their own.
+selecting. `layout.ts` is where everything goes, and `tree.ts` what the sidebar lists, with no React in either. `store.ts` is all that's known and all that can be done.
+The canvas has only what was put there, so nothing new goes on by itself but another version of an asset that's on. A click in the sidebar adds a thing or goes to it, and never takes it off.
+Whatever is made of something opens to that in a frame under it, in the same way for all: a scene, an object, a state, an animation. `partsOf` in `layout.ts` says what's in what.
+What's in a frame has no place of its own: it goes by its path, such as `object:toad>object:toad#hopping`, and `laid` works out where it is. So the same thing can be in several, and `selected` has paths.
+An object, a scene and a state are things on the canvas like the assets, by their references, with the same selection, zoom, details and Undo, so they get no page or panel of their own.
 They have `scene.ts` for playing them and trying things in a scene, `player.ts` for what's shown at a moment, with no React in it, `pictures.ts` to draw that,
 and `SceneThing.tsx`, `SceneThumb.tsx`, `Player.tsx`, `SceneDetails.tsx` and `StateDetails.tsx`. The page knows the types of assets, and the collections, groups and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
 so change those together. What's built is committed, since installing assetcraft builds nothing.

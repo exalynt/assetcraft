@@ -3,9 +3,10 @@ import { memo, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent,
 import type { Node, NodeProps } from "@xyflow/react";
 import { Line } from "./kinds.tsx";
 import { isState } from "./layout.ts";
+import { Name } from "./Name.tsx";
 import { areaOf, draw, imageOf, solidOf } from "./pictures.ts";
 import { covers, pointed, type Area, type Cell } from "./player.ts";
-import { cellsNow, chosenOf, overOf, pause, pick, play, tryOut, usePlayed, useScene, type Picked } from "./scene.ts";
+import { cellsNow, overOf, pause, pick, play, tryOut, usePlayed, useScene, type Picked } from "./scene.ts";
 import { set, useCanvas } from "./store.ts";
 import type { Played, Stood } from "./types.ts";
 
@@ -13,25 +14,33 @@ export type SceneNode = Node<{ stood: Stood }, "scene">;
 
 export const SceneThing = memo(function SceneThing({ id, data, selected }: NodeProps<SceneNode>) {
   const { scene } = data.stood;
-  const hover = useCanvas((s) => s.hover === id);
+  const hover = useCanvas((s) => s.hover === scene.ref);
   const played = usePlayed(scene.ref);
-  const strong = selected || hover;
-  const enter = () => !useCanvas.getState().dragging && set({ hover: id });
+  const enter = () => !useCanvas.getState().dragging && set({ hover: scene.ref });
   return (
     <div
       className={`thing ${isState(scene) ? "state" : "scene"}${selected ? " picked" : ""}${hover ? " hover" : ""}`}
       onPointerEnter={enter}
       onPointerLeave={() => set({ hover: null })}
     >
-      {played?.size ? <Screen id={id} name={scene.name} played={played} size={played.size} fixed={isState(scene)} /> : <div className="fill unsized" />}
-      <div className={`label${strong ? " strong" : ""}`}>
-        <Line name={isState(scene) ? "object" : "scene"} size={15} />
-        {scene.name}
+      {played?.size ? (
+        <Screen path={id} id={scene.ref} name={scene.name} played={played} size={played.size} fixed={isState(scene)} />
+      ) : (
+        <div className="fill unsized" />
+      )}
+      <Name path={id} thing={data.stood} strong={selected || hover} icon={<Line name={isState(scene) ? "object" : "scene"} size={15} />}>
         {scene.newest.wrong.length > 0 && <span className="todo">can't play</span>}
-      </div>
+      </Name>
     </div>
   );
 });
+
+/* One that only shows how something looks, with nothing in it to pick. */
+export function StillScene({ stood }: { stood: Stood }) {
+  const { scene } = stood;
+  const played = usePlayed(scene.ref);
+  return played?.size ? <Screen path={null} id={scene.ref} name={scene.name} played={played} size={played.size} fixed /> : <div className="fill unsized" />;
+}
 
 type Shift = { key: string; x: number; y: number };
 /* What's drawn over the pictures: a box with its name for each thing that there's nothing of here, and one around what's picked. */
@@ -46,16 +55,17 @@ function boxesOf(cells: Cell[], picked: Picked | null, fixed: boolean): Boxes {
   return { unmade, mark: picked && areaOf(cells.filter((c) => isPicked(c, picked, fixed))) };
 }
 
-type Shows = { id: string; name: string; played: Played; size: [number, number]; fixed: boolean };
+/* `path` is which one on the canvas it is, as there can be more of it. It has none when it only shows how something looks. */
+type Shows = { path: string | null; id: string; name: string; played: Played; size: [number, number]; fixed: boolean };
 
 /* What's in a scene can be moved. In a state, it's `fixed`: only its object's doc says where each piece goes. */
-function Screen({ id, name, played, size, fixed }: Shows) {
+function Screen({ path, id, name, played, size, fixed }: Shows) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const shift = useRef<Shift | null>(null);
   const grabbed = useRef<{ key: string; x: number; y: number } | null>(null);
   /* Whether a click is for what's in it. The first one only selects it. */
   const inside = useRef(false);
-  const chosen = useCanvas((s) => chosenOf(s.selected) === id);
+  const chosen = useCanvas((s) => s.selected.length === 1 && s.selected[0] === path);
   const [boxes, setBoxes] = useState<Boxes>({ unmade: [], mark: null });
   const [w, h] = size;
 
@@ -71,8 +81,8 @@ function Screen({ id, name, played, size, fixed }: Shows) {
       const looks = cells.map(({ track: r, cell, x, y }) => (r.file ? `${r.file} ${r.stamp} ${!!imageOf(r)} ${r.flip} ${cell} ${x} ${y}` : "")).join();
       if (looks !== drawn) draw(ctx, cells);
       drawn = looks;
-      const { id: open, playing, picked } = useScene.getState();
-      const found = boxesOf(cells, open === id && !playing ? picked : null, fixed);
+      const { path: open, playing, picked } = useScene.getState();
+      const found = boxesOf(cells, path && open === path && !playing ? picked : null, fixed);
       const said = JSON.stringify(found);
       if (said !== boxed) setBoxes(found);
       boxed = said;
@@ -80,7 +90,7 @@ function Screen({ id, name, played, size, fixed }: Shows) {
     };
     frame = requestAnimationFrame(next);
     return () => cancelAnimationFrame(frame);
-  }, [id, w, h, fixed]);
+  }, [path, id, w, h, fixed]);
 
   const at = (e: PointerEvent | MouseEvent) => {
     const { left, top, width, height } = canvas.current!.getBoundingClientRect();
@@ -147,11 +157,13 @@ function Screen({ id, name, played, size, fixed }: Shows) {
         width={w}
         height={h}
         tabIndex={chosen ? 0 : -1}
-        role="application"
+        role={path ? "application" : "img"}
         aria-label={
-          fixed
-            ? `${name}. Click something in it to see which asset it is. Space plays.`
-            : `${name}. Click an object to see what it's made of. Arrow keys move the one that's picked, and Space plays.`
+          !path
+            ? name
+            : fixed
+              ? `${name}. Click something in it to see which asset it is. Space plays.`
+              : `${name}. Click an object to see what it's made of. Arrow keys move the one that's picked, and Space plays.`
         }
         className="px fill"
         onPointerDown={down}

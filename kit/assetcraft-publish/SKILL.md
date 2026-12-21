@@ -40,9 +40,9 @@ Liking one thing publishes that one, and not the rest. If it isn't clear which v
 
 `assetcraft canvas` opens the project's assets in the user's browser: sprites, animations with their sheets, effects and sounds, to drag beside each other. Suggest it when they want to compare versions, or see whether everything fits together.
 
-- It runs until it's stopped, so start it in the background, or have the user run it in a terminal of their own. It prints its address, and one that's open already is opened again. New versions appear in it by themselves, so start it once.
+- It runs until it's stopped, so start it in the background, or have the user run it in a terminal of their own. It prints its address, and one that's open already is opened again. Start it once: what you make is under *Drafts* in its sidebar by itself, and beside the other versions of anything that's on the canvas.
 - It's for the user's eyes. To look at a file yourself, open the file.
-- **Its sidebar has three lists**: the assets, the objects in each of their states, such as a kick with its sound and its spark, and the scenes. `assetcraft-organize` writes states. Only assets are published.
+- **It starts empty, and they click what they want to see** in its sidebar: the drafts, the scenes, and the objects, which open to their states, such as a kick with its sound and its spark, and their assets. Anything on the canvas expands to what it's made of. `assetcraft-organize` writes states. Only assets are published.
 - **It plays the project's scenes too**: parts of the project with several objects in them, with the newest drafts or only with what's published. Its search finds them by name, ID or who's in them. `assetcraft-scenes` makes them. Saving there writes where things stand in the scene's file.
 - They can publish a version or throw drafts away there too. So run `assetcraft list` before you go on from what you remember.
 
