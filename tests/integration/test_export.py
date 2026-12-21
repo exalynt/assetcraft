@@ -33,6 +33,36 @@ def test_with_no_place_it_is_published_and_the_project_has_no_copy(troll):
     assert troll.run("validate").count("note") == 0
 
 
+@pytest.fixture
+def unwritten(game):
+    """A growl that's published, with only the doc that publishing starts, in a project whose monsters have a place of their own."""
+    says(game, "public/{object}/{asset}")
+    says(game, "monsters/{object}-{asset}", "monsters.md", "collection", "id: monsters\n")
+    growls(game, 1)
+    game.said = game.run("publish troll/growl")
+    return game
+
+
+def test_until_its_doc_is_written_nothing_can_say_which_place_is_its_own(unwritten):
+    assert "not in the project yet" in unwritten.said and "collection:monsters" in unwritten.said
+    assert unwritten.states() == {"troll/growl": "published"} and "collection:monsters" in unwritten.refuses("export")
+    growls(unwritten, 2)
+    assert "not in the project yet" in unwritten.run("publish troll/growl")
+    assert not (unwritten.root / "public").exists() and not (unwritten.root / "monsters").exists()
+
+
+@pytest.mark.parametrize("more, place", [("collections: [collection:monsters]\n", "monsters/troll-growl.mp3"), ("", GROWL)], ids=["in one", "in none"])
+def test_once_its_doc_is_written_it_goes_there(unwritten, more, place):
+    unwritten.replace(".assetcraft/objects/troll.md", "^description:\n", f"description: A troll.\n{more}")
+    unwritten.run("export")
+    assert unwritten.read(place) == "growl 1"
+
+
+def test_a_place_for_one_asset_needs_no_doc(unwritten):
+    unwritten.run("export troll/growl --to here.mp3")
+    assert unwritten.read("here.mp3") == "growl 1"
+
+
 def test_what_is_published_goes_where_the_project_says(troll):
     says(troll, "public/{object}/{asset}")
     assert f"{GROWL} (not there yet)" in troll.run("list")

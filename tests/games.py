@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from assetcraft.shared.files import NAME_FILE, keep_name, name_here
+
 OURS = ("COMFYUI_URL", "PIXELFX_DIR", "ASSETCRAFT_HOME", "CLAUDE_CONFIG_DIR")  # what would change how the command behaves here
 
 # Where nothing can answer, and any computer says so at once. A closed port of this one's isn't refused everywhere: in WSL2 it can take a minute.
@@ -79,6 +81,10 @@ class Game:
         """What assetcraft keeps on this computer."""
         return self.home / ".local" / "share" / "assetcraft"
 
+    def kept_here(self, kind):
+        """What it keeps there of this game's own, such as its takes."""
+        return self.data / kind / name_here(self.root)
+
     def draft_folder(self, object):
         return self.root / ".assetcraft" / "drafts" / object
 
@@ -92,7 +98,7 @@ class Game:
     def files(self, place):
         """Everything in one of assetcraft's own folders: drafts, published or sources."""
         folder = self.root / ".assetcraft" / place
-        return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+        return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file() and p.name != NAME_FILE)
 
     def write(self, name, text):
         path = self.root / name
@@ -116,6 +122,7 @@ class Game:
 
     def made(self, object, name, data, **entry):
         """A draft as a model leaves it, with its line in the log."""
+        keep_name(self.root)
         folder = self.draft_folder(object)
         folder.mkdir(parents=True, exist_ok=True)
         (folder / name).write_bytes(data)
@@ -124,7 +131,8 @@ class Game:
 
     def take(self, name, frames, sprite="sprite.png", number=1, plan=None):
         """A clip of Wan's, with its first frame as the sprite it was made from."""
-        folder = self.data / "takes" / self.root.name / name / str(number)
+        keep_name(self.root)
+        folder = self.kept_here("takes") / name / str(number)
         folder.mkdir(parents=True)
         frames = [np.asarray(f) for f in frames]
         Image.fromarray(frames[0]).save(folder / "sprite.png")

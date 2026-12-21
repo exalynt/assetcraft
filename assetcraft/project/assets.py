@@ -1,12 +1,12 @@
 """Every asset of a game, from the docs and from the files: what each is, whose it is, and whether it's a draft or published."""
 from dataclasses import dataclass, field
 
-from ..animation.takes import WORK, takes
+from ..animation.takes import takes
 from ..game.export import exports_of
 from ..game.made import Item, logged, to_look_at, type_of
 from ..game.sources import drafts_of, home_of, originals, records
 from ..shared.docs import TYPES_OF, Doc, read, related
-from ..shared.files import drafts_in, sources_in
+from ..shared.files import HOME, drafts_in, kept_here, sources_in
 
 NOT_PUBLISHED = "not published"
 STATUSES = (NOT_PUBLISHED, "draft", "published")
@@ -59,7 +59,7 @@ def versions(root, asset):
 def all_of(root):
     """The docs, and every object there is, with or without one."""
     docs = read(root)
-    folders = [d for place in (drafts_in(root), sources_in(root), WORK / root.name) if place.is_dir() for d in place.iterdir() if d.is_dir()]
+    folders = [d for place in (drafts_in(root), sources_in(root), kept_here("takes", root)) if place.is_dir() for d in place.iterdir() if d.is_dir()]
     ids = {d.id for d in docs.of("object")} | {d.name for d in folders}
     found = [Object(id, docs.object(id), assets_of(root, docs, id)) for id in sorted(ids)]
     return docs, [o for o in found if o.doc or o.assets]
@@ -113,7 +113,8 @@ def made_with(root, asset, folder, step):
             return name
         if name == asset.published.get("file"):
             return asset.files[0]
-        place = next((p for p in (folder / name, originals(root, asset.object, asset.id) / name) if p.is_file()), None)
+        before = HOME / "originals" / root.name / asset.object / asset.id  # where they were kept before 0.4.0
+        place = next((p for p in (folder / name, originals(root, asset.object, asset.id) / name, before / name) if p.is_file()), None)
         return (str(place.relative_to(root)) if place.is_relative_to(root) else str(place)) if place else name
     step = {k: v for k, v in step.items() if v not in (None, [], "") and k not in ("what", "kind")} | {"kind": step["kind"]}
     return {k: [now(x) for x in v] if isinstance(v, list) and k in ("from", "refs") else now(v) if k in ("from", "keep_mask", "palette", "on", "code") else v

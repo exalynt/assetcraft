@@ -113,9 +113,12 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 ## Several projects in one repository
 
 The project is the nearest folder with a `.assetcraft/` in it, from where you run `assetcraft`
-up to the top of the git repository. With none, it's the whole repository. So for a project in
-a folder of its own, make one there first, `mkdir .assetcraft`, and run everything in that
+up to the top of the git repository. With none in the repository, it's all of it. So for a project in
+a folder of its own, run `assetcraft init --here` there first, and then everything in that
 folder. Every path in its docs starts from there.
+
+Once a repository has one like that, a command that's run outside of them starts nothing: it says
+which there are.
 
 ## What makes a file a doc
 
@@ -132,7 +135,8 @@ which there's only one of.
   `collection:swamp`, `object:toad`, `scene:pond-fight`. An asset is its object's
   reference, `#` and its own ID: `object:toad#croak`. So is a state: `object:toad#croaking`.
 - **The body is yours.** Whatever more there is to say goes under the frontmatter, in any
-  shape. No tool reads anything out of it, and nothing is said in both places.
+  shape. No tool reads anything out of it, but `show` has it, for an object also what's under its project and
+  its collections. Nothing is said in both places.
 - Text can be Markdown. Use `>-` for longer text over several lines.
 
 To change an ID, run `assetcraft rename object:toad object:bog-toad`. It changes every
@@ -387,6 +391,8 @@ The toad's croak goes to `public/assets/toad/croak.mp3` then, each time it's pub
   the animation: `--to 'art/toad-{move}-hat.webp'`.
 - **When it changes, run `assetcraft export`**, which copies everything to its new place. With `--yes`, it also deletes the copies
   that are still at the old one. `assetcraft list` and `validate` say which copies are missing, or aren't the version that's published.
+- **An object whose doc isn't written yet waits**, when a collection has its own: it may be in that one. `publish` says so, and once
+  the doc has a `description`, with its `collections` if it's in any, `assetcraft export toad/croak` copies it.
 - **It never writes over a file that was changed there**, unless git has it as it is.
 
 **assetcraft doesn't keep old versions. Git does.** If you may want to go back to a published
@@ -417,9 +423,9 @@ that a sprite was drawn from, and saved voices.
 
 | Command | Does |
 | --- | --- |
-| `assetcraft init [name]` | Starts `project.md`, for you to fill in |
+| `assetcraft init [name]` | Starts `project.md`, for you to fill in. With `--here`, in this folder, for one of several projects in a repository |
 | `assetcraft list` | Every object with its assets and states, and the scenes. `--collection`, `--type` and `--status` narrow it down, and `--type scene` is only the scenes |
-| `assetcraft show object:toad` | The toad, with everything from the project and its collections that it has to fit. Also takes `project`, a collection, an asset, a state or a scene, and `toad` or `toad/croak`. `--published` leaves the drafts out |
+| `assetcraft show object:toad` | The toad, with everything from the project and its collections that it has to fit, and what's written under their frontmatter. Also takes `project`, a collection, an asset, a state or a scene, and `toad` or `toad/croak`. `--published` leaves the drafts out |
 | `assetcraft validate` | What's wrong in the docs, such as a reference to nothing, an ID used twice or a field that isn't one. Exits 1 if anything is |
 | `assetcraft canvas` | All of it in the browser, to see beside each other: the assets, the objects in each of their states, and the scenes. Groups the objects and scenes by collection. `--scene pond-fight` opens it at a scene, and `--state toad/croaking` at a state |
 | `assetcraft publish toad --ready` | Publishes what there's one draft of: the toad's own assets, and those of others that its states use. Also takes a state, `toad/croaking`, or a scene, `scene:pond-fight`, for all that's seen or heard in it |

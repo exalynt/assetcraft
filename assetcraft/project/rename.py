@@ -5,12 +5,10 @@ import sys
 
 import yaml
 
-from ..animation import overlay
-from ..animation.takes import WORK
 from ..game.made import LOG
 from ..scenes.script import ASSET
 from ..shared.docs import ID, edited, files, read, value_of
-from ..shared.files import HOME, drafts_in, published_in, repo, sources_in
+from ..shared.files import drafts_in, kept_here, published_in, repo, sources_in
 
 
 def rename(a):
@@ -80,7 +78,7 @@ def say_in_script(doc, old, new):
 
 def folders(root, object):
     """Where an object's files are: in the repository, and on this computer."""
-    places = [drafts_in(root), published_in(root), sources_in(root), WORK / root.name, overlay.WORK / root.name, HOME / "originals" / root.name]
+    places = [drafts_in(root), published_in(root), sources_in(root), *(kept_here(kind, root) for kind in ("takes", "overlays", "originals"))]
     return [p / object for p in places if (p / object).is_dir()]
 
 
@@ -95,7 +93,7 @@ def move_assets(old_place, place, old, new):
 
 def names_in(root):
     """The files that name other assets, which can be another object's."""
-    home = [WORK / root.name, overlay.WORK / root.name]
+    home = [kept_here("takes", root), kept_here("overlays", root)]
     found = [p for place in home for p in place.rglob("settings.json")]
     found += [p for name in (LOG, "settings.json", "source.json", "*.yaml", "*.yml") for d in (drafts_in(root), sources_in(root)) for p in d.rglob(name)]
     return [p for p in found if p.is_file()]

@@ -21,6 +21,7 @@ HOME = Path(os.environ.get("ASSETCRAFT_HOME", Path.home() / ".local" / "share" /
 
 NAME = re.compile(r"[a-z0-9-]+/[a-z0-9-]+")  # <object>/<asset>
 KINDS = ("animation", "overlay", "sequence", "picture", "effect", "sfx", "music", "voice", "sound")  # sound: nothing says how it was made
+NAME_FILE = ".name-here"  # among the drafts, which are only on this computer too
 IGNORE = "# Drafts stay on the computer they're made on. Git keeps the rest.\n/drafts/\n"
 
 
@@ -36,7 +37,18 @@ def game_here():
 
 @functools.cache  # it's asked for many times, and a command never leaves the folder it runs in
 def repo():
-    return game_here() or sys.exit("Run this in the project's repository.")
+    root = game_here() or sys.exit("Run this in the project's repository.")
+    if not (root / ".assetcraft").is_dir() and (others := games_in(root)):
+        sys.exit("This folder isn't in a project, and the repository has some, each in a folder of its own:\n  " + "\n  ".join(others) +
+                 "\nRun it in one of those. To start another one in this folder: assetcraft init --here")
+    return root
+
+
+def games_in(top):
+    """The folders in a repository that have a .assetcraft, by what's in git or could be."""
+    r = subprocess.run(["git", "-C", str(top), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)**/.assetcraft/**"],
+                       capture_output=True, text=True)
+    return sorted({f.partition("/.assetcraft/")[0] for f in r.stdout.split("\0") if "/.assetcraft/" in f})
 
 
 def drafts_in(root):
@@ -49,6 +61,31 @@ def published_in(root):
 
 def sources_in(root):
     return root / ".assetcraft" / "sources"
+
+
+def kept_here(kind, root):
+    """The game's own folder for what's kept on this computer: its `takes`, `overlays` or `originals`."""
+    return HOME / kind / name_here(root)
+
+
+def name_here(root):
+    """What this copy of the game is called in HOME. Two copies of a repository have the same name and IDs, and must never get each other's files."""
+    path = drafts_in(root) / NAME_FILE
+    if path.is_file():
+        return path.read_text().strip()
+    if next(path.parent.glob("*/prompts.jsonl"), None):  # drafts from before 0.4.0, when it was only the folder's name
+        path.write_text(root.name + "\n")  # now, since that's not to be seen anymore once those drafts are gone
+        return root.name
+    return f"{root.name}-{hashlib.sha1(str(root.resolve()).encode()).hexdigest()[:8]}"
+
+
+def keep_name(root):
+    """Write that name down beside the drafts that need it, so they still find their files when the folder is moved or renamed. Git ignores it."""
+    path = drafts_in(root) / NAME_FILE
+    if not path.is_file():
+        name = name_here(root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(name + "\n")
 
 
 def ignore_drafts(root):
@@ -65,6 +102,7 @@ def asset_folder(object):
     """Every version that's being tried for one character, place or other object, whichever skill makes it. Git ignores it."""
     root = repo()
     ignore_drafts(root)
+    keep_name(root)
     d = drafts_in(root) / object
     d.mkdir(parents=True, exist_ok=True)
     return d
@@ -98,6 +136,8 @@ def free_name(d, stem, ext):
 
 
 def log(d, entry):
+    if draft_folder_of(d / "prompts.jsonl"):  # also when the user chose the file's place with -o
+        keep_name(d.resolve().parents[2])
     entry["time"] = datetime.datetime.now().isoformat(timespec="seconds")
     with (d / "prompts.jsonl").open("a") as f:
         f.write(json.dumps(entry) + "\n")

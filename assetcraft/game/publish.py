@@ -19,9 +19,9 @@ from ..animation.takes import same_take, save_animation, sprite_of
 from ..effects.effect import write_sheet
 from ..effects.own import is_own
 from ..shared.docs import list_in_doc, read
-from ..shared.files import HOME, digest, drafts_in, portable, size
+from ..shared.files import HOME, digest, drafts_in, kept_here, portable, size
 from .clean import files_of, remove, show
-from .export import Taken, Wrong, copy_out, exports_of, finished_name, plan, replaceable, with_place, write_record
+from .export import Taken, Wrong, copy_out, exports_of, finished_name, plan, replaceable, waiting, with_place, write_record
 from .made import SOUNDS, find, items, logged, type_of
 from .sources import Keeper, home_of, originals, records, save_sequence
 
@@ -42,7 +42,7 @@ def stage(root, item, name, a, here, large, made, before):
         return {}, {f"{name}.webp": made / f"{name}.webp"}
 
     if item.kind == "overlay":
-        work = overlay.WORK / root.name / item.object / item.what
+        work = kept_here("overlays", root) / item.object / item.what
         o = json.loads((work / "settings.json").read_text())
         moves = overlay.moves_of(item.object)
         if not (work / "made.json").is_file() or json.loads((work / "made.json").read_text()) != overlay.looks(moves):
@@ -222,6 +222,8 @@ def say_exported(root, docs, place, record, to, a):
             print(f"still at {', '.join(old)} too, from before. `assetcraft export {record['name']} --yes` deletes that")
     elif a.no_export and any(says != "same" for says in exports_of(root, docs, record)["to"].values()):
         print(f"not exported, so the project doesn't have this one. `assetcraft export {record['name']}` copies it there")
+    elif not a.no_export and (why := waiting(docs, record)):
+        print(f"not in the project yet: {why}")
     elif not a.no_export:
         print(f"the project has no copy, since nothing says where it loads it from. `assetcraft export {record['name']} --to <file>` makes one, "
               "and `export` in .assetcraft/project.md says it for all")

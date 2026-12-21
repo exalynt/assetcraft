@@ -4,6 +4,7 @@ import mimetypes
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -21,7 +22,7 @@ from ..scenes.scene import the_scene, the_state
 from ..scenes.states import all_states
 from ..scenes.timeline import MODES, alone, played
 from ..shared.docs import read
-from ..shared.files import HOME, repo
+from ..shared.files import HOME, name_here, repo
 from .game import game_of, stamp_of
 from .review import copies, picked, publish
 
@@ -38,7 +39,9 @@ class Canvas:
 
     def __init__(self, root):
         self.root, self.lock, self.stamp, self.game, self.files = root, threading.Lock(), None, None, set()
-        self.layout = HOME / "canvas" / f"{root.name}.json"
+        self.layout = HOME / "canvas" / f"{name_here(root)}.json"
+        if not self.layout.exists() and (before := self.layout.with_name(f"{root.name}.json")).is_file():  # from before 0.4.0
+            shutil.copyfile(before, self.layout)
 
     def now(self):
         """The game, read again only if something changed."""

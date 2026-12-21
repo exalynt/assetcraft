@@ -174,10 +174,10 @@ Write each thing once, at the widest place where it's true. "Nothing is ever sca
 
 ## Setting a project up
 
-1. `assetcraft init`, with a name for the project if the folder's won't do. For one of several projects in a repository, first make a `.assetcraft` folder in that project's own, and run every command in there.
+1. `assetcraft init`, with a name for the project if the folder's won't do. For one of several projects in a repository, run `assetcraft init --here` in that project's own folder, and every command after it in there too.
 2. **Draft `project.md` from what's there**: the art, the README and design notes, the sounds and the code. Say what you guessed, and write it once the user agrees.
 3. **Ask where the project should load its files from**, and write it as `export`. Suggest what its code does already, or else `public/assets/{object}/{asset}`. If there's no code yet, leave it out: `assetcraft export` copies everything once there is.
-4. **Objects come as they're worked on.** Don't write docs for all the art there is, unless they ask. `assetcraft publish` starts one for an object that has none, with nothing but its name: write its description then.
+4. **Objects come as they're worked on.** Don't write docs for all the art there is, unless they ask. `assetcraft publish` starts one for an object that has none, with nothing but its name: write its description then, and its `collections`. Until you do, what's published isn't copied to where a collection could say it goes, and `assetcraft export` copies it after.
 5. `assetcraft validate`.
 
 It's committed with the project. Don't commit it unless the user asks.

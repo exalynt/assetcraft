@@ -1,4 +1,4 @@
-"""Each clip Wan made and what was done with it, in ~/.local/share/assetcraft/takes/<repo>/<character>/<move>/<take>/.
+"""Each clip Wan made and what was done with it, in ~/.local/share/assetcraft/takes/<project>/<character>/<move>/<take>/.
 
 A published animation has none left. What's kept of it in the game's .assetcraft/ makes one again, whenever something needs it.
 """
@@ -13,9 +13,8 @@ import numpy as np
 from PIL import Image
 
 from ..effects.own import copy_codes, kept_in
-from ..shared.files import HOME, NAME, drafts_in, portable, repo, sources_in
+from ..shared.files import NAME, drafts_in, kept_here, portable, repo, sources_in
 
-WORK = HOME / "takes"
 COLUMNS = 7  # of drawings, on the page that's kept
 TICK = 31  # ms: half of one of Wan's frames, and the unit of every length here
 
@@ -23,7 +22,7 @@ TICK = 31  # ms: half of one of Wan's frames, and the unit of every length here
 def home(name):
     if not NAME.fullmatch(name):
         sys.exit("A name is <character>/<move>, such as wrecker/smash.")
-    return WORK / repo().name / name
+    return kept_here("takes", repo()) / name
 
 
 def takes(name):
@@ -39,7 +38,7 @@ def kept_of(name):
 
 def animations(object):
     """The names of all its animations: those being tried, and those published."""
-    places = [p.parent.parent for p in (WORK / repo().name / object).glob("*/*/settings.json") if p.parent.name.isdigit()]
+    places = [p.parent.parent for p in (kept_here("takes", repo()) / object).glob("*/*/settings.json") if p.parent.name.isdigit()]
     places += [p.parent for p in (sources_in(repo()) / object / "animation").glob("*/settings.json")]
     return sorted({p.name for p in places if re.fullmatch(r"[a-z0-9-]+", p.name)})
 

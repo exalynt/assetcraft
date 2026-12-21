@@ -9,9 +9,8 @@ from pathlib import Path
 import yaml
 
 from ..animation import overlay
-from ..animation.takes import WORK
 from ..shared.comfyui import JOB, call
-from ..shared.files import HOME, NAME, digest, drafts_in, repo, size, sources_in
+from ..shared.files import HOME, NAME, digest, drafts_in, kept_here, repo, size, sources_in
 from .made import LOG, drop_codes, find, items, logged, overlays_of, stays_for_others, to_look_at
 from .sources import drafts_of, is_published
 
@@ -36,7 +35,7 @@ def files_of(root, object, kind, what):
     folder = drafts_in(root) / object
     found = [i.path for i in items(root, object) if (i.kind, i.what) == (kind, what) and i.path]
     if kind == "animation":
-        found.append(WORK / root.name / object / what)
+        found.append(kept_here("takes", root) / object / what)
     elif kind == "overlay":
         found += overlay.files_of(object, what)
     elif kind == "sequence":
@@ -120,7 +119,7 @@ def tidy(root, folder):
         (folder / LOG).unlink(missing_ok=True)
     if not any(folder.iterdir()):
         folder.rmdir()
-    for work in (WORK / root.name / folder.name, overlay.WORK / root.name / folder.name):
+    for work in (kept_here("takes", root) / folder.name, kept_here("overlays", root) / folder.name):
         if work.is_dir() and not any(d.is_dir() for d in work.iterdir()):
             shutil.rmtree(work)
 
@@ -132,7 +131,7 @@ def show(root, paths):
 
 
 def objects(root):
-    places = [drafts_in(root), sources_in(root), WORK / root.name, overlay.WORK / root.name]
+    places = [drafts_in(root), sources_in(root), kept_here("takes", root), kept_here("overlays", root)]
     return sorted({d.name for place in places if place.is_dir() for d in place.iterdir() if d.is_dir() and not d.is_symlink()})
 
 
@@ -151,7 +150,7 @@ def clean(root, object, wanted, yes):
     folder = drafts_in(root) / object
     if not wanted:  # and whatever else is beside them, such as a rig
         others = [p for p in folder.iterdir() if p.name != LOG] if folder.is_dir() else []
-        going += [d / object for d in (WORK / root.name, overlay.WORK / root.name) if (d / object).is_dir()] + others
+        going += [d / object for d in (kept_here("takes", root), kept_here("overlays", root)) if (d / object).is_dir()] + others
     going = list(dict.fromkeys(going))
     if not going:
         return print(f"{object} has no drafts")

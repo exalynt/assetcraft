@@ -37,8 +37,21 @@ def pattern_of(docs, record):
     """What says where it goes, and whether that's its own."""
     if record.get("to"):
         return record["to"], True
+    if waiting(docs, record):
+        return None, False
     over = docs.over(docs.object(record["name"].split("/")[0]))
     return next((d.data["export"] for d in reversed(over) if isinstance(d.data.get("export"), str)), None), False
+
+
+def waiting(docs, record):
+    """Why nothing can say yet where it goes: some collections have a place of their own, and its object's doc isn't written, so it may be in one."""
+    doc = docs.object(record["name"].split("/")[0])
+    if record.get("to") or record.get("exported") or doc and any(doc.data.get(key) for key in ("description", "collections", "export")):
+        return None
+    if not (own := [c.ref for c in docs.of("collection") if c.data.get("export")]):
+        return None
+    return (f"object:{record['name'].split('/')[0]} has no description yet, and may be in a collection with a place of its own: {', '.join(own)}. "
+            f"Write its `description` in its doc, and its `collections` if it's in any. Then: assetcraft export {record['name']}")
 
 
 def wrong_pattern(text, marks):
@@ -203,6 +216,7 @@ def export(a):
         sys.exit("\n".join(wrong) + "\nNothing was exported.")
     if not plans:
         sys.exit("Nothing is published yet." if not found else
+                 "\n".join(why) if (why := [w for _, r, _ in nowhere if (w := waiting(docs, r))]) else
                  f"Nothing says where to. Write `export: {EXAMPLE}` in .assetcraft/project.md, or give one asset its place with --to.")
     n = 0
     for folder, record, to in plans:
@@ -224,5 +238,7 @@ def export(a):
     same = sum(len(to) for _, _, to in plans) - n
     if same:
         print(f"{same} {'is' if same == 1 else 'are'} there already, as {'it is' if same == 1 else 'they are'}")
-    if nowhere:
-        print("not exported, since nothing says where to:", ", ".join(r["name"] for _, r, _ in nowhere))
+    for why in [w for _, r, _ in nowhere if (w := waiting(docs, r))]:
+        print("not exported:", why)
+    if unsaid := [r["name"] for _, r, _ in nowhere if not waiting(docs, r)]:
+        print("not exported, since nothing says where to:", ", ".join(unsaid))

@@ -83,6 +83,13 @@ def about(doc):
     return {"ref": doc.ref, **{k: v for k, v in doc.data.items() if k not in ("assetcraft", "assets")}, "file": str(doc.path)}
 
 
+def notes(docs):
+    """What's written under the frontmatter of an object and of all it belongs to, such as sizes and facing, which its assets have to fit too."""
+    for d in docs:
+        if d.body:
+            print(f"\n{d.ref} also says:\n{d.body}")
+
+
 def text(value):
     return " ".join(str(value).split()) if not isinstance(value, list) else ". ".join(" ".join(str(v).split()).rstrip(".") for v in value)
 
@@ -136,7 +143,7 @@ def show(a):
     doc = o and o.doc
     over, scenes = docs.over(doc), [d.ref for d in docs.of("scene") if id in objects_in(d, all_states(docs))]
     if a.json:
-        return print(json.dumps({**(about(doc) if doc else {"ref": f"object:{id}"}), "over": [about(d) for d in over if d is not doc],
+        return print(json.dumps({**(about(doc) if doc else {"ref": f"object:{id}"}), "over": [about(d) | {"notes": d.body} for d in over if d is not doc],
                                  "assets": [details(root, docs, x) for x in o.assets] if o else [], "scenes": scenes}, indent=1, default=str))
     if doc:
         print(f"{doc.ref}, {doc.name}: {text(doc.data.get('description') or 'no description yet')}")
@@ -158,8 +165,7 @@ def show(a):
             print(f"  {s.id:<18} {len(s.pieces or [])} piece{'s' if len(s.pieces or []) != 1 else ''}" + (f". {text(s.description)}" if s.description else ""))
     if scenes:
         print("seen in:", ", ".join(scenes))
-    if doc and doc.body:
-        print(f"\n{doc.body}")
+    notes(over)
     if doc:
         print(f"\n{doc.path.relative_to(root)}")
 

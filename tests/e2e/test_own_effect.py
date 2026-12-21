@@ -83,7 +83,7 @@ def test_nothing_of_this_computer_is_kept(published):
     files = [p for p in published.sources("slime").rglob("*") if p.is_file()]
     assert files and not published.drafts()
     assert not [p for p in files if str(published.home.parent).encode() in p.read_bytes()]
-    assert not (published.data / "takes" / "game" / "slime").exists()
+    assert not (published.kept_here("takes") / "slime").exists()
 
 
 def test_with_the_changed_code_thrown_away_the_published_one_is_used(published, tmp_path):

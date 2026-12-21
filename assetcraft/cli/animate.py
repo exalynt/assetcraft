@@ -1,7 +1,7 @@
 """Animate a pixel-art sprite with Wan 2.2 in ComfyUI: one clip at a time, and for each the animation and its sheet.
 
 <repo>/.assetcraft/drafts/<character>/ gets <move>.webp, the sprite alone and moving, and <move>-sheet.webp. Everything else
-(Wan's frames, the settings, a numbered page of drawings) goes to ~/.local/share/assetcraft/takes/<repo>/<character>/<move>/<take>/.
+(Wan's frames, the settings, a numbered page of drawings) goes to ~/.local/share/assetcraft/takes/<project>/<character>/<move>/<take>/.
 """
 from pathlib import Path
 from typing import Annotated, Literal

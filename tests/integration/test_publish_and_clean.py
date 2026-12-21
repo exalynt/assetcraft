@@ -70,7 +70,7 @@ def test_clean_of_one_object_leaves_everything_else(game):
     (game.draft_folder("robot") / "linked.png").symlink_to(game.root / "robot.png")
     (game.draft_folder("robot") / "linked").symlink_to(game.root / "art")
     game.run("clean robot --yes")
-    assert not game.draft_folder("robot").exists() and not (game.data / "takes" / "game" / "robot").exists()
+    assert not game.draft_folder("robot").exists() and not (game.kept_here("takes") / "robot").exists()
     assert game.drafts() == ["shop/prompts.jsonl", "shop/theme.mp3"]
     assert (game.root / "robot.png").stat().st_size and game.read("art/stays.txt") == "art"
 

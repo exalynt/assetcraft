@@ -263,7 +263,9 @@ def list_in_doc(root, object, id, type):
         if path.exists():
             return print(f"note: {path.relative_to(root)} can't be read as object:{object}, so {id} isn't in it. Run: assetcraft validate")
         path = new_doc(root, "object", object)
-        print(f"its doc: {path.relative_to(root)}. Say in its description what it is")
+        inside = [d.ref for d in read(root).of("collection")]
+        print(f"its doc: {path.relative_to(root)}. Say in its description what it is" +
+              (f", and in `collections` which it's in, if any: {', '.join(inside)}" if inside else ""))
         doc = read(root).object(object)
     if entry_of(doc, id, type):
         return

@@ -64,9 +64,9 @@ def test_what_another_draft_is_made_from_stays_until_that_is_done(drafts, tmp_pa
     sprite, idea = game.draft_folder("robot") / "robot.png", game.draft_folder("robot") / "idea-s1.png"
     assert re.search("still here.*robot/robot.png", game.run("publish .assetcraft/drafts/robot/robot.png --to art/robot.webp"))
     assert sprite.exists() and game.states()["robot/robot"] == "published"
-    assert not idea.exists() and (game.data / "originals/game/robot/robot/idea-s1.png").exists(), "too large for git, so it's kept here"
+    assert not idea.exists() and (game.kept_here("originals") / "robot/robot/idea-s1.png").exists(), "too large for git, so it's kept here"
     game.run("publish robot/slide --kind animation --to art/slide.webp")
-    assert sprite.exists() and not (game.data / "takes/game/robot/slide").exists()
+    assert sprite.exists() and not (game.kept_here("takes") / "robot/slide").exists()
     game.run("publish robot/drops --to art/drops.webp")
     assert not sprite.exists(), "the sequence was the last that needed it"
 

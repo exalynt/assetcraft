@@ -72,6 +72,14 @@ def test_show_has_everything_an_object_has_to_fit(bog, says):
     assert re.search(says, bog.run("show toad"))
 
 
+def test_show_has_what_is_written_under_all_that_an_object_belongs_to(bog):
+    bog.write(PROJECT, bog.read(PROJECT) + "A pixel is 3 on the screen.\n")
+    bog.write(".assetcraft/any/where/1.md", SWAMP + "Frogs are 64 wide.\n")
+    said = bog.run("show toad")
+    assert said.index("A pixel is 3") < said.index("Frogs are 64") < said.index("He never jumps")
+    assert [d["notes"] for d in json.loads(bog.run("show toad --json"))["over"]] == ["A pixel is 3 on the screen.", "Frogs are 64 wide."]
+
+
 @pytest.mark.parametrize("old, new, says", [
     ("collection:swamp", "collection:castle", "collection:castle, which there's no doc for"),
     ("^collections:.*", "groups: [group:swamp]", "`groups` isn't a field"),

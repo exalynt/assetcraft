@@ -10,7 +10,7 @@ import yaml
 from ..animation.sequence import sequence_pictures
 from ..animation.takes import sprite_of
 from ..effects.own import code_of, is_own
-from ..shared.files import HOME, digest, portable, sources_in
+from ..shared.files import digest, kept_here, portable, sources_in
 from .made import items, logged
 
 SMALL = 100_000  # bytes. A larger picture that something was drawn from isn't for git
@@ -32,7 +32,7 @@ def is_published(root, object, kind, what):
 
 
 def originals(root, object, what):
-    return HOME / "originals" / root.name / object / what
+    return kept_here("originals", root) / object / what
 
 
 def drafts_of(root, object):

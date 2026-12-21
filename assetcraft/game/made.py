@@ -7,11 +7,10 @@ from pathlib import Path
 
 from PIL import Image
 
-from ..animation import overlay
 from ..animation.takes import animations, takes
 from ..effects.own import CODES
 from ..shared.docs import LOGGED, TYPES_OF
-from ..shared.files import KINDS, NAME, digest, draft_folder_of, drafts_in, repo, sources_in
+from ..shared.files import KINDS, NAME, digest, draft_folder_of, drafts_in, kept_here, repo, sources_in
 from ..shared.sizes import SCENES
 
 SOUNDS = ("sfx", "music", "voice", "sound")
@@ -72,7 +71,7 @@ def type_of(root, item):
 
 
 def overlays_of(object):
-    return [p.parent.name for p in sorted((overlay.WORK / repo().name / object).glob("*/settings.json"))]
+    return [p.parent.name for p in sorted((kept_here("overlays", repo()) / object).glob("*/settings.json"))]
 
 
 def items(root, object):

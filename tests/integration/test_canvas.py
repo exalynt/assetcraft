@@ -171,7 +171,7 @@ def test_where_things_were_put_is_kept_out_of_the_game(canvas, game):
     game.commit()
     canvas.post("/api/layout", {"open": False})
     assert json.loads(canvas.get("/api/layout")) == {"open": False}
-    assert not game.changes() and (game.data / "canvas" / "game.json").is_file()
+    assert not game.changes() and game.kept_here("canvas").with_suffix(".json").is_file()
 
 
 DUEL = """---

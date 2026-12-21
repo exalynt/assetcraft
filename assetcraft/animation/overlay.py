@@ -10,13 +10,12 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-from ..shared.files import HOME, asset_folder, drafts_in, repo, sources_in
+from ..shared.files import asset_folder, drafts_in, kept_here, repo, sources_in
 from ..shared.sizes import fit_size
 from .export import GREY
 from .pixels import AROUND
 from .takes import TICK, animations, kept_order, look_of, open_take
 
-WORK = HOME / "overlays"
 SURE = 10  # how much better the longer way round has to look. At 0 a fast blow lost marks, and at 20 an arm did
 TURN = 7.5  # degrees. What's attached turns in steps of this, or it would shiver
 TORN = 0.065  # drawings that looked smeared had 0.07 or more of their neighbors from far apart, and clean ones 0.05 or less
@@ -374,7 +373,7 @@ def make(character, what, o, moves, done):
     first, names = moves[0][3], [name.split("/")[1] for name, *_ in moves]
     if clash := [m for m in names if f"{m}-{what}" in names]:
         sys.exit(f"{character} has an animation called {clash[0]}-{what}, whose files would have the same name. Call the overlay something else.")
-    work, folder = WORK / repo().name / character / what, asset_folder(character)
+    work, folder = kept_here("overlays", repo()) / character / what, asset_folder(character)
     paths, side_of = {}, {}
     if o["kind"] == "paint":
         arts = [painted(first, p) for p in pictures(work, o)]
@@ -442,7 +441,7 @@ def looks(moves):
 
 def files_of(character, what):
     """What one overlay has in the drafts, whichever animations there are now, and the folder it's made again from."""
-    folder, work = drafts_in(repo()) / character, WORK / repo().name / character / what
+    folder, work = drafts_in(repo()) / character, kept_here("overlays", repo()) / character / what
     moves = set(animations(character)) | (set(json.loads((work / "made.json").read_text())) if (work / "made.json").is_file() else set())
     names = [f"{move}-{what}{end}" for move in sorted(moves) for end in (".webp", "-sheet.webp")] + [f"{character}-{what}.json"]
     return [p for p in (*(folder / name for name in names), work) if p.exists()]
@@ -450,7 +449,7 @@ def files_of(character, what):
 
 def back_to_drafts(character, what):
     """The settings and the art of one that's published, to change it or make it again."""
-    work, kept = WORK / repo().name / character / what, sources_in(repo()) / character / "overlay" / what
+    work, kept = kept_here("overlays", repo()) / character / what, sources_in(repo()) / character / "overlay" / what
     if (work / "settings.json").exists() or not (kept / "settings.json").is_file():
         return
     o = json.loads((kept / "settings.json").read_text())
@@ -529,7 +528,7 @@ def overlay_all(a):
     if not (m := re.fullmatch(r"([a-z0-9-]+)(?:/([a-z0-9-]+))?", a.what)):
         sys.exit("It's <character>/<overlay>, such as wrecker/hat, or only <character>.")
     character, what = m.groups()
-    work = WORK / repo().name / character
+    work = kept_here("overlays", repo()) / character
     moves = moves_of(character)
     if a.remove:
         if not what or not (work / what / "settings.json").exists():

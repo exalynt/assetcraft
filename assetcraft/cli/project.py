@@ -15,6 +15,7 @@ Json = Annotated[bool, typer.Option("--json", help="for a program to read")]
 @app.command("init", help="set up .assetcraft/ in a project, with its project.md to fill in")
 def init_command(
     name: Annotated[str | None, typer.Argument(help="the project's name (default: its folder's)", show_default=False)] = None,
+    here: Annotated[bool, typer.Option("--here", help="in this folder, for one of several projects in a repository")] = False,
 ):
     command.run(init.init, locals())
 

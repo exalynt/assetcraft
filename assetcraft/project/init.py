@@ -1,9 +1,10 @@
 """Sets a project up for assetcraft."""
 import re
+from pathlib import Path
 
 from ..game.export import EXAMPLE
 from ..shared.docs import files, new_doc, read
-from ..shared.files import ignore_drafts, repo
+from ..shared.files import game_here, ignore_drafts, repo
 
 # What can be said of everything in the project. It's all optional, so it starts as comments.
 MORE = f"""# Any of these that say something, without the #:
@@ -20,6 +21,8 @@ MORE = f"""# Any of these that say something, without the #:
 
 
 def init(a):
+    if a.here and game_here():  # which `repo` says when it's outside of a repository
+        Path(".assetcraft").mkdir(exist_ok=True)
     root = repo()
     ignore_drafts(root)
     docs = read(root)

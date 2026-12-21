@@ -5,8 +5,9 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image
 
-from ..animation.takes import TICK, WORK, kept_order
+from ..animation.takes import TICK, kept_order
 from ..game.made import AUDIO, PICTURES
+from ..shared.files import kept_here
 from ..shared.sizes import SIZES
 from ..sound.samples import read
 
@@ -52,7 +53,7 @@ def animation_facts(folder):
 
 def take_of(root, name):
     """The folder of the take that's being worked on."""
-    folder = WORK / root.name / name
+    folder = kept_here("takes", root) / name
     numbers = sorted(int(p.parent.name) for p in folder.glob("[0-9]*/settings.json"))
     current = folder / "current"
     number = int(current.read_text()) if current.is_file() else numbers[-1] if numbers else None

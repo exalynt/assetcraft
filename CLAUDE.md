@@ -122,6 +122,8 @@ worked out from the files isn't a field. A collection is whatever the user divid
 - Every sound, spoken line and piece of music is made at `LEVEL` in `sound/audio.py`, so they're all equally loud.
 - Everything made goes to `.assetcraft/drafts/<object>/` through `out_dir` or
   `asset_folder`. Nothing made is committed here, but for the games in `examples/`, which show what assetcraft can do.
+- What a project keeps on this computer goes in `kept_here`, never in a folder by the project's name alone: a clone or a worktree has
+  the same one. `name_here` in `shared/files.py` is what tells them apart, and is kept among the drafts.
 - What's kept in `.assetcraft/` is committed in the games, for good, all but the drafts. Keep it small, and
   never write a path or anything else of this computer in it.
 - Drafts stay on the computer they're made on, and what's published is for git. The files say which an asset is, so no doc ever does, and
