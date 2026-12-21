@@ -250,6 +250,8 @@ function sayOfAsset(of: string, asset: Asset, says: Record<string, unknown>) {
 }
 export const sayWhatItIs = (asset: Asset, description: string) => sayOfAsset(asset.object, asset, { description });
 
+export const sayHowShown = (asset: Asset, how: { light?: true | null; pivot?: [number, number] | null }) => sayOfAsset(asset.object, asset, how);
+
 /* How loud these sounds are in the sound balance, by <object>/<asset>. They can be of several objects, and `of` is what they were changed in. */
 export const sayBalance = (volumes: Record<string, number>, of: string) => changed({ do: "balance", volumes }, of);
 

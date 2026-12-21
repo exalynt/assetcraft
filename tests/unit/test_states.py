@@ -2,10 +2,10 @@
 from pathlib import Path
 
 import pytest
-from pond import FROG, STOCK, TOAD, asset, scene, tracks
+from pond import FROG, STOCK, TOAD, asset, point_at, scene, tracks
 
 from assetcraft.canvas.shown import REST
-from assetcraft.scenes.preview import cell_at, point_at
+from assetcraft.scenes.preview import cell_at
 from assetcraft.scenes.script import objects_in
 from assetcraft.scenes.states import State, all_states, wrong_states
 from assetcraft.scenes.timeline import alone

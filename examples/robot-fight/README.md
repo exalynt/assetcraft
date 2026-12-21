@@ -39,7 +39,7 @@ from `web/assets.json`, the manifest that assetcraft writes.
 python3 -m http.server -d web 8000     # then open http://localhost:8000
 ```
 
-[play.js](web/play.js) is about 100 lines, and you can copy it. [In your game](../../docs/in-your-game.md) explains how it works.
+[play.js](web/play.js) is about 120 lines, and you can copy it. [In your game](../../docs/in-your-game.md) explains how it works.
 
 ## Files
 

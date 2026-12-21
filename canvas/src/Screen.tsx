@@ -1,5 +1,6 @@
 /* The picture of a scene, a state or an asset at a moment, on the canvas and in the editor. What's in it can be picked, and what its doc says the place of can be moved. */
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { boundsOf } from "./moving.ts";
 import { areaOf, draw, hereOf, imageOf, solidOf, type Here } from "./pictures.ts";
 import { layerOf, nextOf, pointed, type Area, type Cell } from "./player.ts";
 import { canMove, cellsNow, drag, drop, nudge, pause, pick, play, useScene, type Picked } from "./scene.ts";
@@ -15,7 +16,7 @@ const isPicked = ({ track }: Cell, p: Picked, scene: boolean) => {
 };
 
 function boxesOf(cells: Cell[], picked: Picked | null, key: string | null, scene: boolean): Boxes {
-  const unmade = cells.filter((c) => c.track.todo).map(({ track, x, y }) => ({ name: track.todo!, x, y, w: track.w, h: track.h }));
+  const unmade = cells.filter((c) => c.track.todo).map((c) => ({ name: c.track.todo!, ...boundsOf(c, { x: 0, y: 0, w: c.track.w, h: c.track.h }) }));
   const hint = key === null ? null : areaOf(cells.filter((c) => layerOf(c.track, scene) === key));
   return { unmade, hint, mark: picked && areaOf(cells.filter((c) => isPicked(c, picked, scene))) };
 }
@@ -62,7 +63,9 @@ export function Screen({ id, name, size, active, moves, view = size, origin = HE
         return { ...c, x: c.x + left + (mine ? by.x : 0), y: c.y + top + (mine ? by.y : 0) };
       });
       // There can be many scenes, and most of them are the same as a moment ago.
-      const looks = cells.map(({ track: r, cell, x, y }) => (r.file ? `${r.file} ${r.stamp} ${!!imageOf(r)} ${r.flip} ${cell} ${x} ${y}` : "")).join();
+      const looks = cells
+        .map(({ track: r, cell, x, y, turn }) => (r.file ? `${r.file} ${r.stamp} ${!!imageOf(r)} ${r.flip} ${r.light} ${cell} ${x} ${y} ${turn}` : ""))
+        .join();
       if (looks !== drawn) draw(ctx, cells);
       // One that couldn't be had looks the same as one that's on its way.
       if (looks !== drawn || was === "waiting") setHere((was = hereOf(cells.map((c) => c.track))));

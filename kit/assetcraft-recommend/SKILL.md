@@ -81,6 +81,7 @@ Write what the skill that makes it needs, so it can go straight into the command
 | Damage on something that stands still, or that the code moves as a whole | `assetcraft damage`, in `assetcraft-pixel-generation` | the color that its holes glow in, whether it cracks, whether it breaks open or is only marked, and which effects go on its holes |
 | Several things at once, falling apart | `assetcraft sequence`, with `assetcraft parts cut` | what happens in order, which parts come off, how it ends, how long |
 | An animation with its own sound and effects, as one thing | `assetcraft-organize` | which piece leads, when each of the others comes on, and where. It's a state of the object, for the canvas and the scenes, and makes nothing for the project |
+| A thing that floats, rocks, swings or turns as a whole, or part of one, such as a lamp, a turret or a clock's hand | `assetcraft-organize` | the still picture of each part that moves by itself, what it turns around, how far it goes and how slowly. No animation is needed |
 | Several of the project's things together, to look at: a mock fight, a screen, a level's start | `assetcraft-scenes` | who's in it and where, what they do in order, how long, and which assets it uses. It makes nothing for the project |
 | A sound | `assetcraft-sound-effects` | what makes it, what it does in order, how it ends, its length, 1 s or more |
 | Variations of a sound that's heard over and over, such as a footstep | `assetcraft-sound-effects` | which sound, and how many. Only so that it isn't the same each time, never to have a new sound fit the others |
@@ -106,7 +107,7 @@ Don't recommend what these can't do, or what isn't needed:
 - **The same character drawn again** with other clothes, gear or damage. That's an overlay, on all of its animations at once.
 - **A fall or a break where the parts come off in the animation itself.** Cut them off first, animate the rest, and put them together in a sequence.
 - **Several movements in one animation.** Any past the first two or so get dropped. Make two items of it.
-- **Anything see-through, glowing or blurred** in a picture, an animation or an overlay. Their pixels are solid or empty. A ghost is drawn in solid pale colors, and the code can make it see-through. A glow is an effect, or the code's.
+- **Anything see-through, glowing or blurred** in a picture, an animation or an overlay. Their pixels are solid or empty. A ghost is drawn in solid pale colors, and the code can make it see-through. A glow is an effect, with `light: true` in its entry, or the code's.
 - **Each state of a button, or a button for each word.** One drawing gives all of its states and sizes, and the code writes the words.
 - **A louder or quieter version of a sound.** All of them are made equally loud, and `assetcraft balance` says how loud each is beside the others.
 - **The same tune in several versions.** The model can't play one again. Tracks can share their instruments.

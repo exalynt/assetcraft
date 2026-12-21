@@ -47,6 +47,16 @@ describe("what Undo puts back", () => {
     expect(bothBack(first, { toad: { at: [1, 0] }, imp: { at: [3, 3] } })).toEqual({ toad: { at: [0, 0] }, imp: { at: [3, 3] } });
     expect(bothBack({ croak: { cues: { puff: 2 } } }, { croak: { cues: { puff: 3, gulp: 4 } } })).toEqual({ croak: { cues: { puff: 2, gulp: 4 } } });
   });
+  it("takes out what wasn't there of how it sways, and all of it when it didn't", () => {
+    const [first, ...rest] = CROAKING.pieces;
+    const swaying = { ...CROAKING, pieces: [{ ...first, sways: { by: [0, 2], ms: 900 } }, ...rest] };
+    const undone = (what: Parameters<typeof backFrom>[4], over = {}) => backFrom(swaying, "newest", over, "croak", what);
+    expect(undone({ sways: { ms: 500, turn: 4 } })).toEqual({ sways: { ms: 900, turn: null } });
+    expect(undone({ sways: { ms: 400 } }, { croak: { sways: { ms: 500 } } })).toEqual({ sways: { ms: 500 } });
+    expect(undone({ sways: null })).toEqual({ sways: { by: [0, 2], ms: 900 } });
+    expect(back("step", { sways: { by: [0, 2], ms: 900 } })).toEqual({ sways: null });
+    expect(withTried({ croak: { sways: { ms: 500 } } }, { croak: { sways: { turn: 4 } } })).toEqual({ croak: { sways: { ms: 500, turn: 4 } } });
+  });
   it("is nothing when nothing changed", () => {
     expect(differs({ volume: 0.5 }, back("step", { volume: 0.5 }))).toBe(false);
     expect(differs({ volume: 0.6 }, back("step", { volume: 0.6 }))).toBe(true);

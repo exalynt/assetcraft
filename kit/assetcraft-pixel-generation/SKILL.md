@@ -113,7 +113,8 @@ For a game or a page that scrolls, or a title screen that drifts: 3 or 4 layers,
 2. **`assetcraft backdrop repeat`** on the large picture. It keeps the stretch whose ends are most alike, 1920 wide, and makes it run on into itself. The cut is in the middle of what it writes, so look there with Read, at full size. Reeds, grass, roots and clouds hide it. A tree or a hill that's cut in half shows, and then another seed is the way. Drawing over the cut with `--ref` left specks around it in a test.
 3. **`assetcraft pixelate -w 640`**, with `--transparent auto` for all but the farthest. It reads the color of the top corners when something stands in the bottom ones. If magenta is left between thin things, add `--tolerance 100`.
 4. **`assetcraft backdrop scroll`**, from far to near, each with its speed: 0.1 for the sky, 0.3 to 0.5 for hills, 1 for what moves with the ground, and more for what's nearer than that. `reeds.png:1:60` stands 60 pixels lower. Halfway through, all the cuts are in the middle of the view. Give the user that file, and change what they say.
-5. **Publish each layer**, and not the scroll. In Phaser each one is a `TileSprite`, and `tilePositionX` is the camera's position times its speed, rounded to whole pixels.
+5. **To see them with what's in front**, put them in a scene, each with the same speed as its `scroll`, and `repeats: true`: `assetcraft-scenes`.
+6. **Publish each layer**, and not the scroll. In Phaser each one is a `TileSprite`, and `tilePositionX` is the camera's position times its speed, rounded to whole pixels.
 
 - Farther layers are paler, bluer and have less in them, so that what the player has to see stands out.
 - For movement in it, such as rain, fog or fireflies, there's `assetcraft effect list weather`.

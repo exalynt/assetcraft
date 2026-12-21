@@ -1,20 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  cellAt,
-  cellsAt,
-  changeFrom,
-  layersOf,
-  momentOf,
-  nextOf,
-  onward,
-  placeAt,
-  pointAt,
-  pointed,
-  telling,
-  versionsOf,
-  type Cell,
-  type Solid,
-} from "./player.ts";
+import { cellAt, cellsAt, changeFrom, layersOf, momentOf, nextOf, onward, placeAt, pointed, telling, versionsOf, type Cell, type Solid } from "./player.ts";
+import { putAt } from "./moving.ts";
 import type { Asset, Played, Script, Track } from "./types.ts";
 
 const track = (more: Partial<Track> = {}): Track => ({
@@ -48,7 +34,7 @@ describe("what a track shows", () => {
         [200, 6, 5],
       ],
     });
-    expect([100, 199, 200, 900].map((t) => pointAt(walks, t)[0])).toEqual([5, 5, 6, 6]);
+    expect([100, 199, 200, 900].map((t) => putAt(walks, t).x)).toEqual([5, 5, 6, 6]);
     expect(cellsAt([walks, track({ at: 500 })], 120)).toHaveLength(1);
   });
 });
@@ -58,7 +44,7 @@ it("goes the same way round again when it has to", () => {
     [0, 5, 5],
     [100, 6, 5],
   ];
-  expect([0, 150, 200, 350].map((t) => pointAt(track({ points, round: 200 }), t)[0])).toEqual([5, 6, 5, 6]);
+  expect([0, 150, 200, 350].map((t) => putAt(track({ points, round: 200 }), t).x)).toEqual([5, 6, 5, 6]);
 });
 
 it("is told best by the moment after something comes on, or else some way in", () => {

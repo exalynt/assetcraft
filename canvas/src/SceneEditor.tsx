@@ -1,6 +1,6 @@
 /* A scene in the editor: what's in it, its steps, and what happens in all of them or in the one that's open. Beside it is all that can be changed of what's picked. */
 import { useEffect, type CSSProperties, type ReactNode } from "react";
-import { ActPanel, AddedPanel } from "./ActPanel.tsx";
+import { ActPanel, AddedPanel, ViewPanel } from "./ActPanel.tsx";
 import { AddToScene } from "./AddToScene.tsx";
 import { useShown } from "./AssetList.tsx";
 import { BalanceButton, BalancePanel } from "./BalancePanel.tsx";
@@ -16,7 +16,7 @@ import { FrameButtons, HearButton, Modes, PlayButton } from "./Player.tsx";
 import { changeFrom, clock } from "./player.ts";
 import { scrub, seek, stop, usePlayed, useScene } from "./scene.ts";
 import { OddPanel, PlacedPanel, ScenePanel, StepPanel, type Doing } from "./ScenePanel.tsx";
-import { calledIn, isPause, movePlaced, stepsOf, whatBrings, whatDoes, withStep, type Spot } from "./scripting.ts";
+import { calledIn, isPause, movePlaced, pictured, stepsOf, VIEW, whatBrings, whatDoes, withStep, type Spot } from "./scripting.ts";
 import { Split, useUnder } from "./Split.tsx";
 import { StepLines } from "./StepLines.tsx";
 import { useCanvas } from "./store.ts";
@@ -95,7 +95,7 @@ function Picked({ step, ...doing }: Doing & { step: number | null }) {
   if (panel === "whole") return <ScenePanel {...doing} />;
   if (panel === "add") return <AddToScene key={step} {...doing} />;
   if (act && step !== null) {
-    const Panel = act.who === null ? AddedPanel : ActPanel;
+    const Panel = act.who === null ? AddedPanel : act.who === VIEW ? ViewPanel : ActPanel;
     return <Panel key={`${step} ${act.who} ${act.n}`} {...doing} step={step} act={act} />;
   }
   const one = doing.played.objects?.find((o) => o.key === key);
@@ -126,10 +126,9 @@ function Cast({ scene, played, can }: { scene: Scene; played: Played; can: boole
         )}
       </div>
       {objects.toReversed().map((o, n) => {
-        const ref = o.state ? `object:${o.object}#${o.state}` : null;
         // A sound is there by itself, and not as its object.
         const heard = o.sound ? game.assets.find((a) => a.id === o.shows) : undefined;
-        const thing = heard ? shown(heard) : things.find((e) => e.id === (ref ?? `object:${o.object}`));
+        const thing = pictured(o, game.assets, things, shown);
         const name = calledIn(game, objects, o.key);
         const move = (to: number) => putScene(scene.ref, (doc) => movePlaced(doc, o.key, last - to));
         return (

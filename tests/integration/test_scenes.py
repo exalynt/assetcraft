@@ -246,3 +246,52 @@ def test_one_that_is_not_there_is_told_with_those_that_are(duel):
 def test_a_state_with_the_id_of_an_asset_is_told_and_nothing_breaks(stated):
     stated.replace(".assetcraft/objects/robot.md", "id: sliding", "id: slide")
     assert stated.refuses("validate").count("has the ID of one of its assets") == 1
+
+
+# ---------------------------------------------------------------- what sways, turns, scrolls and shines
+
+def test_a_piece_is_set_to_sway_and_turn_one_setting_at_a_time(stated):
+    path = ".assetcraft/objects/robot.md"
+    before = stated.read(path)
+    stated.run("scene tune robot/sliding slide.sways.by=0,2 slide.sways.ms=2600 beep.turn=30")
+    assert "shows: object:robot#slide, sways: {by: [0, 2], ms: 2600}}" in stated.read(path) and "turn: 30," in stated.read(path)
+    stated.run("scene tune robot/sliding slide.sways.turn=1.5 slide.sways.by=")
+    assert "sways: {ms: 2600, turn: 1.5}}" in stated.read(path) and "nothing wrong" in stated.run("validate")
+    stated.run("scene tune robot/sliding slide.sways= beep.turn=")
+    assert stated.read(path) == before
+
+
+@pytest.mark.parametrize("line, says", [
+    ("slide.sways.by=0,2", "`sways` is how far it goes to and fro"), ("slide.sways.far=2", "2 can't be its sways far"),
+    ("slide.sways=2", "isn't <piece>.<setting>=<value>"), ("beep.turn=left", "left can't be its turn"),
+])
+def test_what_does_not_sway_is_not_written(stated, line, says):
+    before = stated.read(".assetcraft/objects/robot.md")
+    assert says in stated.refuses(f"scene tune robot/sliding {line}") and stated.read(".assetcraft/objects/robot.md") == before
+
+
+def test_a_scene_with_a_view_is_told_and_drawn(duel, tmp_path):
+    path = ".assetcraft/scenes/duel.md"
+    duel.replace(path, r"at: \[40, 80\]\}  # ours", "at: [40, 80], turn: 90, scroll: 0}")
+    duel.replace(path, "    flip: true\n", "    flip: true\n    repeats: true\n")
+    duel.replace(path, r"  - robot: \{play: slide\}", "  - view: {to: [60, 0], ms: 400, ease: both}\n    robot: {play: slide}")
+    assert "nothing wrong" in duel.run("validate")
+    said = duel.run("show scene:duel")
+    assert "turned 90°, stays in the picture" in said and "repeats sideways" in said and "0  the view goes to 60,0" in said
+    duel.run(f"scene preview duel --at 0,399 -o {tmp_path / 'look'}")
+    duel.replace(path, "ease: both", "ease: slow")
+    assert "step 1, the view: `ease` is in for a slow start" in duel.refuses("validate")
+
+
+@pytest.mark.parametrize("more, says", [
+    ("light: 3", "`light`, whether it lights up what's behind it, is true or false"), ("pivot: 5", "`pivot` is the place in its own frame"),
+    ("light: true, pivot: [32, 40.5]", None),
+])
+def test_validate_knows_light_and_pivots(duel, more, says):
+    duel.replace(".assetcraft/objects/robot.md", "type: animation,", f"type: animation, {more},")
+    if says:
+        assert says in duel.refuses("validate")
+    else:
+        assert "nothing wrong" in duel.run("validate")
+        said = duel.run("show robot/slide")
+        assert "light: it's added to what's behind it" in said and "turns around: 32,40.5 in its own frame" in said

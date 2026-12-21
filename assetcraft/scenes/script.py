@@ -8,11 +8,17 @@ CUE = re.compile(r"([a-z0-9-]+)\.([a-z0-9-]+)")
 AFTER = re.compile(CUE.pattern + r"(?: ([+-]) (\d+))?")  # and so many ms after it, or before. With spaces, since a cue can be called hit-2
 LARGEST = 1920  # pixels of the game's own, across or down
 LONGEST = 120_000  # ms that one thing in a script can take
-ADD, WAIT = "add", "wait"  # what a step has beside the objects in it
+MOST_TURN, MOST_SCROLL = 36_000, 10
+ADD, WAIT, VIEW = "add", "wait", "view"  # what a step has beside the objects in it
 
-PLACED = {"shows", "id", "at", "flip", "wears", "size", "volume"}
-DOES = {"play", "to", "at", "ms", "after", "flip", "wears", "stay"}
-ADDED = {"shows", "at", "to", "follows", "behind", "ms", "after", "flip", "stay", "volume"}
+PLACED = {"shows", "id", "at", "flip", "turn", "wears", "size", "volume", "scroll", "repeats"}
+DOES = {"play", "to", "at", "ms", "ease", "after", "flip", "turn", "wears", "stay"}
+ADDED = {"shows", "at", "to", "follows", "behind", "ms", "ease", "after", "flip", "turn", "stay", "volume", "scroll"}
+VIEWS = {"to", "at", "ms", "ease", "after"}
+# How something goes about it: for how far along in its time it is, how far it has come, and the other way around, all from 0 to 1.
+EASES = {"in": (lambda f: f * f, lambda p: p ** .5),
+         "out": (lambda f: 1 - (1 - f) ** 2, lambda p: 1 - (1 - p) ** .5),
+         "both": (lambda f: 2 * f * f if f < .5 else 1 - 2 * (1 - f) ** 2, lambda p: (p / 2) ** .5 if p < .5 else 1 - ((1 - p) / 2) ** .5)}
 
 
 def id_of(placed):
@@ -76,6 +82,11 @@ def pair(value):
     return isinstance(value, list) and len(value) == 2 and all(map(whole, value))
 
 
+def spot(value):
+    """A place that can be between two pixels, such as the middle of one."""
+    return isinstance(value, list) and len(value) == 2 and all(number(v) and abs(v) <= LARGEST for v in value)
+
+
 def versions(value):
     return isinstance(value, dict) and all(isinstance(k, str) and whole(v) and v >= 0 for k, v in value.items())
 
@@ -84,7 +95,8 @@ def versions(value):
 KINDS = {
     "shows": (lambda v: isinstance(v, str) and ASSET.fullmatch(v),
               "is an asset or a state, such as object:toad#idle, or an object by itself, for its first state"),
-    "id": (lambda v: isinstance(v, str) and ID.fullmatch(v) and v not in (ADD, WAIT), f"is lowercase words joined by hyphens, and not {ADD} or {WAIT}"),
+    "id": (lambda v: isinstance(v, str) and ID.fullmatch(v) and v not in (ADD, WAIT, VIEW),
+           f"is lowercase words joined by hyphens, and not {ADD}, {WAIT} or {VIEW}"),
     "play": (lambda v: isinstance(v, str) and ID.fullmatch(v), "is the ID of another of its object's states or assets, such as walk"),
     "at": (pair, "is a place, such as [140, 226]"),
     "to": (pair, "is a place, such as [140, 226]"),
@@ -101,6 +113,11 @@ KINDS = {
                 "is an object in the scene, or a spot on it, such as toad or toad.belly"),
     "behind": (lambda v: isinstance(v, str) and ID.fullmatch(v), "is the object in the scene that it goes behind, such as toad"),
     "volume": (lambda v: number(v) and 0 <= v <= 1, "is from 0 to 1"),
+    "turn": (lambda v: number(v) and abs(v) <= MOST_TURN, "is how many degrees it's turned to the right, such as 30, or -30 for to the left"),
+    "ease": (lambda v: isinstance(v, str) and v in EASES, "is in for a slow start, out for a slow end, or both"),
+    "scroll": (lambda v: number(v) and 0 <= v <= MOST_SCROLL,
+               f"is how much it moves when the view does, up to {MOST_SCROLL}: 1 as usual, 0.25 for what's far away, 0 for what stays in the picture"),
+    "repeats": (lambda v: isinstance(v, bool), "is true or false"),
 }
 
 
@@ -131,6 +148,8 @@ def wrong_in(data):
         bad = list(settings(where, placed, PLACED))
         if isinstance(placed, dict) and "shows" not in placed:
             bad.append(f"{where} needs `shows`: the asset it starts with, such as object:toad#idle")
+        if not bad and data.get("script") and id_of(placed) == VIEW:
+            bad.append(f"{where} is called {VIEW}, which moves the view in a script. Give it an `id` of its own")
         yield from bad
         if not bad:
             ids.add(id_of(placed))
@@ -155,15 +174,28 @@ def wrong_step(where, step, ids):
                     yield f"{where}: what's added needs `shows`, such as object:toad#splash"
                 if isinstance(added, dict) and "to" in added and ("follows" in added or "at" not in added):
                     yield f"{where}: what's added goes from `at` to `to`, and not along with an object"
+                if isinstance(added, dict) and "scroll" in added and "follows" in added:
+                    yield f"{where}: what `follows` an object scrolls as that does. Leave its `scroll` out"
+                if isinstance(added, dict) and "ease" in added and "to" not in added:
+                    yield f"{where}: `ease` is how it goes somewhere, so what's added needs a `to` for it"
                 for key in ("follows", "behind"):
                     if isinstance(added, dict) and isinstance(added.get(key), str) and added[key].partition(".")[0] not in ids:
                         yield f"{where}: `{key}` names {added[key]}, and the scene has {', '.join(sorted(ids)) or 'nothing'}"
+        elif who == VIEW:
+            for act in as_list(does):
+                yield from settings(f"{where}, the view", act, VIEWS)
+                if isinstance(act, dict) and ("to" in act) == ("at" in act):
+                    yield f"{where}, the view: `to` takes it somewhere over time, and `at` puts it there at once. Give it one"
+                if isinstance(act, dict) and "ease" in act and "to" not in act:
+                    yield f"{where}, the view: `ease` is how it goes somewhere, so it needs a `to`"
         elif who not in ids:
             yield f"{where} names {who}, and the scene has {', '.join(sorted(ids)) or 'nothing'}"
         else:
             for act in as_list(does):
                 yield from settings(f"{where}, {who}", act, DOES)
-                if isinstance(act, dict) and not set(act) & {"play", "to", "at", "flip", "wears"}:
-                    yield f"{where}, {who}: it has to do something: play, to, at, flip or wears"
+                if isinstance(act, dict) and not set(act) & {"play", "to", "at", "flip", "turn", "wears"}:
+                    yield f"{where}, {who}: it has to do something: play, to, at, flip, turn or wears"
+                if isinstance(act, dict) and "ease" in act and not set(act) & {"to", "turn"}:
+                    yield f"{where}, {who}: `ease` is how it goes somewhere or turns, so it needs a `to` or a `turn`"
                 if isinstance(act, dict) and "to" in act and "at" in act:
                     yield f"{where}, {who}: `at` puts it somewhere at once, and `to` takes it there over time. Give it one"

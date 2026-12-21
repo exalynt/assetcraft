@@ -7,7 +7,7 @@ import { turn, useGuides } from "./guides.ts";
 import { choose } from "./editor.ts";
 import { ticksOf } from "./grid.ts";
 import { Icon, Line } from "./kinds.tsx";
-import { cellAt, layersOf, placeAt, type Layer } from "./player.ts";
+import { cellAt, layersOf, placeAt, seenFrom, type Layer } from "./player.ts";
 import { canMove, drag, drop, nudge, pause, pick, placeOf, scrub, useScene, type Picked } from "./scene.ts";
 import { calledIn } from "./scripting.ts";
 import { useCanvas } from "./store.ts";
@@ -122,7 +122,7 @@ export function Grid({ id, played, zoom, corner, room }: Of & { zoom: number; co
   if (!on || playing) return null;
   const scene = id.startsWith("scene:");
   const key = pickedLayer(picked, scene);
-  const found = scene ? { zero: [0, 0], point: (key && placeOf(id, key)?.at) || null } : placeAt(played, key ?? "", t ?? 0);
+  const found = scene ? seenFrom(played, key, t, (key && placeOf(id, key)?.at) || null) : placeAt(played, key ?? "", t ?? 0);
   const [zx, zy] = [corner[0] + found.zero[0] * zoom, corner[1] + found.zero[1] * zoom];
   const [across, down] = [ticksOf(zx, zoom, room[0]), ticksOf(zy, zoom, room[1])];
   const lines = (named: boolean) =>

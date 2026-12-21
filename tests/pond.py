@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from assetcraft.canvas.shown import REST
+from assetcraft.scenes.moving import place_at
 from assetcraft.scenes.timeline import played
 from assetcraft.shared.docs import Doc
 
@@ -58,3 +59,7 @@ def starts(played, who=None):
 
 def tracks(played, name):
     return [t for t in played["script"]["tracks"] if t["asset"].split("/")[1] == name]
+
+
+def point_at(track, t):
+    return list(place_at(track, t)[:2])

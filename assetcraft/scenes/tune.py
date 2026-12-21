@@ -11,32 +11,39 @@ from ..shared.files import repo
 from ..shared.rewrite import flow
 from .scene import the_state
 from .script import named
-from .states import TUNED, all_states, piece_of
+from .states import TUNED, all_states, piece_of, tuned
 from .timeline import alone
 
 SETTING = re.compile(r"([a-z0-9-]+(?::\d+)?)\.([a-z]+)(?:\.([a-z0-9-]+))?=(.*)")
 PLACE = lambda v: [int(n) for n in v.split(",")]  # noqa: E731
 READS = {"at": PLACE, "offset": PLACE, "volume": float, **dict.fromkeys(("behind", "flip"), lambda v: {"true": True, "false": None}[v]),
-         "follows": str, "ms": int,
+         "follows": str, "ms": int, "turn": float,
          "after": lambda v: int(v) if v.isdigit() else v}
+PARTS = {"cues": lambda _, v: int(v), "sways": lambda part, v: {"by": PLACE, "turn": float, "ms": int, "after": int}[part](v)}  # those that are set one by one
+
+
+def tidy(value):
+    """30 and not 30.0, which is how it's written."""
+    return int(value) if isinstance(value, float) and value.is_integer() else value
 
 
 def read_settings(texts):
-    """What's to change of each piece: `spark.at=96,93`, and `kick.cues.hit=9` for a cue. With nothing after the =, a setting is taken out."""
+    """What's to change of each piece: `spark.at=96,93`, `pod.sways.ms=2600`, and `kick.cues.hit=9` for a cue. With nothing after the =, one is taken out."""
     over = {}
     for text in texts:
         m = SETTING.fullmatch(text)
-        if not m or m[2] not in TUNED or bool(m[3]) != (m[2] == "cues"):
-            sys.exit(f"{text} isn't <piece>.<setting>=<value>, such as spark.at=96,93, spark.after='kick.hit - 40', step.volume=0.5, spark.behind=true "
-                     "or kick.cues.hit=9.")
+        # `pod.sways=` takes all of that out.
+        if not m or m[2] not in TUNED or bool(m[3]) != (m[2] in PARTS) and (m[2] != "sways" or m[4]):
+            sys.exit(f"{text} isn't <piece>.<setting>=<value>, such as spark.at=96,93, spark.after='kick.hit - 40', step.volume=0.5, spark.behind=true, "
+                     "hand.turn=30, pod.sways.by=0,2 or kick.cues.hit=9.")
         try:
             piece = over.setdefault(m[1], {})
             if m[3]:
-                piece.setdefault("cues", {})[m[3]] = int(m[4])
+                piece[m[2]] = (piece.get(m[2]) or {}) | {m[3]: tidy(PARTS[m[2]](m[3], m[4])) if m[4] or m[2] == "cues" else None}
             else:
-                piece[m[2]] = READS[m[2]](m[4]) if m[4] else None
+                piece[m[2]] = tidy(READS[m[2]](m[4])) if m[4] else None
         except (ValueError, KeyError):
-            sys.exit(f"{text}: {m[4] or 'nothing'} can't be its {m[2]}.")
+            sys.exit(f"{text}: {m[4] or 'nothing'} can't be its {' '.join(filter(None, m.group(2, 3)))}.")
     return over
 
 
@@ -58,7 +65,8 @@ def tune(a):
             if not entry_of(docs.object(object), id):
                 sys.exit(f"object:{object}#{id} isn't in its object's doc, so there's no place for its cues. Put it there first.\nNothing was written.")
             cues.setdefault(object, {}).setdefault(id, {}).update(what["cues"])
-    places = {piece_of(state, key): {k: v for k, v in what.items() if k != "cues"} for key, what in over.items()}
+    after = tuned(state, over).pieces
+    places = {(n := piece_of(state, key)): {k: after[n].get(k) for k in what if k != "cues"} for key, what in over.items()}
     done = write_pieces(docs.object(state.object), state.id, {n: what for n, what in places.items() if what})
     done = all([done, *(write_cues(docs.object(object), id, new) for object, entries in cues.items() for id, new in entries.items())])
     if not done:

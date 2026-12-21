@@ -93,7 +93,7 @@ def states_told(root, docs, objects, assets, newest, before):
             found[state.name] = state_facts(state, out["pieces"], assets)
     for name in late:
         if (old := before["states"].get(name)) and all(
-                a in assets and but_volume(assets[a]) == but_volume(before["assets"].get(a)) for a in assets_of_state(old)):
+                a in assets and but_said(assets[a]) == but_said(before["assets"].get(a)) for a in assets_of_state(old)):
             found[name] = old
     return found, late
 
@@ -111,9 +111,9 @@ def state_facts(state, told, assets):
     return {"loop": told[0]["loop"], **({"ms": sum(ms for _, ms in frames)} if frames else {}), "pieces": pieces}
 
 
-def but_volume(facts):
-    """All of an asset but how loud it is, which says nothing of whether the project still has the same file."""
-    return facts and {k: v for k, v in facts.items() if k != "volume"}
+def but_said(facts):
+    """All of an asset but what its doc alone says, such as how loud it is, which says nothing of whether the project still has the same file."""
+    return facts and {k: v for k, v in facts.items() if k not in ("volume", "light", "pivot")}
 
 
 def assets_of_state(said):
@@ -124,7 +124,7 @@ def facts_of(root, docs, x, moves, folder):
     """All that code needs of one asset, as `show --json` says it, with its files by their path from the manifest's folder."""
     copies = places(root, x.published, pattern_of(docs, x.published)[0])
     to = {finished: os.path.relpath(root / name, folder).replace(os.sep, "/") for name, finished in copies.items()}
-    out, step = {"type": x.type}, (x.published.get("recipe") or [{}])[0]
+    out, step = {"type": x.type, **x.shown}, (x.published.get("recipe") or [{}])[0]
     if all(Path(f).suffix.lower() in AUDIO for f in to):
         return out | {"file": next(iter(to.values()))} | ({"volume": x.volume} if x.volume != 1 else {})
     if all(f.endswith(".json") for f in to):  # where a spot is in each frame, and no picture

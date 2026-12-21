@@ -94,13 +94,42 @@ function draw(ctx, { assets, states }, pictures, name, ms, x, y) {
 }
 ```
 
-[The example's player](../examples/robot-fight/web/play.js) is complete, in about 100 lines. It adds sounds, footsteps in a loop, pieces
-that follow a spot, and mirroring. [Run it](../examples/robot-fight/README.md#the-web-player) to see both robots play from the manifest
+[The example's player](../examples/robot-fight/web/play.js) is complete, in about 120 lines. It adds sounds, footsteps in a loop, pieces
+that follow a spot, mirroring, and what the next section describes. [Run it](../examples/robot-fight/README.md#the-web-player) to see both robots play from the manifest
 alone. In a game engine, use the same numbers: add a second sprite, and take its frame, position and start time from the manifest.
 
 Or ask your agent: "Make Volt's heavy attack work in the game, from its state in the manifest."
 
 [The file format](format.md#what-the-projects-code-needs-to-know) describes every field.
+
+### Things that turn, sway or shine
+
+A piece can be turned, such as the hands of a clock, or [sway](format.md#things-that-sway), such as a boat on the water. Both are in the
+state's `pieces`:
+
+```json
+{"asset": "airship/flag", "place": [90, 12], "turn": -10, "sways": {"turn": 4, "ms": 900}}
+```
+
+Move and turn the piece like this before you draw it. `x, y` is the point it turns around: the `pivot` of its asset, in its own frame, or
+else the point you place it by.
+
+```js
+/** Moves and turns whatever is drawn next, as this piece does at `ms`. */
+function move(ctx, { turn = 0, sways = { ms: 1 } }, ms, x, y) {
+  const { by = [0, 0], turn: swing = 0, after = 0 } = sways, out = Math.sin((2 * Math.PI * (ms - after)) / sways.ms);
+  ctx.translate(x + Math.round(by[0] * out), y + Math.round(by[1] * out));
+  ctx.rotate(((turn + swing * out) * Math.PI) / 180);
+  ctx.translate(-x, -y);
+}
+```
+
+- **On the first piece, they apply to the whole state.** Do that one first, and the other pieces' own on top of it.
+- **To keep the pixels sharp** when something is turned, set `ctx.imageSmoothingEnabled` to `false`.
+- **For `sways`, use a clock that keeps running** when the object changes its state, or it jumps.
+- **An asset with `"light": true` is added to what's behind it.** On a browser canvas, set `ctx.globalCompositeOperation` to `"lighter"`
+  while you draw it. In a game engine, it's the additive blend mode.
+- **If your code aims or turns a piece itself**, such as a clock that shows the real time, add its angle to `turn`, and keep the `pivot`.
 
 ## Play the sounds
 

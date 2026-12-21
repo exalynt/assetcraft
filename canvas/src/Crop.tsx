@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useSeen } from "./here.ts";
 import { allThere, areaOf, draw, hereOf, usedIn, type Here } from "./pictures.ts";
-import { cellsAt, pointAt, type Area } from "./player.ts";
+import { sweptBy } from "./moving.ts";
+import { cellsAt, type Area } from "./player.ts";
 import { useCanvas } from "./store.ts";
 import type { Track } from "./types.ts";
 
@@ -59,8 +60,7 @@ export function Moving({ tracks, t, of, whole, size, live }: Parameters<typeof C
       setHere(hereOf(tracks));
       const lead = of ? tracks.find((track) => track.asset === of) : undefined;
       const inside = lead && usedIn(lead);
-      const [x, y] = lead ? pointAt(lead, 0) : [0, 0];
-      const area = inside ? { ...inside, x: x + inside.x, y: y + inside.y } : { x: 0, y: 0, w: wide, h: high };
+      const area = lead && inside ? sweptBy(lead, inside) : { x: 0, y: 0, w: wide, h: high };
       scaled(ctx, area, [size, size]);
       const show = (at: number) => draw(ctx, moved(tracks, at, area));
       if (!live || matchMedia("(prefers-reduced-motion: reduce)").matches) return show(t);

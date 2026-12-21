@@ -4,7 +4,7 @@
  */
 import { freeId } from "./changing.ts";
 import { tieOf } from "./lanes.ts";
-import type { Game, Mode, SaidAct, SaidAdded, SaidPlaced, SaidStep, SceneDoc, StepPlayed } from "./types.ts";
+import type { Game, Mode, Placed, SaidAct, SaidAdded, SaidPlaced, SaidStep, SceneDoc, StepPlayed } from "./types.ts";
 
 /* One thing in a step: the `n`th that `who` does in it, or without `who`, the `n`th that's added. */
 export type Spot = { who: string | null; n: number };
@@ -12,6 +12,8 @@ export type Spot = { who: string | null; n: number };
 export type With<T> = { [K in keyof T]?: T[K] | null };
 
 const [ADD, WAIT] = ["add", "wait"];
+/* The view does something in a step as an object does, by this name. */
+export const VIEW = "view";
 const PAUSE = 500; // ms that a step waits when there's nothing in it yet
 
 const listOf = <T>(what: unknown): T[] => (what === undefined || what === null ? [] : Array.isArray(what) ? what : [what]) as T[];
@@ -40,7 +42,7 @@ export const placedAt = (doc: SceneDoc, key: string): SaidPlaced | undefined => 
 
 /* One more, in front of the others, or behind them all. A second one of the same object gets an ID of its own, so that the script can tell them apart. */
 export function withPlaced(doc: SceneDoc, placed: SaidPlaced, back = false): { doc: SceneDoc; key: string } {
-  const key = freeId(idOf(placed), [...doc.objects.map(idOf), ADD, WAIT]);
+  const key = freeId(idOf(placed), [...doc.objects.map(idOf), ADD, WAIT, VIEW]);
   const one = key === objectIn(placed.shows) ? placed : { id: key, ...placed };
   return { doc: { ...doc, objects: back ? [one, ...doc.objects] : [...doc.objects, one] }, key };
 }
@@ -205,7 +207,7 @@ export function lastsOf(game: Game, mode: Mode, shows: string): { ms: number | n
 }
 
 /* Whether this is anything that an object can do by itself, without playing something. */
-export const doesMore = (act: SaidAct) => !!act.to || !!act.at || act.flip !== undefined || !!act.wears;
+export const doesMore = (act: SaidAct) => !!act.to || !!act.at || act.flip !== undefined || act.turn !== undefined || !!act.wears;
 
 /* The cues in a step that something else in it can wait for, each with when it comes. */
 export const cuesFor = (part: StepPlayed | undefined, spot: Spot): { to: string; who: string; cue: string; at: number }[] => {
@@ -226,11 +228,25 @@ export function afterAt(part: StepPlayed | undefined, t: number | null): number 
 
 /* What to call one that's in the scene: its object's name, and what tells it apart when there are more of those. */
 export function calledIn(game: Pick<Game, "objects">, objects: { key: string; object: string }[], key: string): string {
-  const object = objects.find((o) => o.key === key)?.object ?? key;
+  const found = objects.find((o) => o.key === key)?.object;
+  if (!found && key === VIEW) return "The view";
+  const object = found ?? key;
   const name = game.objects.find((o) => o.id === object)?.name ?? object;
   if (key === object || objects.filter((o) => o.object === object).length < 2) return name;
   const own = key.replaceAll("-", " ");
   return key.startsWith(`${object}-`) || key.startsWith(`${object}:`) ? `${name} ${own.slice(object.length + 1)}` : own[0].toUpperCase() + own.slice(1);
+}
+
+/* What its picture is of: the state that it shows, or else the asset by itself, and never all of its object when it's only a part of that. */
+export function pictured<T extends { id: string }, A extends { id: string }, E>(
+  { object, shows, state }: Pick<Placed, "object" | "shows" | "state">,
+  assets: A[],
+  things: T[],
+  shown: (asset: A) => E | undefined,
+): T | E | undefined {
+  if (state) return things.find((e) => e.id === `object:${object}#${state}`);
+  const asset = assets.find((a) => a.id === shows);
+  return asset && shown(asset);
 }
 
 type Found = { step: number; act: Spot | null };
@@ -249,7 +265,7 @@ export function whatBrings(doc: SceneDoc, parts: StepPlayed[], shows: string, t:
     if (n >= 0) return { step, act: { who: null, n } };
   }
   const step = parts.findLastIndex((part) => part.at <= t + 1);
-  const act = parts[step]?.acts.filter((a) => a.at <= t + 1 && t < a.at + a.ms).toSorted((a, b) => b.at - a.at)[0];
+  const act = parts[step]?.acts.filter((a) => a.who !== VIEW && a.at <= t + 1 && t < a.at + a.ms).toSorted((a, b) => b.at - a.at)[0];
   return step < 0 ? null : { step, act: act ? { who: act.who, n: act.n } : null };
 }
 

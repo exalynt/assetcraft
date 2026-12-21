@@ -41,6 +41,10 @@ export type Asset = {
   moments: Record<string, number>;
   /* How loud a sound is in the sound balance, from 0 to 1. */
   volume: number;
+  /* Whether it's drawn as light, which is added to what's behind it. */
+  light?: boolean;
+  /* The place in its own frame that it turns around, when its doc says one. */
+  pivot?: [number, number];
   description: string;
   items: Item[];
   /* Where the project's copy goes when it's published, without its ending. Null when the docs don't say. */
@@ -69,6 +73,16 @@ export type Game = {
  * One picture or sheet in a scene, with all that's needed to show it at any moment, in ms. assetcraft/scenes/timeline.py works them out, and says what
  * each of these is. `owner` is the object in the scene that it belongs to, and is null for what comes on by itself.
  */
+export type Ease = "in" | "out" | "both";
+type Sways = { by?: [number, number]; turn?: number; ms: number; after?: number };
+export type Move = {
+  sway?: Required<Sways>;
+  /* When each starts, for how long, from how many degrees to how many, and its ease. */
+  turns?: [number, number, number, number, Ease | null][];
+  around?: [number, number, number][];
+  /* The same, from one place to another. */
+  view?: [number, number, number, number, number, number, Ease | null][];
+};
 export type Track = {
   owner: string | null;
   object: string;
@@ -91,6 +105,9 @@ export type Track = {
   state?: string;
   piece?: string;
   round?: number;
+  light?: boolean;
+  repeats?: [number, number];
+  moves?: Move[];
   /* For what a step adds: which step, and which of what it adds, from 0. */
   part?: [number, number];
 };
@@ -104,8 +121,11 @@ export type Placed = {
   flip: boolean;
   wears: Record<string, number>;
   sound: boolean;
+  turn?: number;
+  scroll?: number;
+  repeats?: boolean;
 };
-export type Script = { length: number; steps: number[]; parts?: StepPlayed[]; says: [number, string][]; sounds: Heard[]; tracks: Track[] };
+export type Script = { length: number; steps: number[]; parts?: StepPlayed[]; says: [number, string][]; sounds: Heard[]; tracks: Track[]; view?: Move["view"] };
 /*
  * When a step starts, when the next one does, and when everything in it comes on and for how long. `n` is which of the things that this one does in the
  * step it is, and `cues` when each cue of what it plays comes, from its start. What's added and stays has no `ms`.
@@ -126,6 +146,10 @@ export type SaidPlaced = {
   wears?: Record<string, number>;
   size?: [number, number];
   volume?: number;
+  turn?: number;
+  /* How much it moves when the view does. Without it, 1. */
+  scroll?: number;
+  repeats?: boolean;
 };
 /* One thing that an object does in a step. */
 export type SaidAct = {
@@ -133,8 +157,10 @@ export type SaidAct = {
   to?: [number, number];
   at?: [number, number];
   ms?: number;
+  ease?: Ease;
   after?: number | string;
   flip?: boolean;
+  turn?: number;
   wears?: Record<string, number>;
   stay?: boolean;
 };
@@ -147,11 +173,14 @@ export type SaidAdded = {
   behind?: string;
   after?: number | string;
   ms?: number;
+  ease?: Ease;
   flip?: boolean;
+  turn?: number;
   stay?: boolean;
   volume?: number;
+  scroll?: number;
 };
-/* `wait` and `add`, and else what each object does, by what the script calls it. */
+/* `wait`, `add` and `view`, which is where the picture looks, and else what each object does, by what the script calls it. */
 export type SaidStep = { wait?: number; add?: SaidAdded | SaidAdded[] } & Record<string, unknown>;
 export type SceneDoc = { size: [number, number]; repeat?: boolean; objects: SaidPlaced[]; script?: SaidStep[] };
 
@@ -175,6 +204,8 @@ export type Piece = {
   volume?: number;
   behind?: boolean;
   flip?: boolean;
+  turn?: number;
+  sways?: Sways;
   /* Whether its doc says for how long it's there, which is `ms` then. */
   cut?: boolean;
   place?: [number, number] | null;
@@ -226,6 +257,9 @@ export type PieceTried = {
   flip?: boolean | null;
   volume?: number | null;
   behind?: boolean | null;
+  turn?: number | null;
+  /* One of its settings that's null is taken out. */
+  sways?: { [K in keyof Sways]?: Sways[K] | null } | null;
   cues?: Record<string, number>;
 };
 

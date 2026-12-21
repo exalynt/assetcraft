@@ -3,10 +3,10 @@ import { useRef, useState } from "react";
 import { isSound } from "./changing.ts";
 import { addToStep, placeIn } from "./edits.ts";
 import { Icon, Line } from "./kinds.tsx";
-import { exactly } from "./player.ts";
+import { exactly, seenFrom } from "./player.ts";
 import { useScene } from "./scene.ts";
 import type { Doing } from "./ScenePanel.tsx";
-import { actsOf, afterAt, calledIn, lasting, stepsOf } from "./scripting.ts";
+import { actsOf, afterAt, calledIn, lasting, standsAt, stepsOf, VIEW } from "./scripting.ts";
 import { OptionRow, useOptions, type Option } from "./Showing.tsx";
 import { useCanvas } from "./store.ts";
 import type { Placed, SaidAct, SaidPlaced } from "./types.ts";
@@ -50,8 +50,10 @@ export function AddToScene({ scene, doc, played }: Doing) {
   };
   const bring = (o: Option) => {
     const [w, h] = doc.size;
-    const after = afterAt(part, useScene.getState().t);
-    const at: [number, number] = [Math.round(w / 2), ITSELF.includes(o.kind) || o.kind === "ui" ? h : Math.round(h / 2)];
+    const { t } = useScene.getState();
+    const after = afterAt(part, t);
+    const [left, top] = seenFrom(played, null, t, null).zero; // in the middle of what's seen now, wherever the view is
+    const at: [number, number] = [Math.round(w / 2) - left, (ITSELF.includes(o.kind) || o.kind === "ui" ? h : Math.round(h / 2)) - top];
     const sound = !!o.asset && isSound(o.asset);
     const what = {
       shows: o.ref,
@@ -60,6 +62,13 @@ export function AddToScene({ scene, doc, played }: Doing) {
       ...(after === undefined ? {} : { after }),
     };
     return addToStep(scene.ref, step!, null, what);
+  };
+
+  const look = () => {
+    const [x, y] = standsAt(doc, VIEW, [0, 0], step!, Infinity);
+    const first = !actsOf(stepsOf(doc)[step!] ?? {}, VIEW).length;
+    const after = first ? afterAt(part, useScene.getState().t) : undefined;
+    return addToStep(scene.ref, step!, VIEW, { to: [x + Math.round(doc.size[0] / 2), y], ms: 2000, ...(after === undefined ? {} : { after }) });
   };
 
   const groups: Group[] =
@@ -124,6 +133,17 @@ export function AddToScene({ scene, doc, played }: Doing) {
           }}
         />
         <div className="found" ref={list}>
+          {step !== null && words.every((word) => "the view moves scroll camera".includes(word)) && (
+            <button type="button" className="row on" onClick={() => void look()}>
+              <span className="name">
+                <span className="kind">
+                  <Line name="view" size={16} />
+                  Move the view
+                </span>
+                <small>What’s far away goes by more slowly, if it says so</small>
+              </span>
+            </button>
+          )}
           {found.map((g) => (
             <div key={g.key} role="group" aria-label={g.name}>
               <h3>

@@ -138,7 +138,7 @@ def asset_of(root, docs, asset, log_of, moves, palette):
     cues = (asset.entry or {}).get("cues")
     return {"id": key, "object": asset.object, "name": asset.id, "type": asset.type, "kind": asset.kind, "status": asset.status, "listed": bool(asset.entry),
             "hasDrafts": bool(asset.drafts), "cues": sorted(map(str, cues)) if isinstance(cues, dict) else [],
-            "moments": cues if isinstance(cues, dict) else {}, "volume": asset.volume,
+            "moments": cues if isinstance(cues, dict) else {}, "volume": asset.volume, **asset.shown,
             "description": str((asset.entry or {}).get("description") or ""), "items": items,
             **related(root, asset, log_of), "to": place_for(root, docs, asset)}
 

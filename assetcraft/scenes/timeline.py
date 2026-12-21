@@ -9,6 +9,12 @@ Everything comes out as tracks, back to front. A track is one picture or sheet, 
 - `flip`: whether it's mirrored in its own place.
 - `state`: the ID of the state whose first piece it is, and `piece` the key of one of the others.
 - `part`: for what a step adds, which step that is, and which of what it adds. Both are from 0.
+- `light`: it's added to what's behind it, as light is.
+- `repeats`: the picture is there again after every so many pixels to both sides, for as wide as the second number says.
+- `moves`: what goes on beside that, for what sways, turns or scrolls. It's a list, since a piece can do so in an object that does too: its own comes
+  first, and then its object's. Each has `sway`, `turns` around the place that `around` says at each moment, just as `points` do, and `view`, which is
+  how far the view has it moved. `place_at` in moving.py puts all of them together. What sways goes by the scene's time, so it doesn't start over when
+  the object does something else.
 
 It knows nothing about what a scene is for. A thing does what the script says when it says so, and nothing in it reacts to anything.
 """
@@ -17,8 +23,9 @@ import math
 
 from ..canvas.shown import REST, take_of
 from ..game.sources import home_of
+from .moving import reach, value_at
 from .pictures import at_size, effects_on, or_why, origin_of, own_of
-from .script import ADD, ASSET, WAIT, as_list, id_of, named, waited_for, wrong_in
+from .script import ADD, ASSET, EASES, VIEW, WAIT, as_list, id_of, named, waited_for, wrong_in
 from .states import keys_of_pieces, tuned, with_cues
 
 MODES = ("newest", "published")  # with the drafts that are being tried, or only with what's published
@@ -27,6 +34,7 @@ UNMADE = 600  # ms that something takes when there's nothing of it here
 BLANK = (48, 64)  # and how big it's shown
 PAUSE = 600  # ms that a state holds its end, by itself, before it starts over
 LEAST = 3000  # ms that one that goes on and on is played by itself
+MOST_ROUNDS = 20_000  # ms that it's played at most, so that all that sways in it comes out even too
 
 
 class Wrong(Exception):
@@ -80,17 +88,22 @@ def rounds_for(shown):
     """How long a state that goes on and on is played: a few seconds, and until everything in it was heard once."""
     longest = max([LEAST, *(p.length for _, p, _ in shown.pieces if p.length)])
     one = sum(ms for _, ms in shown.steps)
+    sways = [round(s["ms"]) for s in (shown.sways, *(spec.get("sways") for spec, _, _ in shown.pieces)) if s]
+    if sways:
+        even = math.lcm(*filter(None, [one, *sways]))
+        one = even if even <= MOST_ROUNDS else one or sways[0]
     return math.ceil(longest / one) * one if one else longest
 
 
 def framed(out):
     """Give it the size of all that's ever shown in it, with its left top corner at 0,0."""
     tracks = [*out["still"], *out["script"]["tracks"]]
-    left, top = (min((p[i] for t in tracks for p in t["points"]), default=0) for i in (1, 2))
-    right = max((p[1] + t["w"] for t in tracks for p in t["points"]), default=1)
-    bottom = max((p[2] + t["h"] for t in tracks for p in t["points"]), default=1)
+    left, top, right, bottom = (f(edge) for f, edge in zip((min, min, max, max), zip(*map(reach, tracks)))) if tracks else (0, 0, 1, 1)
     for t in tracks:
         t["points"] = [[at, x - left, y - top] for at, x, y in t["points"]]
+        for move in t.get("moves", []):
+            if "around" in move:
+                move["around"] = [[at, x - left, y - top] for at, x, y in move["around"]]
     for o in out["objects"]:
         o["at"] = [o["at"][0] - left, o["at"][1] - top]
     out["size"] = [right - left, bottom - top]
@@ -101,11 +114,12 @@ def keys_of(data):
     return [f"{id}:{n + 1}" if (n := ids[:i].count(id)) else id for i, id in enumerate(ids)]
 
 
-def going(start, end, at, ms):
+def going(start, end, at, ms, ease=None):
     """Each pixel on the way from one place to another, and when it's there."""
+    when = EASES[ease][1] if ease else lambda p: p
     (x, y), dx, dy = start, end[0] - start[0], end[1] - start[1]
     count = max(abs(dx), abs(dy), 1)
-    return [(at + ms * i / count, x + round(dx * i / count), y + round(dy * i / count)) for i in range(1, count + 1)]
+    return [(at + ms * when(i / count), x + round(dx * i / count), y + round(dy * i / count)) for i in range(1, count + 1)]
 
 
 class Shown:
@@ -114,6 +128,7 @@ class Shown:
     def __init__(self, play, asset, size=None):
         self.asset, self.item = asset, None
         self.state, self.pieces = None, []  # of a state, whose first piece this is: its others, each with when it comes on in it
+        self.turn, self.sways = 0, None  # and what it says of all of them
         items = asset["items"]
         newest = max((i for i in items if i["draft"]), key=lambda i: int(i["stamp"]), default=None) or next(iter(items), None)
         self.item = newest if play.mode == "newest" else next((i for i in items if not i["draft"]), None)
@@ -160,6 +175,9 @@ class Shown:
             # It stands on the middle of its own frame's bottom, and an effect is where its origin is.
             self.corner = (-self.origin[0], -self.origin[1]) if self.origin else (-(x + w // 2), -(y + h))
             self.odd = 0 if self.origin else w % 2
+            # From the place it's put to the one it turns around, which is the same one when its doc says nothing.
+            px, py = asset.get("pivot") or (None, None)
+            self.pivot = (0, 0) if px is None else (self.corner[0] + x + px, self.corner[1] + y + py)
 
     def place(self, size):
         """Where it goes when nobody says: standing on the bottom of the scene, or filling it, for an effect that does."""
@@ -171,7 +189,8 @@ class Shown:
     def track(self, steps=None, **more):
         """What's the same for it wherever it's shown."""
         picture = {"steps": self.steps if steps is None else steps, **self.picture, **(self.file or {"todo": self.asset["name"]})}
-        return {"object": self.asset["object"], "asset": self.asset["id"], **picture, **more}
+        light = {"light": True} if self.asset.get("light") else {}
+        return {"object": self.asset["object"], "asset": self.asset["id"], **picture, **light, **more}
 
     @property
     def goes_on(self):
@@ -207,6 +226,19 @@ def mirrored(corner, width, odd):
     return -corner[0] - width + odd, corner[1]
 
 
+def moved(sway, turns, around, mirrored):
+    """One of a track's `moves`, or nothing when it doesn't. A mirrored one sways the other way."""
+    out = {}
+    if sway:
+        (x, y), side = sway.get("by", (0, 0)), -1 if mirrored else 1
+        out["sway"] = {"by": [side * x, y], "turn": side * sway.get("turn", 0), "ms": sway["ms"], "after": sway.get("after", 0)}
+    if turns:
+        out["turns"] = [[round(at), *more] for at, *more in turns]
+    if turns or sway and sway.get("turn"):
+        out["around"] = around
+    return out
+
+
 class Actor:
     """One object in the scene, and what becomes of it."""
 
@@ -220,6 +252,8 @@ class Actor:
         self.at = (0, 0) if shown.sound else tuple(at or shown.place(play.size))
         self.points = [(0, *self.at)]  # where it is from each moment on
         self.flips = [(0, bool(over.get("flip", placed.get("flip", False))))]
+        self.turns = [(0, 0, placed.get("turn", 0), placed.get("turn", 0), None)]  # when it starts to turn, for how long, from where to where, and how
+        self.scroll, self.repeats = placed.get("scroll", 1), placed.get("repeats", False)
         self.wears = [(0, over.get("wears", placed.get("wears", {})))]
         self.plays = [(0, shown, "idle")]  # what it shows from each moment on: as it stands, once, or held at its end
 
@@ -233,6 +267,7 @@ class Play:
     def __init__(self, root, data, stock, states, mode, over, draws):
         self.root, self.data, self.mode, self.draws = root, data, mode, draws
         self.size, self.wrong, self.notes, self.seen, self.worn_on = data["size"], [], [], {}, {}
+        self.views = []  # where the view goes, once the script is worked out: when, for how long, from where to where, and how
         self.followed = set()  # the spots that something goes along with, by their assets' IDs
         self.states = states
         self.stock = {}
@@ -281,7 +316,7 @@ class Play:
             lead = copy.copy(self.shown(self.asset(named(leads["shows"])), size or leads.get("size")))
             if lead.sound:
                 raise Wrong(f"{state.ref} starts with {leads['shows']}, which is a sound. The first piece is one that's seen, and the sounds come after it")
-            lead.state = state.id
+            lead.state, lead.turn, lead.sways = state.id, leads.get("turn", 0), leads.get("sways")
             shown = [(p, self.shown(self.asset(named(p["shows"])), p.get("size"))) for p in others]
             all = [(leads, lead), *shown]
             lead.pieces = [({**p, "key": key}, one, self.comes(state, p, all, ())) for (p, one), key in zip(shown, keys_of_pieces(state.pieces)[1:])]
@@ -320,14 +355,15 @@ class Play:
     def about(self):
         """What's in it, for the panel and for `show`."""
         return [{"key": key, "object": a.object, "shows": a.shows["id"], "state": a.plays[0][1].state, "at": list(a.at), "flip": a.flips[0][1],
-                 "wears": a.wears[0][1], "sound": self.shown(a.shows).sound} for key, a in self.placed.items()]
+                 "wears": a.wears[0][1], "sound": self.shown(a.shows).sound, "turn": a.turns[0][2], "scroll": a.scroll, "repeats": a.repeats}
+                for key, a in self.placed.items()]
 
     def told_of(self, state, lead):
         """Each of a state's pieces, for whoever changes it or builds it: when it comes on, for how long, and where it is in the first one's own frame."""
         def told(key, spec, shown, comes):
             return {"key": key, "shows": spec["shows"], "asset": shown.asset["id"], "sound": shown.sound, "comes": round(comes),
                     "ms": spec.get("ms", None if shown.goes_on else shown.length),
-                    **{k: spec[k] for k in ("after", "follows", "offset", "volume", "behind", "flip") if k in spec},
+                    **{k: spec[k] for k in ("after", "follows", "offset", "volume", "behind", "flip", "turn", "sways") if k in spec},
                     **({"cut": True} if "ms" in spec else {}),
                     **({"file": shown.item["file"], "draft": shown.item["draft"]} if shown.item else {})}
         starts = [sum(ms for _, ms in lead.steps[:n]) for n in range(len(lead.steps))]
@@ -389,7 +425,7 @@ class Play:
             made = list(self.added(added, by_id, length))
             (around[on][0 if behind else 1] if on else front).extend(made)
         sounds += [s for a in adds if (s := self.heard(a, length))]
-        return {"length": length, "steps": starts, "parts": parts, "says": sorted(says, key=lambda s: s[0]), "sounds": sounds,
+        return {"length": length, "steps": starts, "parts": parts, "says": sorted(says, key=lambda s: s[0]), "sounds": sounds, **self.view_move(1),
                 "tracks": [t for key in self.placed for t in (*around[key][0], *tracks[key], *around[key][1])] + front}
 
     def step(self, step, start, by_id, adds, says):
@@ -412,7 +448,7 @@ class Play:
             if shown:
                 raise Wrong(f"{who} plays {act['play']}, which {'goes on and on' if shown.loop else 'is a still picture'}, so say for how many `ms`")
             if "to" in act:
-                raise Wrong(f"{who} goes to {act['to']}, so say in how many `ms`")
+                raise Wrong(f"{'the view' if who == VIEW else who} goes to {act['to']}, so say in how many `ms`")
             return 0
 
         def begins(who, k):
@@ -452,10 +488,13 @@ class Play:
         for who, queue in queues.items():
             for k, act in enumerate(queue):
                 at, ms, shown = begins(who, k), lasts(who, act), shown_in(who, act)
-                self.act(by_id[who], act, at, ms, shown)
+                if who == VIEW:
+                    self.look(act, at, ms)
+                else:
+                    self.act(by_id[who], act, at, ms, shown)
                 acts.append({"who": who, "n": k, "at": round(at), "ms": round(ms), "cues": (shown and shown.timed or {}).get("cues", {})})
                 over = max(over, at + ms)
-                says.append([round(at), f"{who} " + ", ".join(self.told(act))])
+                says.append([round(at), ("the view " if who == VIEW else f"{who} ") + ", ".join(self.told(act))])
                 for spec, piece, comes in shown.pieces if shown and not shown.goes_on else ():
                     if comes < ms:
                         says.append([round(at + comes), f"{spec['shows']} on {who}"])
@@ -486,6 +525,8 @@ class Play:
             yield f"{'is at' if 'at' in act else 'goes to'} {','.join(map(str, act.get('at') or act['to']))}"
         if "flip" in act:
             yield "turns around" if act["flip"] else "turns back"
+        if "turn" in act:
+            yield f"{'turns' if 'ms' in act or 'play' in act else 'is turned'} to {act['turn']:g}°"
         for what, version in act.get("wears", {}).items():
             yield f"wears {what} {version}" if version else f"takes {what} off"
 
@@ -501,7 +542,15 @@ class Play:
         if "at" in act:
             actor.points.append((at, *act["at"]))
         if "to" in act:
-            actor.points += going(actor.now(actor.points, at)[1:], act["to"], at, ms)
+            actor.points += going(actor.now(actor.points, at)[1:], act["to"], at, ms, act.get("ease"))
+        if "turn" in act:
+            actor.turns.append((at, ms, value_at(actor.turns, at)[0], act["turn"], act.get("ease")))
+
+    def look(self, act, at, ms):
+        """Move the view."""
+        since = value_at(self.views, at) if self.views else (0, 0)
+        to = act.get("to") or act["at"]
+        self.views.append((at, ms if "to" in act else 0, *since, *to, act.get("ease")))
 
     # ---------------------------------------------------------------- the other pieces of a state
 
@@ -563,6 +612,7 @@ class Play:
             steps = [*shown.steps[:-1], [shown.steps[-1][0], shown.steps[-1][1] + REST]] if rest else shown.steps
             every = (total + (REST if rest else 0)) if shown.steps and (how == "idle" or shown.loop) else None
             points = self.along(actor, shown, shown.corner, shown.picture["w"], flip, start, until)
+            time |= self.taken(actor, shown, flip, start, until)
             body.append(shown.track(steps, owner=key, every=every, hold=True, points=points, **time, **({"state": shown.state} if shown.state else {})))
             for what, version in wears.items():
                 if version and (over := self.worn(actor, shown, what, version, steps)):
@@ -581,6 +631,7 @@ class Play:
                     continue
                 (behind if e["behind"] else front).append({
                     **{k: e[k] for k in ("file", "stamp", "w", "h", "cols", "steps")}, "object": actor.object, "asset": shown.asset["id"], "owner": key, **more,
+                    **self.taken(actor, shown, flip, more["at"], more["until"]),
                     "points": self.along(actor, shown, corner, e["w"], flip, more["at"], more["until"])})
         return [*behind, *body, *front]
 
@@ -615,8 +666,9 @@ class Play:
         if version * rows > p["rows"]:
             return self.fail(f"{actor.id} wears {what} {version}, and there are {p['rows'] // rows} versions of it")
         first = (version - 1) * rows * p["cols"]
-        return {"object": actor.object, "asset": asset["id"], "file": item["file"], "stamp": item["stamp"], "w": p["w"], "h": p["h"], "cols": p["cols"],
-                "steps": [[c + first, ms] for c, ms in steps or [[0, 1000]]]}
+        light = {"light": True} if asset.get("light") else {}
+        return {"object": actor.object, "asset": asset["id"], **light, "file": item["file"], "stamp": item["stamp"], "w": p["w"], "h": p["h"],
+                "cols": p["cols"], "steps": [[c + first, ms] for c, ms in steps or [[0, 1000]]]}
 
     def effects(self, shown):
         """Those that are on the animation itself."""
@@ -655,8 +707,10 @@ class Play:
         elif "actor" not in added:
             flip, (x, y) = spec.get("flip", False), spec.get("at") or shown.place(self.size)
             cx, cy = mirrored(shown.corner, shown.picture["w"], shown.odd) if flip else shown.corner
-            way = [(at, x, y), *(going((x, y), spec["to"], at, added["ms"]) if "to" in spec else [])]
-            yield shown.track(**time, at=round(at), until=round(until), flip=flip, points=[[round(t), px + cx, py + cy] for t, px, py in way])
+            way = [(at, x, y), *(going((x, y), spec["to"], at, added["ms"], spec.get("ease")) if "to" in spec else [])]
+            points = [[round(t), px + cx, py + cy] for t, px, py in way]
+            moves = [move for move in (self.own_move(shown, spec, points, flip), self.view_move(spec.get("scroll", 1))) if move]
+            yield shown.track(**time, at=round(at), until=round(until), flip=flip, points=points, **({"moves": moves} if moves else {}))
             return
         changes = sorted({at, *(e[0] for what in (actor.plays, actor.flips) for e in what if until is not None and at < e[0] < until)})
         for start, end in zip(changes, [*changes[1:], until]):
@@ -675,7 +729,29 @@ class Play:
             for (since, px, py), ends in zip(spots, [*(s[0] for s in spots[1:]), end]):
                 corner = body.corner[0] + px + shown.corner[0], body.corner[1] + py + shown.corner[1]
                 points += self.along(actor, body, corner, shown.picture["w"], flip, since, ends)
+            around |= self.taken(actor, body, flip, start, end, self.own_move(shown, spec, points, flip != spec.get("flip", False), flip))
             yield shown.track(**time, at=round(start), until=end and round(end), flip=flip != spec.get("flip", False), points=points, **around)
+
+    # ---------------------------------------------------------------- what sways, turns and scrolls
+
+    def own_move(self, shown, spec, points, flip, mirrored=False):
+        """What one piece of a state or something that's added does by itself, around its own pivot. It's `mirrored` when its object is."""
+        x, y = shown.pivot[0] - shown.corner[0], shown.pivot[1] - shown.corner[1]
+        x, turn = shown.picture["w"] - x if flip else x, -spec.get("turn", 0) if mirrored else spec.get("turn", 0)
+        return moved(spec.get("sways"), [(0, 0, turn, turn, None)] if turn else [], [[t, px + x, py + y] for t, px, py in points], mirrored)
+
+    def view_move(self, scroll):
+        """How far the view has something moved that goes along with so much of it."""
+        return {"view": [[round(at), ms, *(0 - v * scroll for v in where), ease] for at, ms, *where, ease in self.views]} if scroll and self.views else {}
+
+    def taken(self, actor, shown, flip, start, until, own=None):
+        """What an object does with all that goes along with it: how its state sways and is turned, how the script turns it, and how it scrolls."""
+        side = -1 if flip else 1
+        turns = actor.turns if len(actor.turns) > 1 or actor.turns[0][2] or shown.turn else []
+        turns = [(at, ms, a + side * shown.turn, b + side * shown.turn, ease) for at, ms, a, b, ease in turns]
+        whole = moved(shown.sways, turns, self.along(actor, shown, shown.pivot, 0, flip, start, until), flip) | self.view_move(actor.scroll)
+        moves = [move for move in (own, whole) if move]
+        return ({"moves": moves} if moves else {}) | ({"repeats": [shown.own[2], self.size[0]]} if actor.repeats else {})
 
     @staticmethod
     def on_body(body, at):

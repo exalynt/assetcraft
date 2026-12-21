@@ -2,10 +2,12 @@
 import math
 import sys
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
 from ..shared.docs import read
 from ..shared.files import HOME, repo
+from .moving import places_of, turned
 from .pictures import place_of
 from .scene import is_state, the_scene, the_state, worked_out
 
@@ -30,12 +32,6 @@ def cell_at(track, t):
             return cell
         since -= ms
     return track["steps"][-1][0] if track["hold"] else None
-
-
-def point_at(track, t):
-    if track.get("round"):
-        t %= track["round"]
-    return next((p[1:] for p in reversed(track["points"]) if p[0] <= t), track["points"][0][1:])
 
 
 class Painter:
@@ -64,11 +60,30 @@ class Painter:
         page = Image.new("RGBA", self.size, back)
         for track in tracks:
             if (cell := cell_at(track, t)) is not None:
-                x, y = point_at(track, t)
-                layer = Image.new("RGBA", self.size)
-                layer.paste(self.picture(track, cell), (x, y))
-                page.alpha_composite(layer)
+                for place in places_of(track, t):
+                    layer = Image.new("RGBA", self.size)
+                    layer.paste(*turned_to(self.picture(track, cell), *place))
+                    page = lit(page, layer) if track.get("light") else Image.alpha_composite(page, layer)
         return page
+
+
+def turned_to(picture, x, y, degrees):
+    """It as it's drawn, by whole pixels, and where its left top corner goes."""
+    if not degrees:
+        return picture, (x, y)
+    w, h = picture.size
+    xs, ys = zip(*(turned(x + dx, y + dy, degrees, (x, y)) for dx in (0, w) for dy in (0, h)))
+    left, top, right, bottom = math.floor(min(xs)), math.floor(min(ys)), math.ceil(max(xs)), math.ceil(max(ys))
+    # For each pixel of what comes of it, where in the picture that is.
+    (ox, oy), (ax, ay), (bx, by) = (turned(px, py, -degrees, (0, 0)) for px, py in ((left - x, top - y), (1, 0), (0, 1)))
+    return picture.transform((right - left, bottom - top), Image.Transform.AFFINE, (ax, bx, ox, ay, by, oy), Image.Resampling.NEAREST), (left, top)
+
+
+def lit(page, light):
+    """The page with light on it, which is added to what's there."""
+    a, b = (np.asarray(p, dtype=np.uint16) for p in (page, light))
+    rgb = np.minimum(255, a[..., :3] + b[..., :3] * b[..., 3:] // 255)
+    return Image.fromarray(np.dstack([rgb, a[..., 3]]).astype(np.uint8), "RGBA")
 
 
 def moments_of(scene):

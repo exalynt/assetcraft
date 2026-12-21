@@ -8,6 +8,7 @@ import * as api from "./api.ts";
 import { dropLoud } from "./balance.ts";
 import { changeAct } from "./edits.ts";
 import { canPlay, idAt, isState, laid, type Layout } from "./layout.ts";
+import { turned } from "./moving.ts";
 import { aloneOf, cellsAt, covers, onward, type Cell } from "./player.ts";
 import { balanced, hush, ready, soundFrom } from "./sounds.ts";
 import { backFrom, differs, forDoc, placesIn, without, withTried, type Over } from "./saving.ts";
@@ -346,6 +347,9 @@ export function canMove(id: string, key: string): boolean {
 
 async function moveBy(id: string, key: string, x: number, y: number, nudged = false): Promise<void> {
   const place = placeOf(id, key);
+  // A piece's place is in its first piece's own frame, which can be turned.
+  const lead = isStateId(id) ? playedOf(id)?.pieces?.[0].turn : 0;
+  if (lead) [x, y] = turned(x, y, -lead).map(Math.round);
   if (place?.spot) return void (await changeAct(id, now().step!, place.spot, { [place.field]: [place.at[0] + x, place.at[1] + y] }));
   return place ? tryOut(id, key, { [place.field]: [place.at[0] + x, place.at[1] + y] }, nudged) : Promise.resolve();
 }

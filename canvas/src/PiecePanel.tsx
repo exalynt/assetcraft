@@ -9,6 +9,7 @@ import { removePiece, sayCues, swapPiece } from "./edits.ts";
 import { Field, Num } from "./Fields.tsx";
 import { Icon, Line } from "./kinds.tsx";
 import { columnAt, columnOf, frameAt, inRound, tieOf, waitingFor, type Columns } from "./lanes.ts";
+import { Sways, Turned } from "./MotionParts.tsx";
 import { Part, Swap, Top, Way } from "./Panel.tsx";
 import { exactly } from "./player.ts";
 import { tryOut, useScene } from "./scene.ts";
@@ -38,7 +39,7 @@ type PieceProps = { state: State; piece: Piece; lead: Piece; columns: Columns; l
 
 export function PiecePanel({ state, piece, lead, columns, length }: PieceProps) {
   const id = state.ref;
-  const put = (what: PieceTried, nudged = false) => void tryOut(id, piece.key, what, nudged);
+  const put = (what: PieceTried, nudged = false) => tryOut(id, piece.key, what, nudged);
   return (
     <>
       <Top kind={<Icon of={typeOf(piece)} size={20} />} name={nameOf(piece)}>
@@ -58,13 +59,13 @@ export function PiecePanel({ state, piece, lead, columns, length }: PieceProps) 
         <Starts {...{ id, piece, lead, columns, put }} />
         <Ends {...{ piece, length, put }} />
         {piece.sound ? (
-          <Volume where={state.short} asset={piece.asset} type={typeOf(piece)} value={piece.volume ?? 1} set={(volume) => put({ volume })} />
+          <Volume where={state.short} asset={piece.asset} type={typeOf(piece)} value={piece.volume ?? 1} set={(volume) => void put({ volume })} />
         ) : (
           <>
             <Place {...{ piece, lead, put }} />
             <Part title="Look">
               <div className="ways-of">
-                <button type="button" className="do" aria-pressed={!!piece.flip} onClick={() => put({ flip: piece.flip ? null : true })}>
+                <button type="button" className="do" aria-pressed={!!piece.flip} onClick={() => void put({ flip: piece.flip ? null : true })}>
                   <Line name="mirror" size={17} />
                   Mirrored
                 </button>
@@ -73,13 +74,15 @@ export function PiecePanel({ state, piece, lead, columns, length }: PieceProps) 
                   className="do"
                   aria-pressed={!!piece.behind}
                   data-tip={`Draw it behind ${nameOf(lead)}, not in front`}
-                  onClick={() => put({ behind: piece.behind ? null : true })}
+                  onClick={() => void put({ behind: piece.behind ? null : true })}
                 >
                   <Line name="behind" size={17} />
                   Behind
                 </button>
+                <Turned turn={piece.turn} put={(turn) => put({ turn })} />
               </div>
             </Part>
+            <Sways sways={piece.sways} put={put} />
           </>
         )}
         <button type="button" className="do harms" data-tip="The asset itself stays" onClick={() => void removePiece(id, piece.key)}>
@@ -91,7 +94,7 @@ export function PiecePanel({ state, piece, lead, columns, length }: PieceProps) 
   );
 }
 
-type Put = (what: PieceTried, nudged?: boolean) => void;
+type Put = (what: PieceTried, nudged?: boolean) => unknown;
 
 /* `after` in the doc: nothing, so many ms, or a cue and how many ms from that. */
 function Starts({ id, piece, lead, columns, put }: { id: string; piece: Piece; lead: Piece; columns: Columns; put: Put }) {

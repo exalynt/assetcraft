@@ -33,10 +33,11 @@ export function NumLater({
   min = -Infinity,
   step,
   label,
-}: Omit<NumProps, "set"> & { set: (value: number) => Promise<unknown>; label?: string }) {
+  decimals,
+}: Omit<NumProps, "set"> & { set: (value: number) => Promise<unknown>; label?: string; decimals?: boolean }) {
   const [typed, setTyped] = useState<string | null>(null);
   const waits = useRef<{ timer: number; said: string | null }>({ timer: 0, said: null });
-  const fine = (said: string) => /^-?\d+$/.test(said) && Number(said) >= min;
+  const fine = (said: string) => (decimals ? /^-?\d*\.?\d+$/ : /^-?\d+$/).test(said) && Number(said) >= min;
   const write = () => {
     const { said, timer } = waits.current;
     clearTimeout(timer);

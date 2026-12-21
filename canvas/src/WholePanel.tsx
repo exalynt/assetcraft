@@ -1,13 +1,15 @@
 /* What there is to say of all of a state, of an asset by itself, and of the object. */
-import { canLead, wrongName } from "./changing.ts";
+import { canLead, isSound, wrongName } from "./changing.ts";
 import { editScene } from "./editor.ts";
-import { deleteState, describeState, duplicate, moveState, renameState, sayOf, sayWhatItIs, swapPiece } from "./edits.ts";
-import { Text } from "./Fields.tsx";
+import { deleteState, describeState, duplicate, moveState, renameState, sayHowShown, sayOf, sayWhatItIs, swapPiece } from "./edits.ts";
+import { NumLater, Text } from "./Fields.tsx";
 import { aboutOf, Icon, Line, oneOf } from "./kinds.tsx";
 import type { Columns } from "./lanes.ts";
-import { Part, Swap, Top } from "./Panel.tsx";
+import { Sways, Turned } from "./MotionParts.tsx";
+import { Part, Swap, Top, Way } from "./Panel.tsx";
 import { nameOf, typeOf } from "./PiecePanel.tsx";
 import { exactly } from "./player.ts";
+import { tryOut } from "./scene.ts";
 import { set, useCanvas } from "./store.ts";
 import type { Asset, GameObject, Piece, State } from "./types.ts";
 
@@ -60,6 +62,12 @@ export function StatePanel({ state, lead, columns }: { state: State; lead?: Piec
           </Part>
         )}
         {lead && columns && <Lasts lead={lead} columns={columns} />}
+        {lead && <Sways sways={lead.sways} all put={(what) => tryOut(state.ref, lead.key, what)} />}
+        {lead && (
+          <Part title="Look">
+            <Turned turn={lead.turn} put={(turn) => tryOut(state.ref, lead.key, { turn })} />
+          </Part>
+        )}
         <div className="acts">
           {first && first.ref !== state.ref && (
             <button type="button" className="do" data-tip="It's how the object looks when nothing else is said" onClick={() => void moveState(state, first)}>
@@ -99,6 +107,7 @@ export function AssetPanel({ asset, object }: { asset: Asset; object: GameObject
             wrong={(text) => (text ? "" : "It needs a few words, for whoever makes it.")}
           />
         )}
+        {object.doc && asset.object === object.id && !isSound(asset) && !asset.points && <Shown asset={asset} />}
         <div className="acts">
           {object.doc && canLead(asset) && (
             <button type="button" className="do" onClick={() => set({ asking: { what: "new-state", object, lead: asset } })}>
@@ -112,6 +121,44 @@ export function AssetPanel({ asset, object }: { asset: Asset; object: GameObject
           </button>
         </div>
       </div>
+    </>
+  );
+}
+
+/* How it's drawn wherever it's shown. */
+function Shown({ asset }: { asset: Asset }) {
+  const picture = asset.items[0]?.picture;
+  const [x, y] = asset.pivot ?? [Math.round((picture?.w ?? 0) / 2), picture?.h ?? 0];
+  const around = (pivot: [number, number] | null) => sayHowShown(asset, { pivot });
+  return (
+    <>
+      <Part title="Drawn">
+        <div className="ways-of" role="group" aria-label="How it's drawn">
+          <Way icon="asset" on={!asset.light} set={() => void sayHowShown(asset, { light: null })}>
+            As a picture
+          </Way>
+          <Way icon="light" on={!!asset.light} set={() => void sayHowShown(asset, { light: true })}>
+            As light
+          </Way>
+        </div>
+        {asset.light && <span className="soft">It lights up what’s behind it, so what’s black in it isn’t seen.</span>}
+      </Part>
+      <Part title="Turns around">
+        <div className="ways-of" role="group" aria-label="What it turns around">
+          <Way icon="object" on={!asset.pivot} set={() => void around(null)}>
+            Where it stands
+          </Way>
+          <Way icon="rotate" on={!!asset.pivot} set={() => void around([x, y])}>
+            A place of its own
+          </Way>
+        </div>
+        {asset.pivot && (
+          <span className="inline">
+            <NumLater name="X" decimals value={x} set={(x) => around([x, y])} />
+            <NumLater name="Y" decimals value={y} set={(y) => around([x, y])} />
+          </span>
+        )}
+      </Part>
     </>
   );
 }

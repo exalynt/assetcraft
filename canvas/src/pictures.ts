@@ -1,5 +1,6 @@
 /* Draws what a scene shows at a moment, in the game's own pixels. The page makes them larger, as it does with everything else on the canvas. */
 import { fileUrl } from "./api.ts";
+import { boundsOf, union } from "./moving.ts";
 import type { Area, Cell, Solid } from "./player.ts";
 import type { Track } from "./types.ts";
 
@@ -56,13 +57,19 @@ function drawCell(ctx: Context, image: HTMLImageElement, { track, cell }: Cell, 
   ctx.restore();
 }
 
-/* All of it at one moment, but for what there's nothing of here. */
+/* All of it at one moment, but for what there's nothing of here. Light is added to what's behind it. */
 export function draw(ctx: CanvasRenderingContext2D, cells: Cell[]) {
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.imageSmoothingEnabled = false;
   for (const c of cells) {
     const image = c.track.file && imageOf(c.track);
-    if (image) drawCell(ctx, image, c, c.x, c.y);
+    if (!image) continue;
+    ctx.save();
+    if (c.track.light) ctx.globalCompositeOperation = "lighter";
+    ctx.translate(c.x, c.y);
+    if (c.turn) ctx.rotate((c.turn * Math.PI) / 180);
+    drawCell(ctx, image, c, 0, 0);
+    ctx.restore();
   }
 }
 
@@ -120,9 +127,7 @@ export function usedIn(track: Track): Area | null {
 export function areaOf(cells: Cell[]): Area | null {
   const areas = cells.flatMap((c) => {
     const { area } = solidOf(c);
-    return area ? [{ ...area, x: c.x + area.x, y: c.y + area.y }] : [];
+    return area ? [boundsOf(c, area)] : [];
   });
-  if (!areas.length) return null;
-  const [x, y] = [Math.min(...areas.map((a) => a.x)), Math.min(...areas.map((a) => a.y))];
-  return { x, y, w: Math.max(...areas.map((a) => a.x + a.w)) - x, h: Math.max(...areas.map((a) => a.y + a.h)) - y };
+  return areas.length ? union(areas) : null;
 }

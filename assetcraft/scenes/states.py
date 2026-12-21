@@ -8,17 +8,26 @@ from dataclasses import dataclass
 
 from ..canvas.shown import cue_at
 from ..shared.docs import ID
-from .script import ASSET, KINDS, named, objects_shown, settings
+from .script import ASSET, KINDS, LONGEST, named, number, objects_shown, settings
 
 STATE = {"id", "description", "pieces"}
-LEADS = {"shows", "size"}
-PIECE = {"shows", "at", "follows", "offset", "behind", "after", "ms", "flip", "volume", "size"}
+LEADS = {"shows", "size", "turn", "sways"}  # what it says of the first is true of all that goes along with it
+PIECE = {"shows", "at", "follows", "offset", "behind", "after", "ms", "flip", "turn", "sways", "volume", "size"}
+SWAYS = {"by": KINDS["at"][0], "turn": KINDS["turn"][0], "ms": KINDS["ms"][0], "after": lambda v: number(v) and 0 <= v <= LONGEST}
 # What can be changed of a piece without rewriting its state. The cues are its asset's.
-TUNED = ("at", "follows", "offset", "after", "ms", "volume", "flip", "behind", "cues")
+TUNED = ("at", "follows", "offset", "after", "ms", "volume", "flip", "turn", "sways", "behind", "cues")
+
+
+def swaying(value):
+    return isinstance(value, dict) and all(k in SWAYS and SWAYS[k](v) for k, v in value.items()) and "ms" in value and bool({"by", "turn"} & set(value))
+
+
 OWN = {**KINDS,  # those that say something else here than in a scene
        "follows": (lambda v: isinstance(v, str) and ID.fullmatch(v), "is a spot on the first piece, such as belly"),
        "offset": (KINDS["at"][0], "is how far to the right of that spot and how far down, such as [4, -2]"),
-       "behind": (lambda v: isinstance(v, bool), "is true or false")}
+       "behind": (lambda v: isinstance(v, bool), "is true or false"),
+       "sways": (swaying, "is how far it goes to and fro, and in how many ms: {by: [0, 2], ms: 2600} for 2 pixels up and down, {turn: 4, ms: 2600} for "
+                          "4 degrees to each side, or both, and `after` to start later than others")}
 
 
 @dataclass
@@ -87,6 +96,8 @@ def tuned(state, over):
         for field, value in what.items():
             if field not in TUNED:
                 raise ValueError(f"{field} isn't one of {', '.join(TUNED)}")
+            if field == "sways" and value is not None:
+                value = {k: v for k, v in (piece.get(field, {}) | value).items() if v is not None} or None
             if field != "cues":
                 piece.pop(field, None)
                 piece.update({} if value is None else {field: value})

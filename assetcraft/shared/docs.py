@@ -17,7 +17,7 @@ SOUNDS = ("sfx", "music", "voice")  # the types that have a volume in the sound 
 STYLE = ("theme", "look", "colors", "move", "sound", "music", "never")  # what any doc can say of all that belongs to it
 FIELDS = {"project": ("export", "manifest"), "collection": ("export",), "object": ("collections", "export", "voice", "assets", "states"),
           "scene": ("size", "repeat", "objects", "script")}
-ENTRY = ("id", "type", "description", "with", "cues", "volume")
+ENTRY = ("id", "type", "description", "with", "cues", "volume", "light", "pivot")
 NOT_DOCS = ("drafts", "published", "sources")  # the folders in .assetcraft/ that are assetcraft's own
 FOLDERS = {"collection": "collections", "object": "objects", "scene": "scenes"}  # where one is put when it's made here
 # What each kind of file that's made can be called. The first is what it's taken for, unless its doc says.

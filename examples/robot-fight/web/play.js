@@ -41,6 +41,14 @@ function since(state, piece, ms) {
   return ago < lasts || (state.loop && !piece.each_round) ? ago : undefined;
 }
 
+/** Moves and turns whatever is drawn next, as a piece does at this moment, around x, y. */
+function move(ctx, { turn = 0, sways = { ms: 1 } }, ms, x, y) {
+  const { by = [0, 0], turn: swing = 0, after = 0 } = sways, out = Math.sin((2 * Math.PI * (ms - after)) / sways.ms);
+  ctx.translate(x + Math.round(by[0] * out), y + Math.round(by[1] * out));
+  ctx.rotate(((turn + swing * out) * Math.PI) / 180);
+  ctx.translate(-x, -y);
+}
+
 /** Draws a state as it is after so many ms, with the middle of its bottom at x, y. */
 export function draw(ctx, name, ms, x, y, flip = false) {
   const state = states[name], [first, ...others] = state.pieces, { sheet } = assets[first.asset];
@@ -48,6 +56,7 @@ export function draw(ctx, name, ms, x, y, flip = false) {
 
   const put = (asset, frame, left, top) => {
     const { width: w, height: h, columns } = assets[asset].sheet;
+    ctx.globalCompositeOperation = assets[asset].light ? "lighter" : "source-over"; // light is added to what's behind it
     ctx.drawImage(pictures[asset], (frame % columns) * w, Math.floor(frame / columns) * h, w, h, left, top, w, h);
   };
   const putPiece = (piece) => {
@@ -58,14 +67,20 @@ export function draw(ctx, name, ms, x, y, flip = false) {
       const spot = spots[piece.follows][body][shown], [dx, dy] = piece.offset ?? [0, 0];
       [px, py] = [spot.x + dx, spot.y + dy];
     }
-    const [ox, oy] = its.origin ?? [its.width / 2, its.height];
-    put(piece.asset, frameAt(its, ago), Math.round(px - ox), Math.round(py - oy));
+    const [ox, oy] = its.origin ?? [its.width / 2, its.height], [turnX, turnY] = assets[piece.asset].pivot ?? [ox, oy];
+    const left = Math.round(px - ox), top = Math.round(py - oy);
+    ctx.save();
+    move(ctx, piece, ms, left + turnX, top + turnY);
+    put(piece.asset, frameAt(its, ago), left, top);
+    ctx.restore();
   };
 
   ctx.save();
+  ctx.imageSmoothingEnabled = false; // so that a turned picture keeps its pixels
   ctx.translate(x, y);
   if (flip) ctx.scale(-1, 1); // the whole state at once, so the spark stays on the fist
   ctx.translate(-sheet.width / 2, -sheet.height);
+  move(ctx, first, ms, ...(assets[first.asset].pivot ?? sheet.origin ?? [sheet.width / 2, sheet.height])); // and all that goes with it
   others.filter((p) => p.behind).forEach(putPiece);
   put(first.asset, shown, 0, 0);
   others.filter((p) => !p.behind).forEach(putPiece);

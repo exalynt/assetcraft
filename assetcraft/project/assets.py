@@ -5,7 +5,7 @@ from ..animation.takes import takes
 from ..game.export import exports_of
 from ..game.made import Item, logged, to_look_at, type_of
 from ..game.sources import drafts_of, home_of, originals, records
-from ..scenes.script import KINDS
+from ..scenes.script import KINDS, spot
 from ..shared.docs import SOUNDS, TYPES_OF, Doc, read, related
 from ..shared.files import HOME, drafts_in, is_file, kept_here, sources_in
 
@@ -41,6 +41,22 @@ class Asset:
         """How loud it is in the sound balance, from 0 to 1, wherever it's played. 1 when its doc says nothing."""
         said = (self.entry or {}).get("volume", 1)
         return said if self.type in SOUNDS and KINDS["volume"][0](said) else 1
+
+    @property
+    def light(self):
+        """Whether it's drawn as light, which is added to what's behind it."""
+        return self.type not in SOUNDS and (self.entry or {}).get("light") is True
+
+    @property
+    def pivot(self):
+        """The place in its own frame that it turns around, when its doc says one."""
+        said = (self.entry or {}).get("pivot")
+        return said if self.type not in SOUNDS and spot(said) else None
+
+    @property
+    def shown(self):
+        """What its doc says of how it's shown, for whoever draws it."""
+        return ({"light": True} if self.light else {}) | ({"pivot": self.pivot} if self.pivot else {})
 
     @property
     def files(self):
@@ -104,7 +120,7 @@ def assets_of(root, docs, id):
 def details(root, docs, asset):
     """All there is to say of one, for `show --json`, `list --json` and the canvas."""
     out = {"ref": f"object:{asset.object}#{asset.id}", "name": asset.name, "type": asset.type, "status": asset.status, "listed": bool(asset.entry)}
-    out |= {k: v for k, v in (asset.entry or {}).items() if k in ("description", "with", "volume")}
+    out |= {k: v for k, v in (asset.entry or {}).items() if k in ("description", "with", "volume", "light", "pivot")}
     if asset.drafts:
         out["drafts"] = [str(p.relative_to(root)) for p in versions(root, asset)]
     if asset.kind == "animation" and asset.drafts:

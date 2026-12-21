@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ..game.export import EXAMPLE, exports_of, wrong_pattern
 from ..scenes.scene import all_worked_out
-from ..scenes.script import KINDS
+from ..scenes.script import KINDS, spot
 from ..scenes.states import states_of, wrong_states
 from ..shared.docs import ENTRY, FIELDS, HEX, ID, SOUNDS, STYLE, TYPES, files
 from ..shared.docs import a as a_
@@ -176,5 +176,12 @@ def wrong_assets(root, docs, doc):
             yield f"{name} has a `volume`, which is only for sounds: {', '.join(SOUNDS)}"
         elif "volume" in e and not KINDS["volume"][0](e["volume"]):
             yield f"{name}: `volume`, how loud it is in the sound balance, {KINDS['volume'][1]}, and it has {e['volume']!r}"
+        for key in ("light", "pivot"):
+            if key in e and e.get("type") in SOUNDS:
+                yield f"{name} has a `{key}`, which is only for what's seen"
+        if "light" in e and not isinstance(e["light"], bool):
+            yield f"{name}: `light`, whether it lights up what's behind it, is true or false, and it has {e['light']!r}"
+        if "pivot" in e and not spot(e["pivot"]):
+            yield f"{name}: `pivot` is the place in its own frame that it turns around, such as [32, 40], and it has {e['pivot']!r}"
         for ref in e["with"] if isinstance(e.get("with"), list) else [e["with"]] if "with" in e else []:
             yield from wrong_ref(docs, f"with` of `{name}", ref, "asset")

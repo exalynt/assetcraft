@@ -33,6 +33,7 @@ What to watch for:
 - **Standard sizes.** `sheet` puts the effect in the smallest standard square it fits (16, 24, 32, 48, 64, 96, 128, 192, 256, 384 or 512), or keeps 320x180 for a full screen. `--size` asks for a bigger one.
 - **Pixel size.** Export at 1x and let the code scale it by the same amount as its other art. Never scale an effect by a fraction.
 - **Length.** Many last 3 to 7 seconds. Cut them with `--start` and `--seconds`, so the player isn't kept waiting. A cut while there's still dust in the air stops dead, so add `--fade`: full speed up to `--seconds`, then the rest hurried through in that many more, getting thinner. It also gives a loop an end.
+- **Fire, flashes, sparks and beams are light.** With `light: true` in its entry in the object's doc, an effect brightens what's behind it, on the canvas, in scenes and in what the project's code reads. Dark smoke in it then can't be seen, so not for a blast with much of that.
 - **Bright scenes.** Glow is made for dark ones. On light wood or sky it looks washed out, and `--opts '{"light": 0}'` is often better.
 - **Colors.** `palette` runs from dark to bright, but the fire and smoke of some effects keep their own colors, so look at the preview. An effect's other options are in `options` at the top of its code, whose file `assetcraft effect where <id>` prints.
 - **Extras drawn in.** Some have a counter, text or a floor shadow that the project may already have, such as `ui/coin-collect`.

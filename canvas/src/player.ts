@@ -2,10 +2,12 @@
  * What a scene shows at a moment, and what's at a place in it. It's all in the game's own pixels, and
  * none of it knows about React or the page. assetcraft/scenes/preview.py shows the same tracks in Python.
  */
+import { placesOf, putAt, turned, viewedAt, type Area } from "./moving.ts";
 import type { Asset, Entry, Piece, Played, Script, Track } from "./types.ts";
 
-export type Cell = { track: Track; cell: number; x: number; y: number };
-export type Area = { x: number; y: number; w: number; h: number };
+export type { Area };
+/* `x` and `y` are of its left top corner, which it's turned around. */
+export type Cell = { track: Track; cell: number; x: number; y: number; turn?: number };
 /* Which pixels of a frame have something on them. */
 export type Solid = { area: Area | null; at: (x: number, y: number) => boolean };
 
@@ -22,23 +24,19 @@ export function cellAt(track: Track, t: number): number | null {
   return track.hold ? track.steps.at(-1)![0] : null;
 }
 
-export function pointAt(track: Track, t: number): [number, number] {
-  const at = track.round ? t % track.round : t;
-  const [, x, y] = track.points.findLast((p) => p[0] <= at) ?? track.points[0];
-  return [x, y];
-}
-
 /* Everything that's there at this moment, back to front. */
 export function cellsAt(tracks: Track[], t: number): Cell[] {
   return tracks.flatMap((track) => {
     const cell = cellAt(track, t);
-    if (cell === null) return [];
-    const [x, y] = pointAt(track, t);
-    return [{ track, cell, x, y }];
+    return cell === null ? [] : placesOf(track, t).map((put) => ({ track, cell, ...put }));
   });
 }
 
-export const covers = ({ track, x, y }: Cell, [w, h]: [number, number]) => x <= 0 && y <= 0 && x + track.w >= w && y + track.h >= h;
+export const covers = ({ track, x, y, turn }: Cell, [w, h]: [number, number]) =>
+  !turn && y <= 0 && y + track.h >= h && (!!track.repeats || (x <= 0 && x + track.w >= w));
+
+/* The pixel of its own picture that's at this place. */
+const pixelAt = (c: Cell, x: number, y: number) => (c.turn ? turned(x + 0.5 - c.x, y + 0.5 - c.y, -c.turn).map(Math.floor) : [x - c.x, y - c.y]);
 
 /*
  * What's at a place that's pointed at, the likeliest first: those with a pixel there from front to back, and then those that it's only inside the
@@ -47,10 +45,14 @@ export const covers = ({ track, x, y }: Cell, [w, h]: [number, number]) => x <= 
 export function pointed(cells: Cell[], size: [number, number], x: number, y: number, solid: (c: Cell) => Solid): Cell[] {
   const front = cells.toReversed();
   const near = front.filter((c) => !covers(c, size));
-  const on = (c: Cell) => solid(c).at(x - c.x, y - c.y);
+  const on = (c: Cell) => {
+    const [px, py] = pixelAt(c, x, y);
+    return solid(c).at(px, py);
+  };
   const within = (c: Cell) => {
     const { area } = solid(c);
-    return !!area && x >= c.x + area.x && x < c.x + area.x + area.w && y >= c.y + area.y && y < c.y + area.y + area.h;
+    const [px, py] = pixelAt(c, x, y);
+    return !!area && px >= area.x && px < area.x + area.w && py >= area.y && py < area.y + area.h;
   };
   const hit = near.filter(on);
   return [...hit, ...near.filter((c) => !hit.includes(c) && within(c)), ...front.filter((c) => !near.includes(c) && on(c))];
@@ -85,14 +87,24 @@ export function placeAt({ pieces = [], script }: Played, key: string, t: number)
     const mine = (script?.tracks ?? []).filter((track) => (first ? !track.piece : track.piece === piece?.key));
     const track = mine.find((one) => cellAt(one, t) !== null) ?? mine[0];
     if (!track) return null;
-    const [[x, y], [right, down]] = [pointAt(track, t), piece?.by ?? [0, 0]];
-    return [x + right, y + down];
+    const { x, y } = putAt(track, t, piece?.by);
+    return [Math.round(x), Math.round(y)];
   };
   const piece = pieces.slice(1).find((p) => p.key === key);
   const point = piece ? find(piece, false) : null;
   const [right, down] = piece?.offset ?? [0, 0];
   if (point && piece?.follows) return { zero: [point[0] - right, point[1] - down], point };
   return { zero: find(pieces[0], true) ?? [0, 0], point };
+}
+
+/*
+ * Where a scene's places are counted from in the picture, and where this one is in it, once the view has moved. Without a key, that's as it is for what
+ * scrolls with the view.
+ */
+export function seenFrom({ script }: Played, key: string | null, t: number | null, at: [number, number] | null): ReturnType<typeof placeAt> {
+  const track = key === null ? undefined : script?.tracks.find((one) => layerOf(one, true) === key && cellAt(one, t ?? 0) !== null);
+  const zero: [number, number] = t === null ? [0, 0] : viewedAt(track ? track.moves?.at(-1)?.view : script?.view, t);
+  return { zero, point: at && [at[0] + zero[0], at[1] + zero[1]] };
 }
 
 /* The nearest moment before or after this one that anything in the picture is different. */
@@ -107,8 +119,16 @@ export function changeFrom(tracks: Track[], t: number, by: 1 | -1, length: numbe
     return [at, ...(until === null ? [] : [until]), ...[...cells, ...points.map(([since]) => since)].filter((ms) => ms > at && (until === null || ms < until))];
   });
   const other = moments.filter((ms) => (by > 0 ? ms > t : ms < t) && ms >= 0 && ms < length);
-  return by > 0 ? Math.min(length - 1, ...other) : Math.max(0, ...other);
+  const next = by > 0 ? Math.min(length - 1, ...other) : Math.max(0, ...other);
+  // What sways, turns or scrolls says nothing of when it's a pixel further, so that's looked for.
+  const moving = tracks.filter((track) => track.moves && cellAt(track, t) !== null);
+  const looks = (ms: number) => moving.map((track) => Object.values(putAt(track, ms)).map(Math.round).join(" ")).join();
+  if (!moving.length) return next;
+  const now = looks(t);
+  for (let ms = t + by * LOOKS; by > 0 ? ms < next : ms > next; ms += by * LOOKS) if (looks(ms) !== now) return ms;
+  return next;
 }
+const LOOKS = 10; // ms between two looks at it
 
 /* Where it is after so many ms more, whether it started over, and whether that's the end of it. */
 export function onward(t: number, ms: number, length: number, repeat: boolean): { t: number; again: boolean; over: boolean } {

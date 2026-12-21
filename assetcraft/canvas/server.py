@@ -293,11 +293,9 @@ def settings_of(over):
     """What's tried in a state, as `assetcraft scene tune` takes it."""
     for key, what in over.items():
         for field, value in what.items():
-            if field == "cues" and isinstance(value, dict):
-                yield from (f"{key}.cues.{cue}={n}" for cue, n in value.items())
-            else:
-                said = "" if value is None else ",".join(map(str, value)) if isinstance(value, list) else str(value)
-                yield f"{key}.{field}={said.lower() if isinstance(value, bool) else said}"
+            for name, one in {f".{part}": v for part, v in value.items()}.items() if isinstance(value, dict) else [("", value)]:
+                said = "" if one is None else ",".join(map(str, one)) if isinstance(one, list) else str(one)
+                yield f"{key}.{field}{name}={said.lower() if isinstance(one, bool) else said}"
 
 
 def ports_for(root):

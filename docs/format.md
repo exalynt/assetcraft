@@ -185,6 +185,8 @@ Each **asset** has:
 | `with` | Another asset it belongs with, or a list of them, such as the animation that a sound is for |
 | `cues` | Named moments that states and scenes can wait for, each with a frame number: `{hit: 13}`. For an animation, use the number in its `frames.png`. For a sequence, use its own frame numbers. For anything else, count the sheet's frames from 0 |
 | `volume` | For a sound: how loud it is beside the project's other sounds, from 0 to 1. Without it, 1. See [Balance the sounds](making.md#balance-the-sounds) |
+| `light` | `true` for something that shines, such as a flame, a lamp's glow or a flash. It's added to what's behind it, so it brightens that and never darkens it |
+| `pivot` | The point it turns around, in pixels from the top left of its own frame: `[4, 16]`, such as where a clock's hand is fixed. Without it, the middle of its bottom edge, or an effect's origin |
 
 Leave out anything assetcraft can read from the files: an asset's size, frames, length, versions, status, and where your project loads it
 from.
@@ -223,7 +225,8 @@ states:
 | `description` | Anything worth saying about it |
 
 **The first piece leads.** It has to be something visible. It sets where the object stands and how long the state lasts, and only takes
-`shows`, and `size` for UI that stretches. The other pieces move with it, and are mirrored with it:
+`shows`, `size` for UI that stretches, and `turn` and `sways`, which then apply to the whole state. The other pieces move with it, and are
+turned and mirrored with it:
 
 | Field | Is |
 | --- | --- |
@@ -234,21 +237,49 @@ states:
 | `behind` | `true` draws it behind the first piece |
 | `after` | When it starts: a number of ms, or a cue of another piece, such as `kick.hit`. Use `kick.hit - 40` for 40 ms earlier, or `kick.hit + 40` for later, with a space on both sides of the sign. A piece can't start before the state does |
 | `ms` | How long it lasts. Without it, a loop or a still picture lasts as long as the first piece |
+| `turn` | How many degrees it's turned clockwise around its `pivot`, such as `-30` |
+| `sways` | How it keeps moving back and forth. See [Things that sway](#things-that-sway) |
 | `flip`, `size`, `volume` | The same as in a [scene](#scenes). A `volume` here comes on top of the sound's own |
 
 - **If the first piece plays once**, so do the others. A longer one still plays to its end.
 - **If the first piece loops**, a piece with `after` or `ms` plays once in each round, such as a footstep. Any other piece loops by itself,
   such as rain or a crackle.
 
+### Things that sway
+
+A boat on the water, a balloon, a hanging sign: some things never stop moving a little. `sways` does that without an animation, so a still
+picture is enough:
+
+```yaml
+states:
+  - id: floating
+    pieces:
+      - {shows: object:airship#hull, sways: {by: [0, 2], ms: 2600}}                          # all of it, 2 pixels up and down
+      - {shows: object:airship#flag, at: [90, 12], sways: {turn: 4, ms: 900}}                # the flag, 4 degrees to each side
+      - {shows: object:airship#basket, at: [48, 88], sways: {by: [0, 1], ms: 2600, after: 400}}   # the basket, a little later
+```
+
+| Field | Is |
+| --- | --- |
+| `by` | How far it goes to each side of its place, in pixels: `[0, 2]` is 2 down and 2 up |
+| `turn` | How many degrees it turns to each side, around its `pivot` |
+| `ms` (required) | How long it takes to go both ways and be back |
+| `after` | How many ms later it starts, so that things don't all move together |
+
+Use `by`, `turn` or both. It's a smooth movement, in whole pixels. In a scene it goes on by the scene's own time, so it doesn't jump when the
+object changes its state.
+
 To change a piece and leave the rest of the file alone, use `scene tune`:
 
 ```bash
 assetcraft scene tune robot/kicking spark.at=96,93 spark.after='kick.hit - 40'
 assetcraft scene tune robot/kicking kick.cues.hit=9     # move the cue itself, for everything that waits for it
+assetcraft scene tune airship/floating flag.turn=-10 flag.sways.turn=6 flag.sways.ms=1200
+assetcraft scene tune airship/floating flag.sways=      # nothing after the =, so it's taken out
 ```
 
 Refer to a piece by its asset's ID. If a state uses the same asset twice, the second one is `spark:2`. You can set `at`, `follows`,
-`offset`, `after`, `ms`, `volume`, `flip` and `behind`.
+`offset`, `after`, `ms`, `volume`, `flip`, `behind`, `turn` and `sways`. The first piece only takes `turn` and `sways`.
 
 A state has no files or status of its own. If something should be a single animation in your project, such as a robot falling to pieces,
 make a [sequence](making.md#sequences). If something isn't part of the object, such as how far a shot flies or who gets hurt, put it in a
@@ -268,6 +299,8 @@ Your code can read states from the [manifest](#what-the-projects-code-needs-to-k
 | `on_frame` | The first piece's frame when it starts |
 | `place` | Its position in the first piece's frame. For a piece that follows a spot, where that spot is when the piece starts, including its `offset` |
 | `points` | With `follows`, the file with the spot's position in each frame. Add the `offset`, if there is one |
+| `turn`, `sways` | The same as in the state. On the first piece, they apply to all of it |
+| `light`, `pivot` | The same as in the asset's doc |
 
 These frame numbers count the sheet's frames from 0. They aren't the same as the cue numbers in the docs, which count an animation's
 original drawings.
@@ -319,6 +352,9 @@ Each of the **`objects`** has:
 | `shows` (required) | What it shows when the script doesn't say otherwise: `object:toad` for its first state, `object:toad#croaking` for another, or `object:toad#idle` for a single asset. A sound plays all the time |
 | `at` | The position of the middle of its bottom edge, or of an effect's origin. Without it, the object stands at the middle of the scene's bottom edge, and an effect fills the scene |
 | `flip` | `true` mirrors it |
+| `turn` | How many degrees it's turned clockwise, around its `pivot` |
+| `scroll` | How far it moves when [the view](#moving-the-view) does. Without it, 1: as far as the view. A hill in the distance could have `0.25`, something in front of everything `1.5`, and `0` stays where it is in the picture |
+| `repeats` | `true` repeats it sideways without end, such as the ground or a row of clouds |
 | `wears` | The version of each overlay on it, such as `{damage: 2}` |
 | `id` | Its name in the script. The default is its object's ID, so you only need this for a second copy of the same object |
 | `size` | The size of UI that stretches, or of an asset with no files yet |
@@ -332,6 +368,8 @@ For each object, give one action, or a list of actions to do in order:
 | `play` | Plays another of the object's states or assets once |
 | `to`, with `ms` | Moves it there in that time, in whole pixels |
 | `at` | Puts it there at once |
+| `turn` | Turns it to that many degrees, clockwise, in the time it has. Without `ms` or something it plays once, at once. It stays turned until you change it again |
+| `ease` | With `to` or `turn`, how it starts and stops: `in` starts slowly, `out` slows down at the end, and `both` does both. Without it, it goes at one speed |
 | `flip`, `wears` | Mirrors it, or changes its overlays, until you change them again |
 | `after` | Waits a number of ms, or for a cue of something playing in the same step, such as `toad.hit` or `toad.hit + 40`. A state has the cues of its first piece |
 | `ms` | Sets how long it lasts. Required for a loop or a still picture, and for a state that starts with one |
@@ -346,7 +384,30 @@ next step doesn't wait for them, unless there's nothing else in the step:
 | `at`, `to` | Where it is, and where it moves to |
 | `follows` | An object to follow, `toad`, or a spot on one, `toad.head`. `assetcraft overlay toad/head --point` finds the spot |
 | `behind` | The object to draw it behind. Otherwise it's in front |
-| `after`, `ms`, `flip`, `stay`, `volume` | The same as above. `stay` keeps it until the end of the scene |
+| `after`, `ms`, `flip`, `turn`, `ease`, `stay`, `volume` | The same as above, but `turn` is how it's turned all the time, and `ease` needs a `to`. `stay` keeps it until the end of the scene |
+| `scroll` | The same as for an object. Something that `follows` goes along with what it follows |
+
+### Moving the view
+
+A scene can be wider or higher than the picture, such as a street that someone walks down, or a long page. `view` in a step moves what's
+seen of it, like a camera:
+
+```yaml
+objects:
+  - {shows: object:street#sky, scroll: 0}
+  - {shows: object:street#hills, scroll: 0.25, repeats: true}
+  - {shows: object:street#road, repeats: true}
+  - {shows: object:cart, at: [120, 226]}
+script:
+  - view: {to: [400, 0], ms: 3000, ease: both}
+    cart: {play: rolling, to: [520, 226], ms: 3000, ease: both}
+```
+
+It starts at `[0, 0]`, and every place is the place in the scene, wherever the view is. The view takes `to` with `ms`, `at`, `after` and
+`ease`, the same as an object, or a list of them to do in order. The next step waits for it too.
+
+- **To go somewhere for a long time**, `repeats` keeps the ground and the hills going, so one picture of each is enough.
+- **An object with the ID `view`** needs another `id` in a scene with a script.
 
 Nothing in a scene reacts: there's no input, physics or hit detection. An asset with no files on this computer is shown as an outline with
 its name. Anything that waits for a cue of that asset starts when the asset does, because the cue's time depends on its frames.
@@ -420,13 +481,16 @@ manifest: src/assets.json
 | `sheet` | The frame's width and height, the number of columns, whether it loops, and `frames`: each step's frame, counted from 0, and its duration in ms. Effects also have an `origin` |
 | `cues` | The frame and time in ms of each cue |
 | `volume` | For a sound: its volume in the sound balance, from 0 to 1. Without it, 1 |
+| `light` | `true` if it's added to what's behind it, which most engines call additive blending |
+| `pivot` | The point it turns around, in its own frame. Without it, an effect's `origin`, or the middle of the bottom edge |
 | `slices` | For stretchable UI from `assetcraft ui`: the size of the piece, and its corners |
 | `damage` | For a sheet from `assetcraft damage`: how much damage each frame starts at, and where the holes are |
 | `on` | For an overlay: its `file` and `sheet` for each animation or still picture it's on, by name. An overlay with several versions also has `versions`, the first frame of each |
 | `points` | For a spot that things follow: the file with its position in each frame, instead of `file` |
 
 `states` describes how the assets go together. For each state, `loop` says whether it loops, and `ms` is the length of its first piece, or
-of one round of a loop. Each of its `pieces` names an `asset` from the list above. The first piece leads, and the others have:
+of one round of a loop. Each of its `pieces` names an `asset` from the list above. The first piece leads. It can have a `size`, and a `turn` and `sways` that apply to the whole state. The
+others have:
 
 | Field | Is |
 | --- | --- |
@@ -435,7 +499,7 @@ of one round of a loop. Each of its `pieces` names an `asset` from the list abov
 | `each_round` | `true` if it plays again in every round of a loop, such as a footstep. Other pieces in a loop repeat by themselves, such as rain |
 | `place` | Its position in the first piece's frame, from the top left. This places an effect's `origin`, or the middle of the bottom edge of anything else |
 | `follows`, `offset` | Instead of `place`, the spot it follows, whose asset has the `points`, and its distance from that spot |
-| `behind`, `flip`, `size` | The same as in the state |
+| `behind`, `flip`, `size`, `turn`, `sways` | The same as in the state. [In your game](in-your-game.md#things-that-turn-sway-or-shine) has the code for the last two |
 | `volume` | How loud to play it, from 0 to 1. The sound balance is already in it, so don't multiply by the asset's own `volume` again. Without it, 1 |
 
 - **The manifest updates by itself** when you publish, export, rename or delete something, or change a state or a cue with a command or on

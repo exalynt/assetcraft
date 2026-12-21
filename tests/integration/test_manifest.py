@@ -314,3 +314,12 @@ def test_a_state_that_stays_as_it_was_also_does_when_the_balance_changes(stated)
     stated.run("change object:toad#hopping '{pieces: [{shows: object:toad#hop}, {shows: object:toad#splat}]}'")
     stated.run("balance toad/croak=0.6")
     assert states(stated) == before and said(stated)["toad/croak"]["volume"] == 0.6
+
+
+def test_what_sways_turns_and_shines_is_in_it(stated):
+    stated.run("change object:toad#hop '{light: true, pivot: [32, 30]}'")
+    stated.run("change object:toad#hopping '{pieces: [{shows: object:toad#hop, sways: {by: [0, 2], ms: 900}}, {shows: object:toad#croak, turn: 5}]}'")
+    hop, (first, croak) = said(stated)["toad/hop"], states(stated)["toad/hopping"]["pieces"]
+    assert (hop["light"], hop["pivot"]) == (True, [32, 30]) and first["sways"] == {"by": [0, 2], "ms": 900} and croak["turn"] == 5
+    told = json.loads(stated.run("show object:toad#hopping --json --published"))["pieces"][0]
+    assert (told["light"], told["pivot"], told["sways"]) == (True, [32, 30], first["sways"])

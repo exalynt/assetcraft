@@ -19,7 +19,7 @@ import { Wave } from "./Frames.tsx";
 import { Grid, GuideTools } from "./Guides.tsx";
 import { KINDS, Line } from "./kinds.tsx";
 import { allThere, usedIn } from "./pictures.ts";
-import { pointAt, type Area } from "./player.ts";
+import { sweptBy, union, type Area } from "./moving.ts";
 import { playAt, useScene } from "./scene.ts";
 import { Screen } from "./Screen.tsx";
 import { Sign } from "./Sign.tsx";
@@ -54,19 +54,15 @@ function useDrawn(id: string, played: Played): Area | null {
     void allThere(tracks).then(() => {
       if (left) return;
       const areas = tracks.flatMap((track) => {
-        const [area, [x, y]] = [usedIn(track), pointAt(track, 0)];
-        return area?.w ? [{ ...area, x: x + area.x, y: y + area.y }] : [];
+        const area = usedIn(track);
+        return area?.w ? [sweptBy(track, area)] : [];
       });
-      setDrawn({ id, area: areas.length ? around(areas) : { x: 0, y: 0, w, h } });
+      setDrawn({ id, area: areas.length ? union(areas) : { x: 0, y: 0, w, h } });
     });
     return () => void (left = true);
   }, [id, played, had]);
   return had ? drawn.area : null;
 }
-const around = (areas: Area[]): Area => {
-  const [x, y] = [Math.min(...areas.map((a) => a.x)), Math.min(...areas.map((a) => a.y))];
-  return { x, y, w: Math.max(...areas.map((a) => a.x + a.w)) - x, h: Math.max(...areas.map((a) => a.y + a.h)) - y };
-};
 
 export function Viewer({ id, name, played }: { id: string; name: string; played: Played }) {
   const [ref, room] = useRoom<HTMLDivElement>();

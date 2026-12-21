@@ -54,7 +54,9 @@ def tune_command(
     state: Annotated[str, typer.Argument(help="such as volt/heavy-attack", show_default=False)],
     settings: Annotated[list[str], typer.Argument(metavar="PIECE.SETTING=VALUE...", show_default=False, help=(
         "a piece by its asset's ID, and by step:2 for the second of one: spark.at=96,93, spark.after='kick.hit - 40', step.volume=0.5, spark.ms=400, "
-        "spark.flip=true or spark.behind=true. flash.follows=muzzle has it go along with a spot, and flash.offset=4,-2 is for one that follows a spot. "
+        "spark.flip=true or spark.behind=true. hand.turn=30 turns it that many degrees to the right, and pod.sways.by=0,2 pod.sways.ms=2600 has it go 2 "
+        "pixels up and down over and over: sways.turn and sways.after are the others. Both are for the first piece too, with all that goes with it. "
+        "flash.follows=muzzle has it go along with a spot, and flash.offset=4,-2 is for one that follows a spot. "
         "kick.cues.hit=9 moves the cue itself, and all that waits for it. With nothing after the =, the setting is taken out"))],
 ):
     command.run(tune.tune, locals())

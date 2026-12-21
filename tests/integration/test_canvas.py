@@ -246,6 +246,12 @@ def test_a_state_is_played_with_what_is_tried_in_it_and_then_written(canvas, gam
     assert path.read_text() == SLIDING.replace("there: 1", "there: 3").replace("{shows: object:robot#beep, after: 100}",
                                                                              "{shows: object:robot#beep, volume: 1, after: slide.there - 20}")
     assert canvas.post("/api/tune", {**ask, "over": {"beep": {"after": None, "volume": None}}})["ok"] and "{shows: object:robot#beep}" in path.read_text()
+    sways = {"slide": {"turn": 5, "sways": {"by": [0, 2], "ms": 900}}}
+    assert canvas.post("/api/state", {**ask, "over": sways, "mode": "newest"})["pieces"][0]["sways"] == {"by": [0, 2], "ms": 900}
+    assert canvas.post("/api/tune", {**ask, "over": sways})["ok"] and "slide, turn: 5, sways: {by: [0, 2], ms: 900}}" in path.read_text()
+    assert canvas.post("/api/tune", {**ask, "over": {"slide": {"sways": {"by": None, "turn": 1.5}}}})["ok"]
+    assert "sways: {ms: 900, turn: 1.5}}" in path.read_text()
+    assert canvas.post("/api/tune", {**ask, "over": {"slide": {"turn": None, "sways": None}}})["ok"] and "sways" not in path.read_text()
     assert not canvas.post("/api/tune", {**ask, "over": {"beep": {"volume": 5}}})["ok"]
     assert canvas.refuses(canvas.post, "/api/tune", {**ask, "state": "object:robot#flying"}) == 404
     assert canvas.refuses(canvas.post, "/api/tune", {**ask, "over": {"beep": 5}}) == 400

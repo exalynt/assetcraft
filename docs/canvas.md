@@ -122,6 +122,10 @@ row, with a line below for each effect and sound:
   that cue.
 - **Change its position** by dragging it in the picture, with the arrow keys, or by typing X and Y. A piece that follows a spot on the
   body keeps its distance from that spot.
+- **Turn it, or have it sway**, in the panel on the right: a boat that rocks, a sign that swings, a lamp that hovers. Select the first piece,
+  or no piece at all, to do that to the whole state.
+- **Say what an asset turns around**, or that it's drawn *As light*, so that it brightens what's behind it. Open the asset by itself for that.
+  Both belong to the asset, so they apply everywhere. Without a place of its own, it turns around the middle of its bottom edge.
 - **Change anything else** in the panel on the right: the asset, volume, mirroring, layer order, and what it follows. *Remove* takes the
   piece out of the state, but keeps the asset.
 - **Name a moment** with *Add cue*, such as *hit*, so that effects and sounds can wait for it. If you drag the cue, everything that waits
@@ -191,13 +195,16 @@ Open one with `assetcraft canvas --scene <id>`, or add it from the sidebar. Sele
 ### The scene editor
 
 - **Objects** are on the left, front to back. *Add* puts any state or asset in the scene. Drag a row to change the order. Click one to set
-  how it starts: what it shows, its position, direction, overlays and volume.
+  how it starts: what it shows, its position, direction, overlays and volume. It can also repeat sideways without end, and scroll more slowly
+  than the view, as hills in the distance do.
 - **Steps** are below the picture. *All of it* shows the whole scene, and clicking anything there opens its step. An open step repeats
   until you turn off *Play only step*. *Add step* adds one.
 - **Each thing in a step has a line.** Drag its bar to change when it starts, or the end of the bar to change its length, if the length is
   set. Drag the thing itself in the picture to change where it goes. The arrow keys work too.
-- **The panel on the right** has everything else: what it plays, when it starts and ends, how it moves, which way it faces and which
-  overlays it wears. It can start with the step, after a delay, or on a cue such as Volt's hit. Something you add can also follow an
+- **Move the view** with the button of that name in *Add*, for a scene that's larger than the picture. It gets a line in the step, like an
+  object, and the panel says where it goes and how fast.
+- **The panel on the right** has everything else: what it plays, when it starts and ends, how it moves and turns, whether it starts and stops
+  smoothly, which way it faces and which overlays it wears. It can start with the step, after a delay, or on a cue such as Volt's hit. Something you add can also follow an
   object, or a spot on one.
 - **Resize the picture** by dragging the line below it. Double-click the line to reset it. This works in the object editor too.
 

@@ -56,6 +56,7 @@ assetcraft sequence .assetcraft/drafts/troll/drops-club.yaml            # only w
 
 ## Asking for a movement
 
+- **Something that only floats, rocks, swings or turns as a whole needs no animation**: `sways` and `turn` in its object's state do that with a still picture, as `assetcraft-organize` says.
 - `--kind attack` has a wind-up, a hit, and ends where it began. `action` also ends where it began, such as a wave, a jump or a cheer. `change` ends in another pose, such as a turn, a fall or sitting down. `loop` is a walk, a hover or standing.
 - `--frames` is how long Wan's shot is: 25, or 29 or 33 for more than one thing to do. 17 cut the movement short, and 41 was too smooth. The script tells Wan to finish the whole movement within it.
 - One movement to a clip is safest. "Lifts its arm, waves twice, lowers it" in 25 frames only lifted and lowered the arm. For more than that, try 33 frames and `--strong`.

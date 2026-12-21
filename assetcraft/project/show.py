@@ -217,7 +217,10 @@ def show_scene(root, doc, as_json):
     print(f"{doc.ref}, {doc.name}: {text(doc.data.get('description') or 'no description yet')}")
     for o in scene.get("objects", []):
         wears = [f"{what} {version}" for what, version in o["wears"].items() if version]
-        said = [] if o["sound"] else [f"at {o['at'][0]},{o['at'][1]}", *(["mirrored"] if o["flip"] else []), *(["wears " + ", ".join(wears)] if wears else [])]
+        said = [] if o["sound"] else [f"at {o['at'][0]},{o['at'][1]}", *(["mirrored"] if o["flip"] else []), *([f"turned {o['turn']:g}°"] if o["turn"] else []),
+                                        *(["wears " + ", ".join(wears)] if wears else []), *(["repeats sideways"] if o["repeats"] else [])]
+        if o["scroll"] != 1 and not o["sound"]:
+            said.append(f"scrolls {o['scroll']:g} as far as the view" if o["scroll"] else "stays in the picture")
         shows = f"{o['object']}/{o['state']}" if o["state"] else o["shows"].rpartition("/")[0]
         print(f"  {o['key']:<18} {shows:<28} {', '.join(said) or 'a sound, all the time'}")
     if script:
@@ -285,7 +288,8 @@ def how_it_goes(state, n, told, frames, balance=1):
     """How one of a state's pieces goes with the first, for `show --json` and the manifest. `frames` are the first one's, as code has them, and `told`
     is what's worked out of each. `balance` is how loud its sound is in the sound balance, so the volume that's said is what it plays at."""
     p, spec = told[n], state.pieces[n]
-    out = {k: spec[k] for k in ("size", "follows", "offset", "volume", "behind", "flip") if k in spec} | ({"place": p["place"]} if "place" in p else {})
+    out = {k: spec[k] for k in ("size", "follows", "offset", "volume", "behind", "flip", "turn", "sways") if k in spec}
+    out |= {"place": p["place"]} if "place" in p else {}
     if balance != 1:
         out["volume"] = round(spec.get("volume", 1) * balance, 3)
     if n == 0:
@@ -303,14 +307,14 @@ def pieces_told(root, docs, objects, state, out):
     told = out.get("pieces", [])
     names = {p["shows"].removeprefix("object:").replace("#", "/") for p in told}
     assets = [x for o in objects for x in o.assets if x.name in names]
-    copies, found, balance = copies_of(root, docs, assets), {}, {}
+    copies, found, balance, how = copies_of(root, docs, assets), {}, {}, {f"object:{x.object}#{x.id}": x.shown for x in assets}
     for a in assets_in(root, objects, docs, {n.split("/")[0] for n in names}):
         found |= {i["file"]: built(i, copies) for i in a["items"]}
         balance[a["id"]] = a["volume"]
     frames, pieces = None, []
     for n, p in enumerate(told):
         one = {k: v for k, v in p.items() if k not in ("asset", "starts", "numbers", "cues", "draft", "comes", "ms", "loop", "file", "by")}
-        one |= {"starts": p["comes"], "lasts": p["ms"], **found.get(p.get("file"), {})}
+        one |= {"starts": p["comes"], "lasts": p["ms"], **found.get(p.get("file"), {}), **how.get(p["shows"], {})}
         frames = one.get("sheet", {}).get("frames") if n == 0 else frames
         one |= how_it_goes(state, n, told, frames, balance.get(p["asset"], 1))
         if spot := p.get("follows"):
@@ -368,6 +372,10 @@ def show_asset(root, docs, x, files):
     d = details(root, docs, x)
     if x.volume != 1:
         print(f"  in the sound balance: {x.volume:g}")
+    if x.light:
+        print("  light: it's added to what's behind it")
+    if x.pivot:
+        print(f"  turns around: {x.pivot[0]:g},{x.pivot[1]:g} in its own frame")
     for path in d.get("drafts", []):
         print("  draft:", path)
     for said in since_of(x):

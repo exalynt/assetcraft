@@ -11,7 +11,7 @@ import type { Kind } from "./layout.ts";
 import { exactly } from "./player.ts";
 import type { Doing } from "./ScenePanel.tsx";
 import { seek, useScene } from "./scene.ts";
-import { actsOf, addsOf, calledIn, stepsOf, whoIn, type Spot } from "./scripting.ts";
+import { actsOf, addsOf, calledIn, stepsOf, VIEW, whoIn, type Spot } from "./scripting.ts";
 import { loudOf, useCanvas } from "./store.ts";
 import { NAMES, Row, Rule, Timeline, useGathered, useSeen, useSlide } from "./Timeline.tsx";
 import type { AssetType, Entry, SaidAct, SaidAdded, StepPlayed } from "./types.ts";
@@ -71,7 +71,7 @@ export function StepLines({ scene, doc, played, step }: Doing & { step: number }
               </Row>
             )}
             {everyone.map((who) => (
-              <Row key={who} name={calledIn(game, played.objects ?? [], who)} kind="object" high={42}>
+              <Row key={who} name={calledIn(game, played.objects ?? [], who)} kind={who === VIEW ? "scene" : "object"} high={42}>
                 {actsOf(said, who).map((act, n) => {
                   const mine = part.acts.filter((a) => a.who === who);
                   const [now, before] = [mine.find((a) => a.n === n), mine.find((a) => a.n === n - 1)];
@@ -147,9 +147,10 @@ function Only({ step }: { step: number }) {
 export function toldOf(act: SaidAct): string {
   const does = act.play?.replaceAll("-", " ");
   const place = act.to ? `goes to ${act.to.join(", ")}` : act.at ? `is at ${act.at.join(", ")}` : "";
-  const turns = !does && act.flip !== undefined ? (act.flip ? "is mirrored" : "isn’t mirrored") : "";
+  const flips = !does && act.flip !== undefined ? (act.flip ? "is mirrored" : "isn’t mirrored") : "";
+  const turns = act.turn === undefined ? "" : `turns to ${act.turn}°`;
   const wears = !does && act.wears ? `wears ${Object.keys(act.wears).join(", ")}` : "";
-  return [does, place, turns, wears].filter(Boolean).join(", ");
+  return [does, place, flips, turns, wears].filter(Boolean).join(", ");
 }
 
 type BarProps = {

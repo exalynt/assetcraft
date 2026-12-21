@@ -1,9 +1,9 @@
 """What a scene's doc can say, and what is where at each moment when it plays."""
 import pytest
-from pond import FROG, STOCK, TOAD, asset, scene, starts, tracks
+from pond import FROG, STOCK, TOAD, asset, point_at, scene, starts, tracks
 
 from assetcraft.scenes.place import placed
-from assetcraft.scenes.preview import cell_at, point_at
+from assetcraft.scenes.preview import cell_at
 from assetcraft.scenes.script import wrong_in
 
 # ---------------------------------------------------------------- what it can say
@@ -14,7 +14,7 @@ from assetcraft.scenes.script import wrong_in
     ({"size": [200, 100], "objects": [{"at": [1, 2]}]}, "object 1 needs `shows`"),
     ({"size": [200, 100], "objects": [{**TOAD, "where": 3}]}, "where, which isn't one of"),
     ({"size": [200, 100], "objects": [{**TOAD, "at": 5}]}, "`at` is a place"),
-    ({"size": [200, 100], "objects": [{**TOAD, "id": "wait"}]}, "not add or wait"),
+    ({"size": [200, 100], "objects": [{**TOAD, "id": "wait"}]}, "not add, wait or view"),
     ({"size": [200, 100], "objects": [TOAD], "repeat": "always"}, "`repeat` is true or false"),
     ({"size": [200, 100], "objects": [TOAD], "script": {"toad": 1}}, "a list of steps"),
     ({"size": [200, 100], "objects": [TOAD], "script": [{"newt": {"play": "hop"}}]}, "names newt, and the scene has toad"),

@@ -5,6 +5,7 @@ import { changeSteps, copyName, newScene, putScene, sayScene, takeOut } from "./
 import { Num, NumLater, Text } from "./Fields.tsx";
 import { Icon, Line } from "./kinds.tsx";
 import { isSound } from "./changing.ts";
+import { Scrolls, Turned } from "./MotionParts.tsx";
 import { Part, Top, Way } from "./Panel.tsx";
 import { exactly, versionsOf } from "./player.ts";
 import { tryOut, useScene } from "./scene.ts";
@@ -132,11 +133,23 @@ export function PlacedPanel({ scene, doc, played, one }: Doing & { one: Placed }
                   <Line name="mirror" size={17} />
                   Mirrored
                 </button>
+                <button
+                  type="button"
+                  className="do"
+                  aria-pressed={!!said.repeats}
+                  data-tip="Have the picture again and again to both sides, without end"
+                  onClick={() => void put({ repeats: said.repeats ? null : true })}
+                >
+                  <Line name="repeats" size={17} />
+                  Repeats sideways
+                </button>
+                <Turned turn={said.turn} put={(turn) => put({ turn })} />
               </div>
               {wornBy(game.assets, one.object).map((a) => (
                 <Wears key={a.id} asset={a} on={said.wears?.[a.name] ?? 0} put={(n) => void put({ wears: withWorn(said.wears, a.name, n || null) })} />
               ))}
             </Part>
+            <Scrolls scroll={said.scroll} put={(scroll) => put({ scroll })} />
           </>
         )}
         <div className="acts">

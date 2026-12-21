@@ -9,8 +9,10 @@ import {
   keysIn,
   movePlaced,
   moveStep,
+  pictured,
   standsAt,
   stepsOf,
+  VIEW,
   waitFor,
   whatBrings,
   whatDoes,
@@ -81,6 +83,13 @@ describe("what's in a scene", () => {
     expect(two.map(({ key }) => calledIn(bog, two, key))).toEqual(["Toad", "Toad 2", "Old one"]);
     expect(calledIn(bog, two.slice(1, 2), "toad-2")).toBe("Toad");
   });
+  it("has a picture of what it shows, and not of all of its object", () => {
+    const [toad, asleep] = [{ id: "object:toad" }, { id: "object:toad#asleep" }];
+    const of = (shows: string, state: string | null) => pictured({ object: "toad", shows, state }, [{ id: "toad/hat" }, { id: "toad/shoe" }], [toad, asleep], (a) => (a.id === "toad/hat" ? "the hat" : undefined)); // prettier-ignore
+    expect(of("toad/hat", null)).toBe("the hat");
+    expect(of("toad/sleep", "asleep")).toBe(asleep);
+    expect(of("toad/shoe", null)).toBe(undefined); // there are no files of it
+  });
   it("wears one version, none, or what it did before", () => {
     expect(withWorn({ mud: 1 }, "hat", 2)).toEqual({ mud: 1, hat: 2 });
     expect(withWorn({ mud: 1 }, "mud", 0)).toEqual({ mud: 0 });
@@ -127,6 +136,20 @@ describe("what's in a step", () => {
   });
   it("leaves a pause as long as it was, once there's nothing left", () => {
     expect(stepsOf(without(POND, 0, { who: "toad", n: 0 }, PLAYED[0]))[0]).toEqual({ wait: 900 });
+  });
+});
+
+describe("the view", () => {
+  const moved = withAct(POND, 1, VIEW, { to: [200, 0], ms: 900 });
+  it("is moved in a step as an object does something", () => {
+    expect(moved.spot).toEqual({ who: "view", n: 0 });
+    expect(second(moved.doc)).toMatchObject({ view: { to: [200, 0], ms: 900 }, toad: { play: "slap" } });
+    expect(standsAt(moved.doc, VIEW, [0, 0], 2, 0)).toEqual([200, 0]);
+    expect(second(without(moved.doc, 1, moved.spot, PLAYED[1]))).toEqual(second(POND));
+  });
+  it("has a name of its own, which no object can have", () => {
+    expect(calledIn({ objects: [] }, [], VIEW)).toBe("The view");
+    expect(withPlaced(POND, { shows: "object:view#open" }).key).not.toBe("view");
   });
 });
 

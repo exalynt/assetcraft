@@ -26,7 +26,8 @@ export function withTried(over: Over, more: Over): Over {
   const next = { ...over };
   for (const [key, what] of Object.entries(more)) {
     const cues = what.cues ? { cues: { ...over[key]?.cues, ...what.cues } } : {};
-    next[key] = only({ ...over[key], ...what, ...cues }, () => true);
+    const sways = what.sways ? { sways: { ...over[key]?.sways, ...what.sways } } : {};
+    next[key] = only({ ...over[key], ...what, ...cues, ...sways }, () => true);
   }
   return some(next);
 }
@@ -36,7 +37,8 @@ export function bothBack(first: Over, then: Over): Over {
   const all = { ...then, ...first };
   for (const key of Object.keys(first).filter((k) => then[k])) {
     const cues = { ...then[key].cues, ...first[key].cues };
-    all[key] = { ...then[key], ...first[key], ...(Object.keys(cues).length ? { cues } : {}) };
+    const sways = then[key].sways && first[key].sways ? { sways: { ...then[key].sways, ...first[key].sways } } : {};
+    all[key] = { ...then[key], ...first[key], ...(Object.keys(cues).length ? { cues } : {}), ...sways };
   }
   return all;
 }
@@ -64,6 +66,10 @@ export function backFrom(scene: Scene | State, mode: Mode, over: Over, key: stri
     if (field === "cues") {
       const cues = Object.keys(what.cues!).map((cue) => [cue, before.cues?.[cue] ?? numberOf(scene, mode, cue)] as const);
       back.cues = Object.fromEntries(cues.filter(([, number]) => number !== undefined));
+    } else if (field === "sways" && what.sways && before.sways !== null) {
+      // Only some of its settings can be changed, and one that wasn't there is taken out again.
+      const was = { ...(inDoc("sways") as Tried["sways"]), ...before.sways } as Record<string, unknown>;
+      back.sways = Object.keys(was).length ? Object.fromEntries(Object.keys(what.sways).map((part) => [part, was[part] ?? null])) : null;
     } else back[field] = before[field] !== undefined || !goesIn(scene.ref, field) ? before[field] : (inDoc(field) ?? null);
   }
   return back as Tried;
