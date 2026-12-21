@@ -13,28 +13,104 @@
     "wordmark": {
       "direction": "to right",
       "stops": [
-        { "offset": 0, "color": "#2563eb" },
-        { "offset": 0.3, "color": "#0ea5e9" },
-        { "offset": 0.62, "color": "#22d3ee" },
-        { "offset": 0.73, "color": "#fdba74" },
-        { "offset": 0.85, "color": "#fb923c" },
-        { "offset": 1, "color": "#f97316" }
+        {
+          "offset": 0.0,
+          "color": "#2563eb"
+        },
+        {
+          "offset": 0.3,
+          "color": "#0ea5e9"
+        },
+        {
+          "offset": 0.602,
+          "color": "#22d3ee"
+        },
+        {
+          "offset": 0.712,
+          "color": "#fdba74"
+        },
+        {
+          "offset": 0.85,
+          "color": "#fb923c"
+        },
+        {
+          "offset": 1.0,
+          "color": "#f97316"
+        }
       ]
     },
     "border": {
       "direction": "to top right",
       "stops": [
-        { "offset": 0, "color": "#2563eb" },
-        { "offset": 0.2, "color": "#0ea5e9" },
-        { "offset": 0.4, "color": "#22d3ee" },
-        { "offset": 0.6, "color": "#fdba74" },
-        { "offset": 0.8, "color": "#fb923c" },
-        { "offset": 1, "color": "#f97316" }
+        {
+          "offset": 0.0,
+          "color": "#92b1f5"
+        },
+        {
+          "offset": 0.2,
+          "color": "#75ccf2"
+        },
+        {
+          "offset": 0.4,
+          "color": "#71e3f4"
+        },
+        {
+          "offset": 0.6,
+          "color": "#fece9b"
+        },
+        {
+          "offset": 0.8,
+          "color": "#fca965"
+        },
+        {
+          "offset": 1.0,
+          "color": "#fa8737"
+        }
+      ]
+    },
+    "wordmarkBorder": {
+      "direction": "to right",
+      "stops": [
+        {
+          "offset": 0.0,
+          "color": "#92b1f5"
+        },
+        {
+          "offset": 0.3,
+          "color": "#6cc8f2"
+        },
+        {
+          "offset": 0.602,
+          "color": "#61dff3"
+        },
+        {
+          "offset": 0.712,
+          "color": "#fdcb96"
+        },
+        {
+          "offset": 0.85,
+          "color": "#fca762"
+        },
+        {
+          "offset": 1.0,
+          "color": "#fa8737"
+        }
       ]
     }
   },
-  "markPixels": ["#2563eb", "#0ea5e9", "#22d3ee", "#fdba74", "#fb923c", "#f97316"],
+  "markPixels": [
+    "#2563eb",
+    "#0ea5e9",
+    "#22d3ee",
+    "#fdba74",
+    "#fb923c",
+    "#f97316"
+  ],
   "type": {
-    "wordmark": { "family": "Exo 2", "weight": 900, "slant": "back, 0.24 of the height", "case": "upper" }
+    "wordmark": {
+      "drawn": "blocky square letters, sharp corners, upright",
+      "case": "small caps, with a bigger A and C",
+      "border": "a separate line around each letter, as thick as the gap between them"
+    }
   }
 }
