@@ -8,20 +8,21 @@ from ..scenes.script import objects_in, shown_in
 from ..scenes.states import all_states, states_of
 from ..shared.docs import HEX, STYLE
 from ..shared.files import repo
-from .assets import all_of, details, versions
+from .assets import NOT_PUBLISHED, STATUSES, all_of, details, versions
 
 
 def line_of(root, asset):
     """One asset, in a line of a list."""
-    said = [", ".join(asset.files)] if asset.accepted else []
-    if asset.elsewhere:
-        said.append("not on this computer")
-    elif asset.drafts or asset.kind and asset.status == "draft":
+    said = [", ".join(asset.files)] if asset.published else []
+    if asset.drafts or asset.status == "draft":
         n = 1 if asset.kind in ("animation", "overlay", "sequence") else len(versions(root, asset))
-        said.append(f"{n} version{'s' if n != 1 else ''} to choose from" if n > 1 else "being worked on")
+        if asset.published:
+            said.append(f"with {n} newer drafts to choose from" if n > 1 else "with a newer draft")
+        else:
+            said.append(f"{n} versions to choose from" if n > 1 else "being worked on")
     if not asset.entry:
         said.append("not in its doc")
-    return f"  {asset.id:<18} {asset.type:<10} {asset.status:<9} {', '.join(said)}".rstrip()
+    return f"  {asset.id:<18} {asset.type:<10} {asset.status:<13} {', '.join(said)}".rstrip()
 
 
 def list_all(a):
@@ -37,7 +38,7 @@ def list_all(a):
             continue
         if a.group and a.group.removeprefix("group:") not in [g.id for g in groups]:
             continue
-        assets = [x for x in o.assets if a.type in (None, x.type) and a.status in (None, x.status)]
+        assets = [x for x in o.assets if a.type in (None, x.type) and x.has(a.status)]
         if assets or not (a.type or a.status):
             found.append((o, over, groups, assets))
     scenes = [d for d in docs.of("scene") if not a.group and not a.status and a.type in (None, "scene")
@@ -152,7 +153,7 @@ def show_shared(root, docs, objects, doc, as_json):
     print(f"{doc.ref}, {doc.name}{kind}: {text(doc.data.get('description') or 'no description yet')}")
     show_style([doc])
     for o in inside:
-        count = {s: n for s in ("to make", "draft", "accepted") if (n := sum(x.status == s for x in o.assets))}
+        count = {s: n for s in STATUSES if (n := sum(x.status == s for x in o.assets))}
         print(f"  object:{o.id:<18} {', '.join(f'{n} {s}' for s, n in count.items())}".rstrip())
     if doc.body:
         print(f"\n{doc.body}")
@@ -220,9 +221,9 @@ def show_asset(root, x):
     d = details(root, x)
     for path in d.get("drafts", []):
         print("  draft:", path)
-    if x.elsewhere:
-        print("  its draft isn't on this computer, since git leaves drafts out. Accept it where it was made, and commit that, to have it here")
-    if x.accepted:
+    if x.status == NOT_PUBLISHED:
+        print("  there are no drafts of it on this computer. Someone else may have some")
+    if x.published:
         print("  in the project:", ", ".join(d["game"]))
         for step in d["made"]:
             print("  made with:", json.dumps(step))

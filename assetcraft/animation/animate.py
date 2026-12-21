@@ -114,5 +114,5 @@ def show_all():
     places = (WORK / repo().name, assets(repo()))
     for name in sorted({f"{d.name}/{move}" for place in places for d in place.glob("*") for move in animations(d.name)}):
         now, s = open_take(name)
-        state = f"take {now.name} of {len(takes(name))}" if is_draft(name) or not kept_of(name) else "accepted"
+        state = f"take {now.name} of {len(takes(name))}" if is_draft(name) or not kept_of(name) else "published"
         print(f"{name}: {state}, {s['kind']}, {s['size']}x{s['size']}, seed {s.get('seed')}. {s.get('does')}")

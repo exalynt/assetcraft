@@ -40,7 +40,7 @@ STOCK = [
     asset("toad", "splash", [50] * 4, type="effect", origin=[32, 40], own=[0, 0, 64, 64]),
     asset("toad", "glow", [50] * 4, loop=True, type="effect", origin=[32, 32], own=[0, 0, 64, 64]),
     asset("toad", "belly", kind="overlay", points={"draft": {"hop": [{"x": 10 + n, "y": 20, "turn": 0, "seen": 1} for n in range(4)]}}),
-    *({**asset("toad", name), "items": [], "elsewhere": True, "cues": ["land"]} for name in ("leap", "tail")),
+    *({**asset("toad", name), "items": [], "cues": ["land"]} for name in ("leap", "tail")),
     sound("toad", "croak", 0.5), worn("toad", ["idle", "hop"]),
 ]
 

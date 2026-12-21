@@ -15,7 +15,7 @@ assetcraft ui button .assetcraft/assets/menu/button-drawing.png --name menu/butt
 assetcraft ui button .assetcraft/assets/menu/gear-drawing.png --name menu/gear --whole  # its own size and shape: a round or an icon button
 assetcraft ui panel .assetcraft/assets/menu/panel-drawing.png --name menu/panel         # a panel, a dialog box, a bar's frame, a slot
 assetcraft ui shine .assetcraft/assets/menu/button-drawing.png --name menu/start-shine --size 140x32      # light runs over it, then rests
-assetcraft accept .assetcraft/assets/menu/button.webp --to art/ui/button.webp           # only once it's approved: see assetcraft-accept
+assetcraft publish .assetcraft/assets/menu/button.webp --to art/ui/button.webp           # only once it's approved: see assetcraft-publish
 ```
 
 **Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other groups, and the object itself say about how things look, move and sound. Put its `theme` and `look` in the prompt, give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
@@ -26,7 +26,7 @@ assetcraft accept .assetcraft/assets/menu/button.webp --to art/ui/button.webp   
 2. **Draw one of each**, and let the user pick from 3. One button does for every label, and one panel for every size. Ask for it empty, from the front, with an outline, on a plain flat green background. Say where the light comes from, the same for all of them.
 3. **`pixelate`** with `--tall`, how tall it is on the screen: 20 to 32 for a button. `--size` only has to be a frame it fits in. `--transparent auto` keeps straight edges cleaner than `model`. Use the first one's `--palette` for the others.
 4. **`assetcraft ui`**, then look at its `-preview.png` yourself, on dark and on light. Show the user that one, and not the sheet, which is too small to see anything in.
-5. **Accept** the `.webp` without `-preview`. For a shine it's `-sheet.webp`.
+5. **Publish** the `.webp` without `-preview`. For a shine it's `-sheet.webp`.
 
 ## How it stretches
 
@@ -63,4 +63,4 @@ Its corners never change. One column and one row between them repeat, so the she
 - **Music**: `assetcraft-sound-music` has what suits a title and a menu.
 - **All of it together, as the player sees it**: put the backdrop, the buttons and the music in a scene, with `assetcraft-scenes`.
 
-Where things go, what a pixel size is, and what to do about the GPU are in `assetcraft-pixel-generation`. Once the user likes one, or it's finished, use `assetcraft-accept`.
+Where things go, what a pixel size is, and what to do about the GPU are in `assetcraft-pixel-generation`. Once the user likes one, or it's finished, use `assetcraft-publish`.

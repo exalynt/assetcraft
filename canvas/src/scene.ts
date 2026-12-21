@@ -33,8 +33,8 @@ const now = useScene.getState;
 
 const sceneOf = (id: string | null) => useCanvas.getState().scenes.find((s) => s.id === id)?.scene;
 
-/* "Settled" shows only what's accepted, in a scene too. */
-const modeOf = (s: { layout: { show: string } }): Mode => (s.layout.show === "settled" ? "accepted" : "newest");
+/* "Published" shows only what's published, in a scene too. */
+const modeOf = (s: { layout: { show: string } }): Mode => (s.layout.show === "published" ? "published" : "newest");
 
 /* A scene as it's shown now. */
 export function usePlayed(id: Ref | null): Played | null {

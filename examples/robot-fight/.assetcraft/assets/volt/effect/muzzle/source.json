@@ -1,7 +1,7 @@
 {
  "name": "volt/muzzle",
  "kind": "effect",
- "accepted": "2026-12-21",
+ "published": "2026-12-21",
  "to": "art/volt-muzzle.webp",
  "from": "muzzle",
  "game": {

@@ -8,8 +8,8 @@
                              open at one of an object's states
 
 It has the project's assets, its objects in each of their states, and its scenes. Put them beside each other, see an animation's sprite sheet, and
-play sounds. What's being worked on and what's accepted can be shown apart, and the assets sorted by collection, by any kind of group, by object
-or by type. New versions appear as they're made. A version can be accepted
+play sounds. What's being worked on and what's published can be shown apart, and the assets sorted by collection, by any kind of group, by object
+or by type. New versions appear as they're made. A version can be published
 there, and drafts thrown away. A scene can be played, and its objects dragged to where they should stand, which Save writes in its file.
 It's only for this computer, and it runs until Ctrl+C. Where you put things on the canvas is kept in ~/.local/share/assetcraft/canvas,
 and nothing of that goes in the project.

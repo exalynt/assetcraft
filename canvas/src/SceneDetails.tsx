@@ -1,5 +1,5 @@
 /* What's in the scene that's selected, and everything that the object that's picked in it is made of. */
-import { ELSEWHERE, KindIcon, Line } from "./kinds.tsx";
+import { aboutOf, KindIcon, Line, NOTHING } from "./kinds.tsx";
 import { TYPES } from "./layout.ts";
 import { versionsOf } from "./player.ts";
 import { overOf, pick, tryOut, usePlayed, useScene } from "./scene.ts";
@@ -78,7 +78,7 @@ function Everyone({ scene, played }: { scene: Scene; played: Played }) {
       )}
       {played.notes.length > 0 && (
         <>
-          {/* There's one for each asset that isn't made yet, so a new game has a lot of them. */}
+          {/* There's one for each asset that there's nothing of here, so a new game has a lot of them. */}
           <details>
             <summary>
               {played.notes.length === 1 ? "1 thing isn't" : `${played.notes.length} things aren't`} shown as {played.notes.length === 1 ? "it" : "they"} will
@@ -194,6 +194,7 @@ function StateRow({ id, state, placed, tried }: { id: string; state: State; plac
 function Part({ id, asset, clicked, placed, tried }: { id: string; asset: Asset; clicked: boolean; placed?: Placed; tried?: string }) {
   const entry = useCanvas((s) => s.entries.filter((e) => e.asset.id === asset.id).sort((a, b) => Number(b.item.draft) - Number(a.item.draft))[0]);
   const playing = useCanvas((s) => !!entry && s.playing === entry.id);
+  const about = aboutOf(asset);
   const worn = asset.kind === "overlay" && !asset.points && !!placed;
   const sound = !!entry?.item.sound;
   const here = !placed?.state && placed?.shows === asset.id;
@@ -219,7 +220,7 @@ function Part({ id, asset, clicked, placed, tried }: { id: string; asset: Asset;
         className="row on"
         disabled={!entry || worn}
         aria-pressed={tries ? here : undefined}
-        title={entry && !worn ? what : asset.elsewhere ? ELSEWHERE : asset.description}
+        title={entry && !worn ? what : entry ? asset.description : NOTHING}
         onClick={go}
       >
         <Pic asset={asset} />
@@ -228,9 +229,7 @@ function Part({ id, asset, clicked, placed, tried }: { id: string; asset: Asset;
           {near.length > 0 && <small>{near.join(", ")}</small>}
         </span>
         {here && <span className="here">here</span>}
-        {asset.status !== "accepted" && (
-          <span className={asset.status === "draft" && !asset.elsewhere ? "draft" : "todo"}>{asset.elsewhere ? "draft elsewhere" : asset.status}</span>
-        )}
+        {about && <span className={asset.status === "not published" ? "todo" : "draft"}>{about}</span>}
         {sound && <Line name={playing ? "pause" : "play"} size={17} />}
         <KindIcon type={asset.type} size={17} />
       </button>

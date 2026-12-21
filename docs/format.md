@@ -12,9 +12,9 @@ assetcraft reads them.
 | **Asset** | One piece of an object, which the project loads | The toad's croak |
 | **Scene** | A preview of some part of the project, with any number of objects in it | The fight at the pond |
 
-An asset is a **draft** while you're trying versions of it, and **accepted** once you
-say one is good. Those are the only two statuses. An asset that's written down and
-has neither is still to be made.
+An asset has **drafts** while you're trying versions of it, and is **published** once you
+say one is good. Drafts stay on the computer they're made on, and what's published goes in
+git, where it can still be changed and published again. None of that is written in these files.
 
 ## A small example
 
@@ -32,9 +32,9 @@ has neither is still to be made.
       croak-s1.mp3           a draft: one of the versions you're choosing from
       croak-s2.mp3           another
       prompts.jsonl          how each was made
-      animation/idle/        what the accepted one is made from, which git keeps
+      animation/idle/        what the published one is made from, which git keeps
 art/
-  toad-idle.webp             the accepted one, which the project loads
+  toad-idle.webp             the published one, which the project loads
 ```
 
 `collections/bog-and-ember.md`:
@@ -87,11 +87,9 @@ never: It never jumps.
 assets:
   - id: idle
     type: animation
-    status: accepted
     description: Slow breathing, with a blink now and then.
   - id: croak
     type: sfx
-    status: draft
     description: Low and wet, half a second.
     with: object:toad#idle
   - id: tongue-grab
@@ -187,13 +185,12 @@ Each **asset** has:
 | --- | --- |
 | `id` (needed) | Its ID, the same as in `--name toad/croak`. Each asset of an object has its own, so a sound that goes with `jump` is `jump-sound`, say |
 | `type` (needed) | `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a sequence is an `animation` |
-| `status` | `draft` or `accepted`. **assetcraft writes it.** Without one, it's still to be made |
 | `description` | What it is, in enough detail to make it |
 | `with` | Another asset it belongs to, or a list of them, such as the animation a sound goes with |
 | `cues` | Moments of it that a scene can time other things by, each with the number of its frame: `{hit: 13}`. For an animation that's the number in its `frames.png`, for a sequence its own, and for anything else it counts the sheet's frames from 0 |
 
 What can be worked out isn't written down: an asset's size, its frames, its length, how
-many versions there are, and where the project loads it from.
+many versions there are, whether it's published, and where the project loads it from.
 
 ## States
 
@@ -257,7 +254,7 @@ A scene puts objects together as people will see them, at the project's own size
 short script of what they do: a fight, an arrival, damage that builds up until something breaks.
 The [canvas](../README.md#scenes) plays it. It's only for looking at. The project never loads it,
 it has no status, and it always shows the newest version of everything in it, or only what's
-accepted, if you ask for that.
+published, if you ask for that.
 
 `scenes/pond-fight.md`:
 
@@ -301,7 +298,7 @@ Each of the **`objects`** has:
 | `flip` | `true` mirrors it |
 | `wears` | Which version of its overlays is on it, such as `{damage: 2}` |
 | `id` | What the script calls it. Without one, that's its object's ID, so only a second one of the same object needs it |
-| `size` | For UI that stretches, or something that isn't made yet |
+| `size` | For UI that stretches, or something that there's nothing of yet |
 | `volume` | A sound's, from 0 to 1 |
 
 In a **step** of the `script`, everything starts together, and the next step begins when every object
@@ -330,42 +327,48 @@ step up, unless it's alone in its own:
 | `after`, `ms`, `flip`, `stay`, `volume` | As above. `stay` keeps it to the end |
 
 Nothing in a scene reacts to anything: there are no hits that count, no input and no physics. What
-isn't made yet, or is a draft on another computer, is an outline with its name. What waits for a cue of that
+isn't published and has no drafts on this computer is an outline with its name. What waits for a cue of that
 comes when it starts, since only its frames say when the cue is.
 
-## Drafts and accepted ones
+## Drafts and published assets
 
 1. **Every version you try is a draft**, in `.assetcraft/assets/<object>/`. Its number is in
    its name: `croak-s1.mp3`, `croak-s2.mp3`. An animation's earlier takes are kept on your
-   computer. None of that is in the doc, which only says `status: draft`.
-2. **`assetcraft accept` puts the one you like in the project**, and deletes the other versions
-   of that asset at once, with its clips. The doc says `status: accepted`. A version that
+   computer too.
+2. **`assetcraft publish` puts the one you like in the project**, and deletes the other versions
+   of that asset at once, with its clips. A version that
    another draft is made from stays until that one is done.
 3. **To change it later, work on it again.** The next thing you make of it starts from the
-   accepted one, and it's a draft again. The project keeps the one it has until you accept
-   another. `assetcraft clean toad/croak --yes` throws the draft away, and you have the
-   accepted one back.
+   published one, and is a draft beside it. The project keeps the one it has until you publish
+   another. `assetcraft clean toad/croak --yes` throws the draft away, and the published
+   one is as it was.
 
-What an accepted asset is made from is kept in `.assetcraft/assets/<object>/<kind>/<asset>/`:
+What a published asset is made from is kept in `.assetcraft/assets/<object>/<kind>/<asset>/`:
 its prompt, seed and settings, and an animation's drawings. It's small, and each time you
-accept another it's replaced.
+publish another it's replaced.
 
-**assetcraft doesn't keep old versions. Git does.** If you may want to go back to an accepted
-version, commit it before you accept another: the project's file, and `.assetcraft/`. Drafts
-are never in git, so a version you didn't accept is gone for good.
+**assetcraft doesn't keep old versions. Git does.** If you may want to go back to a published
+version, commit it before you publish another: the project's file, and `.assetcraft/`. Drafts
+are never in git, so a version you didn't publish is gone for good.
 
 ### On another computer, or with others
 
-**Accepting is how an asset gets to everyone else**, and to your own other computer. Accept it, commit
-the project's file with `.assetcraft/`, and push. It doesn't have to be final: accept what's good enough for
-now, and accept a better one over it later.
+**Publishing is how an asset gets to everyone else**, and to your own other computer. Publish it, commit
+the project's file with `.assetcraft/`, and push: `publish` itself does neither. It doesn't have to be final: publish what's good enough for
+now, and publish a better one over it later.
 
 Whoever pulls that can use it, play it in the scenes, and go on with it: retime an animation, touch up its
 drawings, make its overlays again. None of that needs a GPU. Only making new versions needs ComfyUI.
 
-A doc is in git and its drafts aren't, so a clone can have the word `draft` for an asset without any version
-of it. `list`, `validate` and the canvas say then that it isn't on this computer, and a scene shows an outline
-with its name. That's nothing wrong. Two more things stay on the computer they were made on: the large pictures
+`assetcraft list` and the canvas say what the files on this computer say:
+
+| | Is |
+| --- | --- |
+| `not published` | It's in a doc, and there's nothing of it here. Nobody may have started on it, or someone may have drafts of it on another computer: a doc can't tell |
+| `draft` | There are drafts of it here, and it was never published |
+| `published` | The project has it. With newer drafts here, `list` says so |
+
+Besides drafts, two things stay on the computer they were made on: the large pictures
 that a sprite was drawn from, and saved voices.
 
 ## Commands
@@ -385,4 +388,4 @@ that a sprite was drawn from, and saved voices.
 write a doc: open it, or ask your agent, which has the `assetcraft-organize` skill for it.
 
 A project doesn't need any docs to begin with. What has none is still made, listed and
-accepted, and accepting the first asset of an object starts its doc.
+published, and publishing the first asset of an object starts its doc.

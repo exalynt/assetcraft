@@ -1,9 +1,17 @@
-import type { AssetType } from "./types.ts";
+import type { Asset, AssetType } from "./types.ts";
 
 type Kind = { name: string; one: string; color: string; d: string; stroke?: number };
 
-/* What there is to say of a draft in a clone, or on another computer than the one it was made on. */
-export const ELSEWHERE = "Its draft isn't on this computer, since git leaves drafts out. Accept it where it was made, and commit that";
+/* What there is to say when there's nothing of an asset here: git leaves drafts out, so somebody else can have some. */
+export const NOTHING = "Not published, and there are no drafts on this computer. Someone else may have some";
+
+/* What an asset is, but for one that's published and has no newer drafts: that's what most are. */
+export function aboutOf(asset: Asset): string {
+  const drafts = asset.items.filter((i) => i.draft).length;
+  if (!drafts) return asset.status === "published" ? "" : asset.status;
+  const newer = asset.status === "published" ? "newer " : "";
+  return drafts > 1 ? `${drafts} ${newer}drafts` : `${newer}draft`;
+}
 
 /* The types assetcraft makes. With the collections, groups and objects a game has, they're all the canvas goes by. */
 export const KINDS: Record<AssetType, Kind> = {

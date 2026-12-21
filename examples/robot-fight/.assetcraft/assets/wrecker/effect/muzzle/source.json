@@ -1,7 +1,7 @@
 {
  "name": "wrecker/muzzle",
  "kind": "effect",
- "accepted": "2026-12-21",
+ "published": "2026-12-21",
  "to": "art/wrecker-muzzle.webp",
  "from": "muzzle",
  "game": {

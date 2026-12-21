@@ -8,7 +8,6 @@ from scipy import ndimage
 
 from ..effects.effect import frames_of
 from ..effects.own import found, kept_in
-from ..shared.docs import working_on
 from ..shared.files import HOME, asset_folder, assets, repo
 from ..shared.sizes import fit_size
 from .pixels import AROUND, brightness
@@ -121,7 +120,6 @@ def finish(d, s, frames=None):
     laid_out = write_sheet(s, frames, sheet)
     frame_page(d, s, frames)
     keep_take(d, s)
-    working_on(repo(), *s["name"].split("/"), "animation")
 
     kept = [frames[f] for f, _ in s["plan"]]
     tall = [int(np.ptp(np.nonzero(f[..., 3].any(1))[0])) + 1 if f[..., 3].any() else 0 for f in kept]

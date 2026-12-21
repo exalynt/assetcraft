@@ -1,7 +1,7 @@
 {
  "name": "music/fight",
  "kind": "music",
- "accepted": "2026-12-21",
+ "published": "2026-12-21",
  "to": "sound/music-fight.mp3",
  "from": "fight",
  "game": {

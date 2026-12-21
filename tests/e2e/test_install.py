@@ -30,10 +30,10 @@ def test_installing_again_changes_nothing(installed):
 
 
 def test_a_changed_skill_is_found_and_put_right(installed):
-    skill = installed.home / ".agents/skills/assetcraft-accept/SKILL.md"
+    skill = installed.home / ".agents/skills/assetcraft-publish/SKILL.md"
     skill.write_text(skill.read_text() + "changed\n")
     assert "differs" in installed.refuses("check")
-    assert re.search("^updated .*assetcraft-accept$", installed.run("update --skills-only"), re.M)
+    assert re.search("^updated .*assetcraft-publish$", installed.run("update --skills-only"), re.M)
     installed.run("check")
 
 
@@ -48,7 +48,7 @@ def test_every_command_says_when_the_skills_are_from_another_version(installed):
 
 
 def test_someone_elses_skill_with_one_of_its_names_stops_it(installed):
-    mine = installed.home / ".codeium/windsurf/skills/assetcraft-accept/SKILL.md"
+    mine = installed.home / ".codeium/windsurf/skills/assetcraft-publish/SKILL.md"
     mine.parent.mkdir(parents=True)
     mine.write_text("mine")
     installed.refuses("install --agent windsurf")

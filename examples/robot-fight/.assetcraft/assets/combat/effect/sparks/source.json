@@ -1,7 +1,7 @@
 {
  "name": "combat/sparks",
  "kind": "effect",
- "accepted": "2026-12-21",
+ "published": "2026-12-21",
  "to": "art/combat-sparks.webp",
  "from": "sparks",
  "game": {

@@ -16,7 +16,7 @@ assetcraft animate again troll/club --does "..."            # a new clip, changi
 assetcraft animate retime troll/club --drop 14              # the same clip, timed another way, in 2 seconds. Also --keep, --speed, --drawings, --auto
 assetcraft animate touchup troll/club                       # out to be fixed by hand, and back with --done
 assetcraft animate fx troll/club impacts/blunt-hit --at 13 --pos 26,116      # only when the user asks. --clear takes it off
-assetcraft accept troll/club --to ui/src/games/<id>/art/troll-club.webp       # only once it's approved: see assetcraft-accept
+assetcraft publish troll/club --to ui/src/games/<id>/art/troll-club.webp       # only once it's approved: see assetcraft-publish
 assetcraft animate list
 assetcraft overlay troll/hat --attach hat.png --at 63,45     # only when the user asks: art that moves with all of its animations, without a GPU
 assetcraft sequence .assetcraft/assets/troll/drops-club.yaml            # only when the user asks: sprites, animations, effects and loose parts on one timeline
@@ -43,7 +43,7 @@ assetcraft sequence .assetcraft/assets/troll/drops-club.yaml            # only w
    - A few wrong pixels: `touchup`, as below.
    - A wrong movement: `again` with a clearer `--does`. Change the seed only when the words are already right. After two tries that fail the same way, show the user the best and say what's wrong.
 5. **Show it**: a link to the animation and one to its sheet, and a sentence on anything that still isn't right. You only see still frames, so the user judges the motion.
-6. **Into the project** once they approve: `assetcraft accept` writes the same sheet there, prints each frame's duration for `anims.create`, and keeps every drawing, so it can still be changed later. Never change a project's art before that.
+6. **Into the project** once they approve: `assetcraft publish` writes the same sheet there, prints each frame's duration for `anims.create`, and keeps every drawing, so it can still be changed later. Never change a project's art before that.
 
 ## Asking for a movement
 
@@ -104,11 +104,11 @@ assetcraft overlay troll                                            # makes them
 - What's attached is one stiff, flat piece: it doesn't bend, swing or show another side. Lines one pixel wide break up as it turns.
 - It's in front of the whole body or behind all of it, so an arm can't pass between.
 - It works on movements from `make`, not on those from `assetcraft parts` or on other sprite sheets.
-- Each overlay is one more sheet for each movement, and goes with one version of it. After `again`, `retime` or `touchup`, run `assetcraft overlay <character>`, which makes those again that need it. An accepted one is a draft again then.
+- Each overlay is one more sheet for each movement, and goes with one version of it. After `again`, `retime` or `touchup`, run `assetcraft overlay <character>`, which makes those again that need it. A published one has a newer draft then, to publish too.
 
 ## When they like it, or it's finished
 
-`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
+`assetcraft-publish` has the rest: `assetcraft publish` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
 
 ## Touching up
 
@@ -236,7 +236,7 @@ things:                                   # back to front: what's later is in fr
 
 - **Look at the page it prints**, with every frame numbered as `at` and `until` count them. Change one number, and run it again.
 - **In the project**, it says where the sprite's own frame is in the bigger one, so the sequence can take the sprite's place without a jump. It prints each drawing's duration, and the frames where things land, for sounds. Everything is in the one sheet, effects too.
-- **Keep the `.yaml` and its pictures** until the sequence is accepted. It makes the same one again every time. After that, `assetcraft sequence dwarf/drops-lantern` puts them back to change.
+- **Keep the `.yaml` and its pictures** until the sequence is published. It makes the same one again every time. After that, `assetcraft sequence dwarf/drops-lantern` puts them back to change.
 - **To have an animation always come with its sound and its effects**, in every scene, write a state of the object, with `assetcraft-organize`. It makes no file.
 - **To only look at several things together**, such as two characters fighting, make a scene with `assetcraft-scenes`. A sequence is one animation that the project loads.
 - **Nothing drawn in that belongs to the floor.** Some effects have a shadow under them, such as `pickups/coin-spin`, and it flies along when they're thrown. Erase it from the sheet first.

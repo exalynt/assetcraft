@@ -5,7 +5,7 @@ description: Lay out and play a scene, a preview of some part of a game or any o
 
 # Scenes: part of the project, with its objects in it
 
-A scene shows some of the project's objects together, at the project's own size, and can play a short script of what they do. It's only for looking at. Nothing is made from it, the project never loads it, and nothing in it is accepted. It always shows the newest drafts, so a new version of a walk is in every scene at once.
+A scene shows some of the project's objects together, at the project's own size, and can play a short script of what they do. It's only for looking at. Nothing is made from it, the project never loads it, and nothing in it is published. It always shows the newest drafts, so a new version of a walk is in every scene at once.
 
 It's like a very simple game loop: several things act at once, each can have a queue, and it can repeat. But nothing reacts to anything. There are no hits that count, no input and no physics, and the script says what happens and when.
 
@@ -112,17 +112,17 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 
 ## The steps
 
-1. **Look for one that's there already**, with `assetcraft list --type scene`, and change that when it's the same moment of the project. Then **`assetcraft show`** for each object that's to be in it. Use only what's there, and never make art for a scene without being asked. What an object does with a sound or an effect of its own is a state: write the ones that are missing. What isn't made yet can be in it all the same: it's an outline with its name, which shows what's still missing.
+1. **Look for one that's there already**, with `assetcraft list --type scene`, and change that when it's the same moment of the project. Then **`assetcraft show`** for each object that's to be in it. Use only what's there, and never make art for a scene without being asked. What an object does with a sound or an effect of its own is a state: write the ones that are missing. What there's nothing of here can be in it all the same: it's an outline with its name, which shows what's still missing.
 2. **Set the stage first**: the backdrop, and who stands where. Put feet on the floor that's drawn, and look at how far an attack reaches to see how close two fighters have to be.
 3. **Then the script, a step at a time**: who comes in, what they do, what answers it. Keep it under about 20 s. Two short scenes say more than one long one.
 4. **`validate`, then look at it yourself**: read the page that `assetcraft scene preview` prints. Check that feet stay on the floor, that each hit touches what it hits, that nobody slides while standing, and that whoever goes left faces left. Fix that before the user sees it.
 5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself, and has every scene on it, under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
 
-`note:` lines say what isn't shown as it will be, such as an asset that isn't made, or a draft that isn't on this computer. They aren't mistakes. What waits for a cue of one of those comes when it starts, until there are frames to say when.
+`note:` lines say what isn't shown as it will be, such as an asset that isn't published and has no drafts on this computer. They aren't mistakes. What waits for a cue of one of those comes when it starts, until there are frames to say when.
 
 ## What the user can do there
 
-A scene is on the canvas with everything else, at the same size, so it can be seen beside its assets. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Settled*, only what's accepted. They can click anything in it to see all that it's made of, try another of its states or assets, or another stage of damage, in its place, hear its sounds, and go from there to any of it on the canvas.
+A scene is on the canvas with everything else, at the same size, so it can be seen beside its assets. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Published*, only what's published. They can click anything in it to see all that it's made of, try another of its states or assets, or another stage of damage, in its place, hear its sounds, and go from there to any of it on the canvas.
 
 While it's stopped, they can drag things in it, and **Save place writes where they stand in the scene's file**. So read that file again before you change it, and leave their places as they are. What they only try isn't written anywhere: when they say "keep that one", you write it.
 
@@ -135,6 +135,6 @@ While it's stopped, they can drag things in it, and **Save place writes where th
 | "His punch is too slow" | The animation, for every scene and the project: `assetcraft animate retime` |
 | "He slides on the ice" | `ms` of his walk: a step of the animation has to cover about as much as the ground he makes |
 | "The blast is too quiet" | Its `volume`, in the object's state or here. The project has volumes of its own, which a scene doesn't set |
-| "I like that" about an asset | Accept the asset, with `assetcraft-accept`. A scene has nothing to accept |
+| "I like that" about an asset | Publish the asset, with `assetcraft-publish`. A scene has nothing to publish |
 
 It's committed with the project, as the other docs are. Don't commit it unless the user asks.

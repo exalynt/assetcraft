@@ -73,9 +73,9 @@ a new pixelfx can replace the old one, and the code is kept with the project.
   effect imports `../../core/index.js` from there. So `pixelfx.py` copies `src` and
   `tools` to a temporary folder, with the effect in it, under `game/`.
 - **What's made with one keeps its code:** a preview in `.code/` beside it, an
-  animation in its take, and what's accepted with the rest that's kept of it. Otherwise
+  animation in its take, and what's published with the rest that's kept of it. Otherwise
   changing the code would change what was already picked. A sequence reads the file, as
-  it does its pictures, and has to be made again before it's accepted.
+  it does its pictures, and has to be made again before it's published.
 - **Its limits.** The code can come from any repository. Node's permissions keep it
   from other files and programs, and the user's variables are taken out first. Node
   24 can't keep it off the network (25 can, checked in its docs and not here).

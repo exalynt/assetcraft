@@ -94,7 +94,7 @@ def where(effect=None):
 
 
 def new(name, loop=False):
-    """Start an effect of the game's own, from pixelfx's template, or from the one that's accepted under that name."""
+    """Start an effect of the game's own, from pixelfx's template, or from the one that's published under that name."""
     if not NAME.fullmatch(name):
         sys.exit("A new effect is <object>/<effect>, such as slime/burst. Use the same <object> for everything that belongs to it.")
     object, what = name.split("/")
@@ -104,7 +104,7 @@ def new(name, loop=False):
     code = before.read_text() if before else template(object, what, loop)
     path = asset_folder(object) / f"{what}.js"
     path.write_text(code)
-    print(path, "as it was accepted, to change" if before else "")
+    print(path, "as it was published, to change" if before else "")
     print("how to write one:", there() / "docs" / "AUTHORING.md")
     print(f"to see it: assetcraft effect preview {name}.js --name {name}")
 
@@ -142,7 +142,7 @@ def make_previews(effects, name, *, out=None, bg="#16141f", scale=3, **how):
         for i, f in enumerate(picks):
             contact.paste(f.resize((tw, th), Image.NEAREST), (i % 4 * (tw + 4), i // 4 * (th + 4)))
         contact.save(still)
-        # What the game would have, which `assetcraft canvas` shows. `accept` makes it again.
+        # What the game would have, which `assetcraft canvas` shows. `publish` makes it again.
         facts = None
         if draft_folder_of(moving) and max(w, h) <= SIZES[-1]:
             sheet, facts = game_sheet(frames, pivot, loop, whole, how["fps"])

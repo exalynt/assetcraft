@@ -1,7 +1,7 @@
 {
  "name": "wrecker/destroyed",
  "kind": "sequence",
- "accepted": "2026-12-21",
+ "published": "2026-12-21",
  "to": "art/wrecker-destroyed.webp",
  "from": "destroyed",
  "game": {

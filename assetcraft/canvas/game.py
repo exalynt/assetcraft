@@ -20,7 +20,7 @@ from ..shared.files import assets
 from .shown import animation_facts, cues_of, guessed, shown, take_of, worn_facts
 
 SOUNDS = ("sfx", "music", "voice")
-BY_NAME = ("animation", "overlay", "sequence")  # these are accepted by their name, and the others by the version's file
+BY_NAME = ("animation", "overlay", "sequence")  # these are published by their name, and the others by the version's file
 
 
 def palette_of(root, over):
@@ -65,9 +65,9 @@ def drafts_of(root, asset, log_of, moves):
             yield path.stem, path, facts if path.stem.endswith("-sheet") else None, on  # a shine's sheet, which is the version itself
 
 
-def accepted_of(root, asset, moves):
+def published_of(root, asset, moves):
     """The same for the game's own files. An overlay can have one for each animation."""
-    record, step = asset.accepted, (asset.accepted.get("recipe") or [{}])[0]
+    record, step = asset.published, (asset.published.get("recipe") or [{}])[0]
     for name in asset.files:
         path, facts, on = root / name, record.get("sheet") or step.get("sheet"), None
         if asset.kind == "animation":
@@ -119,17 +119,17 @@ def asset_of(root, asset, log_of, moves, palette, used):
             items.append({"id": f"{key}@{id}", "name": name, "file": path.relative_to(root).as_posix(), "stamp": str(path.stat().st_mtime_ns), **look, **more,
                           "off": [c for c in look["colors"] if c not in palette] if palette else []})
 
-    if asset.accepted:
-        files = list(accepted_of(root, asset, moves))
+    if asset.published:
+        files = list(published_of(root, asset, moves))
         for n, (path, facts, on) in enumerate(files):
-            add(f"accepted-{n}" if n else "accepted", path.stem if len(files) > 1 else asset.id, path, facts, on, draft=False)
+            add(f"published-{n}" if n else "published", path.stem if len(files) > 1 else asset.id, path, facts, on, draft=False)
     for name, path, facts, on in drafts_of(root, asset, log_of, moves) if asset.drafts else ():
         pick = asset.name if asset.kind in BY_NAME else next(
             str(p.relative_to(root)) for p in asset.drafts if p.stem == name)
         add(path.name, asset.id if asset.kind in ("animation", "sequence") else name, path, facts, on, draft=True, pick=pick)
-    to, cues = asset.accepted["to"] if asset.accepted else None, (asset.entry or {}).get("cues")
+    to, cues = asset.published["to"] if asset.published else None, (asset.entry or {}).get("cues")
     return {"id": key, "object": asset.object, "name": asset.id, "type": asset.type, "kind": asset.kind, "status": asset.status, "listed": bool(asset.entry),
-            "working": bool(asset.drafts), "elsewhere": asset.elsewhere, "cues": sorted(map(str, cues)) if isinstance(cues, dict) else [],
+            "working": bool(asset.drafts), "cues": sorted(map(str, cues)) if isinstance(cues, dict) else [],
             "description": str((asset.entry or {}).get("description") or ""), "items": items,
             **related(root, asset, log_of), "to": to or (place_for(asset, used) if asset.drafts else None), "inGame": bool(to)}
 
@@ -140,7 +140,7 @@ def related(root, asset, log_of):
     said = [ref.removeprefix("object:").replace("#", "/") for ref in (said if isinstance(said, list) else [said]) if isinstance(ref, str)]
     out = {"with": said, "from": sorted(made_from(root, asset, log_of))}
     if asset.kind == "overlay":
-        places = [("draft", p) for p in asset.drafts] + [("accepted", root / name) for name in asset.files]
+        places = [("draft", p) for p in asset.drafts] + [("published", root / name) for name in asset.files]
         points = {state: json.loads(p.read_text()) for state, p in places if p.suffix == ".json" and p.is_file()}
         out |= {"points": points} if points else {}
     return out
@@ -171,7 +171,7 @@ def made_from(root, asset, log_of):
 
 def assets_in(root, objects, docs, only=None):
     """Every asset of these objects, or of those that are named, as the page gets them."""
-    used, out = [(o.id, x.id, x.type, x.accepted["to"]) for o in objects for x in o.assets if x.accepted], []
+    used, out = [(o.id, x.id, x.type, x.published["to"]) for o in objects for x in o.assets if x.published], []
     for o in objects:
         if only is None or o.id in only:
             log_of, moves, palette = logged(assets(root) / o.id), moves_facts(root, o.id), palette_of(root, docs.over(o.doc))

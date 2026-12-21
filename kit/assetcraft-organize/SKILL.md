@@ -1,6 +1,6 @@
 ---
 name: assetcraft-organize
-description: Write and keep the docs that say what the art and sound of a game or any other project are - its collections (the whole project's theme, look, colors, movement, sound), its groups (levels, chapters, enemies, power-ups), and its objects with their assets, and with the states that put those together, such as a kick with its sound and its spark - as Markdown in .assetcraft/. Use to set a project up for assetcraft, when the user wants several assets to share a style or theme, describes the look or feel of the project or of part of it, wants assets grouped, sorted, renamed, split or listed, rules something out ("nothing in the swamp is metal", "he never jumps"), wants an animation, its effects and its sounds joined into one thing ("the walk needs its footsteps"), asks what the project has, what's a draft and what's accepted, or wants old plan.md or collection files brought over. To get ideas for what something needs, use assetcraft-recommend, and to show several objects together in a scene, assetcraft-scenes.
+description: Write and keep the docs that say what the art and sound of a game or any other project are - its collections (the whole project's theme, look, colors, movement, sound), its groups (levels, chapters, enemies, power-ups), and its objects with their assets, and with the states that put those together, such as a kick with its sound and its spark - as Markdown in .assetcraft/. Use to set a project up for assetcraft, when the user wants several assets to share a style or theme, describes the look or feel of the project or of part of it, wants assets grouped, sorted, renamed, split or listed, rules something out ("nothing in the swamp is metal", "he never jumps"), wants an animation, its effects and its sounds joined into one thing ("the walk needs its footsteps"), asks what the project has, what's a draft and what's published, or wants old plan.md or collection files brought over. To get ideas for what something needs, use assetcraft-recommend, and to show several objects together in a scene, assetcraft-scenes.
 ---
 
 # Organizing a project's assets
@@ -16,12 +16,12 @@ An object can also have **states**, which put its assets together as people will
 
 Beside them, **a scene** is a preview of some part of the project with any number of its objects in it. It's a doc here too, and `assetcraft-scenes` says how to write one. It only shows what there is, so nothing has to fit it, and it has no status.
 
-An asset is a `draft` while versions of it are being tried, and `accepted` once the user says one is good. Nothing else is kept track of: no version numbers, no history, no reasons why something was dropped. Git has the history.
+An asset has drafts while versions of it are being tried, only on the computer they're made on, and is published once the user says one is good. That's told by its files, so nothing about it is written in a doc. Nothing else is kept track of: no version numbers, no history, no reasons why something was dropped. Git has the history.
 
 ```bash
 # Run it in the project's repository. None of it uses the GPU.
 assetcraft init "Bog and Ember"          # starts .assetcraft/ and the project's collection, to fill in. Moves what an older assetcraft left
-assetcraft list                          # every object with its states and its assets: to make, draft or accepted. And the scenes
+assetcraft list                          # every object with its states and its assets, and whether each is published. And the scenes
 assetcraft list --group swamp --status draft     # also --collection and --type. --type scene is only the scenes
 assetcraft canvas                        # all of it in the user's browser, sorted by any kind of group. Runs until it's stopped
 assetcraft show toad                     # one object, with all it has to fit from its collection and groups. Also group:swamp, scene:pond-fight, toad/croak, or a state, toad/croaking
@@ -104,7 +104,7 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 - **`colors` is what `--palette` takes**: a finished picture, by its path from the top of the repository, or a list of hex colors in quotes: `['#203010', '#80a040']`. When no one sprite has them all, make a small picture with one pixel for each, and keep it with the art.
 - **An asset's `type`** is `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a sequence is an `animation`.
 - **An asset's `cues`** name moments of it by their frame, such as `cues: {hit: 13}`, for scenes to time other things by. The number is the drawing's in an animation's `frames.png`, so look there.
-- **Never write `status` yourself.** assetcraft does, as things are made and accepted. An asset with none is still to be made.
+- **There's no `status` to write.** `assetcraft list` says whether an asset is published, a draft, or `not published`: in its doc, with no drafts on this computer. If a doc has a `status` from an older assetcraft, `assetcraft init` takes it out.
 - **Quote a value that has `: ` or ` #` in it**, or put it under `>-`.
 - **No other fields.** Whatever more there is to say goes under the frontmatter, in any shape, such as the sprite and the crop that animations start from, or which moment in the code plays it. Don't say anything there that a field says, or that `show` can tell: sizes, how many versions there are, which files the project has.
 
@@ -130,7 +130,7 @@ states:
 - **In a loop, a piece with an `after` or an `ms` comes in every round**, such as a footstep, and one without goes on and on by itself, such as rain. When the first piece plays once, so do the others.
 - **Its ID can't be one of its object's assets' too.** Say what the object is doing: `walking` for the one that plays `walk`.
 - **Only what's always part of it.** Who gets hurt, or how far a shot flies, is up to a scene.
-- **Offer one when an animation and what goes with it are there**, and write it when the user agrees or asks. Then `validate`, look at `scene preview`, and show them. A state has no status, and nothing in it is accepted: its assets are.
+- **Offer one when an animation and what goes with it are there**, and write it when the user agrees or asks. Then `validate`, look at `scene preview`, and show them. A state has no status, and nothing in it is published: its assets are.
 
 ## Where something goes
 
@@ -147,7 +147,7 @@ Write each thing once, at the widest place where it's true. "Nothing is ever sca
 
 1. `assetcraft init`, with a name for the collection if the folder's won't do. For one of several projects in a repository, first make a `.assetcraft` folder in that project's own, and run every command in there.
 2. **Draft the collection from what's there**: the art, the README and design notes, the sounds and the code. Say what you guessed, and write it once the user agrees.
-3. **Objects come as they're worked on.** Don't write docs for all the art there is, unless they ask. `assetcraft accept` starts one for an object that has none, with nothing but its name: write its description then.
+3. **Objects come as they're worked on.** Don't write docs for all the art there is, unless they ask. `assetcraft publish` starts one for an object that has none, with nothing but its name: write its description then.
 4. `assetcraft validate`.
 
 It's committed with the project. Don't commit it unless the user asks.

@@ -33,7 +33,7 @@ def preview_command(
     scene: Seen,
     at: Annotated[str | None, typer.Option("--at", parser=command.parser(moments), metavar="MS", show_default=False,
                                            help="only the page, with these moments, such as 0,400,1200 (default: whenever something starts)")] = None,
-    accepted: Annotated[bool, typer.Option("--accepted", help="only with what's accepted, as the project has it (default: the newest drafts)")] = False,
+    published: Annotated[bool, typer.Option("--published", help="only with what's published, as the project has it (default: the newest drafts)")] = False,
     out: Annotated[Path | None, typer.Option("-o", "--out", help="a folder (default: ~/.local/share/assetcraft/previews)", show_default=False)] = None,
 ):
     command.run(preview.preview, locals())

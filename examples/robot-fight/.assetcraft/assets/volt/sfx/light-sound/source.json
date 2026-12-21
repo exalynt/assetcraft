@@ -1,7 +1,7 @@
 {
  "name": "volt/light-sound",
  "kind": "sfx",
- "accepted": "2026-12-21",
+ "published": "2026-12-21",
  "to": "sound/volt-light-sound.mp3",
  "from": "light-sound",
  "game": {

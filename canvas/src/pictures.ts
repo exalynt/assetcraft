@@ -37,7 +37,7 @@ function drawCell(ctx: Context, image: HTMLImageElement, { track, cell }: Cell, 
   ctx.restore();
 }
 
-/* All of it at one moment, but for what isn't made yet. */
+/* All of it at one moment, but for what there's nothing of here. */
 export function draw(ctx: CanvasRenderingContext2D, cells: Cell[]) {
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.imageSmoothingEnabled = false;

@@ -1,4 +1,4 @@
-# What's being tried. The folders have what accepted assets are made from, for git to keep.
+# What's being tried. The folders have what published assets are made from, for git to keep.
 /assets/*/*
 !/assets/*/animation/
 !/assets/*/overlay/

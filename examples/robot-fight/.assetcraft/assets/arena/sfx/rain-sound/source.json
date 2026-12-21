@@ -1,7 +1,7 @@
 {
  "name": "arena/rain-sound",
  "kind": "sfx",
- "accepted": "2026-12-21",
+ "published": "2026-12-21",
  "to": "sound/arena-rain-sound.mp3",
  "from": "rain-sound",
  "game": {

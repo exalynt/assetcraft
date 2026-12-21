@@ -34,7 +34,7 @@ export const SceneThing = memo(function SceneThing({ id, data, selected }: NodeP
 });
 
 type Shift = { key: string; x: number; y: number };
-/* What's drawn over the pictures: a box with its name for each thing that isn't made yet, and one around what's picked. */
+/* What's drawn over the pictures: a box with its name for each thing that there's nothing of here, and one around what's picked. */
 type Boxes = { unmade: (Area & { name: string })[]; mark: Area | null };
 
 /* All of a state is one object, so what's picked in it is one of its assets. */

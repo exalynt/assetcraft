@@ -1,7 +1,7 @@
 {
  "name": "combat/landing",
  "kind": "effect",
- "accepted": "2026-12-21",
+ "published": "2026-12-21",
  "to": "art/combat-landing.webp",
  "from": "landing",
  "game": {

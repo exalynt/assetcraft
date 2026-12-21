@@ -8,32 +8,26 @@ look: >-
 assets:
   - id: health-frame
     type: ui
-    status: accepted
     description: >-
       A riveted steel frame for a health bar, dark and empty inside, that stretches.
   - id: health-fill-full
     type: ui
-    status: accepted
     description: >-
       What fills the frame, 7 pixels high, green, down to half of the health. It stretches sideways.
   - id: health-fill-half
     type: ui
-    status: accepted
     description: >-
       What fills the frame, 7 pixels high, yellow, down to a quarter. It stretches sideways.
   - id: health-fill-low
     type: ui
-    status: accepted
     description: >-
       What fills the frame, 7 pixels high, red, for the last quarter. It stretches sideways.
   - id: button
     type: ui
-    status: accepted
     description: >-
       A chunky steel menu button with a yellow edge, blank, with its four states.
   - id: panel
     type: ui
-    status: accepted
     description: >-
       A riveted dark steel panel for menus, with bolts in its corners.
   - id: volt-portrait

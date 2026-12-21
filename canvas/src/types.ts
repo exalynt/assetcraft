@@ -2,13 +2,13 @@
 export type AssetType = "sprite" | "animation" | "effect" | "backdrop" | "ui" | "sfx" | "music" | "voice";
 /* The three things a project has, from the smallest: assets, objects put together from them, and scenes with objects in them. */
 export type Level = "asset" | "object" | "scene";
-export type Status = "to make" | "draft" | "accepted";
+export type Status = "not published" | "draft" | "published";
 
 /* A sheet at its true size: a frame of w by h, in so many columns and rows. Each step is a frame and how many ms it's shown. A still one has none. */
 export type Picture = { w: number; h: number; cols: number; rows: number; steps: [number, number][]; loop?: boolean };
 export type Sound = { seconds: number; wave: number[] };
 
-/* One file of an asset: the accepted one, or a version that's being tried. */
+/* One file of an asset: the published one, or a version that's being tried. */
 export type Item = {
   id: string;
   name: string;
@@ -34,8 +34,6 @@ export type Asset = {
   /* Whether its object's doc has it. */
   listed: boolean;
   working: boolean;
-  /* It's a draft, and no version of that is on this computer, since git leaves drafts out. */
-  elsewhere: boolean;
   /* The moments that its doc names. */
   cues: string[];
   description: string;
@@ -109,7 +107,7 @@ export type Played = {
   still?: Track[];
   script?: Script;
 };
-export type Mode = "newest" | "accepted";
+export type Mode = "newest" | "published";
 /* What names a scene or a state anywhere, such as scene:pond or object:toad#hopping. Its `id` is only a part of that, and finds nothing. */
 export type Ref = `scene:${string}` | `object:${string}`;
 /* `ref` is its name. `uses` is every object it shows anything of, also those that only come on in its script. */
@@ -121,7 +119,7 @@ export type Tried = { at?: [number, number]; shows?: string; wears?: Record<stri
 
 /* An item with what it belongs to, and the room it takes in the game's own pixels. */
 export type Entry = { id: string; item: Item; asset: Asset; object: GameObject; w: number; h: number };
-/* A scene or a state on the canvas, by its reference, and whether anything in it is being worked on, or accepted. */
-export type Stood = { id: Ref; scene: Scene | State; w: number; h: number; working: boolean; settled: boolean };
+/* A scene or a state on the canvas, by its reference, and whether anything in it is being worked on, or published. */
+export type Stood = { id: Ref; scene: Scene | State; w: number; h: number; working: boolean; published: boolean };
 /* Everything that can be put on the canvas. */
 export type Thing = Entry | Stood;

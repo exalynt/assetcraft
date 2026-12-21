@@ -24,7 +24,7 @@ assetcraft effect preview status/frozen --on .assetcraft/assets/robot/robot.png 
 
 1. Look first at what the project has: its `stage/effects.ts` or `game/effects.ts`, and `art/effects/`. Its own blast or spark may only need a color.
 2. Preview two or three, over the project's art with `--bg` when there's a picture of it. Read the `-frames.png` it prints yourself, then give the user links to the moving `.webp` files, which play in a VS Code tab. They go to `.assetcraft/assets/<object>/`, for `--name <object>/<asset>`, with everything else made for that character, object or place: run `assetcraft list` first and use the name that's there.
-3. Let the user pick before it goes in the project. Then accept that one, as below, which makes its sheet.
+3. Let the user pick before it goes in the project. Then publish that one, as below, which makes its sheet.
 
 To have one always come with the attack that causes it, and its sound, put them together as a state of the object, with `assetcraft-organize`. To see it with whoever it hits, put that in a scene: `assetcraft-scenes`.
 
@@ -52,11 +52,11 @@ With `--on`, an effect recolors, outlines, covers or breaks up the sprite it's g
 
 ## When they like it, or it's finished
 
-`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
+`assetcraft-publish` has the rest: `assetcraft publish` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
 
 ## A sheet, which is the usual way
 
-A `.webp` sheet is loaded by the size of a frame, and `sheet` makes one and prints `w`, `h`, `frames`, how long it lasts and its origin, for `load.spritesheet`, `anims.create` and `setOrigin`. `assetcraft accept .assetcraft/assets/<object>/<asset>.webp --to <project file>` makes the same sheet from a preview they picked, prints the same, and keeps its settings, so it can be made again. Use `sheet` by itself only for an effect with no preview.
+A `.webp` sheet is loaded by the size of a frame, and `sheet` makes one and prints `w`, `h`, `frames`, how long it lasts and its origin, for `load.spritesheet`, `anims.create` and `setOrigin`. `assetcraft publish .assetcraft/assets/<object>/<asset>.webp --to <project file>` makes the same sheet from a preview they picked, prints the same, and keeps its settings, so it can be made again. Use `sheet` by itself only for an effect with no preview.
 
 Keep it small: a blast is usually 2 to 22 KB. `--fps 12` suits the art, and glow takes the most room (one blast was 205 KB with it and 67 KB without). Past about 150 KB, cut it down or run it live.
 
@@ -85,7 +85,7 @@ assetcraft effect where                                        # pixelfx's folde
 - **Where AUTHORING.md runs pixelfx's tools** or writes to `src/fx/`, use these commands instead. Never change anything in pixelfx's folder.
 - **It's one file, and imports only from pixelfx**, as from `src/fx/<category>/`: `"../../core/index.js"`, or another effect's, such as `"../fire/_lib.js"`. In a copy of one of pixelfx's, change `"./_lib.js"` to that.
 - **Each preview keeps the code it was made with**, so the one they pick is the one they get, even after more changes. So does an animation: after changing the code, put it on again, with `animate fx <name> --clear <effect>.js` and the same `--at` and `--pos`.
-- **Accepting it keeps its code in git**, so it works on any computer, by the same name. To change it, `assetcraft effect new slime/burst` puts the accepted code back among the drafts. For another project, copy the `.js` to `.assetcraft/assets/<object>/` there.
+- **Publishing it keeps its code in git**, so it works on any computer, by the same name. To change it, `assetcraft effect new slime/burst` puts the published code back among the drafts. For another project, copy the `.js` to `.assetcraft/assets/<object>/` there.
 - If it's adapted from one of pixelfx's, leave the credit at the top of the file.
 
 ## pixelfx itself

@@ -1,7 +1,7 @@
 {
  "name": "hud/health-frame",
  "kind": "picture",
- "accepted": "2026-12-21",
+ "published": "2026-12-21",
  "to": "art/hud-health-frame.webp",
  "from": "health-frame",
  "game": {

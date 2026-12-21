@@ -1,7 +1,7 @@
 {
  "name": "wrecker/run",
  "kind": "animation",
- "accepted": "2026-12-21",
+ "published": "2026-12-21",
  "to": "art/wrecker-run.webp",
  "from": "run",
  "game": {

@@ -10,7 +10,6 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-from ..shared.docs import working_on
 from ..shared.files import HOME, asset_folder, assets, repo
 from ..shared.sizes import fit_size
 from .export import GREY
@@ -432,7 +431,6 @@ def make(character, what, o, moves, done):
                                     for name, *_ in moves}))
         print(path, "where it is in each frame, from the frame's top left, and how many degrees it has turned, clockwise")
     (work / "made.json").write_text(json.dumps(looks(moves), indent=1) + "\n")
-    working_on(repo(), character, what, "overlay")
 
 
 def looks(moves):
@@ -451,7 +449,7 @@ def files_of(character, what):
 
 
 def back_to_drafts(character, what):
-    """The settings and the art of one that's accepted, to change it or make it again."""
+    """The settings and the art of one that's published, to change it or make it again."""
     work, kept = WORK / repo().name / character / what, assets(repo()) / character / "overlay" / what
     if (work / "settings.json").exists() or not (kept / "settings.json").is_file():
         return
@@ -465,7 +463,7 @@ def back_to_drafts(character, what):
 
 
 def out_of_date(character, moves):
-    """The accepted overlays that were made for other animations than there are now."""
+    """The published overlays that were made for other animations than there are now."""
     folder = assets(repo()) / character / "overlay"
     return [p.parent.name for p in sorted(folder.glob("*/settings.json"))
             if not (made := p.with_name("made.json")).is_file() or json.loads(made.read_text()) != looks(moves)]

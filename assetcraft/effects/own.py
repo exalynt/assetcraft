@@ -1,7 +1,7 @@
 """The game's own effects: one file each, <object>/<effect>.js in the drafts, written as pixelfx's are.
 
 One is named <object>/<effect>.js wherever an effect is. The ending tells it from pixelfx's, such as fire/campfire.
-What's made with one keeps a copy of its code, so changing the code later doesn't change what was made. Once it's accepted, its code
+What's made with one keeps a copy of its code, so changing the code later doesn't change what was made. Once it's published, its code
 is with what's kept of it, and is used from there.
 """
 import hashlib
@@ -22,7 +22,7 @@ def is_own(effect):
 
 
 def found(name):
-    """The file with the code of the game's own effect that's called this: the one being worked on, or the one that's accepted."""
+    """The file with the code of the game's own effect that's called this: the one being worked on, or the one that's published."""
     object, file = name.split("/")
     folder = assets(repo()) / object
     return next((p for p in (folder / file, *sorted((folder / "effect").glob(f"*/{file}"))) if p.is_file()), None)
@@ -50,12 +50,12 @@ def code_of(effect, beside=None):
 
 
 def kept_in(folder, effects):
-    """The game's own among these, each with the copy of its code that a take, or what's accepted, has."""
+    """The game's own among these, each with the copy of its code that a take, or what's published, has."""
     return {e["effect"]: folder / "effects" / e["effect"] for e in effects if is_own(e["effect"])}
 
 
 def copy_codes(effects, old, new):
-    """From a take to what's accepted, or back."""
+    """From a take to what's published, or back."""
     for name, code in kept_in(old, effects).items():
         (to := new / "effects" / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(code, to)

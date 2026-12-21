@@ -17,7 +17,7 @@ from ..animation.export import game_sheet
 from ..animation.takes import same_take, save_animation, sprite_of
 from ..effects.effect import write_sheet
 from ..effects.own import is_own
-from ..shared.docs import read, settled
+from ..shared.docs import list_in_doc, read
 from ..shared.files import HOME, assets, digest, portable, size
 from .clean import files_of, remove, show
 from .made import SOUNDS, find, items, logged, type_of
@@ -36,7 +36,7 @@ def game_path(root, text, suffixes):
 
 
 def replaceable(root, path, new, before):
-    """Never write over something that can't be had back: it's new, it's the version accepted before, or git has it."""
+    """Never write over something that can't be had back: it's new, it's the version published before, or git has it."""
     if not path.exists() or digest(path) in (digest(new), before.get(str(path.relative_to(root)))):
         return
     name = str(path.relative_to(root))
@@ -83,7 +83,7 @@ def stage(root, item, to, a, here, large, made, before):
         entry = logged(folder)[f"{item.what}.webp"]
         file, sheet = Path(entry.get("sequence", folder / f"{item.what}.yaml")), folder / f"{item.what}-sheet.webp"
         if not file.is_file() or not sheet.is_file():
-            sys.exit(f"{file if sheet.is_file() else sheet} is gone, so {item} can't be accepted.")
+            sys.exit(f"{file if sheet.is_file() else sheet} is gone, so {item} can't be published.")
         if entry.get("parts") != sequence.parts_of(file, yaml.safe_load(file.read_text())):
             sys.exit(f"It has changed since its sheet was made. Run `assetcraft sequence {portable(root, str(file))}`, and look at it again.")
         return {"animations": save_sequence(root, item, file, here), "sheet": entry.get("sheet")}, {game_path(root, to, [".webp"]): sheet}
@@ -104,7 +104,7 @@ def stage(root, item, to, a, here, large, made, before):
         own = {}
         if is_own(entry["effect"]):
             if not (code := folder / entry["code"]).is_file():
-                sys.exit(f"The code {item.path.name} was made with is gone. Preview it again, and accept that one.")
+                sys.exit(f"The code {item.path.name} was made with is gone. Preview it again, and publish that one.")
             own = {"code": Path(entry["effect"]).name}
             here.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(code, here / own["code"])
@@ -136,7 +136,7 @@ def put(new, place):
     shutil.move(new, place)
 
 
-def accept(root, a):
+def publish(root, a):
     item = find(root, a.what, a.kind)
     name = a.name or item.what
     if not re.fullmatch(r"[a-z0-9-]+", name):
@@ -169,18 +169,18 @@ def accept(root, a):
                 save_animation(root, played, Path(tmp) / f"also{len(also)}")
                 also.append((played, Path(tmp) / f"also{len(also)}", kept))
             elif not same_take(clips.open_take(played)[0], kept):
-                sys.exit(f"The sequence plays {played} as it is now, which isn't the accepted version. Accept that first.")
+                sys.exit(f"The sequence plays {played} as it is now, which isn't the published version. Publish that first.")
         today = datetime.date.today().isoformat()
-        record = {"name": f"{item.object}/{name}", "kind": item.kind, "accepted": today, "to": str(Path(to).relative_to(root)), "from": item.what,
+        record = {"name": f"{item.object}/{name}", "kind": item.kind, "published": today, "to": str(Path(to).relative_to(root)), "from": item.what,
                   "game": {str(p.relative_to(root)): digest(new) for p, new in files.items()}, **{k: v for k, v in extra.items() if v}}
         (here / "source.json").write_text(json.dumps(record, indent=1) + "\n")
         for played, folder, _ in also:
-            (folder / "source.json").write_text(json.dumps({"name": played, "kind": "animation", "accepted": today, "game": {}}, indent=1) + "\n")
+            (folder / "source.json").write_text(json.dumps({"name": played, "kind": "animation", "published": today, "game": {}}, indent=1) + "\n")
         kept = [p for d in (here, *(f for _, f, _ in also)) for p in d.rglob("*") if p.is_file()]
         if sum(p.stat().st_size for p in kept) > MOST and not a.big:
             sys.exit(f"What it's made from is {size(kept)}, which git would keep for good:\n  " +
                      "\n  ".join(f"{p.name}, {size([p])}" for p in sorted(kept, key=lambda p: -p.stat().st_size)[:8]) +
-                     "\nNothing was accepted. Ask the user, then add --big if that's fine.")
+                     "\nNothing was published. Ask the user, then add --big if that's fine.")
         added = size(kept)
         for path, new in files.items():
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -189,9 +189,9 @@ def accept(root, a):
         put(here, place)
         for played, folder, kept in also:
             put(folder, kept)
-            print(f"{played}, which it plays, isn't accepted itself, so what it's made from is kept for the sequence")
+            print(f"{played}, which it plays, isn't published itself, so what it's made from is kept for the sequence")
         mine = originals(root, item.object, name)
-        shutil.rmtree(mine, ignore_errors=True)  # of the version accepted before
+        shutil.rmtree(mine, ignore_errors=True)  # of the version published before
         if any(large.iterdir()):
             put(large, mine)
             print(f"too large for the repository, so kept on this computer only: {', '.join(p.name for p in mine.iterdir())}, {size(list(mine.iterdir()))}")
@@ -203,8 +203,9 @@ def accept(root, a):
     # Code that was changed since the picked one was made isn't a version of it, but the start of another.
     going = [p for p in going if p.suffix != ".js" or any(digest(p) == digest(q) for q in place.rglob("*.js"))]
     gone, stay, room = remove(root, going)
-    settled(root, item.object, name, kind)
+    list_in_doc(root, item.object, name, kind)
     print(f"cleared away: {show(root, gone)}, {room}")
+    print("to share it: commit what's in the project with .assetcraft/, and push")
     if stay:
         print(f"still here, since another draft is made from it: {show(root, stay)}")
     if name != item.what and (left := [i.path for i in items(root, item.object) if (i.kind, i.what) == (item.kind, item.what) and i.path]):

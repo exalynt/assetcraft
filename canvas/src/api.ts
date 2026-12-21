@@ -18,7 +18,7 @@ async function post<T = Said>(path: string, body: unknown): Promise<T> {
 export const getGame = () => get<Game>("/api/game");
 export const getSaved = () => get<Saved>("/api/layout");
 export const save = (saved: Saved) => post("/api/layout", saved);
-export const accept = (asset: string, item: string, to: string) => post("/api/accept", { asset, item, to });
+export const publish = (asset: string, item: string, to: string) => post("/api/publish", { asset, item, to });
 export const throwAway = (asset: string) => post("/api/throw-away", { asset });
 export const trying = (scene: string, mode: Mode, over: Record<string, Tried>) => post<Played | Said>("/api/scene", { scene, mode, over });
 export const place = (scene: string, at: Record<string, [number, number]>) => post("/api/place", { scene, at });

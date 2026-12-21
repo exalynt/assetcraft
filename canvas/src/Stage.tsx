@@ -195,9 +195,9 @@ function Bar() {
       role="group"
     >
       {draft && (
-        <button type="button" className="do yes" onClick={() => set({ asking: { what: "accept", entry: draft } })}>
+        <button type="button" className="do yes" onClick={() => set({ asking: { what: "publish", entry: draft } })}>
           <Line name="check" size={17} />
-          Accept
+          Publish
         </button>
       )}
       {scene && <SceneActions id={scene} />}

@@ -25,7 +25,7 @@ OWN = {
     "loop": "make music or ambience repeat without a gap",
     "level": "say how loud sounds are, or make a copy louder or quieter",
     "canvas": "see all of the project's assets beside each other, in the browser",
-    "accept": "put a finished one in the project, and clear its other versions away",
+    "publish": "put a finished one in the project, and clear its other versions away",
     "clean": "throw drafts away, and clear what ComfyUI keeps",
 }
 

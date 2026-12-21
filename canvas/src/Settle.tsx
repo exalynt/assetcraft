@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import * as api from "./api.ts";
 import { set, useCanvas, type Asking } from "./store.ts";
 
-/* Accepting deletes the other versions, and throwing away deletes them all, so both say exactly what goes before anything does. */
+/* Publishing deletes the other versions, and throwing away deletes them all, so both say exactly what goes before anything does. */
 export function Settle() {
   const asking = useCanvas((s) => s.asking);
   return asking && <Ask key={`${asking.what} ${asking.entry.id}`} asking={asking} />;
@@ -16,14 +16,14 @@ function Ask({ asking }: { asking: Asking }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
 
-  const accepting = asking.what === "accept";
+  const publishing = asking.what === "publish";
   const drafts = asset.items.filter((i) => i.draft);
   const others = drafts.filter((i) => i.id !== item.id).map((i) => i.name);
   const go = async (e: SyntheticEvent) => {
     e.preventDefault();
     setBusy(true);
     setWrong("");
-    const r = await (accepting ? api.accept(asset.id, item.id, to.trim()) : api.throwAway(asset.id)).catch(() => ({
+    const r = await (publishing ? api.publish(asset.id, item.id, to.trim()) : api.throwAway(asset.id)).catch(() => ({
       ok: false,
       said: "assetcraft doesn't answer.",
     }));
@@ -35,9 +35,9 @@ function Ask({ asking }: { asking: Asking }) {
     <dialog ref={dialog} aria-labelledby="asking" onClose={() => set({ asking: null })}>
       <form onSubmit={go}>
         <h2 id="asking">
-          {accepting ? `Accept ${item.name}?` : `Throw away ${drafts.length > 1 ? `all ${drafts.length} drafts` : "the draft"} of ${asset.name}?`}
+          {publishing ? `Publish ${item.name}?` : `Throw away ${drafts.length > 1 ? `all ${drafts.length} drafts` : "the draft"} of ${asset.name}?`}
         </h2>
-        {accepting ? (
+        {publishing ? (
           <>
             <label>
               The file the project loads
@@ -47,13 +47,14 @@ function Ask({ asking }: { asking: Asking }) {
               {asset.inGame ? "It takes the place of the one that's there. " : ""}
               {others.length
                 ? `${list(others)} will be deleted, and there's no way back to ${others.length > 1 ? "them" : "it"}.`
-                : "There are no other versions to delete."}
+                : "There are no other versions to delete."}{" "}
+              Commit and push it afterwards to share it.
             </p>
           </>
         ) : (
           <p>
             {list(drafts.map((i) => i.name))} will be deleted, and there's no way back to {drafts.length > 1 ? "them" : "it"}.{" "}
-            {asset.inGame ? "The accepted one stays as it is." : "Nothing of it was accepted."}
+            {asset.inGame ? "The published one stays as it is." : "Nothing of it was published."}
           </p>
         )}
         {wrong && <pre role="alert">{wrong}</pre>}
@@ -61,8 +62,8 @@ function Ask({ asking }: { asking: Asking }) {
           <button type="button" className="do" onClick={() => dialog.current?.close()}>
             Cancel
           </button>
-          <button type="submit" className={`do ${accepting ? "yes" : "no"}`} disabled={busy}>
-            {accepting ? (busy ? "Accepting…" : "Accept") : busy ? "Throwing away…" : "Throw away"}
+          <button type="submit" className={`do ${publishing ? "yes" : "no"}`} disabled={busy}>
+            {publishing ? (busy ? "Publishing…" : "Publish") : busy ? "Throwing away…" : "Throw away"}
           </button>
         </div>
       </form>

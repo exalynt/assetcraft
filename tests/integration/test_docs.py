@@ -43,10 +43,8 @@ def bog(game):
 
 
 def croaks(game):
-    from assetcraft.shared.docs import working_on
     for seed in (1, 2):
         game.made("toad", f"croak-s{seed}.mp3", b"croak %d" % seed, kind="sfx", what="croak", text="a croak", seed=seed)
-    working_on(game.root, "toad", "croak", "sfx")  # as `log` does when a model makes one
 
 
 def test_a_new_collection_still_needs_a_description(game):
@@ -64,7 +62,7 @@ def test_other_markdown_is_only_noted(bog):
 
 
 @pytest.mark.parametrize("says", ["A sleepy bog", "never:.*blood.*collection:bog-and-ember", "palette '#203010,#80a040'", "gold eyes",
-                                  "croak +sfx +to make", "He never jumps"])
+                                  "croak +sfx +not published", "He never jumps"])
 def test_show_has_everything_an_object_has_to_fit(bog, says):
     assert re.search(says, bog.run("show toad"))
 
@@ -74,7 +72,6 @@ def test_show_has_everything_an_object_has_to_fit(bog, says):
     ("type: animation", "type: cartoon", "#idle needs a `type`"),
     ("#idle'", "#hop'", "no entry for"),
     ("^look:", "looks:", "`looks` isn't a field"),
-    ("type: animation", "type: animation\n    status: accepted", "says it's accepted, and nothing was"),
     ("^name:.*", "name: [", "isn't YAML"),
     ("id: croak", "id: idle", "#idle is in it twice"),
 ])
@@ -88,19 +85,30 @@ def test_validate_finds_an_id_used_twice(bog):
     assert "is .assetcraft/copy.md already" in bog.refuses("validate")
 
 
-def test_a_draft_and_then_the_accepted_one_are_written_in_the_doc(bog):
+def test_whether_it_is_published_is_told_by_the_files_and_never_written_in_the_doc(bog):
+    assert bog.states() == {"toad/idle": "not published", "toad/croak": "not published"}
     croaks(bog)
-    assert bog.read(".assetcraft/toad.md") == TOAD.replace("type: sfx,", "type: sfx, status: draft,")
     assert re.search("croak +sfx +draft +2 versions", bog.run("list --group swamp --type sfx"))
-    bog.run("accept .assetcraft/assets/toad/croak-s2.mp3 --to art/toad/croak.mp3")
-    assert bog.read(".assetcraft/toad.md") == TOAD.replace("type: sfx,", "type: sfx, status: accepted,")
+    bog.run("publish .assetcraft/assets/toad/croak-s2.mp3 --to art/toad/croak.mp3")
     assert bog.read("art/toad/croak.mp3") == "croak 2"
-    assert bog.states() == {"toad/idle": "to make", "toad/croak": "accepted"}
+    assert bog.states() == {"toad/idle": "not published", "toad/croak": "published"}
+    assert bog.read(".assetcraft/toad.md") == TOAD
+
+
+def test_one_that_is_published_stays_so_while_newer_versions_are_tried(bog):
+    croaks(bog)
+    bog.run("publish .assetcraft/assets/toad/croak-s2.mp3 --to art/toad/croak.mp3")
+    assert "croak" not in bog.run("list --status draft")
+    croaks(bog)
+    assert bog.states()["toad/croak"] == "published"
+    for status in ("draft", "published"):
+        assert re.search("croak +sfx +published +art/toad/croak.mp3, with 2 newer drafts to choose from", bog.run(f"list --status {status}"))
+    assert "croak" not in bog.run('list --status "not published"')
 
 
 def test_an_id_is_renamed_everywhere(bog):
     croaks(bog)
-    bog.run("accept .assetcraft/assets/toad/croak-s2.mp3 --to art/toad/croak.mp3")
+    bog.run("publish .assetcraft/assets/toad/croak-s2.mp3 --to art/toad/croak.mp3")
     bog.run("rename object:toad object:bog-toad")
     bog.run("rename group:swamp group:the-swamp")
     bog.run("validate")

@@ -1,4 +1,4 @@
-"""An effect of the game's own: written, put on an animation and in a sequence, accepted, and changed again later."""
+"""An effect of the game's own: written, put on an animation and in a sequence, published, and changed again later."""
 import shutil
 
 import pytest
@@ -49,28 +49,28 @@ def made(new_game):
 
 
 @pytest.fixture(scope="module")
-def accepted(made, tmp_path_factory):
-    """All three accepted, the changed code thrown away, and committed."""
-    game = made.copy(tmp_path_factory.mktemp("accepted"))
+def published(made, tmp_path_factory):
+    """All three published, the changed code thrown away, and committed."""
+    game = made.copy(tmp_path_factory.mktemp("published"))
     game.run("sequence .assetcraft/assets/slime/drops.yaml")
-    game.run("accept slime/hop --to art/hop.webp")
-    game.run("accept slime/drops --to art/drops.webp")
-    game.run("accept .assetcraft/assets/slime/burst.webp --to art/burst.webp")
+    game.run("publish slime/hop --to art/hop.webp")
+    game.run("publish slime/drops --to art/drops.webp")
+    game.run("publish .assetcraft/assets/slime/burst.webp --to art/burst.webp")
     game.run("clean slime --yes")
     game.commit()
     return game
 
 
 def test_a_scene_from_before_the_code_changed_is_refused(made, tmp_path):
-    assert "It has changed since its sheet was made" in made.copy(tmp_path).refuses("accept slime/drops --to art/drops.webp")
+    assert "It has changed since its sheet was made" in made.copy(tmp_path).refuses("publish slime/drops --to art/drops.webp")
 
 
-def test_the_one_that_was_picked_is_accepted_and_not_the_changed_one(made, tmp_path):
+def test_the_one_that_was_picked_is_published_and_not_the_changed_one(made, tmp_path):
     game = made.copy(tmp_path)
-    game.run("accept .assetcraft/assets/slime/burst.webp --to art/burst.webp")
+    game.run("publish .assetcraft/assets/slime/burst.webp --to art/burst.webp")
     assert same(game.root / "art/burst.webp", game.root / "picked.webp")
     # The changed code is the start of another, so it's still there.
-    assert game.states()["slime/burst"] == "accepted" and (game.root / CODE).exists()
+    assert game.states()["slime/burst"] == "published" and (game.root / CODE).exists()
     game.run("effect sheet slime/burst.js -o changed.webp --fps 12")
     assert not same(game.root / "changed.webp", game.root / "picked.webp")
 
@@ -81,36 +81,36 @@ def test_an_animation_keeps_the_code_it_was_made_with(made, tmp_path):
     assert same(game.assets("slime") / "hop.webp", game.root / "hop.webp")
 
 
-def test_nothing_of_this_computer_is_kept(accepted):
-    files = [p for p in accepted.assets("slime").rglob("*") if p.is_file()]
-    assert files and not accepted.drafts()
-    assert not [p for p in files if str(accepted.home.parent).encode() in p.read_bytes()]
-    assert not (accepted.data / "takes" / "game" / "slime").exists()
+def test_nothing_of_this_computer_is_kept(published):
+    files = [p for p in published.assets("slime").rglob("*") if p.is_file()]
+    assert files and not published.drafts()
+    assert not [p for p in files if str(published.home.parent).encode() in p.read_bytes()]
+    assert not (published.data / "takes" / "game" / "slime").exists()
 
 
-def test_with_the_changed_code_thrown_away_the_accepted_one_is_used(accepted, tmp_path):
-    game = accepted.copy(tmp_path)
+def test_with_the_changed_code_thrown_away_the_published_one_is_used(published, tmp_path):
+    game = published.copy(tmp_path)
     assert "own: slime/burst.js" in game.run("effect list burst")
     game.run("effect sheet slime/burst.js -o again.webp --fps 12")
     assert same(game.root / "again.webp", game.root / "picked.webp")
 
 
-def test_each_is_the_same_again_from_what_git_has(accepted, tmp_path):
-    game = accepted.elsewhere(tmp_path)
+def test_each_is_the_same_again_from_what_git_has(published, tmp_path):
+    game = published.elsewhere(tmp_path)
     game.run("animate retime slime/hop --speed 1")
     assert same(game.assets("slime") / "hop.webp", game.root / "hop.webp")
-    game.run("accept slime/hop")
+    game.run("publish slime/hop")
     game.run("sequence slime/drops")
-    game.run("accept slime/drops")
-    assert "as it was accepted" in game.run("effect new slime/burst")
+    game.run("publish slime/drops")
+    assert "as it was published" in game.run("effect new slime/burst")
     game.run("effect preview slime/burst.js --name slime/burst --fps 12")
-    game.run("accept slime/burst")
+    game.run("publish slime/burst")
     assert not (game.root / CODE).exists()
     assert not game.changes("art", ".assetcraft")
 
 
-def test_under_another_name_it_is_all_still_the_same(accepted, tmp_path):
-    game = accepted.copy(tmp_path)
+def test_under_another_name_it_is_all_still_the_same(published, tmp_path):
+    game = published.copy(tmp_path)
     # A draft of each.
     for line in ("animate retime slime/hop --speed 1", "sequence slime/drops", "effect new slime/burst",
                  "effect preview slime/burst.js --name slime/burst --fps 12"):
@@ -120,10 +120,10 @@ def test_under_another_name_it_is_all_still_the_same(accepted, tmp_path):
     assert not [p for p in home.rglob("*") if p.suffix in (".json", ".jsonl", ".yaml") and "slime/" in p.read_text()]
     game.run("animate retime blob/hop --speed 1")
     assert same(game.assets("blob") / "hop.webp", game.root / "hop.webp")
-    game.run("accept blob/hop")
+    game.run("publish blob/hop")
     game.run("sequence blob/drops")
-    game.run("accept blob/drops")
-    game.run("accept blob/burst")
+    game.run("publish blob/drops")
+    game.run("publish blob/burst")
     assert not game.changes("art") and not game.drafts() and not game.assets("slime").exists()
     assert {p.name for p in game.assets("blob").iterdir()} <= set(KINDS)
     assert "own: blob/burst.js" in game.run("effect list burst")

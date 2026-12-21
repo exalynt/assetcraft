@@ -12,11 +12,10 @@ from pathlib import Path
 import yaml
 
 TYPES = ("sprite", "animation", "effect", "backdrop", "ui", "sfx", "music", "voice")
-STATUSES = ("draft", "accepted")
 STYLE = ("theme", "look", "colors", "move", "sound", "music", "never")  # what any doc can say of all that belongs to it
 FIELDS = {"collection": (), "group": ("kind", "within"), "object": ("within", "groups", "assets", "states"),
           "scene": ("within", "size", "repeat", "objects", "script")}
-ENTRY = ("id", "type", "status", "description", "with", "cues")
+ENTRY = ("id", "type", "description", "with", "cues")
 FOLDERS = {"collection": "collections", "group": "groups", "object": "objects", "scene": "scenes"}  # where one is put when it's made here
 # What each kind of file that's made can be called. The first is what it's taken for, unless its doc says.
 TYPES_OF = {"animation": ("animation",), "overlay": ("animation",), "sequence": ("animation",), "picture": ("sprite", "backdrop", "ui"),
@@ -147,24 +146,20 @@ def related(a, b):
     return a == b or any(a in types and b in types for types in TYPES_OF.values())
 
 
-def set_status(doc, id, type, status):
-    """Write what an asset is now in its entry, or take that off it with None."""
-    entry = entry_of(doc, id, type)
-    n = doc.assets.index(entry)
+def drop_statuses(doc):
+    """Take out the status that an older assetcraft wrote for each asset. What an asset is now is told by its files."""
+    had = [n for n, e in enumerate(doc.assets) if "status" in e]
+    for n in had:
+        drop_status(doc, n)
+    return bool(had) and not any("status" in e for e in doc.assets)
+
+
+def drop_status(doc, n):
+    entry = doc.assets[n]
 
     def change(text, node):
         item = [i for i in value_of(node, "assets")[1].value if value_of(i, "id")][n]
         have = value_of(item, "status")
-        if have and status:
-            return text[:have[1].start_mark.index] + status + text[have[1].end_mark.index:]
-        if status:
-            key, value = value_of(item, "type") or value_of(item, "id")
-            if item.flow_style:
-                return text[:value.end_mark.index] + f", status: {status}" + text[value.end_mark.index:]
-            at = line_end(text, value.end_mark.index)
-            return text[:at] + "\n" + " " * key.start_mark.column + f"status: {status}" + text[at:]
-        if not have:
-            return text
         start, end = have[0].start_mark.index, have[1].end_mark.index
         if item.flow_style:
             return re.sub(r",\s*\Z", "", text[:start]) + text[end:]
@@ -174,19 +169,12 @@ def set_status(doc, id, type, status):
             return text[:start] + text[after:].lstrip("\n ")
         return text[:text.rfind("\n", 0, start) + 1] + text[after + 1:]
 
-    write(doc, change, lambda data: entry_set(data["assets"], entry, status))
+    write(doc, change, lambda data: next(e for e in data["assets"] if e == entry).pop("status"))
 
 
-def entry_set(listed, entry, status):
-    found = next(e for e in listed if e == entry)
-    found.pop("status", None)
-    if status:
-        found["status"] = status
-
-
-def add_entry(doc, id, type, status):
+def add_entry(doc, id, type):
     """An asset that its doc doesn't have yet."""
-    new = {"id": id, "type": type, "status": status}
+    new = {"id": id, "type": type}
 
     def change(text, node):
         have = value_of(node, "assets")
@@ -194,13 +182,13 @@ def add_entry(doc, id, type, status):
             last, dash = have[1].value[-1], " " * have[1].start_mark.column
             # A block's end is where what's after it starts, so go back to the end of the last thing in it.
             at = len(text[:last.end_mark.index].rstrip()) if last.end_mark.index < len(text) else len(text.rstrip())
-            return text[:at] + f"\n{dash}- id: {id}\n{dash}  type: {type}\n{dash}  status: {status}" + text[at:]
-        lines = f"assets:\n  - id: {id}\n    type: {type}\n    status: {status}\n"
+            return text[:at] + f"\n{dash}- id: {id}\n{dash}  type: {type}" + text[at:]
+        lines = f"assets:\n  - id: {id}\n    type: {type}\n"
         if not have:
             return text + ("" if text.endswith("\n") else "\n") + lines
         if have[1].value:  # a list in brackets
             at = have[1].end_mark.index - 1
-            return text[:at].rstrip() + f", {{id: {id}, type: {type}, status: {status}}}" + text[at:]
+            return text[:at].rstrip() + f", {{id: {id}, type: {type}}}" + text[at:]
         return text[:have[0].start_mark.index] + lines + text[line_end(text, have[1].end_mark.index) + 1:]
 
     write(doc, change, lambda data: data.__setitem__("assets", [*(data.get("assets") or []), new]))
@@ -236,45 +224,22 @@ def new_doc(root, type, id, name=None, more=""):
     return path
 
 
-# ---------------------------------------------------------------- what an asset is now
-
-def working_on(root, object, id, kind):
-    """Something new was made for this asset, so it's a draft, also if it was accepted before."""
-    type = TYPES_OF[LOGGED.get(kind, kind)][0]
+def list_in_doc(root, object, id, type):
+    """See that an asset that's published is in its object's doc. An object with no doc gets one, since that's the place for it."""
     doc = read(root).object(object)
-    entry = entry_of(doc, id, type)
-    if entry and entry.get("status") != "draft":
-        set_status(doc, id, type, "draft")
-        if entry.get("status") == "accepted":
-            print(f"object:{object}#{id} is a draft again. The project keeps the accepted one until you accept another")
-
-
-def settled(root, object, id, type):
-    """It's accepted, so its doc says so. An object with no doc gets one, since that's the place for it."""
-    docs = read(root)
-    doc = docs.object(object)
     if not doc:
         path = root / ".assetcraft" / FOLDERS["object"] / f"{object}.md"
         if path.exists():
-            return print(f"note: {path.relative_to(root)} can't be read as object:{object}, so it doesn't say that {id} is accepted. Run: assetcraft validate")
+            return print(f"note: {path.relative_to(root)} can't be read as object:{object}, so {id} isn't in it. Run: assetcraft validate")
         path = new_doc(root, "object", object)
         print(f"its doc: {path.relative_to(root)}. Say in its description what it is")
         doc = read(root).object(object)
     if entry_of(doc, id, type):
-        return set_status(doc, id, type, "accepted")
+        return
     if other := entry_of(doc, id):
         return print(f"note: object:{object}#{id} is {a(other.get('type'))} in {doc.path.relative_to(root)}, so this {type} isn't in it. "
                      f"Give it a name of its own, such as {id}-{type}")
-    add_entry(doc, id, type, "accepted")
-
-
-def thrown_away(root, object, id, kind, accepted):
-    """Its drafts are gone. If it was accepted before, it's that again."""
-    type = TYPES_OF[kind][0]
-    doc = read(root).object(object)
-    if entry := entry_of(doc, id, type):
-        if entry.get("status") != ("accepted" if accepted else None):
-            set_status(doc, id, type, "accepted" if accepted else None)
+    add_entry(doc, id, type)
 
 
 def a(word):

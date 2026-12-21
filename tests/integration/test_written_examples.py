@@ -27,7 +27,7 @@ def test_the_examples_of_the_format_are_valid(game, file):
     for n, text in enumerate(examples):
         if "assetcraft: scene" in text:
             continue  # what it shows isn't made here. See below
-        game.write(f".assetcraft/{n}.md", re.sub(r" +status: .*\n", "", text))  # nothing here was accepted
+        game.write(f".assetcraft/{n}.md", text)
     for id, kind in NOT_SHOWN.items():
         if any(f"group:{id}" in text for text in examples) and not any(f"\nid: {id}\n" in text for text in examples):
             game.write(f".assetcraft/{id}.md", f"---\nassetcraft: group\nid: {id}\nname: {id}\nkind: {kind}\ndescription: more\n---\n")

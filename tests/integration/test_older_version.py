@@ -28,7 +28,7 @@ def test_everything_is_moved_and_still_works(older):
     older.run("init Sheds")
     assert not (older.root / ".assets").exists() and not (older.root / ".assetcraft" / "sources").exists()
     older.run("sequence crate/fall")  # whose pictures are found from where it is now
-    assert re.search("break +sfx +accepted +art/break.mp3", older.run("list"))
+    assert re.search("break +sfx +published +art/break.mp3", older.run("list"))
     assert '".assetcraft/assets/crate/idea-s1.png"' in older.read(".assetcraft/assets/crate/prompts.jsonl")
 
 
@@ -39,7 +39,7 @@ def test_what_has_to_be_written_again_is_told(older):
 
 @pytest.fixture
 def with_scenes(game):
-    """Accepted when a sequence was called a scene, and worked on since."""
+    """Accepted, as it was called, when a sequence was called a scene, and worked on since."""
     crate = blocks(((150, 100, 50), (6, 10, 26, 30)), size=(32, 32))
     game.write(".assetcraft/.gitignore", "/assets/*/*\n!/assets/*/animation/\n!/assets/*/scene/\n")
     kept = game.assets("crate") / "scene" / "fall"
@@ -56,11 +56,11 @@ def test_what_was_kept_of_a_scene_is_a_sequence(with_scenes):
     assert "`assetcraft init` moves it" in with_scenes.run("validate")
     with_scenes.run("init Sheds")
     assert "!/assets/*/sequence/" in with_scenes.read(".assetcraft/.gitignore") and "scene" not in with_scenes.read(".assetcraft/.gitignore")
-    assert with_scenes.states() == {"crate/fall": "accepted"} and not (with_scenes.assets("crate") / "scene").exists()
+    assert with_scenes.states() == {"crate/fall": "published"} and not (with_scenes.assets("crate") / "scene").exists()
     with_scenes.run("sequence crate/fall")
     with_scenes.git("add", "art")
     with_scenes.git("commit", "-qm", "the game's")
-    assert "WARNING" not in with_scenes.run("accept crate/fall")
+    assert "WARNING" not in with_scenes.run("publish crate/fall")
 
 
 def test_throwing_drafts_away_leaves_what_was_kept_of_a_scene(with_scenes):
@@ -74,4 +74,14 @@ def test_a_draft_of_a_scene_has_to_be_made_again(with_scenes):
     with_scenes.run("sequence crate/fall")
     log = with_scenes.read(".assetcraft/assets/crate/prompts.jsonl")
     with_scenes.write(".assetcraft/assets/crate/prompts.jsonl", log.replace('"sequence"', '"scene"'))
-    assert "assetcraft sequence" in with_scenes.refuses("accept crate/fall")
+    assert "assetcraft sequence" in with_scenes.refuses("publish crate/fall")
+
+
+def test_the_status_that_docs_had_is_taken_out(older):
+    toad = "---\nassetcraft: object\nid: toad\nname: Toad\ndescription: Fat.\nassets:\n  - id: croak\n    type: sfx\n{}---\n"
+    older.run("init Sheds")
+    older.write(".assetcraft/toad.md", toad.format("    status: accepted\n"))
+    assert older.states()["toad/croak"] == "not published", "only the files say so"
+    assert "toad.md: has a `status`" in older.call("validate").stdout
+    older.run("init")
+    assert older.read(".assetcraft/toad.md") == toad.format("") and "status" not in older.call("validate").stdout

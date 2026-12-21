@@ -1,4 +1,4 @@
-"""Deletes drafts, once another version is accepted or when they're not wanted, and what ComfyUI keeps. Only what assetcraft made."""
+"""Deletes drafts, once another version is published or when they're not wanted, and what ComfyUI keeps. Only what assetcraft made."""
 import json
 import re
 import shutil
@@ -11,10 +11,9 @@ import yaml
 from ..animation import overlay
 from ..animation.takes import WORK
 from ..shared.comfyui import JOB, call
-from ..shared.docs import thrown_away
 from ..shared.files import HOME, KINDS, NAME, WAS_SEQUENCE, assets, digest, repo, size
 from .made import LOG, drop_codes, items, logged, overlays_of, stays_for_others
-from .sources import drafts_of, is_accepted
+from .sources import drafts_of, is_published
 
 MADE_FROM = ("from", "refs", "keep_mask", "palette", "on")  # what names files in prompts.jsonl
 # The names `upload_hashed` gives. `encode` is from an older assetcraft.
@@ -138,7 +137,7 @@ def objects(root):
 
 
 def clean(root, object, wanted, yes):
-    """Throw drafts away: one asset's, or all of an object's. What's accepted stays, and is what there is again."""
+    """Throw drafts away: one asset's, or all of an object's. What's published stays, and is what there is again."""
     drafts = drafts_of(root, object)
     drafts |= {("overlay", what): [] for what in overlays_of(object) if ("overlay", what) not in drafts}
     if wanted:
@@ -156,18 +155,16 @@ def clean(root, object, wanted, yes):
     going = list(dict.fromkeys(going))
     if not going:
         return print(f"{object} has no drafts")
-    back = [f"{kind} {what}" for kind, what in drafts if is_accepted(root, object, kind, what)]
+    back = [f"{kind} {what}" for kind, what in drafts if is_published(root, object, kind, what)]
     lost = [f"{kind} {what}" for kind, what in drafts if f"{kind} {what}" not in back]
     print(f"{object}: {show(root, going)}, {size(files_in(going))}")
     if back:
-        print("  back to the accepted one:", ", ".join(back))
+        print("  back to the published one:", ", ".join(back))
     if lost:
-        print("  never accepted, so gone for good:", ", ".join(lost))
+        print("  never published, so gone for good:", ", ".join(lost))
     if not yes:
         return
     _, stay, _ = remove(root, going)
-    for kind, what in drafts:
-        thrown_away(root, object, what, kind, f"{kind} {what}" in back)
     print("deleted them" + (f", but for {show(root, stay)}, which another draft is made from" if stay else ""))
 
 

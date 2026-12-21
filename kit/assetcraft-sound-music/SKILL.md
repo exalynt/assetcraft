@@ -25,7 +25,7 @@ Whatever the code repeats goes through `assetcraft loop`, once they like the pie
 1. **Make it long enough**: twice as long as the loop has to be, so 60 to 120 s, and say `steady, no intro, no outro, no fade out`.
 2. **Run `loop`.** It finds two moments that sound alike, keeps what's between them, and fades the end into the start. For music at a steady tempo that's most often a whole number of bars, which it prints.
 3. **Give the user `-loop-join.mp3`**: the last 5 seconds and then the first 5, so the join is in the middle. You can't hear it. If they can, try `--pick 2` and `3`, then another seed of the piece.
-4. Accept the `-loop` one, and not the join.
+4. Publish the `-loop` one, and not the join.
 
 - **The numbers say whether it's worth a listen.** With its two sides less than a third as far apart as any two places, it's likely good. Near the same, there's nothing that comes back, which is fine for rain or crickets, and not for a tune.
 - `--min` is the shortest it may be. A short loop is soon tiring: 30 s at least for what's heard for minutes.
@@ -60,14 +60,14 @@ All music comes out equally loud, at -23 LUFS, and so does every sound effect an
 
 ## Files to review
 
-- **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/assets/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/assets/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those still to be made. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
+- **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/assets/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/assets/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
 - Each one is an **MP3**, which VS Code plays in a tab, and is what most projects ship. Always give the user a markdown link to every file, relative to the workspace, with what's different about each. You can't hear them, so the user judges, and never say how one sounds.
 - `prompts.jsonl` beside them has what made each. The same words, seed and length make it again.
-- Change it as they say and make it again with the same `--name`: a new file never replaces an old one. When they've picked, accept that one, as below.
+- Change it as they say and make it again with the same `--name`: a new file never replaces an old one. When they've picked, publish that one, as below.
 
 ## When they like it, or it's finished
 
-`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
+`assetcraft-publish` has the rest: `assetcraft publish` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
 
 ## ComfyUI
 

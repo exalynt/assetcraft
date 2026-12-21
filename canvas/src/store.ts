@@ -35,7 +35,7 @@ const PAST = 60;
 
 /* What's tried of each object in a scene. */
 export type Over = Record<string, Tried>;
-export type Asking = { what: "accept" | "throw-away"; entry: Entry };
+export type Asking = { what: "publish" | "throw-away"; entry: Entry };
 
 type State = {
   game: Game | null;
@@ -318,7 +318,7 @@ export async function load() {
   return saved;
 }
 
-/* Something was made, accepted, changed or thrown away since. */
+/* Something was made, published, changed or thrown away since. */
 export const refresh = async (stamp: string) => void (now().game?.stamp !== stamp && (await refreshed()));
 
 export async function refreshed() {

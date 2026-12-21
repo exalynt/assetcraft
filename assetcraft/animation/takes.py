@@ -1,6 +1,6 @@
 """Each clip Wan made and what was done with it, in ~/.local/share/assetcraft/takes/<repo>/<character>/<move>/<take>/.
 
-An accepted animation has none left. What's kept of it in the game's .assetcraft/ makes one again, whenever something needs it.
+A published animation has none left. What's kept of it in the game's .assetcraft/ makes one again, whenever something needs it.
 """
 import hashlib
 import json
@@ -31,14 +31,14 @@ def takes(name):
 
 
 def kept_of(name):
-    """The folder with what's kept of it, if it's accepted."""
+    """The folder with what's kept of it, if it's published."""
     object, move = name.split("/")
     folder = assets(repo()) / object / "animation" / move
     return folder if (folder / "settings.json").is_file() else None
 
 
 def animations(object):
-    """The names of all its animations: those being tried, and those accepted."""
+    """The names of all its animations: those being tried, and those published."""
     places = [p.parent.parent for p in (WORK / repo().name / object).glob("*/*/settings.json") if p.parent.name.isdigit()]
     places += [p.parent for p in (assets(repo()) / object / "animation").glob("*/settings.json")]
     return sorted({p.name for p in places if re.fullmatch(r"[a-z0-9-]+", p.name)})
@@ -49,8 +49,8 @@ def is_draft(name):
     return (assets(repo()) / f"{name}.webp").is_file()
 
 
-def as_accepted(name, folder):
-    """Make the take that was accepted the current one, from what's kept of it if it isn't here."""
+def as_published(name, folder):
+    """Make the take that was published the current one, from what's kept of it if it isn't here."""
     have = takes(name)
     number = next((n for n in reversed(have) if same_take(home(name) / str(n), folder)), None)
     if number is None:
@@ -69,7 +69,7 @@ def as_accepted(name, folder):
 def open_take(name, number=None):
     home(name)  # which says so when it isn't a name
     if (folder := kept_of(name)) and not is_draft(name):
-        as_accepted(name, folder)
+        as_published(name, folder)
     have = takes(name)
     if not have:
         sys.exit(f"There's no {name} yet. `list` has what there is.")
@@ -95,7 +95,7 @@ def look_of(s, frames):
     return hashlib.sha1(np.ascontiguousarray(frames[kept_order(s)]).tobytes()).hexdigest()
 
 
-# ---------------------------------------------------------------- what's kept of one that's accepted
+# ---------------------------------------------------------------- what's kept of one that's published
 
 def packed(frames):
     """All of the drawings on one page, which is half the size of any other way, and can be looked at."""
@@ -118,7 +118,7 @@ def save_animation(root, name, to):
     copy_codes(s["effects"], d, to)
     (to / "settings.json").write_text(json.dumps({**s, "drawn": len(frames)}, indent=1) + "\n")
     if not (load_animation(to)[1] == frames).all():
-        sys.exit(f"The drawings of {name} didn't come back the same, so nothing was accepted.")
+        sys.exit(f"The drawings of {name} didn't come back the same, so nothing was published.")
 
 
 def load_animation(folder):

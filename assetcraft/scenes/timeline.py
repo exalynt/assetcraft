@@ -18,8 +18,9 @@ from ..game.sources import home_of
 from .pictures import at_size, effects_on, or_why, origin_of, own_of
 from .script import ADD, ASSET, CUE, WAIT, as_list, id_of, named, wrong_in
 
-MODES = ("newest", "accepted")  # with the drafts that are being tried, or only with what's accepted
-UNMADE = 600  # ms that something which isn't made yet takes
+MODES = ("newest", "published")  # with the drafts that are being tried, or only with what's published
+NOTHING = "isn't published, and there are no drafts of it on this computer"
+UNMADE = 600  # ms that something takes when there's nothing of it here
 BLANK = (48, 64)  # and how big it's shown
 PAUSE = 600  # ms that a state holds its end, by itself, before it starts over
 LEAST = 3000  # ms that one that goes on and on is played by itself
@@ -104,7 +105,7 @@ class Shown:
         items = asset["items"]
         newest = max((i for i in items if i["draft"]), key=lambda i: int(i["stamp"]), default=None) or next(iter(items), None)
         self.item = newest if play.mode == "newest" else next((i for i in items if not i["draft"]), None)
-        self.timed = self.item or newest  # what isn't accepted yet still takes its time
+        self.timed = self.item or newest  # what isn't published yet still takes its time
         self.sound = asset["type"] in ("sfx", "music", "voice")
         self.picture, self.file = None, None
         self.steps, self.loop = [], False
@@ -283,7 +284,7 @@ class Play:
         if cue in (shown.timed or {}).get("cues", {}):
             return begins + shown.timed["cues"][cue]
         cues = shown.asset.get("cues") or ()
-        if shown.timed or cue not in cues and (cues or shown.asset.get("elsewhere")):
+        if shown.timed or cues and cue not in cues:
             raise Wrong(f"{state.ref}: `after: {after}`: {what} has no cue `{cue}`, or one past its last frame. "
                         f"Its object's doc has them, such as `cues: {{{cue}: 13}}`")
         return begins  # there's nothing of it here to say when, as in a scene
@@ -293,9 +294,7 @@ class Play:
         if key not in self.seen:
             self.seen[key] = Shown(self, asset, size)
             if not self.seen[key].item:
-                away = asset.get("elsewhere") and not asset["items"]
-                self.note(f"{self.name(asset)} " + ("is a draft that isn't on this computer" if away else
-                                                    f"isn't {'made' if not asset['items'] else 'accepted'} yet"))
+                self.note(f"{self.name(asset)} " + ("isn't published yet" if asset["items"] else NOTHING))
         return self.seen[key]
 
     def about(self):
@@ -389,7 +388,7 @@ class Play:
                     return max(before, begins(who, k) + shown.timed["cues"][name])
                 if shown and not shown.timed:
                     cues = shown.asset.get("cues")
-                    if name in (cues or ()) or not cues and not shown.asset.get("elsewhere"):
+                    if name in (cues or ()) or not cues:
                         unsaid.append((name not in (cues or ()), k, act["play"]))
             if unsaid:  # only its frames say when
                 _, k, play = min(unsaid)
@@ -635,13 +634,12 @@ class Play:
         asset = self.stock.get(f"{body.asset['object']}/{spot}", {})
         points = asset.get("points") or {}
         if asset and not asset["items"] and not points:
-            self.note(f"{self.name(asset)} " + ("is a draft that isn't on this computer" if asset.get("elsewhere") else "isn't made yet") +
-                      ", so nothing that follows it is shown")
+            self.note(f"{self.name(asset)} {NOTHING}, so nothing that follows it is shown")
             return []
         if not points:
             self.fail(f"nothing can follow {actor.id}.{spot}: that isn't a spot. `assetcraft overlay {actor.object}/{spot} --point x,y` makes one")
             return []
-        found = ((points.get("draft") if self.mode == "newest" else None) or points.get("accepted") or {}).get(body.asset["name"])
+        found = ((points.get("draft") if self.mode == "newest" else None) or points.get("published") or {}).get(body.asset["name"])
         if not found or not body.steps:
             self.note(f"where {actor.id}.{spot} is during {body.asset['name']} isn't known, so nothing is shown there then")
             return []

@@ -139,11 +139,11 @@ def handler(canvas, hosts):
             asset = next((a for a in game["assets"] if a["id"] == body.get("asset")), None)
             if not asset:
                 return self.refuse(404, "That asset isn't there anymore.")
-            if self.path == "/api/accept":
+            if self.path == "/api/publish":
                 item = next((i for i in asset["items"] if i["id"] == body.get("item") and i["draft"]), None)
                 if not item:
                     return self.refuse(404, "That version isn't there anymore.")
-                return self.answer(canvas.run("accept", item["pick"], "--kind", asset["kind"], "--to", str(body.get("to") or asset["to"])))
+                return self.answer(canvas.run("publish", item["pick"], "--kind", asset["kind"], "--to", str(body.get("to") or asset["to"])))
             if self.path == "/api/throw-away" and asset["working"]:
                 return self.answer(canvas.run("clean", f"{asset['object']}/{asset['name']}", "--kind", asset["kind"], "--yes"))
             self.refuse(404, "There's nothing like that to do.")

@@ -38,15 +38,15 @@ assetcraft unload                                   # free the GPU now
 
 ## Where things go
 
-- **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/assets/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/assets/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those still to be made. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
+- **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/assets/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/assets/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
 - Pictures are `<asset>-s<seed>.png`, and several at once also get `<asset>-choices.png`, with all of them side by side. `pixelate` and `cutout` write where `-o` says, so give them the same folder. `prompts.jsonl` there has what made each: the prompt, seed and size make the same output again.
 - Look at pictures yourself with Read, then show them to the user as markdown links relative to the workspace, which VS Code opens in a tab. For several, link the choices first.
-- When they've picked, accept that one, as below. For a sprite, that's the finished one from `pixelate`, and not the big picture.
+- When they've picked, publish that one, as below. For a sprite, that's the finished one from `pixelate`, and not the big picture.
 - To see one at its true size with the project's other things, such as a character in front of its background, put it in a scene: `assetcraft-scenes`.
 
 ## When they like it, or it's finished
 
-`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
+`assetcraft-publish` has the rest: `assetcraft publish` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
 
 ## Images
 
@@ -66,7 +66,7 @@ For a game or a page that scrolls, or a title screen that drifts: 3 or 4 layers,
 2. **`assetcraft backdrop repeat`** on the large picture. It keeps the stretch whose ends are most alike, 1920 wide, and makes it run on into itself. The cut is in the middle of what it writes, so look there with Read, at full size. Reeds, grass, roots and clouds hide it. A tree or a hill that's cut in half shows, and then another seed is the way. Drawing over the cut with `--ref` left specks around it in a test.
 3. **`assetcraft pixelate -w 640`**, with `--transparent auto` for all but the farthest. It reads the color of the top corners when something stands in the bottom ones. If magenta is left between thin things, add `--tolerance 100`.
 4. **`assetcraft backdrop scroll`**, from far to near, each with its speed: 0.1 for the sky, 0.3 to 0.5 for hills, 1 for what moves with the ground, and more for what's nearer than that. `reeds.png:1:60` stands 60 pixels lower. Halfway through, all the cuts are in the middle of the view. Give the user that file, and change what they say.
-5. **Accept each layer**, and not the scroll. In Phaser each one is a `TileSprite`, and `tilePositionX` is the camera's position times its speed, rounded to whole pixels.
+5. **Publish each layer**, and not the scroll. In Phaser each one is a `TileSprite`, and `tilePositionX` is the camera's position times its speed, rounded to whole pixels.
 
 - Farther layers are paler, bluer and have less in them, so that what the player has to see stands out.
 - For movement in it, such as rain, fog or fireflies, there's `assetcraft effect list weather`.

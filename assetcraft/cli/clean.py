@@ -1,11 +1,11 @@
 """Throws drafts away. It only lists what would go, until it's run again with --yes.
 
-  <object>/<asset>   one asset's drafts, with its clips. If it was accepted before, it's the accepted one again
+  <object>/<asset>   one asset's drafts, with its clips. If it was published before, it's the published one again
   <object>           all of the object's drafts
   --comfyui          the copies ComfyUI keeps of what assetcraft sent it and got back, for every repository, and those jobs in its history
 
-`assetcraft accept` already clears away the versions that weren't picked, so this is for what isn't wanted after all. Without any of
-these, it lists the drafts there are. What's accepted, the project's own files, saved voices, the models and what others made in ComfyUI
+`assetcraft publish` already clears away the versions that weren't picked, so this is for what isn't wanted after all. Without any of
+these, it lists the drafts there are. What's published, the project's own files, saved voices, the models and what others made in ComfyUI
 are never touched.
 """
 from typing import Annotated, Literal

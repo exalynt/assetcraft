@@ -6,7 +6,7 @@ import sys
 from ..game.sources import home_of
 from ..scenes.scene import all_worked_out
 from ..scenes.states import states_of, wrong_states
-from ..shared.docs import ENTRY, FIELDS, HEX, ID, STATUSES, STYLE, TYPES, files
+from ..shared.docs import ENTRY, FIELDS, HEX, ID, STYLE, TYPES, files
 from ..shared.docs import a as a_
 from ..shared.files import older, repo
 from .assets import all_of
@@ -24,19 +24,16 @@ def validate(a):
     for o in objects:
         for x in o.assets:
             path, name = o.doc.path if o.doc else None, f"object:{o.id}#{x.id}"
-            if x.entry and x.status == "accepted" and not x.accepted:
-                wrong.append((path, f"{name} says it's accepted, and nothing was. `assetcraft accept` puts one in the project, and writes that itself"))
-            if x.accepted and (gone := [f for f in x.files if not (root / f).exists()]):
-                wrong.append((path, f"{name} is accepted, and {', '.join(gone)} isn't there. If it has moved, say where in `to` and `game` in "
+            if x.published and (gone := [f for f in x.files if not (root / f).exists()]):
+                wrong.append((path, f"{name} is published, and {', '.join(gone)} isn't there. If it has moved, say where in `to` and `game` in "
                                     f"{home_of(root, o.id, x.kind, x.id).relative_to(root)}/source.json"))
             if not x.entry and o.doc and x.id in [s.id for s in states_of(o.doc)]:
                 wrong.append((path, f"{name} is an asset that isn't in its doc, and a state has the same ID, so a scene couldn't tell them apart"))
             if not x.entry and o.doc:
                 notes.append((path, f"{name}, {x.type}, isn't in its doc"))
-        if away := [x.id for x in o.assets if x.elsewhere]:
-            some = f"{', '.join(away[:5])}{f' and {len(away) - 5} more' if len(away) > 5 else ''}"
-            notes.append((o.doc.path, f"{some} {'is a draft that isn' if len(away) == 1 else 'are drafts that aren'}'t on this computer. Git leaves "
-                                      "drafts out, so `assetcraft accept` what others need where it was made, and commit that"))
+        if o.doc and any("status" in e for e in o.doc.assets):
+            notes.append((o.doc.path, "has a `status` for its assets, from an older assetcraft. Only the files say that now, and "
+                                      "`assetcraft init` takes it out"))
         if not o.doc:
             notes.append((None, f"object:{o.id} has assets and no doc"))
     for path in files(root):
@@ -122,12 +119,10 @@ def wrong_assets(root, docs, doc):
             yield f"asset {n} needs an `id`: lowercase words joined by hyphens, such as tongue-grab"
             continue
         name = f"#{e['id']}"
-        if odd := [k for k in e if k not in ENTRY]:
+        if odd := [k for k in e if k not in (*ENTRY, "status")]:
             yield f"{name} has {', '.join(map(str, odd))}, which isn't one of {', '.join(ENTRY)}"
         if e.get("type") not in TYPES:
             yield f"{name} needs a `type`, one of {', '.join(TYPES)}"
-        if "status" in e and e["status"] not in STATUSES:
-            yield f"{name} has the status {e['status']}, which isn't one of {', '.join(STATUSES)}. With none, it's still to be made"
         if e["id"] in seen:
             yield f"{name} is in it twice. Each asset of an object needs an ID of its own"
         seen.add(e["id"])

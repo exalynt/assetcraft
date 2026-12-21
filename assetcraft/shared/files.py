@@ -1,6 +1,6 @@
 """Where files go: in the game's .assetcraft/assets/<object>/, and what's kept on this computer.
 
-Every version that's being tried is right in that folder, with the log of how each was made, and git ignores those. What an accepted
+Every version that's being tried is right in that folder, with the log of how each was made, and git ignores those. What a published
 asset is made from is in <kind>/<asset>/ there, and git keeps that.
 
 Only Python's standard library, since installing uses it too.
@@ -22,7 +22,7 @@ HOME = Path(os.environ.get("ASSETCRAFT_HOME", Path.home() / ".local" / "share" /
 NAME = re.compile(r"[a-z0-9-]+/[a-z0-9-]+")  # <object>/<asset>
 KINDS = ("animation", "overlay", "sequence", "picture", "effect", "sfx", "music", "voice", "sound")  # sound: nothing says how it was made
 WAS_SEQUENCE = "scene"  # what a sequence was called
-IGNORE = "\n".join(["# What's being tried. The folders have what accepted assets are made from, for git to keep.", "/assets/*/*",
+IGNORE = "\n".join(["# What's being tried. The folders have what published assets are made from, for git to keep.", "/assets/*/*",
                     *(f"!/assets/*/{kind}/" for kind in KINDS)]) + "\n"
 
 
@@ -107,9 +107,6 @@ def log(d, entry):
     entry["time"] = datetime.datetime.now().isoformat(timespec="seconds")
     with (d / "prompts.jsonl").open("a") as f:
         f.write(json.dumps(entry) + "\n")
-    if d.resolve().parts[-3:-1] == (".assetcraft", "assets"):
-        from .docs import working_on  # which reads YAML, and installing can't count on that
-        working_on(d.resolve().parents[2], d.name, entry["what"], entry["kind"])
 
 
 def log_made(path, entry):

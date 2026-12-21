@@ -38,7 +38,7 @@ changing it whenever you want.
 | `assetcraft-sound-voices`     | Characters who keep the same voice in every line                          | Qwen3-TTS                                 |
 | `assetcraft-sound-music`      | Themes, background music that loops, and jingles                          | ACE-Step 1.5                              |
 | `assetcraft-scenes`           | A preview of part of your project, such as a fight, that plays in your browser | your assets, no GPU                      |
-| `assetcraft-accept`           | Nothing: it puts what you like in the project, and clears the rest away      | no GPU                                    |
+| `assetcraft-publish`          | Nothing: it puts what you like in the project, and clears the rest away      | no GPU                                    |
 
 The skills say when and how to make each thing, and run one command,
 `assetcraft`, which you can also run yourself.
@@ -79,19 +79,26 @@ work without it.
 touched up in it, by you, or by your agent through its MCP server. Without it, your
 agent fixes them in a PNG. [docs/aseprite.md](docs/aseprite.md) has how to set it up.
 
+### From a version where assets were accepted
+
+`assetcraft accept` is `assetcraft publish` now, and the `assetcraft-accept` skill is `assetcraft-publish`, which
+`assetcraft update` replaces. What you accepted is published, with nothing to do for it. An asset's `status` isn't in
+the docs anymore, since its files say it: run `assetcraft init` in each project, and it takes them out.
+`--status "to make"` is `--status "not published"`, and `assetcraft scene preview --accepted` is `--published`.
+
 ### From a version where a sequence was a scene
 
 `assetcraft scene <file>.yaml` is `assetcraft sequence <file>.yaml` now, and the files are the same.
-Run `assetcraft init` in each project, and it moves what's kept of those you accepted. A draft of one
-has to be made again before it's accepted. What's called a [scene](#scenes) now is something else: a
+Run `assetcraft init` in each project, and it moves what's kept of those you published. A draft of one
+has to be made again before it's published. What's called a [scene](#scenes) now is something else: a
 preview of part of the project.
 
 ### From a version before 0.3.0
 
-Drafts used to be in `.assets/`, and what accepted assets are made from in
+Drafts used to be in `.assets/`, and what published assets are made from in
 `.assetcraft/sources/`. Run `assetcraft init` in each project, and it moves both. It also
 names the collection files and plans it found, for your agent to write as docs.
-`assetcraft reopen` is gone: work on an accepted asset again, and it's a draft.
+`assetcraft reopen` is gone: work on a published asset again, and publish it again.
 
 ### From a clone, before 0.2.0
 
@@ -179,7 +186,7 @@ agent reads them before it makes anything:
 - **A group** is any part of it you think in: a level, a chapter, enemies, power-ups. It can
   add to what the collection says.
 - **An object** is one character, place or screen, with its **assets**: what each is, and
-  whether it's still to be made, a draft, or accepted. Its **states** say how those go together, such as
+  how it should look, move or sound. Its **states** say how those go together, such as
   a kick with its sound and its spark.
 - **A scene** is a preview of some part of the project, with any number of objects in it.
 
@@ -194,7 +201,6 @@ look: A fat green bog toad with gold eyes, a pale belly and short webbed feet.
 assets:
   - id: idle
     type: animation
-    status: accepted
   - id: croak
     type: sfx
     description: Low and wet, half a second.
@@ -265,7 +271,7 @@ looks and sounds like one thing:
 - **Show sprite sheets** under their animations, with the frame that's playing lit.
 - **Select something** to see its size and colors. Those outside the palette its docs name are ringed.
 - **Play a [scene](#scenes)** right there, beside the art it's made of.
-- **See only what you're working on**, or only what's settled. Accept a version, or throw its
+- **See only what you're working on**, or only what's published. Publish a version, or throw its
   drafts away, right there.
 
 Ctrl+Z undoes a move. Ctrl and the wheel zoom, and Shift and dragging select several. What your
@@ -320,45 +326,45 @@ Select it, and then:
 
 - **Play it** with the bar under it, with its sounds. Stop it anywhere, and drag the bar to look at any
   moment. It goes on while you select something else, to compare. It shows the newest of everything, or
-  with *Settled*, only what's accepted.
+  with *Published*, only what the project has.
 - **Click anything in it** to see all it's made of: states, animations, stages of damage, effects and sounds, with
   which go together. Try another in its place, turn it around, put damage on it, or go to it on the canvas.
 - **Drag things in it** while it's stopped. *Save place* writes where they stand in the scene's file, and
   nothing else of what you try is written. Drag its name to move the scene itself.
 
 A scene is only for looking at. The project doesn't load it, and nothing in it reacts to anything: the
-script says what happens and when. What isn't made yet is an outline with its name.
+script says what happens and when. What there's nothing of yet is an outline with its name.
 [docs/format.md](docs/format.md#scenes) has every field, and [examples/robot-fight](examples/robot-fight/.assetcraft/scenes/fight.md)
 has a whole round.
 
-## Accept it, and change it later
+## Publish it, and change it later
 
 Try as many versions as you like: the project doesn't change. When one is good enough, say
 so, or run:
 
 ```bash
-assetcraft accept robot/jump --to art/robot-jump.webp                           # into the project
-assetcraft accept .assetcraft/assets/robot/boing-s2.mp3 --to art/boing.mp3      # the second version of a sound
+assetcraft publish robot/jump --to art/robot-jump.webp                          # into the project
+assetcraft publish .assetcraft/assets/robot/boing-s2.mp3 --to art/boing.mp3     # the second version of a sound
 ```
 
-**The other versions are deleted at once**, so there's only what you settled on. To change
-it later, just ask, or run any command on it again: the new one starts from the accepted
-one and is a draft, and the project keeps what it has until you accept another. Don't like
-where it's going? Throw the draft away, and you have the accepted one back:
+**The other versions are deleted at once**, so there's only what you picked. Publishing isn't
+final. To change it later, just ask, or run any command on it again: the new one starts from
+the published one and is a draft, and the project keeps what it has until you publish another.
+Don't like where it's going? Throw the draft away, and the published one is as it was:
 
 ```bash
-assetcraft animate retime robot/jump --speed 1.25   # a draft again
-assetcraft accept robot/jump                        # this one, then
+assetcraft animate retime robot/jump --speed 1.25   # a newer draft
+assetcraft publish robot/jump                       # this one, then
 assetcraft clean robot/jump --yes                   # or not
 ```
 
-**assetcraft keeps no older versions. Git does.** If you may want to go back to an accepted
-version, commit it before you accept another: your art and `.assetcraft/`.
+**assetcraft keeps no older versions. Git does.** If you may want to go back to a published
+version, commit it before you publish another: your art and `.assetcraft/`.
 
-What an accepted asset is made from stays in `.assetcraft/assets/`, in a folder that git
+What a published asset is made from stays in `.assetcraft/assets/`, in a folder that git
 keeps. The project doesn't load it. With it, the asset can be changed on any computer.
 
-| Accepted               | What's kept                                          | Size                     |
+| Published              | What's kept                                          | Size                     |
 | ---------------------- | ---------------------------------------------------- | ------------------------ |
 | An animation           | Every drawing, also those it doesn't use, its sprite and settings | about 50 KB at 128x128 |
 | An overlay or a sequence | Its settings and its art                             | a few KB                 |
@@ -371,13 +377,14 @@ seed make it again.
 
 ### Work on it together, or on another computer
 
-Git leaves drafts out, so accepting is how an asset gets to everyone else. Accept it,
-commit your art and `.assetcraft/`, and push. It doesn't have to be final: accept what's
-good enough for now, and a better one over it later.
+Drafts stay on your computer: git leaves them out. Publishing puts an asset where git has it,
+and commits nothing itself. So to share it, publish it, commit your art and `.assetcraft/`, and
+push. Publish what's good enough for now, and a better one over it later.
 
 Whoever pulls it can go on from there: retime an animation, touch it up, play it in a
-scene. Only making new versions needs ComfyUI. What's still a draft on your computer is
-listed on theirs as `not on this computer`.
+scene. Only making new versions needs ComfyUI. An asset that's in the docs
+and has nothing on a computer is listed there as `not published`: nobody may have started on it,
+or someone may have drafts of it that you can't see.
 
 ### Throw drafts away
 
@@ -389,8 +396,8 @@ assetcraft clean robot --yes        # all of the robot's drafts
 assetcraft clean --comfyui --yes    # take assetcraft's files off ComfyUI's lists, for every repository
 ```
 
-What was never accepted is gone for good then, since git ignores drafts, so it names that
-first. What's accepted, saved voices, the models and what you made in ComfyUI yourself stay.
+What was never published is gone for good then, since git ignores drafts, so it names that
+first. What's published, saved voices, the models and what you made in ComfyUI yourself stay.
 
 ## Sequences
 
@@ -466,7 +473,7 @@ assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `of
 | ----------------------------------------- | ---------------------------------------------- |
 | What your project has, and how it should look | Markdown in `.assetcraft/`, which you commit  |
 | Drafts                                    | `.assetcraft/assets/<object>/`, which git ignores |
-| What accepted assets are made from        | `.assetcraft/assets/<object>/<kind>/<asset>/`, which you commit |
+| What published assets are made from       | `.assetcraft/assets/<object>/<kind>/<asset>/`, which you commit |
 | Saved voices                              | `~/.local/share/assetcraft/voices/`            |
 | Each clip, to change an animation later   | `~/.local/share/assetcraft/takes/`             |
 | Each overlay, to make it again            | `~/.local/share/assetcraft/overlays/`          |

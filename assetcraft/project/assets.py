@@ -1,4 +1,4 @@
-"""Every asset of a game, from the docs and from the files: what each is, whose it is, and whether it's a draft or accepted."""
+"""Every asset of a game, from the docs and from the files: what each is, whose it is, and whether it's a draft or published."""
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -8,8 +8,8 @@ from ..game.sources import drafts_of, home_of, originals, records
 from ..shared.docs import TYPES_OF, Doc, read, related
 from ..shared.files import assets
 
-TO_MAKE = "to make"
-STATES = (TO_MAKE, "draft", "accepted")
+NOT_PUBLISHED = "not published"
+STATUSES = (NOT_PUBLISHED, "draft", "published")
 
 
 @dataclass
@@ -20,7 +20,7 @@ class Asset:
     kind: str | None = None  # what made it: there can be more of those than types. None when there's nothing of it yet
     entry: dict | None = None  # what its doc says
     drafts: list = field(default_factory=list)
-    accepted: dict | None = None  # its source.json
+    published: dict | None = None  # its source.json
 
     @property
     def name(self):
@@ -28,20 +28,17 @@ class Asset:
 
     @property
     def status(self):
-        """What its doc says. Without that, what there is of it."""
-        if said := (self.entry or {}).get("status"):
-            return said
-        return "draft" if self.kind and not self.accepted else "accepted" if self.accepted else TO_MAKE
+        """What the files on this computer say. Drafts of it can be on another one, so with nothing here all that's known is that it isn't published."""
+        return "published" if self.published else "draft" if self.kind else NOT_PUBLISHED
 
-    @property
-    def elsewhere(self):
-        """Whether its doc says it's a draft, and no version of that is on this computer, as in a clone: git leaves drafts out."""
-        return self.status == "draft" and not self.drafts and (not self.kind or bool(self.accepted))
+    def has(self, status):
+        """Whether it's this, for a list of them. One that's published and has newer drafts is among the drafts too."""
+        return status in (None, self.status) or status == "draft" and bool(self.drafts)
 
     @property
     def files(self):
-        """The game's, when it's accepted."""
-        return list(self.accepted["game"]) if self.accepted else []
+        """The game's, when it's published."""
+        return list(self.published["game"]) if self.published else []
 
 
 @dataclass
@@ -80,7 +77,7 @@ def assets_of(root, docs, id):
         kind, what = record["kind"], folder.name
         steps = record.get("recipe") or [{}]
         type = {"ui": "ui", "repeat": "backdrop"}.get(steps[0].get("kind")) if kind == "picture" else None
-        made.setdefault((kind, what), Asset(id, what, type or TYPES_OF[kind][0], kind)).accepted = record
+        made.setdefault((kind, what), Asset(id, what, type or TYPES_OF[kind][0], kind)).published = record
     found = []
     for entry in doc.assets if doc else []:
         said = str(entry.get("type"))
@@ -98,15 +95,13 @@ def details(root, asset):
     out |= {k: v for k, v in (asset.entry or {}).items() if k in ("description", "with")}
     if asset.drafts:
         out["drafts"] = [str(p.relative_to(root)) for p in versions(root, asset)]
-    if asset.elsewhere:
-        out["elsewhere"] = True
     if asset.kind == "animation" and asset.drafts:
         out["takes"] = takes(asset.name)
-    if asset.accepted:
+    if asset.published:
         folder = home_of(root, asset.object, asset.kind, asset.id)
         out["game"] = asset.files
         out["kept"] = str(folder.relative_to(root))
-        out["made"] = [made_with(root, asset, folder, step) for step in asset.accepted.get("recipe", [])]
+        out["made"] = [made_with(root, asset, folder, step) for step in asset.published.get("recipe", [])]
     return out
 
 
@@ -115,7 +110,7 @@ def made_with(root, asset, folder, step):
     def now(name):
         if not isinstance(name, str):
             return name
-        game = Path(asset.files[0]) if name == asset.accepted.get("file") else None
+        game = Path(asset.files[0]) if name == asset.published.get("file") else None
         if game:
             return str(game)
         place = next((p for p in (folder / name, originals(root, asset.object, asset.id) / name) if p.is_file()), None)

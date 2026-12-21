@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 import typer
 
 from ..project import init, rename, show, validate
-from ..project.assets import STATES
+from ..project.assets import STATUSES
 from ..shared.docs import TYPES
 from . import command
 
@@ -19,12 +19,12 @@ def init_command(
     command.run(init.init, locals())
 
 
-@app.command("list", help="every object with its assets, which are to make, draft or accepted, and its states. And the scenes")
+@app.command("list", help="every object with its assets, whether each is published, a draft or neither, and its states. And the scenes")
 def list_command(
     collection: Annotated[str | None, typer.Option("--collection", metavar="ID")] = None,
     group: Annotated[str | None, typer.Option("--group", metavar="ID")] = None,
     type: Annotated[Literal[(*TYPES, "scene")] | None, typer.Option("--type", help="of an asset, or scene for only the scenes")] = None,
-    status: Annotated[Literal[STATES] | None, typer.Option("--status")] = None,
+    status: Annotated[Literal[STATUSES] | None, typer.Option("--status", help="draft has those with newer drafts than what's published too")] = None,
     json: Json = False,
 ):
     command.run(show.list_all, locals())

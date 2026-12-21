@@ -86,7 +86,7 @@ def preview(a):
     root = repo()
     one = the_state(read(root), a.scene) if is_state(a.scene) else the_scene(read(root), a.scene)
     name = one.name.replace("/", "-") if is_state(a.scene) else one.id
-    scene = worked_out(root, one, "accepted" if a.accepted else "newest")
+    scene = worked_out(root, one, "published" if a.published else "newest")
     if scene["wrong"]:
         sys.exit("\n".join([f"{one.ref} can't be played:", *(f"  {w}" for w in scene["wrong"])]))
     script = scene.get("script")

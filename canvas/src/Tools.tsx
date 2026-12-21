@@ -5,8 +5,8 @@ import { fit, sheets, show, tidy, undo, useCanvas, zoomBy } from "./store.ts";
 
 const SHOWS: { show: Show; name: string; title: string }[] = [
   { show: "all", name: "All", title: "Everything there is" },
-  { show: "working", name: "Working on", title: "What has drafts, beside the accepted one if there is one" },
-  { show: "settled", name: "Settled", title: "What's accepted, as the project has it" },
+  { show: "working", name: "Working on", title: "What has drafts, beside the published one if there is one" },
+  { show: "published", name: "Published", title: "What's published, as the project has it" },
 ];
 
 export function Tools() {

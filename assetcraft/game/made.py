@@ -18,7 +18,7 @@ SOUNDS = ("sfx", "music", "voice", "sound")
 PICTURES = (".png", ".webp", ".jpg", ".jpeg", ".gif")
 AUDIO = (".mp3", ".opus", ".ogg", ".flac", ".wav")
 LOG = "prompts.jsonl"
-NO_CODE = "That's an effect's code. Accept a preview of it, from `assetcraft effect preview`: its code is kept with it."
+NO_CODE = "That's an effect's code. Publish a preview of it, from `assetcraft effect preview`: its code is kept with it."
 
 
 @dataclass(frozen=True)
@@ -48,7 +48,7 @@ def drop_codes(folder):
 
 
 def stays_for_others(folder, path, log_of):
-    """Whether it's only still here because another draft is made from it: what it was for is accepted, or was thrown away."""
+    """Whether it's only still here because another draft is made from it: what it was for is published, or was thrown away."""
     sha1 = log_of.get(path.name, {}).get("stays")
     return bool(sha1) and digest(path) == sha1
 
@@ -104,7 +104,7 @@ def items(root, object):
         else:
             continue
         found.append(Item(object, kind, what, path))
-    # Its clip is enough, when its files are gone. An accepted one's was made again from what's kept of it.
+    # Its clip is enough, when its files are gone. A published one's was made again from what's kept of it.
     found += [Item(object, "animation", m) for m in moves if takes(f"{object}/{m}") and not (folder / "animation" / m).is_dir()
               and not any(i.kind == "animation" and i.what == m for i in found)]
     return found
@@ -119,9 +119,9 @@ def find(root, text, kind=None):
         path = path.resolve()
         if not draft_folder_of(path):
             sys.exit(f"{text} isn't in .assetcraft/assets/<object>/, so it isn't one of the drafts.")
-        item = next((i for i in items(root, path.parent.name) if i.path == path), None) or sys.exit(f"{text} isn't something to accept.")
+        item = next((i for i in items(root, path.parent.name) if i.path == path), None) or sys.exit(f"{text} isn't something to publish.")
         if to_look_at(path, logged(path.parent)):
-            sys.exit(f"{path.name} is only to look at. Accept the one it shows: `assetcraft show {item.object}/{item.what}` has its files.")
+            sys.exit(f"{path.name} is only to look at. Publish the one it shows: `assetcraft show {item.object}/{item.what}` has its files.")
         return item
     if not NAME.fullmatch(text):
         sys.exit(f"There's no file {text}. It's one of the drafts in .assetcraft/assets/, or a name such as troll/club.")
@@ -130,7 +130,7 @@ def find(root, text, kind=None):
     kinds = sorted({i.kind for i in hits})
     if not hits:
         if any((assets(root) / object / k / what / "source.json").is_file() for k in KINDS if kind in (None, k)):
-            sys.exit(f"{text} is accepted, and nothing new has been made of it since.")
+            sys.exit(f"{text} is published, and nothing new has been made of it since.")
         sys.exit(f"There's no {text} here. `assetcraft list` has what there is.")
     if len(kinds) > 1:
         sys.exit(f"{text} is {' and '.join(kinds)}. Say which with --kind.")
@@ -141,5 +141,5 @@ def find(root, text, kind=None):
     if not files and any(i.path.suffix == ".js" for i in hits):
         sys.exit(NO_CODE)
     if len(files) != 1:
-        sys.exit(f"There are {len(files)} versions of {text}. Name the one that's accepted:\n  " + "\n  ".join(str(i.path.relative_to(root)) for i in files))
+        sys.exit(f"There are {len(files)} versions of {text}. Name the one that's published:\n  " + "\n  ".join(str(i.path.relative_to(root)) for i in files))
     return files[0]

@@ -9,7 +9,7 @@ import yaml
 from ..animation import overlay
 from ..animation.takes import WORK
 from ..game.sources import rewritten
-from ..shared.docs import files, new_doc, read
+from ..shared.docs import drop_statuses, files, new_doc, read
 from ..shared.files import WAS_SEQUENCE, assets, ignore_drafts, older, repo
 
 # What can be said of everything in a collection. It's all optional, so it starts as comments.
@@ -30,6 +30,8 @@ def init(a):
         renamed_kind(root, place) if place.name == WAS_SEQUENCE else bring_over(root, place)
     ignore_drafts(root)
     docs = read(root)
+    if had := [str(d.path.relative_to(root)) for d in docs.of("object") if drop_statuses(d)]:
+        print("took out each asset's status, which its files say now:", ", ".join(had))
     if have := docs.of("collection"):
         print("its collection:" if len(have) == 1 else "its collections:", ", ".join(str(d.path.relative_to(root)) for d in have))
     else:

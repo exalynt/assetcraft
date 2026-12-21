@@ -78,51 +78,40 @@ def test_with_two_collections_an_object_has_to_say_which(tmp_path):
     assert found.collection_of(found.object("bird")).id == "sky"
 
 
-# ---------------------------------------------------------------- an asset's status
-
-@pytest.mark.parametrize("before, after", [
-    ("assets:\n  - id: croak\n    type: sfx\n    with: object:toad#idle\n",
-     "assets:\n  - id: croak\n    type: sfx\n    status: draft\n    with: object:toad#idle\n"),
-    ("assets:\n  - id: croak\n    type: sfx  # everybody hears it\n    status: accepted\n",
-     "assets:\n  - id: croak\n    type: sfx  # everybody hears it\n    status: draft\n"),
-    ("assets:\n- id: croak\n  type: sfx\nlook: fat\n", "assets:\n- id: croak\n  type: sfx\n  status: draft\nlook: fat\n"),
-    ("assets:\n  - {id: croak, type: sfx}\n", "assets:\n  - {id: croak, type: sfx, status: draft}\n"),
-    ("assets: [{id: idle, type: animation}, {id: croak, type: sfx}]\n",
-     "assets: [{id: idle, type: animation}, {id: croak, type: sfx, status: draft}]\n"),
-], ids=["block", "replaced", "not indented", "braces", "brackets"])
-def test_a_status_is_written_and_nothing_else_changes(tmp_path, before, after):
-    path = write(tmp_path, "toad.md", TOAD.format(before))
-    docs.set_status(docs.read(tmp_path).object("toad"), "croak", "sfx", "draft")
-    assert path.read_text() == TOAD.format(after)
-
+# ---------------------------------------------------------------- an asset's entry
 
 @pytest.mark.parametrize("with_it, without", [
+    ("assets:\n  - id: croak\n    type: sfx  # everybody hears it\n    status: accepted\n    with: object:toad#idle\n",
+     "assets:\n  - id: croak\n    type: sfx  # everybody hears it\n    with: object:toad#idle\n"),
     ("assets:\n  - id: croak\n    status: draft\n    type: sfx\n", "assets:\n  - id: croak\n    type: sfx\n"),
     ("assets:\n  - {id: croak, type: sfx, status: draft}\n", "assets:\n  - {id: croak, type: sfx}\n"),
-], ids=["block", "braces"])
-def test_a_status_is_taken_off(tmp_path, with_it, without):
+    ("assets:\n  - id: idle\n    type: animation\n    status: accepted\n  - id: hop\n    type: animation\n"
+     "  - id: croak\n    type: sfx\n    status: draft\nlook: fat\n",
+     "assets:\n  - id: idle\n    type: animation\n  - id: hop\n    type: animation\n  - id: croak\n    type: sfx\nlook: fat\n"),
+], ids=["with a comment", "in the middle", "braces", "several"])
+def test_a_status_is_taken_off_and_nothing_else_changes(tmp_path, with_it, without):
     path = write(tmp_path, "toad.md", TOAD.format(with_it))
-    docs.set_status(docs.read(tmp_path).object("toad"), "croak", "sfx", None)
+    assert docs.drop_statuses(docs.read(tmp_path).object("toad"))
     assert path.read_text() == TOAD.format(without)
 
 
 def test_windows_line_endings_stay(tmp_path):
     path = write(tmp_path, "toad.md", TOAD.format("assets:\n  - id: croak\n    type: sfx\n    status: draft\n").replace("\n", "\r\n"))
-    docs.set_status(docs.read(tmp_path).object("toad"), "croak", "sfx", "accepted")
-    assert path.read_bytes() == TOAD.format("assets:\n  - id: croak\n    type: sfx\n    status: accepted\n").replace("\n", "\r\n").encode()
+    docs.drop_statuses(docs.read(tmp_path).object("toad"))
+    assert path.read_bytes() == TOAD.format("assets:\n  - id: croak\n    type: sfx\n").replace("\n", "\r\n").encode()
 
 
 @pytest.mark.parametrize("before, after", [
-    ("", "assets:\n  - id: croak\n    type: sfx\n    status: accepted\n"),
-    ("assets:\n", "assets:\n  - id: croak\n    type: sfx\n    status: accepted\n"),
-    ("assets: []\nlook: fat\n", "assets:\n  - id: croak\n    type: sfx\n    status: accepted\nlook: fat\n"),
+    ("", "assets:\n  - id: croak\n    type: sfx\n"),
+    ("assets:\n", "assets:\n  - id: croak\n    type: sfx\n"),
+    ("assets: []\nlook: fat\n", "assets:\n  - id: croak\n    type: sfx\nlook: fat\n"),
     ("assets:\n  - id: idle\n    type: animation\nlook: fat\n",
-     "assets:\n  - id: idle\n    type: animation\n  - id: croak\n    type: sfx\n    status: accepted\nlook: fat\n"),
-    ("assets: [{id: idle, type: animation}]\n", "assets: [{id: idle, type: animation}, {id: croak, type: sfx, status: accepted}]\n"),
+     "assets:\n  - id: idle\n    type: animation\n  - id: croak\n    type: sfx\nlook: fat\n"),
+    ("assets: [{id: idle, type: animation}]\n", "assets: [{id: idle, type: animation}, {id: croak, type: sfx}]\n"),
 ], ids=["none", "nothing in it", "empty", "block", "brackets"])
 def test_an_asset_that_its_doc_does_not_have_is_added(tmp_path, before, after):
     path = write(tmp_path, "toad.md", TOAD.format(before))
-    docs.add_entry(docs.read(tmp_path).object("toad"), "croak", "sfx", "accepted")
+    docs.add_entry(docs.read(tmp_path).object("toad"), "croak", "sfx")
     assert path.read_text() == TOAD.format(after)
 
 

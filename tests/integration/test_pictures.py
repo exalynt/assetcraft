@@ -30,10 +30,10 @@ class TestUi:
         assert menu.states() == {"menu/it": "draft"}
 
     def test_a_preview_is_only_to_look_at(self, menu):
-        """Accepting a shine's moving preview would delete its sheet."""
+        """Publishing a shine's moving preview would delete its sheet."""
         menu.run("ui shine button.png --name menu/shine --size 90x30")
         before = menu.drafts()
-        assert "only to look at" in menu.refuses("accept .assetcraft/assets/menu/shine.webp --to art/shine.webp")
+        assert "only to look at" in menu.refuses("publish .assetcraft/assets/menu/shine.webp --to art/shine.webp")
         assert menu.drafts() == before
         assert re.search("shine +ui +draft +being worked on", menu.run("list"))
 

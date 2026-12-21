@@ -1,4 +1,4 @@
-"""What accepted assets are made from, in the game's .assetcraft/assets/<object>/<kind>/<asset>/, for git to keep."""
+"""What published assets are made from, in the game's .assetcraft/assets/<object>/<kind>/<asset>/, for git to keep."""
 import copy
 import json
 import re
@@ -21,11 +21,11 @@ def home_of(root, object, kind, what):
 
 
 def records(root, object=None):
-    """Each accepted asset's source.json, and the folder it's in."""
+    """Each published asset's source.json, and the folder it's in."""
     return [(p.parent, json.loads(p.read_text())) for p in sorted(assets(root).glob(f"{object or '*'}/*/*/source.json")) if p.parts[-3] in KINDS]
 
 
-def is_accepted(root, object, kind, what):
+def is_published(root, object, kind, what):
     """Whether it's in the game. One that's only kept for a sequence that plays it has no place there."""
     path = home_of(root, object, kind, what) / "source.json"
     return path.is_file() and "to" in json.loads(path.read_text())
@@ -39,7 +39,7 @@ def drafts_of(root, object):
     """What's being worked on, by kind and name, with its files."""
     found, codes = {}, {digest(p) for folder, _ in records(root) for p in folder.rglob("*.js")}
     for i in items(root, object):
-        if i.path and i.path.suffix == ".js" and digest(i.path) in codes:  # an effect's code is kept with whatever was accepted that uses it
+        if i.path and i.path.suffix == ".js" and digest(i.path) in codes:  # an effect's code is kept with whatever was published that uses it
             continue
         found.setdefault((i.kind, i.what), []).extend([i.path] if i.path else [])
     return found

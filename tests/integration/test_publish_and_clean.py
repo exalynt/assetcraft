@@ -10,37 +10,37 @@ def growls(game):
     return game
 
 
-def test_accepting_one_deletes_the_others(growls):
-    growls.run("accept .assetcraft/assets/troll/growl-s2.mp3 --to art/growl.mp3")
+def test_publishing_one_deletes_the_others(growls):
+    growls.run("publish .assetcraft/assets/troll/growl-s2.mp3 --to art/growl.mp3")
     assert growls.read("art/growl.mp3") == "growl 2"
-    assert not growls.drafts() and growls.states() == {"troll/growl": "accepted"}
+    assert not growls.drafts() and growls.states() == {"troll/growl": "published"}
 
 
 def test_an_object_without_a_doc_gets_one(growls):
-    growls.run("accept .assetcraft/assets/troll/growl-s2.mp3 --to art/growl.mp3")
-    assert "id: growl\n    type: sfx\n    status: accepted" in growls.read(".assetcraft/objects/troll.md")
+    growls.run("publish .assetcraft/assets/troll/growl-s2.mp3 --to art/growl.mp3")
+    assert "id: growl\n    type: sfx\n" in growls.read(".assetcraft/objects/troll.md")
 
 
 def test_under_another_name_the_others_stay(growls):
-    growls.run("accept .assetcraft/assets/troll/growl-s2.mp3 --as growl-low --to art/growl.mp3")
+    growls.run("publish .assetcraft/assets/troll/growl-s2.mp3 --as growl-low --to art/growl.mp3")
     assert growls.drafts() == ["troll/growl-s1.mp3", "troll/prompts.jsonl"], "the other is still there to choose from"
-    assert growls.states() == {"troll/growl": "draft", "troll/growl-low": "accepted"}
+    assert growls.states() == {"troll/growl": "draft", "troll/growl-low": "published"}
 
 
-def test_git_leaves_the_drafts_out_and_keeps_what_an_accepted_one_is_made_from(growls):
+def test_git_leaves_the_drafts_out_and_keeps_what_a_published_one_is_made_from(growls):
     ROBOT.save(growls.root / "robot.png")
     growls.run("ui button robot.png --name troll/button --whole")
     assert growls.changes(".assetcraft/assets") == []
-    growls.run("accept .assetcraft/assets/troll/growl-s2.mp3 --to art/growl.mp3")
+    growls.run("publish .assetcraft/assets/troll/growl-s2.mp3 --to art/growl.mp3")
     assert growls.changes(".assetcraft/assets") == ["?? .assetcraft/assets/troll/sfx/growl/source.json"]
 
 
 @pytest.mark.parametrize("line, says", [
-    ("accept troll/growl --to art/growl.mp3", "There are 2 versions"),
-    ("accept troll/roar --to art/roar.mp3", "There's no troll/roar"),
-    ("accept .assetcraft/assets/troll/growl-s1.mp3", "Say where the project loads it from"),
-    ("accept .assetcraft/assets/troll/growl-s1.mp3 --to ../growl.mp3", "isn't a place in the project"),
-    ("accept .assetcraft/assets/troll/growl-s1.mp3 --to art/growl.webp", "has to be a .mp3 file"),
+    ("publish troll/growl --to art/growl.mp3", "There are 2 versions"),
+    ("publish troll/roar --to art/roar.mp3", "There's no troll/roar"),
+    ("publish .assetcraft/assets/troll/growl-s1.mp3", "Say where the project loads it from"),
+    ("publish .assetcraft/assets/troll/growl-s1.mp3 --to ../growl.mp3", "isn't a place in the project"),
+    ("publish .assetcraft/assets/troll/growl-s1.mp3 --to art/growl.webp", "has to be a .mp3 file"),
 ])
 def test_what_is_not_clear_is_refused_and_nothing_goes(growls, line, says):
     assert says in growls.refuses(line)
@@ -49,14 +49,14 @@ def test_what_is_not_clear_is_refused_and_nothing_goes(growls, line, says):
 
 def test_a_file_that_git_does_not_have_is_never_written_over(growls):
     growls.write("art/mine.mp3", "mine")
-    growls.refuses("accept .assetcraft/assets/troll/growl-s1.mp3 --to art/mine.mp3")
+    growls.refuses("publish .assetcraft/assets/troll/growl-s1.mp3 --to art/mine.mp3")
     assert growls.read("art/mine.mp3") == "mine"
 
 
 def test_clean_only_says_what_would_go_until_yes(growls):
     assert "Nothing was deleted" in growls.run("clean troll/growl")
     assert len(growls.drafts()) == 3
-    assert "never accepted, so gone for good: sfx growl" in growls.run("clean troll/growl --yes")
+    assert "never published, so gone for good: sfx growl" in growls.run("clean troll/growl --yes")
     assert not growls.drafts()
 
 

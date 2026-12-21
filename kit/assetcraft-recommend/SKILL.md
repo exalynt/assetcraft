@@ -36,7 +36,7 @@ Asked about a group or a collection rather than one object, run `assetcraft show
 
 ## The steps
 
-1. **Run `assetcraft show <object>`.** It says what its collection, its groups and its own doc say it has to fit, and which of its assets are still to make, are drafts, or are accepted. What's written there still holds. If the user wants to go on with what's still to make, go to "Making them".
+1. **Run `assetcraft show <object>`.** It says what its collection, its groups and its own doc say it has to fit, and which of its assets are published, are drafts, or are neither. What's written there still holds. If the user wants to go on with what's written down and not published yet, go to "Making them".
 2. **Look at the sprite** with Read, enlarged if it's small. Get its real size from the file. Note the parts it really has, and which side each is on, so that no movement uses a head or a hand it doesn't have. If it's a sheet, work out the size of a frame from the project's code, and say what each row shows. Choose the frame to start animations from: standing, whole, nothing in front of it, and not in the middle of a movement the user doesn't want. Write it down as `--crop x,y,w,h`. With no sprite yet, drawing one is item 1, and there's no crop. Take its frame size, pixel size and the way it faces from the things most like it in the project, and say which.
 3. **Look at the project**, as far as it helps:
    - its README and design notes, for what the project is, who it's for and what it has to feel like
@@ -85,7 +85,7 @@ Write what the skill that makes it needs, so it can go straight into the command
 | Spoken lines | `assetcraft-sound-voices` | the voice, and the words |
 | Music | `assetcraft-sound-music` | where it plays, the style, the instruments, the mood, its tempo, its length, and whether it loops |
 
-What's in the project already and needs changing, rather than making, is changed from how it was accepted: see `assetcraft-accept`.
+What's in the project already and needs changing, rather than making, is changed from how it was published: see `assetcraft-publish`.
 
 Don't recommend what these can't do, or what isn't needed:
 
@@ -160,8 +160,8 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 
 - **`look`** is the `--character` for every animation, in the same words each time.
 - **`never`** has what the user ruled out for good, in their words, so it isn't suggested again. What they say about the whole project or a whole level goes in its collection or its group.
-- **`assets`** has what they picked, in the order to make it. Give each a name of its own. Leave out what they didn't pick, and any `status`: assetcraft writes that. Change a description when they change their mind, and take out what they drop.
-- Run `assetcraft validate` after it. `assetcraft list --status "to make"` has what's left.
+- **`assets`** has what they picked, in the order to make it. Give each a name of its own. Leave out what they didn't pick. Change a description when they change their mind, and take out what they drop.
+- Run `assetcraft validate` after it. `assetcraft list --status "not published"` has what's left. If others work on the project too, somebody may have drafts of those: ask the user before making one.
 
 ## Making them
 
@@ -171,6 +171,6 @@ Use the skill in the table for each item, and follow it: this one only says what
 2. **Animations**, one at a time, showing each as it's done. Those that others build on come first.
 3. **Effects, overlays and sequences**, once the animation they go with is approved, since they follow its frames. A sequence with no animation in it can come sooner.
 4. **Sounds** don't wait for anything, so make them while the user looks at something else, but never two jobs at once. Two or three versions of each.
-5. **See it together**: once there are a few, suggest `assetcraft canvas`, which shows the user all of it beside what the project has. `assetcraft-accept` says how to open it. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer to put them together as a state of the object, with `assetcraft-organize`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries. For several objects together, offer a scene, with `assetcraft-scenes`.
+5. **See it together**: once there are a few, suggest `assetcraft canvas`, which shows the user all of it beside what the project has. `assetcraft-publish` says how to open it. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer to put them together as a state of the object, with `assetcraft-organize`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries. For several objects together, offer a scene, with `assetcraft-scenes`.
 
-Check `assetcraft status` before the first one. Nothing goes into the project before they approve it, with `assetcraft-accept`, and none of the code marked `needs code` gets written, until the user says so.
+Check `assetcraft status` before the first one. Nothing goes into the project before they approve it, with `assetcraft-publish`, and none of the code marked `needs code` gets written, until the user says so.

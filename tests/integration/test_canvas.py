@@ -83,12 +83,12 @@ def test_another_site_gets_nothing(canvas):
     assert len(canvas.assets()["robot/robot"]["items"]) == 2
 
 
-def test_a_version_is_accepted_into_the_game(canvas, game):
+def test_a_version_is_published_into_the_game(canvas, game):
     asset = canvas.assets()["robot/robot"]
     ask = {"asset": asset["id"], "item": asset["items"][1]["id"], "to": "art/robot.png"}
-    assert not canvas.post("/api/accept", ask | {"to": "../robot.png"})["ok"]
-    assert canvas.post("/api/accept", ask)["ok"]
-    assert (game.root / "art/robot.png").is_file() and game.states()["robot/robot"] == "accepted"
+    assert not canvas.post("/api/publish", ask | {"to": "../robot.png"})["ok"]
+    assert canvas.post("/api/publish", ask)["ok"]
+    assert (game.root / "art/robot.png").is_file() and game.states()["robot/robot"] == "published"
     assets = canvas.assets()
     assert [i["draft"] for i in assets["robot/robot"]["items"]] == [False]
     assert assets["robot/slide"]["to"] == "art/slide.webp", "named as the game names its others"
@@ -147,7 +147,7 @@ states:
     [state] = json.loads(canvas.get("/api/game"))["states"]
     assert (state["ref"], state["name"], state["short"], state["uses"]) == ("object:robot#sliding-away", "Robot sliding away", "sliding away", ["robot"])
     assert state["newest"]["size"] == [64, 64] and [s["at"] for s in state["newest"]["script"]["sounds"]] == [100]
-    assert state["accepted"]["notes"], "nothing of it was accepted"
+    assert state["published"]["notes"], "nothing of it was published"
 
 
 def test_where_things_stand_in_a_scene_is_saved_from_it(canvas, game):

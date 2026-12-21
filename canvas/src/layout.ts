@@ -11,7 +11,7 @@ export type Heading = Pos & { id: string; name: string; type?: AssetType | Level
 export type Sheet = { dy: number; room: number };
 /* What's sorted by: "collection", "object", "type", or "kind:level" for the groups whose kind is level. */
 export type By = string;
-export type Show = "all" | "working" | "settled";
+export type Show = "all" | "working" | "published";
 
 export type Layout = {
   pos: Record<string, Pos>;
@@ -59,7 +59,7 @@ export function scenesOf(game: Game): Stood[] {
     const [w, h] = scene.newest.size ?? UNSIZED;
     const all = [...(scene.newest.still ?? []), ...(scene.newest.script?.tracks ?? []), ...(scene.newest.script?.sounds ?? [])];
     const uses = [...new Set(all.map((t) => t.asset))].flatMap((id) => assets.get(id) ?? []);
-    return { id: scene.ref, scene, w, h, working: uses.some((a) => a.working), settled: uses.some((a) => a.items.some((i) => !i.draft)) };
+    return { id: scene.ref, scene, w, h, working: uses.some((a) => a.working), published: uses.some((a) => a.items.some((i) => !i.draft)) };
   });
 }
 
@@ -76,10 +76,10 @@ export function isUnder(e: Thing): boolean {
   return !isState(e.scene) || !!e.scene.newest.objects?.[0]?.shows.endsWith("/backdrop");
 }
 
-/* With "working", an asset that's being worked on has its accepted one beside its versions, to compare. */
+/* With "working", an asset that's being worked on has its published one beside its versions, to compare. */
 export function isShown(e: Thing, show: Show): boolean {
   if (show === "all") return true;
-  if (isScene(e)) return show === "working" ? e.working : e.settled;
+  if (isScene(e)) return show === "working" ? e.working : e.published;
   return show === "working" ? e.asset.working : !e.item.draft;
 }
 
@@ -290,7 +290,7 @@ export function freePlace(entries: Thing[], l: Layout, e: Thing, view: Box, near
 }
 
 /*
- * The layout for the game as it is now. One that's accepted takes the place of
+ * The layout for the game as it is now. One that's published takes the place of
  * the version it was, a new version goes beside the others, and what's gone is
  * forgotten.
  */

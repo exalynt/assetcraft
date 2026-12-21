@@ -454,7 +454,7 @@ def parts_of(path, spec):
 
 
 def back_to_drafts(name):
-    """The file of a sequence by its name: the one being worked on, or the accepted one, with its pictures beside it."""
+    """The file of a sequence by its name: the one being worked on, or the published one, with its pictures beside it."""
     object, what = name.split("/")
     folder = assets(repo()) / object
     kept = folder / "sequence" / what

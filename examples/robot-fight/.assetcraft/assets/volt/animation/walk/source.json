@@ -1,7 +1,7 @@
 {
  "name": "volt/walk",
  "kind": "animation",
- "accepted": "2026-12-21",
+ "published": "2026-12-21",
  "to": "art/volt-walk.webp",
  "from": "walk",
  "game": {

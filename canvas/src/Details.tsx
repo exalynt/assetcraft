@@ -53,7 +53,7 @@ function One({ entry }: { entry: Entry }) {
       <p className="facts">
         {KINDS[asset.type].one} of {object.name}
         <br />
-        {sizeOf(entry)}, {item.draft ? "draft" : "accepted"}
+        {sizeOf(entry)}, {item.draft ? "draft" : "published"}
       </p>
       {asset.description && <p>{asset.description}</p>}
       {versions.length > 1 && (
@@ -63,7 +63,7 @@ function One({ entry }: { entry: Entry }) {
               key={e.id}
               type="button"
               aria-pressed={e === entry}
-              title={e.item.draft ? e.item.name : "The accepted one"}
+              title={e.item.draft ? e.item.name : "The published one"}
               onClick={() => set({ selected: [e.id] })}
             >
               <Thumb entry={e} />
@@ -81,9 +81,9 @@ function One({ entry }: { entry: Entry }) {
       {asset.working && (
         <div className="settle">
           {item.draft && (
-            <button type="button" className="do yes" onClick={() => set({ asking: { what: "accept", entry } })}>
+            <button type="button" className="do yes" onClick={() => set({ asking: { what: "publish", entry } })}>
               <Line name="check" size={17} />
-              Accept
+              Publish
             </button>
           )}
           <button type="button" className="do" onClick={() => set({ asking: { what: "throw-away", entry } })}>

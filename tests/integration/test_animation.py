@@ -42,7 +42,7 @@ class TestOverlays:
         robot.run("clean robot/spark --yes")
         assert not (robot.assets("robot") / "robot-spark.json").exists()
         assert (robot.assets("robot") / "slide-badge-sheet.webp").exists()
-        assert "never accepted, so gone for good: overlay badge, animation slide" in robot.run("clean robot")
+        assert "never published, so gone for good: overlay badge, animation slide" in robot.run("clean robot")
 
 
 class TestTouchUpWithoutAseprite:
