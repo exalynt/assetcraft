@@ -1181,6 +1181,10 @@ p {
   outline: calc(2px / var(--zoom)) solid #22d3ee;
   outline-offset: calc(-2px / var(--zoom));
 }
+/* In the editor the keys work wherever the focus is. */
+.large .screen canvas:focus-visible {
+  outline: none;
+}
 .unsized {
   border: calc(1.5px / var(--zoom)) dashed #33475f;
 }
@@ -1384,9 +1388,9 @@ p {
 
 /* ---- the editor. It's over all of the canvas, since what comes on when needs the width. */
 dialog.editor {
-  width: min(1320px, 100vw - 80px);
+  width: min(1520px, 100vw - 64px);
   max-width: none;
-  height: min(900px, 100dvh - 64px);
+  height: min(1040px, 100dvh - 48px);
   max-height: none;
   padding: 0;
   overflow: hidden;
@@ -1480,6 +1484,16 @@ dialog.editor::backdrop {
   inset: 20%;
   height: auto;
   margin: 0;
+}
+.ground {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+.ground.moving {
+  cursor: grabbing;
 }
 .large {
   position: absolute;

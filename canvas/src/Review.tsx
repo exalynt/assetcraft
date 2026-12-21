@@ -6,10 +6,26 @@ import { Frames, Wave } from "./Frames.tsx";
 import { Icon, KINDS, Line } from "./kinds.tsx";
 import { Look } from "./Look.tsx";
 import { trackOf, clock } from "./player.ts";
-import { canTick, footOf, isTicked, leftOf, list, rowsOf, versionsOf, type Chosen, type Left, type Of, type Row } from "./review.ts";
+import {
+  after,
+  canTick,
+  footOf,
+  goingOf,
+  isTicked,
+  leftOf,
+  list,
+  rowsOf,
+  versionsOf,
+  type Chosen,
+  type Left,
+  type Of,
+  type Row,
+  type Steps,
+} from "./review.ts";
 import { Badge } from "./ReviewButton.tsx";
-import { play, set, useCanvas } from "./store.ts";
+import { play, refreshed, set, useCanvas } from "./store.ts";
 import type { Entry } from "./types.ts";
+import "./loading.css";
 import "./review.css";
 
 const NONE: Chosen = { on: {}, version: {} };
@@ -26,20 +42,23 @@ export function Review({ of }: { of: Of }) {
   const [chosen, setChosen] = useState(NONE);
   /* The rows while they're published, since each is gone from the others as soon as it is. */
   const [busy, setBusy] = useState<Row[] | null>(null);
+  const [steps, setSteps] = useState<Steps>({});
   const [wrong, setWrong] = useState("");
   const [went, setWent] = useState<Went | null>(null);
   useEffect(() => dialog.current?.showModal(), []);
 
   const rows = busy ?? now;
+  const ticked = rows.filter((r) => isTicked(r, chosen));
   const close = () => dialog.current?.close();
   const publish = async (e: SyntheticEvent) => {
     e.preventDefault();
-    const ticked = rows.filter((r) => isTicked(r, chosen));
     if (busy || !ticked.length) return;
     setBusy(rows);
+    setSteps({});
     setWrong("");
-    const said = await api.publish(versionsOf(rows, chosen)).catch(() => SILENT);
+    const said = await api.publish(versionsOf(rows, chosen), (step) => setSteps((s) => after(s, step))).catch(() => SILENT);
     if (said.ok) {
+      await refreshed().catch(() => {}); // so that what's left to review is known at once
       setWent({ rows, ticked, done: said.done });
       setChosen(NONE);
     } else setWrong(said.said);
@@ -65,13 +84,13 @@ export function Review({ of }: { of: Of }) {
               <Line name="close" />
             </button>
           </header>
-          <Rows rows={rows} chosen={chosen} choose={setChosen} still={!!busy} />
+          <Rows rows={rows} chosen={chosen} choose={setChosen} steps={busy && steps} />
           <footer>
-            {wrong ? <pre role="alert">{wrong}</pre> : <span>{footOf(rows, chosen)}</span>}
+            {wrong ? <pre role="alert">{wrong}</pre> : busy ? <Going ticked={ticked} steps={steps} /> : <span>{footOf(rows, chosen)}</span>}
             <button type="button" className="do" disabled={!!busy} onClick={close}>
               Cancel
             </button>
-            <PublishButton n={rows.filter((r) => isTicked(r, chosen)).length} busy={!!busy} />
+            <PublishButton n={ticked.length} busy={!!busy} />
           </footer>
         </form>
       )}
@@ -86,12 +105,23 @@ const PublishButton = ({ n, busy }: { n: number; busy: boolean }) => (
   </button>
 );
 
-type RowsProps = { rows: Row[]; chosen: Chosen; choose: (chosen: Chosen) => void; still: boolean };
+function Going({ ticked, steps }: { ticked: Row[]; steps: Steps }) {
+  const { says, past } = goingOf(ticked, steps);
+  return (
+    <div className="going">
+      <span role="status">{says}</span>
+      <progress aria-label="Published" max={ticked.length} value={past} />
+    </div>
+  );
+}
 
-function Rows({ rows, chosen, choose, still }: RowsProps) {
+/* `steps` is there while they're published, and nothing can be changed then. */
+type RowsProps = { rows: Row[]; chosen: Chosen; choose: (chosen: Chosen) => void; steps: Steps | null };
+
+function Rows({ rows, chosen, choose, steps }: RowsProps) {
   const several = new Set(rows.map((r) => r.object)).size > 1;
   return (
-    <fieldset disabled={still}>
+    <fieldset disabled={!!steps}>
       {!rows.length && <p className="none-left">There's nothing left to review.</p>}
       {rows.map((row, n) => (
         <div key={row.asset.id}>
@@ -101,14 +131,28 @@ function Rows({ rows, chosen, choose, still }: RowsProps) {
               {row.object.name}
             </h3>
           )}
-          <Change row={row} chosen={chosen} choose={choose} />
+          <Change row={row} chosen={chosen} choose={choose} step={steps?.[row.asset.id]} />
         </div>
       ))}
     </fieldset>
   );
 }
 
-function Change({ row, chosen, choose }: { row: Row } & Pick<RowsProps, "chosen" | "choose">) {
+const STEPS = {
+  doing: <span role="img" aria-label="Publishing it" className="spin" />,
+  done: (
+    <span role="img" aria-label="Published" className="is-done">
+      <Line name="check" size={22} />
+    </span>
+  ),
+  failed: (
+    <span role="img" aria-label="It couldn't be published" className="is-failed">
+      !
+    </span>
+  ),
+};
+
+function Change({ row, chosen, choose, step }: { row: Row; step?: Steps[string] } & Pick<RowsProps, "chosen" | "choose">) {
   const { asset, had, versions, known } = row;
   const { id } = asset;
   const can = canTick(row, chosen);
@@ -118,13 +162,17 @@ function Change({ row, chosen, choose }: { row: Row } & Pick<RowsProps, "chosen"
   return (
     <div className="review-row">
       <label className="what-of">
-        <input
-          type="checkbox"
-          aria-label={`Publish ${asset.name}`}
-          checked={on}
-          disabled={!can}
-          onChange={() => choose({ ...chosen, on: { ...chosen.on, [id]: !on } })}
-        />
+        {step ? (
+          STEPS[step]
+        ) : (
+          <input
+            type="checkbox"
+            aria-label={`Publish ${asset.name}`}
+            checked={on}
+            disabled={!can}
+            onChange={() => choose({ ...chosen, on: { ...chosen.on, [id]: !on } })}
+          />
+        )}
         <span>
           <b>
             <Icon of={asset.type} size={19} />
@@ -251,7 +299,9 @@ function Published({ went: { rows, ticked, done }, more, again, close, change }:
     <div className="after">
       <header>
         {good.length > 0 && <Line name="check" size={24} />}
-        <h2 id="reviewing">{good.length ? `Published ${good.length}` : "Nothing was published"}</h2>
+        <h2 id="reviewing">
+          {good.length ? `Published ${good.length}` : done.some((d) => d.unsure) ? "It stopped before it was over" : "Nothing was published"}
+        </h2>
       </header>
       <div className="all-of-it">
         <ul className="gone-to">

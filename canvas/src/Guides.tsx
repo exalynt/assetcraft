@@ -2,7 +2,7 @@
  * Over the picture in the editor: its layers, to pick one that's behind another, and a grid with a point on both axes for the one that's picked. They're as
  * large as the rest of the page at any zoom.
  */
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { turn, useGuides } from "./guides.ts";
 import { choose } from "./editor.ts";
 import { ticksOf } from "./grid.ts";
@@ -21,36 +21,40 @@ type Of = { id: string; played: Played };
 const pickedLayer = (picked: Picked | null, scene: boolean) =>
   !picked ? null : scene ? (picked.key ?? `+${picked.asset}`) : picked.piece?.startsWith("cue:") ? null : (picked.piece ?? "");
 
-export function GuideTools({ id, played }: Of) {
+/* `children` are the tools beside these. */
+export function GuideTools({ id, played, children }: Of & { children: ReactNode }) {
   const { grid, layers } = useGuides();
   const scene = id.startsWith("scene:");
   const all = layersOf((scene && !played.script ? played.still : played.script?.tracks) ?? played.still ?? [], scene);
   const several = all.length > 1;
   return (
     <div className="guides">
-      <div role="group" aria-label="Show with the picture" className="guide-tools">
-        {several && (
+      <div className="guide-bar">
+        {children}
+        <div role="group" aria-label="Show with the picture" className="guide-tools">
+          {several && (
+            <button
+              type="button"
+              className="tool square"
+              aria-label="Layers"
+              aria-pressed={layers}
+              data-tip={layers ? "Hide the layers" : "Show the layers"}
+              onClick={() => turn("layers")}
+            >
+              <Line name="state" size={19} />
+            </button>
+          )}
           <button
             type="button"
             className="tool square"
-            aria-label="Layers"
-            aria-pressed={layers}
-            data-tip={layers ? "Hide the layers" : "Show the layers"}
-            onClick={() => turn("layers")}
+            aria-label="Grid"
+            aria-pressed={grid}
+            data-tip={grid ? "Hide the grid" : "Show the grid, with X and Y to drag"}
+            onClick={() => turn("grid")}
           >
-            <Line name="state" size={19} />
+            <Line name="grid" size={19} />
           </button>
-        )}
-        <button
-          type="button"
-          className="tool square"
-          aria-label="Grid"
-          aria-pressed={grid}
-          data-tip={grid ? "Hide the grid" : "Show the grid, with X and Y to drag"}
-          onClick={() => turn("grid")}
-        >
-          <Line name="grid" size={19} />
-        </button>
+        </div>
       </div>
       {several && layers && <Layers id={id} played={played} layers={all} />}
     </div>

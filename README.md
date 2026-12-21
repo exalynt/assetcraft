@@ -306,6 +306,7 @@ with each effect and sound on a line under them:
 - **Drag a moment itself**, such as *hit*, and all that waits for it goes along, in every state and scene.
 - **Drag an effect in the picture** to where it should be, use the arrow keys, or type its X and Y. One that follows a spot on the body still goes where that goes, as far from it as you put it.
 - **Go from frame to frame** with the buttons beside Play, or with the comma and the period.
+- **Zoom in** with the buttons at the top right or with Ctrl and the wheel, to see where each pixel goes. Drag the picture to move it, and *Fit* shows all of it again.
 - **Pick any layer** in the list beside the picture, or click the same spot again for what's behind. The grid has numbers for X and Y, and a point on each to drag.
 - **Set how loud a sound is**, and play it all with Space.
 

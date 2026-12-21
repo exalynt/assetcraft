@@ -119,6 +119,21 @@ def handler(canvas, hosts):
                 last = stamp
                 time.sleep(LOOK)
 
+        def tell(self, steps):
+            """Each of these as it comes, on a line of its own. All of them are done, also when the page is closed before that."""
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.close_connection = there = True
+            for step in steps:
+                try:
+                    if there:
+                        self.wfile.write(json.dumps(step).encode() + b"\n")
+                except ConnectionError:
+                    there = False
+
         def do_POST(self):
             if not self.ours() or self.headers.get("Content-Type") != "application/json":
                 return self.refuse(403, "This is only for the canvas's own page.")
@@ -167,13 +182,13 @@ def handler(canvas, hosts):
             self.refuse(404, "There's nothing like that to do.")
 
         def publish(self, body):
-            """Publishes each version that was picked, by its asset, and says what came of it."""
+            """Publishes each version that was picked, by its asset, and says what comes of each as it goes."""
             picks, game = body.get("picks"), canvas.now()[0]
             if not isinstance(picks, list) or not picks or not all(isinstance(p, dict) for p in picks):
                 return self.refuse(400, "It needs what's picked.")
             if picked(game, picks) is None:
                 return self.refuse(404, "One of those isn't there anymore, so nothing was published.")
-            self.answer({"ok": True, "done": list(publish(canvas.run, canvas.root, game, picks))})
+            self.tell(publish(canvas.run, canvas.root, game, picks))
 
         def state(self, body):
             """Plays a state with what's being tried in it, or writes that in its object's doc."""

@@ -80,6 +80,7 @@ The editor is over all of the canvas, with one shell in `Editor.tsx` for a scene
 frames of its first piece, each as wide as the others, and a scene's by its seconds. It changes things with `tryOut`, as the canvas does. What `saving.ts` says goes in a doc, which is
 all of a state's pieces and where a scene's objects start, is written at once, and Undo writes the old value back. What else is tried in a scene is never written.
 `Guides.tsx` is what's over the picture there: the layers, and a grid with a point on each axis, by `grid.ts`. What of it is shown is in the browser, by `guides.ts`.
+How large the picture is there, and what's in the middle of it, is `zoom.ts`, with no React in it, and `Viewer.tsx` zooms and moves it.
 A piece that follows a spot is moved by its `offset`, and any other by `at`, which `placeOf` in `scene.ts` says.
 When something happens in a scene is only looked at there, since its script ties it all together. The page knows the types of assets, and the collections and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
 so change those together. What's built is committed, since installing assetcraft builds nothing.

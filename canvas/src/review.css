@@ -288,6 +288,52 @@ dialog.review::backdrop {
   white-space: nowrap;
 }
 
+/* ---- while it's published: in place of each one's tick, and under what the footer says */
+.what-of :is(.spin, .is-done, .is-failed) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.is-done,
+.is-failed {
+  display: grid;
+  place-items: center;
+  color: #7ee0bd;
+}
+.is-failed {
+  border: 2px solid var(--orange);
+  border-radius: 50%;
+  color: var(--orange);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+.going {
+  display: grid;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.going progress {
+  width: 100%;
+  max-width: 420px;
+  height: 6px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 3px;
+  background: var(--line);
+}
+.going progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.going progress::-webkit-progress-value {
+  background: #3fae88;
+  transition: width 0.2s;
+}
+.going progress::-moz-progress-bar {
+  background: #3fae88;
+}
+
 /* ---- what came of it */
 .all-of-it {
   min-height: 0;

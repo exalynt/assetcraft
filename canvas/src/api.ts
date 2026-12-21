@@ -11,10 +11,8 @@ async function get<T>(path: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-async function post<T = Said>(path: string, body: unknown): Promise<T> {
-  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  return r.json() as Promise<T>;
-}
+const ask = (path: string, body: unknown) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const post = async <T = Said>(path: string, body: unknown) => (await ask(path, body)).json() as Promise<T>;
 
 export const getGame = () => get<Game>("/api/game");
 export const getSaved = () => get<Saved>("/api/layout");
@@ -23,10 +21,43 @@ export const save = (saved: Saved) => post("/api/layout", saved);
 export type Version = { asset: string; item: string | null };
 /*
  * What came of publishing one: where the project's copies are, and those that were left as they are, `changed` since they were put there or `taken`
- * by another file. `said` is what else is wrong.
+ * by another file. `said` is what else is wrong. It's `unsure` when assetcraft stopped answering before it said.
  */
-export type Done = { asset: string; ok: boolean; to: string[]; left: Record<string, "changed" | "taken">; said: string };
-export const publish = (picks: Version[]) => post<{ ok: true; done: Done[] } | Refused>("/api/publish", { picks });
+export type Done = { asset: string; ok: boolean; to: string[]; left: Record<string, "changed" | "taken">; said: string; unsure?: boolean };
+/* What it says while it publishes: that it begins with one, and then what came of that. */
+export type Step = { asset: string; doing: true } | Done;
+
+/* Each whole line, as soon as it's here. */
+async function* linesOf(r: Response): AsyncGenerator<string> {
+  const [reader, text] = [r.body!.getReader(), new TextDecoder()];
+  let rest = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const lines = (rest + text.decode(value, { stream: true })).split("\n");
+    rest = lines.pop()!;
+    yield* lines;
+  }
+}
+
+/* Publishes these one by one, and calls `tell` with each step. What it never got to hear of is unsure. */
+export async function publish(picks: Version[], tell: (step: Step) => void): Promise<{ ok: true; done: Done[] } | Refused> {
+  const r = await ask("/api/publish", { picks });
+  if (!r.ok) return r.json() as Promise<Refused>;
+  const done: Done[] = [];
+  try {
+    for await (const line of linesOf(r)) {
+      const step = JSON.parse(line) as Step;
+      if (!("doing" in step)) done.push(step);
+      tell(step);
+    }
+  } catch {
+    // It stopped in the middle. What's missing is said below.
+  }
+  const heard = new Set(done.map((d) => d.asset));
+  const unsure = picks.filter((p) => !heard.has(p.asset)).map(({ asset }): Done => ({ asset, ok: false, to: [], left: {}, said: "", unsure: true }));
+  return { ok: true, done: [...done, ...unsure] };
+}
 /* Put the project's copy in the place of what's there, which is lost. */
 export const replace = (asset: string) => post<({ ok: true } & Omit<Done, "asset" | "ok">) | Refused>("/api/replace", { asset });
 /* Only this version, or all of an asset's drafts. */

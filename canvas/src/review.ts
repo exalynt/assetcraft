@@ -2,7 +2,7 @@
  * What has changed since it was published, and what's picked of it in the review. None of it knows about React or the page. What's
  * picked is published by assetcraft/canvas/review.py.
  */
-import type { Done, Version } from "./api.ts";
+import type { Done, Step, Version } from "./api.ts";
 import { isState } from "./layout.ts";
 import type { Asset, Entry, Game, GameObject, Scene, State, Stood } from "./types.ts";
 
@@ -90,6 +90,18 @@ export function footOf(rows: Row[], chosen: Chosen): string {
   return on.length < rows.length ? "What you don't tick stays a draft." : "";
 }
 
+/* How far each of them is while they're published, by the asset's ID. What isn't in it has to wait. */
+export type Steps = Record<string, "doing" | "done" | "failed">;
+export const after = (steps: Steps, step: Step): Steps => ({ ...steps, [step.asset]: "doing" in step ? "doing" : step.ok ? "done" : "failed" });
+
+/* The one that's being published, and how many are behind it. */
+export function goingOf(ticked: Row[], steps: Steps): { says: string; past: number } {
+  const past = ticked.filter((r) => ["done", "failed"].includes(steps[r.asset.id])).length;
+  const one = ticked.find((r) => steps[r.asset.id] === "doing");
+  if (!one) return { says: "Publishing…", past };
+  return { says: `Publishing ${one.asset.name}${ticked.length > 1 ? `, ${past + 1} of ${ticked.length}` : "…"}`, past };
+}
+
 /* Something that's left to do after publishing. `replace` is the asset whose copy the user can have replaced. */
 export type Left = { title: string; says: string; path?: string; replace?: string };
 
@@ -97,7 +109,9 @@ export function leftOf(rows: Row[], done: Done[]): Left[] {
   const name = (d: Done) => rows.find((r) => r.asset.id === d.asset)?.asset.name ?? d.asset;
   const went = done.filter((d) => d.ok);
   const missing = went.filter((d) => !d.to.length && !Object.keys(d.left).length && !d.said).map(name);
+  const unsure = done.filter((d) => d.unsure).map(name);
   const each = done.flatMap((d): Left[] => {
+    if (d.unsure) return [];
     if (!d.ok) return [{ title: `${name(d)} wasn't published`, says: d.said }];
     if (d.said) return [{ title: `${name(d)} isn't in your game yet`, says: d.said }];
     const left = Object.keys(d.left);
@@ -108,6 +122,11 @@ export function leftOf(rows: Row[], done: Done[]): Left[] {
       : "Your game has another file there, so that was left as it is. Replacing it deletes that file.";
     return [{ title: `${name(d)} isn't in your game yet`, says, path: left.join(", "), replace: d.asset }];
   });
+  if (unsure.length)
+    each.unshift({
+      title: `${list(unsure)} may not be published`,
+      says: "assetcraft stopped answering before it was over. Run `assetcraft canvas` again: what wasn't published is still in the review.",
+    });
   if (missing.length)
     each.push({
       title: `Your game has no copy of ${list(missing)}`,

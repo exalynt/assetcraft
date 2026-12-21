@@ -1,5 +1,5 @@
 /* The picture of a scene, a state or an asset at a moment, on the canvas and in the editor. What's in it can be picked, and what its doc says the place of can be moved. */
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { areaOf, draw, hereOf, imageOf, solidOf, type Here } from "./pictures.ts";
 import { layerOf, nextOf, pointed, type Area, type Cell } from "./player.ts";
 import { canMove, cellsNow, drag, drop, nudge, pause, pick, play, useScene, type Picked } from "./scene.ts";
@@ -48,7 +48,8 @@ export function Screen({ id, name, size, active, moves, view = size, origin = HE
   const [left, top] = origin;
   const scene = id.startsWith("scene:");
 
-  useEffect(() => {
+  // Before it's shown, since at another size the canvas is empty until it's drawn again.
+  useLayoutEffect(() => {
     const ctx = canvas.current!.getContext("2d")!;
     let frame = 0;
     let drawn = "";

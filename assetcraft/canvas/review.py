@@ -22,8 +22,9 @@ def picked(game, picks):
 
 
 def publish(run, root, game, picks):
-    """One by one, so that one that can't be published doesn't keep the others from it."""
+    """One by one, so that one that can't be published doesn't keep the others from it. It says when each begins, and what came of it."""
     for asset, what in picked(game, picks):
+        yield {"asset": asset["id"], "doing": True}
         line = ("publish", what, "--kind", asset["kind"])
         said = run(*line)
         kept = ""

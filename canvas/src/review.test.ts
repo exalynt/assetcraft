@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Done } from "./api.ts";
 import { asset, game, showing, state } from "./bog.ts";
 import { entriesOf, scenesOf } from "./layout.ts";
-import { canTick, foldersOf, footOf, isTicked, leftOf, rowsOf, toReview, versionsOf, type Chosen, type Of } from "./review.ts";
+import { after, canTick, foldersOf, footOf, goingOf, isTicked, leftOf, rowsOf, toReview, versionsOf, type Chosen, type Of, type Steps } from "./review.ts";
 import type { Asset } from "./types.ts";
 
 const JUMP = asset("toad", "jump", "animation", ["published", "jump-sheet.webp"], 64, 8);
@@ -88,6 +88,23 @@ describe("what's ticked", () => {
   });
 });
 
+describe("while it's published", () => {
+  const ticked = rows(null).filter((r) => [JUMP, IMP, SPLASH].includes(r.asset));
+  const came = (a: Asset, ok: boolean): Done => ({ asset: a.id, ok, to: [], left: {}, said: "" });
+  it("says which one it's at, and how many there are", () => {
+    let steps: Steps = {};
+    expect(goingOf(ticked, steps)).toEqual({ says: "Publishing…", past: 0 });
+    steps = after(steps, { asset: IMP.id, doing: true });
+    expect(goingOf(ticked, steps)).toEqual({ says: "Publishing imp, 1 of 3", past: 0 });
+    steps = after(after(steps, came(IMP, false)), { asset: JUMP.id, doing: true });
+    expect(steps).toEqual({ [IMP.id]: "failed", [JUMP.id]: "doing" });
+    expect(goingOf(ticked, steps)).toEqual({ says: "Publishing jump, 2 of 3", past: 1 });
+  });
+  it("counts nothing when there's only one", () => {
+    expect(goingOf(ticked.slice(0, 1), { [JUMP.id]: "doing" }).says).toBe("Publishing jump…");
+  });
+});
+
 describe("what's left after publishing", () => {
   const done = (a: Asset, more: Partial<Done> = {}): Done => ({ asset: a.id, ok: true, to: [`art/${a.object}/${a.name}.webp`], left: {}, said: "", ...more });
   const left = (...all: Done[]) => leftOf(rows(null), all).map((l) => [l.title, l.replace]);
@@ -99,6 +116,9 @@ describe("what's left after publishing", () => {
   });
   it("is what wasn't published, and then there's nothing to share", () => {
     expect(left(done(JUMP, { ok: false, said: "No." }))).toEqual([["jump wasn't published", undefined]]);
+  });
+  it("is to look again at what assetcraft never answered about", () => {
+    expect(left(done(IMP), done(JUMP, { ok: false, unsure: true }))[0]).toEqual(["jump may not be published", undefined]);
   });
   it("is to say where the copies go when nothing does", () => {
     expect(left(done(JUMP, { to: [] }), done(IMP, { to: [] }))[0]).toEqual(["Your game has no copy of jump and imp", undefined]);

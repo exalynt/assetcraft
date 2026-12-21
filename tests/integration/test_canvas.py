@@ -1,6 +1,8 @@
 """`assetcraft canvas`, asked as its page asks it."""
+import http.client
 import json
 import subprocess
+import time
 import urllib.error
 import urllib.request
 
@@ -26,6 +28,13 @@ class Open:
         ask = urllib.request.Request(self.url + path, json.dumps(body).encode(), {"Content-Type": "application/json", **headers})
         with urllib.request.urlopen(ask, timeout=60) as r:
             return json.loads(r.read())
+
+    def publish(self, body):
+        """What came of each, once it's all over."""
+        ask = urllib.request.Request(self.url + "/api/publish", json.dumps(body).encode(), {"Content-Type": "application/json"})
+        with urllib.request.urlopen(ask, timeout=60) as r:
+            self.steps = [json.loads(line) for line in r]
+        return [s for s in self.steps if "doing" not in s]
 
     def assets(self):
         return {f"{a['object']}/{a['name']}": a for a in json.loads(self.get("/api/game"))["assets"]}
@@ -101,8 +110,8 @@ def picks(canvas, **versions):
 
 def test_what_is_picked_is_published_into_the_game(canvas, game):
     assert canvas.assets()["robot/robot"]["to"] == "art/robot/robot"
-    said = canvas.post("/api/publish", picks(canvas, robot=1, beep=0, slide=0))
-    assert [(d["asset"], d["ok"], d["to"], d["left"], d["said"]) for d in said["done"]] == [
+    done = canvas.publish(picks(canvas, robot=1, beep=0, slide=0))
+    assert [(d["asset"], d["ok"], d["to"], d["left"], d["said"]) for d in done] == [
         ("robot/robot/sprite", True, ["art/robot/robot.png"], {}, ""), ("robot/beep/sfx", True, ["art/robot/beep.mp3"], {}, ""),
         ("robot/slide/animation", True, ["art/robot/slide.webp"], {}, "")]
     assert (game.root / "art/robot/robot.png").is_file() and set(game.states().values()) == {"published"}
@@ -111,7 +120,7 @@ def test_what_is_picked_is_published_into_the_game(canvas, game):
 
 def test_a_copy_that_cannot_be_had_back_stays_until_it_is_replaced(canvas, game):
     game.write("art/robot/robot.png", "mine")
-    robot, beep = canvas.post("/api/publish", picks(canvas, robot=0, beep=0))["done"]
+    robot, beep = canvas.publish(picks(canvas, robot=0, beep=0))
     assert (robot["ok"], robot["to"], robot["left"]) == (True, [], {"art/robot/robot.png": "taken"}) and beep["to"] == ["art/robot/beep.mp3"]
     assert game.read("art/robot/robot.png") == "mine" and game.states()["robot/robot"] == "published"
     said = canvas.post("/api/replace", {"asset": robot["asset"]})
@@ -121,9 +130,29 @@ def test_a_copy_that_cannot_be_had_back_stays_until_it_is_replaced(canvas, game)
 
 def test_what_cannot_be_published_says_why_and_the_rest_is(canvas, game):
     game.write(".assetcraft/published/robot/beep.mp3", "mine")
-    robot, beep = canvas.post("/api/publish", picks(canvas, beep=0, robot=0))["done"]
+    robot, beep = canvas.publish(picks(canvas, beep=0, robot=0))
     assert robot["ok"] and not beep["ok"] and "changed by hand" in beep["said"]
     assert (game.states()["robot/robot"], game.states()["robot/beep"]) == ("published", "draft")
+
+
+def test_it_says_when_each_begins_and_what_came_of_it(canvas):
+    canvas.publish(picks(canvas, beep=0, robot=0))
+    assert [(s["asset"], s.get("doing"), s.get("ok")) for s in canvas.steps] == [
+        ("robot/robot/sprite", True, None), ("robot/robot/sprite", None, True), ("robot/beep/sfx", True, None), ("robot/beep/sfx", None, True)]
+
+
+def test_all_of_it_is_published_when_the_page_is_closed_before_that(canvas, game):
+    body = json.dumps(picks(canvas, robot=0, beep=0, slide=0)).encode()
+    page = http.client.HTTPConnection(canvas.url.split("//")[1], timeout=20)
+    page.request("POST", "/api/publish", body, {"Content-Type": "application/json"})
+    answer = page.getresponse()
+    assert "doing" in json.loads(answer.readline())
+    answer.close()
+    page.close()
+    until = time.monotonic() + 30
+    while set(game.states().values()) != {"published"} and time.monotonic() < until:
+        time.sleep(0.2)
+    assert set(game.states().values()) == {"published"}
 
 
 def test_nothing_is_published_when_one_of_them_is_gone(canvas, game):

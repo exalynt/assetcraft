@@ -20,8 +20,14 @@
   border-radius: 10px;
   background: var(--raised);
 }
+.guide-bar {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
 .guide-tools {
   flex: none;
+  align-items: center;
   display: flex;
   gap: 2px;
   padding: 2px;
