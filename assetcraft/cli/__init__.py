@@ -19,13 +19,13 @@ OWN = {
     "parts": "move the parts of one picture, without a GPU",
     "overlay": "put your own art on a character, so it moves with its animations",
     "sequence": "put sprites, animations, effects and loose parts on one timeline",
-    "scene": "look at a part of the game with its objects in it, and say where they stand",
+    "scene": "look at a part of the project with its objects in it, and say where they stand",
     "backdrop": "make a background repeat sideways, and watch its layers go by",
     "ui": "a button's states, panels that stretch, and a shine, from one drawing",
     "loop": "make music or ambience repeat without a gap",
     "level": "say how loud sounds are, or make a copy louder or quieter",
-    "canvas": "see all of the game's assets beside each other, in the browser",
-    "accept": "put a finished one in the game, and clear its other versions away",
+    "canvas": "see all of the project's assets beside each other, in the browser",
+    "accept": "put a finished one in the project, and clear its other versions away",
     "clean": "throw drafts away, and clear what ComfyUI keeps",
 }
 

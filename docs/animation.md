@@ -55,7 +55,7 @@ Tried, and left out:
 
 ## Effects on a sprite
 
-`assetcraft effect --on` gives pixelfx the game's sprite where it expects its own
+`assetcraft effect --on` gives pixelfx the project's sprite where it expects its own
 character. pixelfx's own tool can't take one, so `on_sprite.mjs` runs the effect,
 with the same limits on what it can read and write.
 
@@ -64,10 +64,10 @@ with the same limits on what it can read and write.
 - **Never scaled.** Making the effect bigger would give it other pixels than the
   sprite's. So what an effect draws at a fixed size stays small on a big sprite.
 
-## Effects of the game's own
+## Effects of the project's own
 
 One is a file of code, `.assetcraft/assets/<object>/<effect>.js`, and not in pixelfx's folder, so
-a new pixelfx can replace the old one, and the code is kept with the game.
+a new pixelfx can replace the old one, and the code is kept with the project.
 
 - **Run in a copy.** pixelfx's tools only run what's in their own `src/fx`, and an
   effect imports `../../core/index.js` from there. So `pixelfx.py` copies `src` and

@@ -4,8 +4,8 @@
   assetcraft ui panel panel.png --name menu/panel         a panel, a frame or a bar, which stretches to any size
   assetcraft ui shine logo.png --name menu/logo-shine     light runs over it, as a sheet and an animation
 
-What stretches has corners that never change, and one column and one row between them that repeat, so no pixel is ever scaled. Each game engine
-calls it nine-slice.
+What stretches has corners that never change, and one column and one row between them that repeat, so no pixel is ever scaled. Engines
+call it nine-slice.
 """
 import argparse
 import re

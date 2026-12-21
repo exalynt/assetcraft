@@ -181,7 +181,7 @@ def show_asset(root, x):
     for path in d.get("drafts", []):
         print("  draft:", path)
     if x.accepted:
-        print("  in the game:", ", ".join(d["game"]))
+        print("  in the project:", ", ".join(d["game"]))
         for step in d["made"]:
             print("  made with:", json.dumps(step))
         if x.kind in ("animation", "overlay", "sequence"):

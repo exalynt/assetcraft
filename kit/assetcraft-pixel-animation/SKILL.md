@@ -1,6 +1,6 @@
 ---
 name: assetcraft-pixel-animation
-description: Animate a pixel-art character or object from one sprite with Wan 2.2 in ComfyUI, free on the user's own GPU - attacks, walks, flying, turns, waves, jumps, hits, deaths - then clean it to true pixels at a standard frame size, time it, touch up its pixels (in Aseprite, if it's there), put other art on it that moves along, take parts off it, put several things on one timeline, and export the game's sheet. Use whenever the user wants a sprite to move, wants a change to an animation, wants something added to an animated character that moves with it (clothes, gear, marks, damage), wants something to come off, fall, spill, break or scatter, or wants an animated character that doesn't exist yet (assetcraft-pixel-generation draws its starting pose first). For explosions, dust and magic on their own, use assetcraft-pixel-effects.
+description: Animate a pixel-art character or object from one sprite with Wan 2.2 in ComfyUI, free on the user's own GPU - attacks, walks, flying, turns, waves, jumps, hits, deaths - then clean it to true pixels at a standard frame size, time it, touch up its pixels (in Aseprite, if it's there), put other art on it that moves along, take parts off it, put several things on one timeline, and export its sprite sheet. Use whenever the user wants a sprite to move, wants a change to an animation, wants something added to an animated character that moves with it (clothes, gear, marks, damage), wants something to come off, fall, spill, break or scatter, or wants an animated character that doesn't exist yet (assetcraft-pixel-generation draws its starting pose first). For explosions, dust and magic on their own, use assetcraft-pixel-effects.
 ---
 
 # Animating pixel art with Wan
@@ -8,7 +8,7 @@ description: Animate a pixel-art character or object from one sprite with Wan 2.
 One sprite goes in, and one short animation comes out, in about 30 to 60 seconds.
 
 ```bash
-# Run it in the game's repository.
+# Run it in the project's repository.
 assetcraft animate make .assetcraft/assets/troll/troll.png --name troll/club --kind attack --facing left \
   --character "A big green troll with a wooden club in its right hand, brown trousers and bare feet" \
   --does "It swings the club up high behind its head, holds it there, then smashes it down on the ground in front of it, then straightens up"
@@ -22,7 +22,7 @@ assetcraft overlay troll/hat --attach hat.png --at 63,45     # only when the use
 assetcraft sequence .assetcraft/assets/troll/drops-club.yaml            # only when the user asks: sprites, animations, effects and loose parts on one timeline
 ```
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole game, its level or other groups, and the object itself say about how things look, move and sound. Its `move` says how things move here, its `look` is the `--character`, and its `never` what to leave out. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other groups, and the object itself say about how things look, move and sound. Its `move` says how things move here, its `look` is the `--character`, and its `never` what to leave out. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## What the user wants
 
@@ -34,7 +34,7 @@ assetcraft sequence .assetcraft/assets/troll/drops-club.yaml            # only w
 
 ## The steps
 
-1. **The starting pose.** If the game has the character, use its own sprite: `--crop x,y,w,h` takes one frame out of a sheet. If there's none, draw one with `assetcraft-pixel-generation`, and let the user pick it before animating. Every movement of a character comes from that one picture.
+1. **The starting pose.** If the project has the character, use its own sprite: `--crop x,y,w,h` takes one frame out of a sheet. If there's none, draw one with `assetcraft-pixel-generation`, and let the user pick it before animating. Every movement of a character comes from that one picture.
 2. **Make one clip** with `make`. Tell the user what's being made, and that ComfyUI shows its progress in its Logs panel (Ctrl+`), if they want to watch.
 3. **Look at `frames.png`**, at the path it prints: every frame with its number, and the kept ones in red. Check that the movement is complete, nothing is broken or missing, and the holds are on the right poses. Act on any warning it prints.
 4. **Fix what's wrong with the smallest step that does it:**
@@ -43,7 +43,7 @@ assetcraft sequence .assetcraft/assets/troll/drops-club.yaml            # only w
    - A few wrong pixels: `touchup`, as below.
    - A wrong movement: `again` with a clearer `--does`. Change the seed only when the words are already right. After two tries that fail the same way, show the user the best and say what's wrong.
 5. **Show it**: a link to the animation and one to its sheet, and a sentence on anything that still isn't right. You only see still frames, so the user judges the motion.
-6. **Into the game** once they approve: `assetcraft accept` writes the same sheet there, prints each frame's duration for `anims.create`, and keeps every drawing, so it can still be changed later. Never change a game's art before that.
+6. **Into the project** once they approve: `assetcraft accept` writes the same sheet there, prints each frame's duration for `anims.create`, and keeps every drawing, so it can still be changed later. Never change a project's art before that.
 
 ## Asking for a movement
 
@@ -52,11 +52,11 @@ assetcraft sequence .assetcraft/assets/troll/drops-club.yaml            # only w
 - One movement to a clip is safest. "Lifts its arm, waves twice, lowers it" in 25 frames only lifted and lowered the arm. For more than that, try 33 frames and `--strong`.
 - `--does` says the whole movement in order, in plain words, with where each thing goes: "up high behind its head, holds it there, then straight down onto the ground in front of it".
 - `--character` names each part that must stay, and which hand holds what. Use the same words for all of its movements.
-- A walk is "in place, like on a treadmill". The game moves it.
+- A walk is "in place, like on a treadmill". The code moves it.
 - Don't name fire, rockets or smoke, not even for something that flies, or Wan draws them. Add them with `fx` if they're asked for.
 - To start from another animation's pose, give `make` a frame of it: `goblin/turn@24` starts a side-on walk from the end of a turn, so he keeps his proportions.
 - For something thrown or dropped, add `--pieces`, or the cleanup takes it for a stray bit.
-- For something that comes off the character and has to stay itself, don't have Wan draw it coming off. Take it off the sprite first with `assetcraft parts cut`, below, give `make` the picture of the rest, and put the piece back in with `assetcraft sequence`, or have the game move it.
+- For something that comes off the character and has to stay itself, don't have Wan draw it coming off. Take it off the sprite first with `assetcraft parts cut`, below, give `make` the picture of the rest, and put the piece back in with `assetcraft sequence`, or have the code move it.
 - Timing: an attack keeps about 12 drawings, with the wind-up and the hit held about 280 ms each and at most one drawing between them. A loop keeps 8. `--drawings` changes it.
 
 ## Standard sizes
@@ -64,20 +64,20 @@ assetcraft sequence .assetcraft/assets/troll/drops-club.yaml            # only w
 - `--size` is the finished frame: 32, 48, 64, 96, 128 (the default), 192 or 256 square. Use one size for all of a character's movements, with room for the widest swing. If it says `CUT OFF`, make it again one size up.
 - The sprite goes in pixel for pixel, and stands on the same line in every frame. Nothing is ever scaled or turned afterwards. Every pixel is solid or empty, in one of the sprite's own colors, 40 at most.
 - Wan works on about 640x640. At 768x768 the character flashed dark and bright. At 256 a pixel is only 2 of the video's, which hasn't been tried, so expect more to clean up.
-- One pixel size in a game: check the sizes of its other art first.
+- One pixel size in a project: check the sizes of its other art first.
 
 ## Facing both ways
 
-Make every movement facing the same way, and let the game mirror it for the other. Never run `make` again for the other side: it takes as long, and the character comes out different. Nearly every engine can flip a sprite as it draws it, at no cost and with no more files, and that covers the still picture and all of its animations. In Phaser 4, for example, it's `sprite.setFlipX(true)`. Check how the game's own engine does it.
+Make every movement facing the same way, and let the code mirror it for the other. Never run `make` again for the other side: it takes as long, and the character comes out different. Nearly every engine can flip a sprite as it draws it, at no cost and with no more files, and that covers the still picture and all of its animations. In Phaser 4, for example, it's `sprite.setFlipX(true)`. Check how the project's own engine does it.
 
 - Flip each frame in its place, around its middle. Flipping a whole sheet also reverses the order of its frames.
 - An effect is a sheet of its own, so flip it too, around its origin. Its `x` in the character's frame becomes the frame's width minus `x`.
-- Flipping the picture often leaves the rest where it was: an off-center hitbox, or the point a shot comes from. Check those in the game, and mirror them as well.
+- Flipping the picture often leaves the rest where it was: an off-center hitbox, or the point a shot comes from. Check those in the code, and mirror them as well.
 - Lettering reads backward, what's in one hand moves to the other, and light from one side comes from the other. Most games accept the last two. Tell the user if the character has lettering, or anything else that has to stay on its side.
 
 ## Overlays: art that moves with the character
 
-`assetcraft overlay` takes any art, drawn once for the starting sprite, and makes it move with the body through all of the character's animations. It needs no GPU, and takes a few seconds for each. The game draws the result on top, so the animations don't change. What it's for is up to the user: clothes, gear, dirt, damage, team colors. Never make another version of a character with `make` for something an overlay can do.
+`assetcraft overlay` takes any art, drawn once for the starting sprite, and makes it move with the body through all of the character's animations. It needs no GPU, and takes a few seconds for each. The code draws the result on top, so the animations don't change. What it's for is up to the user: clothes, gear, dirt, damage, team colors. Never make another version of a character with `make` for something an overlay can do.
 
 ```bash
 assetcraft overlay troll                                            # where its start.png is, to draw over
@@ -91,10 +91,10 @@ assetcraft overlay troll                                            # makes them
 
 - **`--paint`** is for what lies flat on the body. Draw it on a copy of `start.png`, or on an empty picture of the same size, so it can also come from the user. With Aseprite's MCP, open `start.png` as one layer, draw on another, and export only that one. Shade it as the sprite is shaded there.
 - **`--attach`** is for what sticks out. `--at` is the spot of `start.png` it sits on, and `--grip` the pixel of the item that goes there: the middle of its bottom, unless you say. An item drawn in place over `start.png` needs no `--grip`. `--behind` puts it behind the character, and `--upright` keeps it from tilting. Choose a spot that moves as the item should: a flag on a shoulder leans when the arm swings.
-- **`--point`** is for what the game makes itself, such as particles, a light or a held item. It writes `<character>-<overlay>.json`, with `x`, `y`, `turn` in degrees clockwise, and `seen`, for every frame of every movement. In a scene, `follows: troll.torch` keeps an effect on that spot.
+- **`--point`** is for what the code makes itself, such as particles, a light or a held item. It writes `<character>-<overlay>.json`, with `x`, `y`, `turn` in degrees clockwise, and `seen`, for every frame of every movement. In a scene, `follows: troll.torch` keeps an effect on that spot.
 - Keep to the sprite's pixel size, with every pixel solid or empty.
 - **Look at the page of each movement**, at the path it prints, and above all at frames it calls `TORN` or `OUT OF SIGHT`. Then show the user the moving previews, `<move>-<overlay>.webp`.
-- In the game, draw `<move>-<overlay>-sheet.webp` on top of the character, at the same place, flip and frame. Versions are one under the other, and it prints how to count them. An item that sticks out gets bigger frames with the character's in the middle, so line both up by their middles. In Phaser 4, for example, it's a second sprite whose frame is set from the first one's.
+- In the code, draw `<move>-<overlay>-sheet.webp` on top of the character, at the same place, flip and frame. Versions are one under the other, and it prints how to count them. An item that sticks out gets bigger frames with the character's in the middle, so line both up by their middles. In Phaser 4, for example, it's a second sprite whose frame is set from the first one's.
 
 **What it can't do.** Tell the user before making one that runs into these:
 
@@ -108,7 +108,7 @@ assetcraft overlay troll                                            # makes them
 
 ## When they like it, or it's finished
 
-`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the game, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the game yourself, or delete versions by hand.
+`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
 
 ## Touching up
 
@@ -132,7 +132,7 @@ With the MCP, `view_sprite`, `read_rows` and `render_onion_skin` are for looking
 
 Choose one with `assetcraft-pixel-effects` (`assetcraft effect list dust`), or write one with it when none fits. `--at` is the number in `frames.png` of the frame it starts on, usually the hit. `--pos` is where its origin goes, in the sprite's own pixels. `--behind` puts it behind the character, `--seconds` cuts it short, `--fade` then thins it out over that many more seconds instead of stopping it dead, and `--opts '{"light": 0}'` takes off the soft glow. If it goes past the sprite's frame, the preview gets a bigger standard square, and the character doesn't change.
 
-It stays a layer of its own. Both sheets leave it out, and `sheet` prints when and where it plays, and `assetcraft effect sheet` makes the game's file for it.
+It stays a layer of its own. Both sheets leave it out, and `sheet` prints when and where it plays, and `assetcraft effect sheet` makes the project's file for it.
 
 ## When Wan can't do it
 
@@ -180,7 +180,7 @@ motions:
 - To place joints and parts, enlarge the sprite 14 to 24 times, with a grid labeled every 5 pixels, and read the positions off it. Expect two or three rounds: stray bits in a moving frame are nearly always a shape that takes in a pixel of the part next to it.
 - Let shapes overlap at the joints, and run on under whatever is in front, so no gap opens as they turn.
 - It can't draw what the picture doesn't show: a hidden area is filled in plainly. Ask FLUX for a side or three-quarter view with the arms away from the body and the legs apart.
-- Set `stride` so that what `make` says the walk moves, times the frames a second, is the speed the game moves it at. Otherwise its feet slide.
+- Set `stride` so that what `make` says the walk moves, times the frames a second, is the speed the code moves it at. Otherwise its feet slide.
 - A new movement is a short function beside `walk`, and then every character can use it.
 
 ### Taking parts off a sprite
@@ -200,7 +200,7 @@ assetcraft parts cut dwarf.yaml --only lantern   # take just this off
 
 ## Sequences: several things on one timeline
 
-`assetcraft sequence` makes one animation and its sheet out of sprites, animations, effects, a game's own sheets and loose parts. Use it when things have to happen together or after each other: coins that fly out of a chest, a hat that falls off, a crate that breaks, a character that falls down and fades away. It needs no GPU, and takes a second or two.
+`assetcraft sequence` makes one animation and its sheet out of sprites, animations, effects, sheets the project has already and loose parts. Use it when things have to happen together or after each other: coins that fly out of a chest, a hat that falls off, a crate that breaks, a character that falls down and fades away. It needs no GPU, and takes a second or two.
 
 ```bash
 assetcraft sequence .assetcraft/assets/dwarf/drops-lantern.yaml   # writes .assetcraft/assets/<object>/<asset>.webp and <asset>-sheet.webp, for its name
@@ -219,7 +219,7 @@ things:                                   # back to front: what's later is in fr
 
 - `sprite`: a finished picture, or a frame such as `goblin/turn@24`.
 - `animation`: one made with `animate make`, with the timing it has. It holds its last drawing. `grounded: true` keeps its lowest pixel on the floor, for a fall that drifts, and not for a jump.
-- `effect`: one of pixelfx's, or the game's own, such as `slime/burst.js`, with `opts`, `start`, `seconds` and `fade_out` (`--fade`, in seconds). Its `pos` is its origin.
+- `effect`: one of pixelfx's, or the project's own, such as `slime/burst.js`, with `opts`, `start`, `seconds` and `fade_out` (`--fade`, in seconds). Its `pos` is its origin.
 - `sheet`: a sprite sheet, with `frame: 32` or `[w, h]`, and `use: [0, 7]` for some of its frames, `ms` for each one's length, `loop: true`, and `origin`, the pixel that goes at `pos` (default: its middle).
 - `chips`: a few pixels from anywhere on a picture. `chip: [2, 5]` is how big.
 
@@ -235,8 +235,8 @@ things:                                   # back to front: what's later is in fr
 **For the whole sequence:** `frames` is how long it is, when nothing in it ends. A frame is 62 ms, unless `ms` says. `ground` is the floor, at the first sprite's feet unless you say. `size` is the standard square, and the smallest that fits without it.
 
 - **Look at the page it prints**, with every frame numbered as `at` and `until` count them. Change one number, and run it again.
-- **In the game**, it says where the sprite's own frame is in the bigger one, so the sequence can take the sprite's place without a jump. It prints each drawing's duration, and the frames where things land, for sounds. Everything is in the one sheet, effects too.
+- **In the project**, it says where the sprite's own frame is in the bigger one, so the sequence can take the sprite's place without a jump. It prints each drawing's duration, and the frames where things land, for sounds. Everything is in the one sheet, effects too.
 - **Keep the `.yaml` and its pictures** until the sequence is accepted. It makes the same one again every time. After that, `assetcraft sequence dwarf/drops-lantern` puts them back to change.
-- **To only look at several things together**, such as two characters fighting, make a scene with `assetcraft-scenes`. A sequence is one animation that the game loads.
+- **To only look at several things together**, such as two characters fighting, make a scene with `assetcraft-scenes`. A sequence is one animation that the project loads.
 - **Nothing drawn in that belongs to the floor.** Some effects have a shadow under them, such as `pickups/coin-spin`, and it flies along when they're thrown. Erase it from the sheet first.
-- **What it can't do:** it places, throws and plays. What's thrown turns only by quarters, and doesn't hit anything but the floor. For a body that moves, use `make` first. If each time should be different, or things should bounce off the level, give the game the cut pictures and let it throw them.
+- **What it can't do:** it places, throws and plays. What's thrown turns only by quarters, and doesn't hit anything but the floor. For a body that moves, use `make` first. If each time should be different, or things should bounce off the level, give the code the cut pictures and let it throw them.

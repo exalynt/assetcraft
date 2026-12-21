@@ -337,7 +337,7 @@ def check(rig, motion, frames, poses):
             notes.append(f"something has come apart in frame {n + 1}")
     if motion == "walk":
         planted = [poses[i][0].foot["near"][0] - poses[i + 1][0].foot["near"][0] for i in range(len(poses) // 2)]
-        notes.append(f"moves {np.mean(planted):.1f} px a frame: the game has to move it as fast, or its feet slide")
+        notes.append(f"moves {np.mean(planted):.1f} px a frame: your code has to move it as fast, or its feet slide")
     return notes
 
 

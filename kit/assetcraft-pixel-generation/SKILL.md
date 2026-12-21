@@ -7,7 +7,7 @@ description: Make still pixel art for free on the user's own GPU through ComfyUI
 
 This is the first of three skills: **assetcraft-pixel-generation** draws the still picture, **assetcraft-pixel-animation** makes it move, and **assetcraft-pixel-effects** adds explosions, dust and the like. **assetcraft-pixel-ui** turns a drawing into buttons and panels. For what they sound like, there are **assetcraft-sound-effects**, **assetcraft-sound-voices** and **assetcraft-sound-music**.
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole game, its level or other groups, and the object itself say about how things look, move and sound. Put its `theme` and `look` in the prompt, give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other groups, and the object itself say about how things look, move and sound. Put its `theme` and `look` in the prompt, give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 It all runs on the user's own GPU, in their ComfyUI, on this computer unless `assetcraft connect` says where else. If `status` can't reach it, ask the user to start it, or where it is. `docs/comfyui.md` in the assetcraft repository has its setup and models. If another program, such as LM Studio, has a model on the GPU, ask before making anything (this needs about 12 GB); `unload` frees it.
 
@@ -33,7 +33,7 @@ assetcraft unload                                   # free the GPU now
 - Sprites: a square of 16, 24, 32, 48, 64, 96, 128, 192, 256, 384 or 512. `--size` puts the sprite in one, pixel for pixel, standing in the middle a sixteenth above the bottom, where every frame of its animations will stand.
 - Scenes: 320x180, 427x240 or 640x360, which `-w` makes from a picture of about 16:9, such as 1920x1088.
 - Buttons and panels are the exception. They stretch to any size: see `assetcraft-pixel-ui`.
-- One pixel size in a whole game: every sprite, background and effect is shown enlarged by the same whole number. Choose `--tall` from how tall the character is beside the others in the game, and then the frame that leaves room for its movements. Look at the sizes the game already uses first.
+- One pixel size in a whole project: every sprite, background and effect is shown enlarged by the same whole number. Choose `--tall` from how tall the character is beside the others in the project, and then the frame that leaves room for its movements. Look at the sizes the project already uses first.
 - Never scale or turn a finished sprite, and never leave pixels half clear. For another size, run `pixelate` again on the big picture.
 
 ## Where things go
@@ -42,11 +42,11 @@ assetcraft unload                                   # free the GPU now
 - Pictures are `<asset>-s<seed>.png`, and several at once also get `<asset>-choices.png`, with all of them side by side. `pixelate` and `cutout` write where `-o` says, so give them the same folder. `prompts.jsonl` there has what made each: the prompt, seed and size make the same output again.
 - Look at pictures yourself with Read, then show them to the user as markdown links relative to the workspace, which VS Code opens in a tab. For several, link the choices first.
 - When they've picked, accept that one, as below. For a sprite, that's the finished one from `pixelate`, and not the big picture.
-- To see one at its true size with the game's other things, such as a character in front of its background, put it in a scene: `assetcraft-scenes`.
+- To see one at its true size with the project's other things, such as a character in front of its background, put it in a scene: `assetcraft-scenes`.
 
 ## When they like it, or it's finished
 
-`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the game, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the game yourself, or delete versions by hand.
+`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
 
 ## Images
 
@@ -60,7 +60,7 @@ assetcraft unload                                   # free the GPU now
 
 ## A background in layers
 
-For a game that scrolls, or a title screen that drifts: 3 or 4 layers, each slower the farther away it is. A background that stands still is one picture.
+For a game or a page that scrolls, or a title screen that drifts: 3 or 4 layers, each slower the farther away it is. A background that stands still is one picture.
 
 1. **Draw each layer by itself, a fifth wider than it has to be**: `-W 2304 -H 1088`. The farthest is a whole picture. The others stand on a `plain flat magenta background`, since plants are green. Say where it is and how far it goes: "along the bottom third of the picture, from edge to edge". Two or three seeds of each.
 2. **`assetcraft backdrop repeat`** on the large picture. It keeps the stretch whose ends are most alike, 1920 wide, and makes it run on into itself. The cut is in the middle of what it writes, so look there with Read, at full size. Reeds, grass, roots and clouds hide it. A tree or a hill that's cut in half shows, and then another seed is the way. Drawing over the cut with `--ref` left specks around it in a test.
@@ -73,10 +73,10 @@ For a game that scrolls, or a title screen that drifts: 3 or 4 layers, each slow
 
 ## A character that will be animated
 
-- Ask for the whole body, standing, arms a little away from the body and legs apart, with nothing cut off, on a plain flat green background, facing the way it'll face in the game. A separately drawn side view comes out with other proportions, often shorter and wider, so never draw one to go with a front view.
-- If it has to face both left and right, draw it facing one way, and the game flips it for the other. Leave out lettering, which would read backward.
+- Ask for the whole body, standing, arms a little away from the body and legs apart, with nothing cut off, on a plain flat green background, facing the way it'll face where it's used. A separately drawn side view comes out with other proportions, often shorter and wider, so never draw one to go with a front view.
+- If it has to face both left and right, draw it facing one way, and the code flips it for the other. Leave out lettering, which would read backward.
 - Don't draw it again with other clothes, gear, dirt or damage. `assetcraft overlay` puts such art on all of its animations: see `assetcraft-pixel-animation`.
-- Make the big picture, let the user pick, and only then `pixelate --size`. If the game already has the character, use its own sprite and don't draw it again.
+- Make the big picture, let the user pick, and only then `pixelate --size`. If the project already has the character, use its own sprite and don't draw it again.
 
 ## Licenses
 

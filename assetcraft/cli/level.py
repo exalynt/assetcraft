@@ -3,8 +3,8 @@
   assetcraft level art/*.mp3                              how loud each one is, and its peak. It changes nothing
   assetcraft level .assetcraft/assets/swamp/splash-s2.mp3 --to -30   splash-s2-level.mp3, at that loudness
 
-Every sound, spoken line and piece of music made here comes out at LEVEL, so a game that plays two of them at the same volume hears them equally
-loud. How loud each one should be in the game is the game's to say. The scale is LUFS, where 0 is as loud as a file can be, and 6 less is clearly
+Every sound, spoken line and piece of music made here comes out at LEVEL, so two of them played at the same volume are equally loud.
+How loud each one should be is the project's to say. The scale is LUFS, where 0 is as loud as a file can be, and 6 less is clearly
 quieter. A sound effect goes by its loudest moment, or the silence after it would count. Speech and music go by all of it.
 """
 from pathlib import Path

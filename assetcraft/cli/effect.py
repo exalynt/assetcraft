@@ -1,6 +1,6 @@
-"""Find pixelfx's pixel-art effects, write new ones, look at them, and export them as sheets for a game.
+"""Find pixelfx's pixel-art effects, write new ones, look at them, and export them as sprite sheets.
 
-pixelfx is a fixed copy, in the folder that `where` prints. An effect of the game's own is .assetcraft/assets/<object>/<effect>.js, which `new`
+pixelfx is a fixed copy, in the folder that `where` prints. An effect of the project's own is .assetcraft/assets/<object>/<effect>.js, which `new`
 starts, and <object>/<effect>.js is its name wherever an effect goes. Their code runs in a Node that can only read those and write to a
 temporary folder, with no other programs.
 """
@@ -28,7 +28,7 @@ On = Annotated[str | None, typer.Option("--on", metavar="SPRITE", help="play it 
 @app.command("list", help="effects whose name, tags or description have these words")
 def list_command(
     words: Annotated[list[str] | None, typer.Argument(show_default=False)] = None,
-    on: Annotated[bool, typer.Option("--on", help="only those that can play on a sprite of the game's")] = False,
+    on: Annotated[bool, typer.Option("--on", help="only those that can play on a sprite of the project's")] = False,
 ):
     find(words or [], on)
 
@@ -38,7 +38,7 @@ def where_command(effect: Annotated[str | None, typer.Argument(help="such as pic
     where(effect)
 
 
-@app.command("new", help="start an effect of the game's own, in .assetcraft/assets/<object>/<effect>.js")
+@app.command("new", help="start an effect of the project's own, in .assetcraft/assets/<object>/<effect>.js")
 def new_command(
     name: Annotated[str, typer.Argument(help="<object>/<asset>, such as slime/burst", show_default=False)],
     loop: Annotated[bool, typer.Option("--loop", help="one that goes on, without a seam")] = False,
@@ -48,17 +48,17 @@ def new_command(
 
 @app.command("preview", help="a moving .webp and a sheet of stills, to look at and choose from")
 def preview(
-    effect: Annotated[list[str], typer.Argument(help="such as pickups/coin-spin, or slime/burst.js for the game's own", show_default=False)],
+    effect: Annotated[list[str], typer.Argument(help="such as pickups/coin-spin, or slime/burst.js for the project's own", show_default=False)],
     name: Annotated[str, typer.Option("--name", help="<object>/<asset>, such as robot/dust")],
     out: Annotated[str | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assetcraft/assets/<object>)")] = None,
-    bg: Annotated[str, typer.Option("--bg", help="a color, or a picture of the game to show it over")] = "#16141f",
+    bg: Annotated[str, typer.Option("--bg", help="a color, or a picture from the project to show it over")] = "#16141f",
     scale: Annotated[int, typer.Option("--scale", help="how many pixels of the preview one of the effect's takes")] = 3,
     opts: Opts = None, fps: Fps = 15, start: Start = 0, seconds: Seconds = None, fade: Fade = None, on: On = None,
 ):
     make_previews(effect, name, out=out, bg=bg, scale=scale, opts=opts, fps=fps, start=start, seconds=seconds, fade=fade, on=on)
 
 
-@app.command("sheet", help="the game's file: a lossless .webp of equal frames on transparency")
+@app.command("sheet", help="the project's file: a lossless .webp of equal frames on transparency")
 def sheet(
     effect: Annotated[str, typer.Argument(show_default=False)],
     output: Annotated[Path, typer.Option("-o", "--output")],

@@ -100,7 +100,7 @@ def fx(
     command.run(animate.fx, locals())
 
 
-@app.command("sheet", help="the approved animation as a game's sheet, at 1x")
+@app.command("sheet", help="the approved animation as a sprite sheet, at 1x")
 def sheet(
     name: Annotated[str, typer.Argument(show_default=False)],
     output: Annotated[Path, typer.Option("-o", "--output")],

@@ -1,6 +1,6 @@
 ---
 name: assetcraft-pixel-ui
-description: Make pixel-art menus and interface art for a game, free on the user's own GPU - buttons with normal, hover, pressed and disabled states, panels, dialog boxes, frames, bars and slots that stretch to any size without blurring, and a shine that runs over a title button or a logo. Use when the user wants a menu, a title screen, a HUD, a button, a panel, a dialog box, a health bar's frame or an inventory slot to look good, or wants button states or a nine-slice from art they have. For icons and pictures without states use assetcraft-pixel-generation, for confetti, level-ups and screen transitions assetcraft-pixel-effects, and for click sounds assetcraft-sound-effects.
+description: Make pixel-art menus and interface art for a game, an app or a site, free on the user's own GPU - buttons with normal, hover, pressed and disabled states, panels, dialog boxes, frames, bars and slots that stretch to any size without blurring, and a shine that runs over a title button or a logo. Use when the user wants a menu, a title screen, a HUD, a button, a panel, a dialog box, a health bar's frame or an inventory slot to look good, or wants button states or a nine-slice from art they have. For icons and pictures without states use assetcraft-pixel-generation, for confetti, level-ups and screen transitions assetcraft-pixel-effects, and for click sounds assetcraft-sound-effects.
 ---
 
 # Menus and interface art
@@ -8,9 +8,9 @@ description: Make pixel-art menus and interface art for a game, free on the user
 FLUX draws one button or panel. Everything after that is code: its states, how it stretches, the light that runs over it. So every state is the same button, which a model can't do, and only the drawing uses the GPU.
 
 ```bash
-# Run it in the game's repository.
+# Run it in the project's repository.
 assetcraft image "pixel art game user interface, one wide empty wooden button with rounded corners and a thick dark outline, light edge on top, dark edge at the bottom, blank smooth face, front view, centered, plain flat green background, no text" --name menu/button-idea -W 1280 -H 640 -n 3
-assetcraft pixelate .assetcraft/assets/menu/button-idea-s3.png -o .assetcraft/assets/menu/button-drawing.png --size 128 --tall 32 --transparent auto     # --tall is how tall the button is in the game
+assetcraft pixelate .assetcraft/assets/menu/button-idea-s3.png -o .assetcraft/assets/menu/button-drawing.png --size 128 --tall 32 --transparent auto     # --tall is how tall the button is on the screen
 assetcraft ui button .assetcraft/assets/menu/button-drawing.png --name menu/button      # a sheet with four states, and button-preview.png
 assetcraft ui button .assetcraft/assets/menu/gear-drawing.png --name menu/gear --whole  # its own size and shape: a round or an icon button
 assetcraft ui panel .assetcraft/assets/menu/panel-drawing.png --name menu/panel         # a panel, a dialog box, a bar's frame, a slot
@@ -18,13 +18,13 @@ assetcraft ui shine .assetcraft/assets/menu/button-drawing.png --name menu/start
 assetcraft accept .assetcraft/assets/menu/button.webp --to art/ui/button.webp           # only once it's approved: see assetcraft-accept
 ```
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole game, its level or other groups, and the object itself say about how things look, move and sound. Put its `theme` and `look` in the prompt, give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other groups, and the object itself say about how things look, move and sound. Put its `theme` and `look` in the prompt, give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## The steps
 
-1. **Look at the game's own interface**: its sizes, its colors, how large one pixel is shown, and whether a button there is drawn by the game engine or by HTML. Everything in one menu has the same pixel size and the same outline.
+1. **Look at the project's own interface**: its sizes, its colors, how large one pixel is shown, and whether a button there is drawn by a game engine or by HTML. Everything in one menu has the same pixel size and the same outline.
 2. **Draw one of each**, and let the user pick from 3. One button does for every label, and one panel for every size. Ask for it empty, from the front, with an outline, on a plain flat green background. Say where the light comes from, the same for all of them.
-3. **`pixelate`** with `--tall`, how tall it is in the game: 20 to 32 for a button. `--size` only has to be a frame it fits in. `--transparent auto` keeps straight edges cleaner than `model`. Use the first one's `--palette` for the others.
+3. **`pixelate`** with `--tall`, how tall it is on the screen: 20 to 32 for a button. `--size` only has to be a frame it fits in. `--transparent auto` keeps straight edges cleaner than `model`. Use the first one's `--palette` for the others.
 4. **`assetcraft ui`**, then look at its `-preview.png` yourself, on dark and on light. Show the user that one, and not the sheet, which is too small to see anything in.
 5. **Accept** the `.webp` without `-preview`. For a shine it's `-sheet.webp`.
 
@@ -43,15 +43,15 @@ Its corners never change. One column and one row between them repeat, so the she
 | --- | --- | --- |
 | 0 | normal | |
 | 1 | hover | lighter, with the same outline. Also for the one that's chosen with a keyboard or a gamepad |
-| 2 | pressed | darker, and its top is `press` pixels lower. The game moves the label down by as much |
+| 2 | pressed | darker, and its top is `press` pixels lower. The code moves the label down by as much |
 | 3 | disabled | gray and flat |
 
 - **Never draw a state with FLUX**: it comes out as another button. For a button in another color, change the large picture with `assetcraft image "Make the button blue. Keep the rest the same" --ref`, and take that through the same steps.
-- Don't let color alone say what's chosen. Add an arrow or an outline in the game.
+- Don't let color alone say what's chosen. Add an arrow or an outline in the code.
 
 ## Words and titles
 
-- **The game writes the words**, in its own font, so they can change and be translated, and are sharp.
+- **The code writes the words**, in its own font, so they can change and be translated, and are sharp.
 - A title's lettering can be drawn, if it's short and the user wants it: put the exact word in quotes in the prompt, make several, and check every letter. If none is right, use a font, and draw only what's around it.
 - A shine suits one thing on a screen: the title, or the main button. `--rest` is how long it waits, 1500 ms if not given.
 

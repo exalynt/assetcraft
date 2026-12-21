@@ -23,7 +23,7 @@ def validate(a):
         for x in o.assets:
             path, name = o.doc.path if o.doc else None, f"object:{o.id}#{x.id}"
             if x.entry and x.status == "accepted" and not x.accepted:
-                wrong.append((path, f"{name} says it's accepted, and nothing was. `assetcraft accept` puts one in the game, and writes that itself"))
+                wrong.append((path, f"{name} says it's accepted, and nothing was. `assetcraft accept` puts one in the project, and writes that itself"))
             if x.accepted and (gone := [f for f in x.files if not (root / f).exists()]):
                 wrong.append((path, f"{name} is accepted, and {', '.join(gone)} isn't there. If it has moved, say where in `to` and `game` in "
                                     f"{home_of(root, o.id, x.kind, x.id).relative_to(root)}/source.json"))

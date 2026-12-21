@@ -1,24 +1,24 @@
 ---
 name: assetcraft-organize
-description: Write and keep the docs that say what a game's art and sound are - its collections (the whole game's theme, look, colors, movement, sound), its groups (levels, chapters, enemies, power-ups), and its objects with their assets - as Markdown in .assetcraft/. Use to set a game up for assetcraft, when the user wants several assets to share a style or theme, describes the look or feel of the game or of part of it, wants assets grouped, sorted, renamed, split or listed, rules something out ("nothing in the swamp is metal", "he never jumps"), asks what the game has, what's a draft and what's accepted, or wants old plan.md or collection files brought over. To get ideas for what something needs, use assetcraft-recommend, and to show several objects together in a scene, assetcraft-scenes.
+description: Write and keep the docs that say what the art and sound of a game or any other project are - its collections (the whole project's theme, look, colors, movement, sound), its groups (levels, chapters, enemies, power-ups), and its objects with their assets - as Markdown in .assetcraft/. Use to set a project up for assetcraft, when the user wants several assets to share a style or theme, describes the look or feel of the project or of part of it, wants assets grouped, sorted, renamed, split or listed, rules something out ("nothing in the swamp is metal", "he never jumps"), asks what the project has, what's a draft and what's accepted, or wants old plan.md or collection files brought over. To get ideas for what something needs, use assetcraft-recommend, and to show several objects together in a scene, assetcraft-scenes.
 ---
 
-# Organizing a game's assets
+# Organizing a project's assets
 
 Four things, from the widest to the smallest, each written down once:
 
-- **A collection** is all that should look, feel and sound like one thing. Most often that's the whole game.
+- **A collection** is all that should look, feel and sound like one thing. Most often that's the whole project.
 - **A group** is any way the user wants to divide it up: a level, a chapter, enemies, power-ups.
 - **An object** is one character, place, thing or screen.
-- **An asset** is one piece of it that the game loads: a sprite, an animation, an effect, a backdrop, UI, a sound effect, music or a voice.
+- **An asset** is one piece of it that the project loads: a sprite, an animation, an effect, a backdrop, UI, a sound effect, music or a voice.
 
-Beside them, **a scene** is a preview of some part of the game with any number of its objects in it. It's a doc here too, and `assetcraft-scenes` says how to write one. It only shows what there is, so nothing has to fit it, and it has no status.
+Beside them, **a scene** is a preview of some part of the project with any number of its objects in it. It's a doc here too, and `assetcraft-scenes` says how to write one. It only shows what there is, so nothing has to fit it, and it has no status.
 
 An asset is a `draft` while versions of it are being tried, and `accepted` once the user says one is good. Nothing else is kept track of: no version numbers, no history, no reasons why something was dropped. Git has the history.
 
 ```bash
-# Run it in the game's repository. None of it uses the GPU.
-assetcraft init "Bog and Ember"          # starts .assetcraft/ and the game's collection, to fill in. Moves what an older assetcraft left
+# Run it in the project's repository. None of it uses the GPU.
+assetcraft init "Bog and Ember"          # starts .assetcraft/ and the project's collection, to fill in. Moves what an older assetcraft left
 assetcraft list                          # every object and its assets: to make, draft or accepted. And the scenes
 assetcraft list --group swamp --status draft     # also --collection and --type. --type scene is only the scenes
 assetcraft canvas                        # all of it in the user's browser, sorted by any kind of group. Runs until it's stopped
@@ -93,33 +93,33 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 - **An asset's `cues`** name moments of it by their frame, such as `cues: {hit: 13}`, for scenes to time other things by. The number is the drawing's in an animation's `frames.png`, so look there.
 - **Never write `status` yourself.** assetcraft does, as things are made and accepted. An asset with none is still to be made.
 - **Quote a value that has `: ` or ` #` in it**, or put it under `>-`.
-- **No other fields.** Whatever more there is to say goes under the frontmatter, in any shape, such as the sprite and the crop that animations start from, or which moment in the code plays it. Don't say anything there that a field says, or that `show` can tell: sizes, how many versions there are, which files the game has.
+- **No other fields.** Whatever more there is to say goes under the frontmatter, in any shape, such as the sprite and the crop that animations start from, or which moment in the code plays it. Don't say anything there that a field says, or that `show` can tell: sizes, how many versions there are, which files the project has.
 
 ## Where something goes
 
 Write each thing once, at the widest place where it's true. "Nothing is ever scary" is the collection's, "nothing metal in the swamp" the swamp's, "he never jumps" the toad's. An object has to fit all three, and where they differ the nearest to it counts.
 
-- **What the user says about a whole part of the game** changes the collection or the group, and what they say about one thing changes that object. Write it when they say it, in their words, without being asked to.
-- **One collection does for a game.** Make a second only for another game in the same repository, or for a part that should look like something else altogether, such as a game inside the game. With only one, an object needn't name it.
-- **Make a group when the user thinks in one**, or when a part of the game has something of its own to say. One without anything to say is fine: it's for sorting too. An object can be in several, and their `kind` is what they're sorted by, so use one word for all of a sort.
-- **What belongs to a whole place or to the whole game is an object too**: `swamp` for its backdrops, music and ambience, `menu` for the buttons and their sounds. It can have the same ID as the group.
+- **What the user says about a whole part of the project** changes the collection or the group, and what they say about one thing changes that object. Write it when they say it, in their words, without being asked to.
+- **One collection does for a project.** Make a second only for another project in the same repository, or for a part that should look like something else altogether, such as a small game inside a larger one. With only one, an object needn't name it.
+- **Make a group when the user thinks in one**, or when a part of the project has something of its own to say. One without anything to say is fine: it's for sorting too. An object can be in several, and their `kind` is what they're sorted by, so use one word for all of a sort.
+- **What belongs to a whole place or to the whole project is an object too**: `swamp` for its backdrops, music and ambience, `menu` for the buttons and their sounds. It can have the same ID as the group.
 - **Keep it short.** Only what can't be seen at once in the art. Link to a style guide or a README instead of repeating it. Change a line in place, and don't add to the end.
 - **What the user doesn't want anymore comes out**: delete its entry. Don't write why. If it says something lasting, such as "no words, ever", that's a `never`.
 
-## Setting a game up
+## Setting a project up
 
-1. `assetcraft init`, with the game's name if the folder isn't called that. For one of several games in a repository, first make a `.assetcraft` folder in that game's own, and run every command in there.
+1. `assetcraft init`, with a name for the collection if the folder's won't do. For one of several projects in a repository, first make a `.assetcraft` folder in that project's own, and run every command in there.
 2. **Draft the collection from what's there**: the art, the README and design notes, the sounds and the code. Say what you guessed, and write it once the user agrees.
 3. **Objects come as they're worked on.** Don't write docs for all the art there is, unless they ask. `assetcraft accept` starts one for an object that has none, with nothing but its name: write its description then.
 4. `assetcraft validate`.
 
-It's committed with the game. Don't commit it unless the user asks.
+It's committed with the project. Don't commit it unless the user asks.
 
 ## Bringing over what's older
 
 `assetcraft init` moves the files, and names what it can't turn into docs:
 
-- **A collection file with no frontmatter**: `# Swamp` is its `name`, `Covers:` goes in its `description`, and `Theme:`, `Look:`, `Colors:`, `Move:`, `Sound:`, `Music:` and `Never:` are the fields of the same names. If it only covers a part of the game, it's a group now.
+- **A collection file with no frontmatter**: `# Swamp` is its `name`, `Covers:` goes in its `description`, and `Theme:`, `Look:`, `Colors:`, `Move:`, `Sound:`, `Music:` and `Never:` are the fields of the same names. If it only covers a part of the project, it's a group now.
 - **A `plan.md`**: `Looks:` is the object's `look`, `Sounds:` its `sound`, `Start:` goes in its body, what's ruled out is its `never`, and each thing still to make is an asset. What it says is done, or not now, stays out. Delete the plan when the doc has it.
 
 Show the user what you made of them before deleting anything.

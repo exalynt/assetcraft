@@ -53,5 +53,5 @@ def get_pixelfx(report):
     if not old and not os.environ.get("PIXELFX_DIR") and (BEFORE / "tools" / "render.mjs").is_file():
         mine = (git(BEFORE, "ls-files", "--others", "--exclude-standard", "src/fx") or "").splitlines()
         report.note(f"assetcraft has its own pixelfx now, and no longer uses {BEFORE}, which was left as it is."
-                    + (f" Effects were made in it: {', '.join(mine)}. Copy each to .assetcraft/assets/<object>/<effect>.js in its game, or go on using "
+                    + (f" Effects were made in it: {', '.join(mine)}. Copy each to .assetcraft/assets/<object>/<effect>.js in its project, or go on using "
                        f"that copy with PIXELFX_DIR={BEFORE}" if mine else " If nothing else of yours uses it, delete it."))

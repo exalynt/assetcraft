@@ -38,8 +38,8 @@ def test_git_leaves_the_drafts_out_and_keeps_what_an_accepted_one_is_made_from(g
 @pytest.mark.parametrize("line, says", [
     ("accept troll/growl --to art/growl.mp3", "There are 2 versions"),
     ("accept troll/roar --to art/roar.mp3", "There's no troll/roar"),
-    ("accept .assetcraft/assets/troll/growl-s1.mp3", "Say where the game loads it from"),
-    ("accept .assetcraft/assets/troll/growl-s1.mp3 --to ../growl.mp3", "isn't a place in the game"),
+    ("accept .assetcraft/assets/troll/growl-s1.mp3", "Say where the project loads it from"),
+    ("accept .assetcraft/assets/troll/growl-s1.mp3 --to ../growl.mp3", "isn't a place in the project"),
     ("accept .assetcraft/assets/troll/growl-s1.mp3 --to art/growl.webp", "has to be a .mp3 file"),
 ])
 def test_what_is_not_clear_is_refused_and_nothing_goes(growls, line, says):

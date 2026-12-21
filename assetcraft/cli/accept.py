@@ -1,6 +1,6 @@
-"""Puts a finished asset in the game, and clears its other versions away.
+"""Puts a finished asset in the project, and clears its other versions away.
 
-  assetcraft accept <object>/<asset> --to <game's file>   an animation, overlay or sequence, or anything else there's one version of
+  assetcraft accept <object>/<asset> --to <project file>  an animation, overlay or sequence, or anything else there's one version of
   assetcraft accept <file in .assetcraft/assets/> --to .. that version of a picture, effect or sound
   assetcraft accept                                       what there is, as `assetcraft list` says it
 
@@ -25,9 +25,9 @@ app = command.app()
 def accept_command(
     what: Annotated[str | None, typer.Argument(help="<object>/<asset>, such as troll/club, or one of the files in .assetcraft/assets/. "
                                                     "Without it, lists everything", show_default=False)] = None,
-    to: Annotated[str | None, typer.Option("--to", help="the game's file. For an overlay on several animations, with {move} in it. "
+    to: Annotated[str | None, typer.Option("--to", help="the project's file. For an overlay on several animations, with {move} in it. "
                                                            "Not needed to replace the one accepted before")] = None,
-    name: Annotated[str | None, typer.Option("--as", help="another name for it, to have two versions in the game, such as growl-low. "
+    name: Annotated[str | None, typer.Option("--as", help="another name for it, to have two versions in the project, such as growl-low. "
                                                              "The other versions stay then, to choose the next from")] = None,
     kind: Annotated[Literal[KINDS] | None, typer.Option("--kind", help="when two have the same name, such as an animation and its sound")] = None,
     size: Annotated[int | None, typer.Option("--size", parser=command.one_of(SIZES), metavar="SIZE",

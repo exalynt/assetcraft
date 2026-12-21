@@ -1,6 +1,6 @@
 ---
 name: assetcraft-recommend
-description: Recommend which art and sound a game's character, object or place should have, from a description or a sprite it already has - animations, attacks, effects, damage, ways to be destroyed, sounds, voice and music, each described in full and ready to make - then make the ones the user picks with the other assetcraft skills. Use when the user asks what something needs, wants ideas, suggestions, recommendations or a full set of assets for it, or wants a plan for its assets or to go on with one. When they already said exactly what to make, use the skill that makes it. To write down a theme, a look or how assets are grouped, use assetcraft-organize.
+description: Recommend which art and sound a character, object, place or screen of a game or any other project should have, from a description or a sprite it already has - animations, attacks, effects, damage, ways to be destroyed, sounds, voice and music, each described in full and ready to make - then make the ones the user picks with the other assetcraft skills. Use when the user asks what something needs, wants ideas, suggestions, recommendations or a full set of assets for it, or wants a plan for its assets or to go on with one. When they already said exactly what to make, use the skill that makes it. To write down a theme, a look or how assets are grouped, use assetcraft-organize.
 ---
 
 # Recommending assets
@@ -8,10 +8,10 @@ description: Recommend which art and sound a game's character, object or place s
 A description or a sprite goes in, and a numbered list of described assets comes out. The user picks, and then the other assetcraft skills make them.
 
 ```text
-/assetcraft-recommend troll                          a sprite the game has, or one of its objects
+/assetcraft-recommend troll                          a sprite the project has, or one of its objects
 /assetcraft-recommend a bog toad that swallows coins
 /assetcraft-recommend troll. He's slow, never runs, and needs two more attacks
-/assetcraft-recommend troll, fresh                   without how the game works now
+/assetcraft-recommend troll, fresh                   without how the project works now
 /assetcraft-recommend group:swamp                    a group, or the whole collection: what all of it shares, and still needs
 ```
 
@@ -21,25 +21,25 @@ That's how it's asked for in an agent with slash commands. In another, the user 
 
 ## What counts most
 
-1. **What the user says.** It wins over the game, without debate. "He never flies" takes flying off the list, with everything that goes with it, such as rockets and their sound.
+1. **What the user says.** It wins over the project, without debate. "He never flies" takes flying off the list, with everything that goes with it, such as rockets and their sound.
 2. **Facts about the art**: the size of a pixel, frame sizes, the style, the colors, which way things face, and what's already made. Always look these up and keep to them, so that what's new fits in. The same goes for what its collection and its groups say.
-3. **How the game works now**: how it moves, what it does, which moments have a sound. It's where ideas come from, and never a limit. A game in the making shows what's been built so far, not what's wanted.
+3. **How the project works now**: how it moves, what it does, which moments have a sound. It's where ideas come from, and never a limit. A project in the making shows what's been built so far, not what's wanted.
    - Never leave an idea out because there's no code for it. Say `needs code` beside it.
-   - Never call what the user asked for a mistake because the game does it differently.
-   - Always suggest some things the game doesn't have.
+   - Never call what the user asked for a mistake because the project does it differently.
+   - Always suggest some things the project doesn't have.
 
-With "fresh", "ignore the game" or the like, leave out the third. The second still counts, and so do the world it's set in and who plays it.
+With "fresh", "ignore the project" or the like, leave out the third. The second still counts, and so do the world it's set in and who it's for.
 
-## A whole group, or the whole game
+## A whole group, or the whole project
 
 Asked about a group or a collection rather than one object, run `assetcraft show` with it, and look at all that's in it. If there isn't one yet, or it says little, draft it first as `assetcraft-organize` says. Then recommend as below: what all of it shares, such as music, ambience, backdrops, common sounds and effects, and which objects it still lacks, one line each. What it shares belongs to an object of its own, such as `swamp`. Each of the others gets a list of its own when its turn comes.
 
 ## The steps
 
 1. **Run `assetcraft show <object>`.** It says what its collection, its groups and its own doc say it has to fit, and which of its assets are still to make, are drafts, or are accepted. What's written there still holds. If the user wants to go on with what's still to make, go to "Making them".
-2. **Look at the sprite** with Read, enlarged if it's small. Get its real size from the file. Note the parts it really has, and which side each is on, so that no movement uses a head or a hand it doesn't have. If it's a sheet, work out the size of a frame from the game's code, and say what each row shows. Choose the frame to start animations from: standing, whole, nothing in front of it, and not in the middle of a movement the user doesn't want. Write it down as `--crop x,y,w,h`. With no sprite yet, drawing one is item 1, and there's no crop. Take its frame size, pixel size and the way it faces from the things most like it in the game, and say which.
-3. **Look at the game**, as far as it helps:
-   - its README and design notes, for what the game is, who plays it and what it has to feel like
+2. **Look at the sprite** with Read, enlarged if it's small. Get its real size from the file. Note the parts it really has, and which side each is on, so that no movement uses a head or a hand it doesn't have. If it's a sheet, work out the size of a frame from the project's code, and say what each row shows. Choose the frame to start animations from: standing, whole, nothing in front of it, and not in the middle of a movement the user doesn't want. Write it down as `--crop x,y,w,h`. With no sprite yet, drawing one is item 1, and there's no crop. Take its frame size, pixel size and the way it faces from the things most like it in the project, and say which.
+3. **Look at the project**, as far as it helps:
+   - its README and design notes, for what the project is, who it's for and what it has to feel like
    - where the code uses this object, and the list of moments that play an animation or a sound
    - one or two things like it, for what they have and how big they are
    - the effects and sounds it already has, which may only need using. `assetcraft effect list <word>` makes nothing, so run it now and name real ones
@@ -57,11 +57,11 @@ Go through what applies, and leave out what doesn't. Aim for about 12 items, and
 | A character or an enemy | standing, how it moves, how it arrives, each attack (wind-up, hit, effect, sound), being hit, damage that shows, how it's beaten, a win or a taunt, something only this one would do |
 | An object | still, being used or opened, being hit, breaking, empty or used up, being picked up |
 | A place | the background, what moves in it, weather, ambience, music, things to stand in it |
-| A title screen or a menu | a backdrop, in layers if it moves, the title, one button and one panel for all of it, a shine on the main one, music, sounds for hover, press and back, how it goes over into the game |
+| A title screen or a menu | a backdrop, in layers if it moves, the title, one button and one panel for all of it, a shine on the main one, music, sounds for hover, press and back, how it goes over into what comes next |
 | How it all comes together | a scene or two once there's enough to show: a fight, an arrival, damage building up to the end, a screen as the player sees it |
-| A whole group or game | music for each kind of moment (title, playing, danger, shop, a win, a loss), ambience, backdrops, sounds and effects that all of it uses, what's missing from it |
+| A whole group or project | music for each kind of moment (title, playing, danger, shop, a win, a loss), ambience, backdrops, sounds and effects that all of it uses, what's missing from it |
 
-- **Start from who it is.** A slow, heavy brute and a nervous thief don't get the same walk, hits or sounds. At least one idea should fit nothing else in the game.
+- **Start from who it is.** A slow, heavy brute and a nervous thief don't get the same walk, hits or sounds. At least one idea should fit nothing else in the project.
 - **Think of each moment whole.** An attack is a movement, perhaps an effect, and a sound. Number them apart, so each can be picked, and say which belong together.
 - **Give its sounds one source**: two or three sentences on what it's made of, what drives it, its mood, and what it must not sound like. Every sound is then described as coming from that.
 - **Keep to what suits the players.** For children, no blood, gore or full-screen flashes.
@@ -79,24 +79,24 @@ Write what the skill that makes it needs, so it can go straight into the command
 | A button, a panel, a title's shine | `assetcraft-pixel-ui` | what it's made of, its outline, where the light comes from, how tall it is. Its states come by themselves |
 | Something worn, dirt, damage | `assetcraft overlay` | what it looks like, where it sits, how many stages |
 | Several things at once, falling apart | `assetcraft sequence`, with `assetcraft parts cut` | what happens in order, which parts come off, how it ends, how long |
-| Several of the game's things together, to look at: a mock fight, a screen, a level's start | `assetcraft-scenes` | who's in it and where, what they do in order, how long, and which assets it uses. It makes nothing for the game |
+| Several of the project's things together, to look at: a mock fight, a screen, a level's start | `assetcraft-scenes` | who's in it and where, what they do in order, how long, and which assets it uses. It makes nothing for the project |
 | A sound | `assetcraft-sound-effects` | what makes it, what it does in order, how it ends, its length, 1 s or more |
 | Spoken lines | `assetcraft-sound-voices` | the voice, and the words |
 | Music | `assetcraft-sound-music` | where it plays, the style, the instruments, the mood, its tempo, its length, and whether it loops |
 
-What's in the game already and needs changing, rather than making, is changed from how it was accepted: see `assetcraft-accept`.
+What's in the project already and needs changing, rather than making, is changed from how it was accepted: see `assetcraft-accept`.
 
 Don't recommend what these can't do, or what isn't needed:
 
-- **Mirrored copies.** The game flips the sprite as it draws it.
+- **Mirrored copies.** The code flips the sprite as it draws it.
 - **The same character drawn again** with other clothes, gear or damage. That's an overlay, on all of its animations at once.
 - **A fall or a break where the parts come off in the animation itself.** Cut them off first, animate the rest, and put them together in a sequence.
 - **Several movements in one animation.** Any past the first two or so get dropped. Make two items of it.
-- **Anything see-through, glowing or blurred** in a picture, an animation or an overlay. Their pixels are solid or empty. A ghost is drawn in solid pale colors, and the game can make it see-through. A glow is an effect, or the game's.
-- **Each state of a button, or a button for each word.** One drawing gives all of its states and sizes, and the game writes the words.
-- **A louder or quieter version of a sound.** All of them are made equally loud, and the game sets the volume of each.
+- **Anything see-through, glowing or blurred** in a picture, an animation or an overlay. Their pixels are solid or empty. A ghost is drawn in solid pale colors, and the code can make it see-through. A glow is an effect, or the code's.
+- **Each state of a button, or a button for each word.** One drawing gives all of its states and sizes, and the code writes the words.
+- **A louder or quieter version of a sound.** All of them are made equally loud, and the code sets the volume of each.
 - **The same tune in several versions.** The model can't play one again. Tracks can share their instruments.
-- **A scene in place of something the game loads.** A scene is only for looking at. What the game plays as one animation is a sequence.
+- **A scene in place of something the project loads.** A scene is only for looking at. What the project plays as one animation is a sequence.
 - **A paid or cloud service.** All of it runs on the user's own computers.
 
 ## The list
@@ -105,9 +105,9 @@ Short enough to pick from in a minute. Start with one or two sentences on who it
 
 - its number, its name, and one to three sentences that describe it
 - its length or size, when it matters
-- where it comes from: **you asked**, for what they named or wanted more of, **in the game now** or **new idea**
+- where it comes from: **you asked**, for what they named or wanted more of, **in the project now** or **new idea**
 - `with 1`, when it belongs to another item
-- `needs code`, when the game has no moment for it yet, or `have it`, when an effect or a sound the game has will do
+- `needs code`, when the project has no moment for it yet, or `have it`, when an effect or a sound the project has will do
 
 ```text
 A fat, patient bog toad who sits still until coins come near. I took it that he faces
@@ -120,7 +120,7 @@ NEEDED
    and snaps back into his mouth, and he sits as before.
 2. Tongue grab sound (about 1 s), with 1 · you asked · needs code
    A wet, stretchy slap, a quick slurp back, then one fat gulp.
-3. Sitting (loop, 96x96) · in the game now
+3. Sitting (loop, 96x96) · in the project now
    ...
 
 WORTH ADDING
@@ -128,7 +128,7 @@ WORTH ADDING
    His belly shows more and more coin-shaped bumps as he swallows them.
 ```
 
-End by asking which to make, with an example of an answer: "all of Needed, and 5, but no tongue sound". Don't ask again about what they've already said. Where the game does it differently now, say so in one line, as settled: "He flies in now. That's off the list, and his arrival needs code."
+End by asking which to make, with an example of an answer: "all of Needed, and 5, but no tongue sound". Don't ask again about what they've already said. Where the project does it differently now, say so in one line, as settled: "He flies in now. That's off the list, and his arrival needs code."
 
 ## Writing it down
 
@@ -158,7 +158,7 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 ```
 
 - **`look`** is the `--character` for every animation, in the same words each time.
-- **`never`** has what the user ruled out for good, in their words, so it isn't suggested again. What they say about the whole game or a whole level goes in its collection or its group.
+- **`never`** has what the user ruled out for good, in their words, so it isn't suggested again. What they say about the whole project or a whole level goes in its collection or its group.
 - **`assets`** has what they picked, in the order to make it. Give each a name of its own. Leave out what they didn't pick, and any `status`: assetcraft writes that. Change a description when they change their mind, and take out what they drop.
 - Run `assetcraft validate` after it. `assetcraft list --status "to make"` has what's left.
 
@@ -170,6 +170,6 @@ Use the skill in the table for each item, and follow it: this one only says what
 2. **Animations**, one at a time, showing each as it's done. Those that others build on come first.
 3. **Effects, overlays and sequences**, once the animation they go with is approved, since they follow its frames. A sequence with no animation in it can come sooner.
 4. **Sounds** don't wait for anything, so make them while the user looks at something else, but never two jobs at once. Two or three versions of each.
-5. **See it together**: once there are a few, suggest `assetcraft canvas`, which shows the user all of it beside what the game has. `assetcraft-accept` says how to open it. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer a scene of it with `assetcraft-scenes`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries.
+5. **See it together**: once there are a few, suggest `assetcraft canvas`, which shows the user all of it beside what the project has. `assetcraft-accept` says how to open it. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer a scene of it with `assetcraft-scenes`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries.
 
-Check `assetcraft status` before the first one. Nothing goes into the game before they approve it, with `assetcraft-accept`, and none of the code marked `needs code` gets written, until the user says so.
+Check `assetcraft status` before the first one. Nothing goes into the project before they approve it, with `assetcraft-accept`, and none of the code marked `needs code` gets written, until the user says so.

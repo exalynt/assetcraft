@@ -29,7 +29,7 @@ MOST = 1_000_000  # bytes of sources for one asset, without --big
 def game_path(root, text, suffixes):
     path = Path(text).resolve()
     if not path.is_relative_to(root) or path.relative_to(root).parts[0] in (".git", ".assetcraft"):
-        sys.exit(f"{text} isn't a place in the game. --to is the file it loads, such as art/troll-club.webp.")
+        sys.exit(f"{text} isn't a place in the project. --to is the file it loads, such as art/troll-club.webp.")
     if path.suffix.lower() not in suffixes or path.is_dir():
         sys.exit(f"--to has to be a {' or '.join(suffixes)} file.")
     return path
@@ -43,7 +43,7 @@ def replaceable(root, path, new, before):
     git = ["git", "-C", str(root)]
     tracked = subprocess.run([*git, "ls-files", "--error-unmatch", "--", name], capture_output=True).returncode == 0
     if not tracked or subprocess.run([*git, "status", "--porcelain", "--", name], capture_output=True, text=True, check=True).stdout:
-        sys.exit(f"{name} is in the game already, and git doesn't have it as it is now, so replacing it would lose it. "
+        sys.exit(f"{name} is in the project already, and git doesn't have it as it is now, so replacing it would lose it. "
                  "Commit it first, or give another --to.")
 
 
@@ -146,10 +146,10 @@ def accept(root, a):
     place = home_of(root, item.object, item.kind, name)
     before = json.loads((place / "source.json").read_text()) if (place / "source.json").exists() else {}
     if not a.to and "to" not in before:
-        sys.exit("Say where the game loads it from, with --to, such as --to art/troll-club.webp.")
+        sys.exit("Say where the project loads it from, with --to, such as --to art/troll-club.webp.")
     to = str(Path(a.to).resolve() if a.to else root / before["to"])
     if "to" in before and to != str(root / before["to"]) and any((root / p).exists() for p in before["game"]):
-        sys.exit(f"{item.object}/{name} is already in the game, as {before['to']}. To replace it, use that --to or none. "
+        sys.exit(f"{item.object}/{name} is already in the project, as {before['to']}. To replace it, use that --to or none. "
                  "To have both, give this one its own name with --as. If it has moved, delete the old file first.")
     if a.size and item.kind != "effect":
         sys.exit("--size is only for an effect.")
@@ -185,7 +185,7 @@ def accept(root, a):
         for path, new in files.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(new, path)
-            print("in the game:", path.relative_to(root), size([path]))
+            print("in the project:", path.relative_to(root), size([path]))
         put(here, place)
         for played, folder, kept in also:
             put(folder, kept)

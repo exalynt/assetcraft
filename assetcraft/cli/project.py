@@ -1,4 +1,4 @@
-"""What the game has: its collections, groups, objects, assets and scenes, as the docs in .assetcraft/ and the files say."""
+"""What the project has: its collections, groups, objects, assets and scenes, as the docs in .assetcraft/ and the files say."""
 from typing import Annotated, Literal
 
 import typer
@@ -12,9 +12,9 @@ app = command.app()
 Json = Annotated[bool, typer.Option("--json", help="for a program to read")]
 
 
-@app.command("init", help="set up .assetcraft/ in a game, with its collection to fill in, and move what an older assetcraft left")
+@app.command("init", help="set up .assetcraft/ in a project, with its collection to fill in, and move what an older assetcraft left")
 def init_command(
-    name: Annotated[str | None, typer.Argument(help="the game's name, for its collection (default: the repository's)", show_default=False)] = None,
+    name: Annotated[str | None, typer.Argument(help="the collection's name (default: the repository's)", show_default=False)] = None,
 ):
     command.run(init.init, locals())
 

@@ -215,10 +215,10 @@ def browse(url):
 
 
 def canvas(a):
-    if a.game:
-        if not a.game.is_dir():
-            sys.exit(f"{a.game} isn't a folder.")
-        os.chdir(a.game)
+    if a.project:
+        if not a.project.is_dir():
+            sys.exit(f"{a.project} isn't a folder.")
+        os.chdir(a.project)
     if not (APP / "index.html").is_file():
         sys.exit("The canvas isn't built. In assetcraft's repository, run: npm ci && npm run build, in canvas/")
     root = repo()

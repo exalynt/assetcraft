@@ -37,7 +37,7 @@ def named(text):
         return path.relative_to(fx).with_suffix("").as_posix()
     if path.is_file() and draft_folder_of(path) and NAME.fullmatch(name := f"{path.parent.name}/{path.name}"):
         return name
-    sys.exit(f"There's no effect {text}. One of the game's own is called <object>/<effect>.js, in lower case, as its file in the drafts is. "
+    sys.exit(f"There's no effect {text}. One of the project's own is called <object>/<effect>.js, in lower case, as its file in the drafts is. "
              "To start one: assetcraft effect new <object>/<effect>")
 
 

@@ -36,7 +36,7 @@ def init(a):
         name = a.name or re.sub(r"[-_]+", " ", root.name).strip().capitalize()
         id = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or sys.exit(f"{name} has no letters to make an ID of. Give another name.")
         print("its collection:", new_doc(root, "collection", id, name, STYLE).relative_to(root))
-        print("  Say in it what the game is, and how everything in it should look and sound. An agent can draft it, with assetcraft-organize")
+        print("  Say in it what the project is, and how everything in it should look and sound. An agent can draft it, with assetcraft-organize")
     docs = read(root)
     if plain := [p for p in files(root) if p not in {d.path for d in docs.all.values()} | {p for p, _ in docs.wrong}]:
         print("not docs yet, since they have no frontmatter:", ", ".join(str(p.relative_to(root)) for p in plain))

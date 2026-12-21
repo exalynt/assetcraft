@@ -38,7 +38,7 @@ def game_here():
 
 @functools.cache  # it's asked for many times, and a command never leaves the folder it runs in
 def repo():
-    return game_here() or sys.exit("Run this in the game's repository.")
+    return game_here() or sys.exit("Run this in the project's repository.")
 
 
 def assets(root):
@@ -57,11 +57,11 @@ def ignore_drafts(root):
         path.parent.mkdir(exist_ok=True)
         before = path.read_text() if path.exists() else ""
         path.write_text(before + ("\n" if before and not before.endswith("\n") else "") + IGNORE)
-        print(f"note: {path.relative_to(root)} has git leave out what's being tried. Commit it with the game")
+        print(f"note: {path.relative_to(root)} has git leave out what's being tried. Commit it with the project")
     path, was = root / ".assetcraft" / ".gitignore", f"!/assets/*/{WAS_SEQUENCE}/"
     if path.is_file() and was in (lines := path.read_text().splitlines()):
         path.write_text("\n".join(line.replace(was, "!/assets/*/sequence/") for line in lines) + "\n")
-        print(f"note: {path.relative_to(root)} has git keep what sequences are made from, which were called scenes. Commit it with the game")
+        print(f"note: {path.relative_to(root)} has git keep what sequences are made from, which were called scenes. Commit it with the project")
 
 
 def asset_folder(object):

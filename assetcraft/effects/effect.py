@@ -82,7 +82,7 @@ def find(words, on=False):
     for name, code in own_effects().items():
         about = " ".join([name, *re.findall(r"(?m)^\s*(?:name|desc|tags):.*", code.read_text())]).lower()
         if all(w.lower() in about for w in words) and (not on or uses_sprite(name, code)):
-            print("this game's own:", name)
+            print("this project's own:", name)
 
 
 def where(effect=None):

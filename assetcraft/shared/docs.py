@@ -246,7 +246,7 @@ def working_on(root, object, id, kind):
     if entry and entry.get("status") != "draft":
         set_status(doc, id, type, "draft")
         if entry.get("status") == "accepted":
-            print(f"object:{object}#{id} is a draft again. The game keeps the accepted one until you accept another")
+            print(f"object:{object}#{id} is a draft again. The project keeps the accepted one until you accept another")
 
 
 def settled(root, object, id, type):

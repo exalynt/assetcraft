@@ -1,6 +1,6 @@
 ---
 name: assetcraft-sound-music
-description: Make music for a game for free on the user's own GPU through ComfyUI (ACE-Step 1.5) - themes, background tracks, battle, shop, title and menu music, jingles, with or without lyrics - and make it loop without a gap - as MP3 files to play in VS Code. Use for any music the user wants. For noises use assetcraft-sound-effects, and for speech assetcraft-sound-voices.
+description: Make music for a game, a video or any other project for free on the user's own GPU through ComfyUI (ACE-Step 1.5) - themes, background tracks, battle, shop, title and menu music, jingles, with or without lyrics - and make it loop without a gap - as MP3 files to play in VS Code. Use for any music the user wants. For noises use assetcraft-sound-effects, and for speech assetcraft-sound-voices.
 ---
 
 # Music
@@ -8,7 +8,7 @@ description: Make music for a game for free on the user's own GPU through ComfyU
 ```bash
 assetcraft music "cozy fantasy shop, acoustic guitar and flute, calm" --name shop/theme -d 60 --bpm 90 --key "D major"
 assetcraft music "..." --name shop/theme --lyrics lyrics.txt     # sung. Without it, instrumental
-assetcraft loop .assetcraft/assets/shop/theme-s1.mp3           # theme-s1-loop.mp3, which the game repeats, and -loop-join.mp3 to hear the join
+assetcraft loop .assetcraft/assets/shop/theme-s1.mp3           # theme-s1-loop.mp3, which the code repeats, and -loop-join.mp3 to hear the join
 assetcraft loop .assetcraft/assets/shop/theme-s1.mp3 --pick 2  # the next best place to join it
 assetcraft level .assetcraft/assets/shop/*.mp3                 # how loud each one is
 assetcraft status                                   # is ComfyUI up?
@@ -20,7 +20,7 @@ assetcraft status                                   # is ComfyUI up?
 
 ## Making it loop
 
-Whatever the game repeats goes through `assetcraft loop`, once they like the piece.
+Whatever the code repeats goes through `assetcraft loop`, once they like the piece.
 
 1. **Make it long enough**: twice as long as the loop has to be, so 60 to 120 s, and say `steady, no intro, no outro, no fade out`.
 2. **Run `loop`.** It finds two moments that sound alike, keeps what's between them, and fades the end into the start. For music at a steady tempo that's most often a whole number of bars, which it prints.
@@ -34,7 +34,7 @@ Whatever the game repeats goes through `assetcraft loop`, once they like the pie
 
 ## What each part of a game wants
 
-Start from the `music` that `assetcraft show` says, and keep some of its instruments in every track, so that it's one game. Then change these:
+Start from the `music` that `assetcraft show` says, and keep some of its instruments in every track, so that they sound like one thing. Then change these:
 
 | Where | Tempo | What suits it | Length |
 | --- | --- | --- | --- |
@@ -47,27 +47,27 @@ Start from the `music` that `assetcraft show` says, and keep some of its instrum
 
 The model can't play a tune again that it made before, so tracks share a sound, and not a melody. Say so if they ask for one theme in several versions.
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole game, its level or other groups, and the object itself say about how things look, move and sound. Its `music` has the instruments, the style and the tempo that its tracks share. Keep the instruments from one track to the next, and change the tempo, the key and the mood. A track for a whole place or the whole game is its own object's, as in `--name swamp/title-music`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other groups, and the object itself say about how things look, move and sound. Its `music` has the instruments, the style and the tempo that its tracks share. Keep the instruments from one track to the next, and change the tempo, the key and the mood. A track for a whole place or the whole project is its own object's, as in `--name swamp/title-music`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## How loud it is
 
-All music comes out equally loud, at -23 LUFS, and so does every sound effect and spoken line. So at the same volume, music is as loud as what it plays under: **the game sets its volume, where it plays it**. When you put it in the code, start at 0.3 to 0.5 under effects and voices, say it's a guess, and let the user change it by ear. A loop is as loud as the piece it's from.
+All music comes out equally loud, at -23 LUFS, and so does every sound effect and spoken line. So at the same volume, music is as loud as what it plays under: **the code sets its volume, where it plays it**. When you put it in the code, start at 0.3 to 0.5 under effects and voices, say it's a guess, and let the user change it by ear. A loop is as loud as the piece it's from.
 
-- **To let the user hear it under a fight, or a place's other sounds**, put it in a scene, with `assetcraft-scenes`. A scene has volumes of its own, to try some out, and the game's stay as they are.
-- **"Too loud" or "too quiet"** is most often about its volume in the game, so change it there. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
+- **To let the user hear it under a fight, or a place's other sounds**, put it in a scene, with `assetcraft-scenes`. A scene has volumes of its own, to try some out, and the project's stay as they are.
+- **"Too loud" or "too quiet"** is most often about its volume in the project, so change it there. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
 - **You can't hear them, but `assetcraft level <files>` measures any sound**, also one from elsewhere. Without `--to` it changes nothing.
 - **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change the volume in the code by the difference: half for each 6 dB that the new one is louder.
 
 ## Files to review
 
 - **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/assets/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/assets/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those still to be made. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
-- Each one is an **MP3**, which VS Code plays in a tab, and is what the games ship. Always give the user a markdown link to every file, relative to the workspace, with what's different about each. You can't hear them, so the user judges, and never say how one sounds.
+- Each one is an **MP3**, which VS Code plays in a tab, and is what most projects ship. Always give the user a markdown link to every file, relative to the workspace, with what's different about each. You can't hear them, so the user judges, and never say how one sounds.
 - `prompts.jsonl` beside them has what made each. The same words, seed and length make it again.
 - Change it as they say and make it again with the same `--name`: a new file never replaces an old one. When they've picked, accept that one, as below.
 
 ## When they like it, or it's finished
 
-`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the game, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the game yourself, or delete versions by hand.
+`assetcraft-accept` has the rest: `assetcraft accept` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
 
 ## ComfyUI
 
