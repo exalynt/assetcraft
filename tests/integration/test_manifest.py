@@ -109,6 +109,16 @@ def test_validate_says_when_it_is_out_of_date(pond):
     assert "manifest" not in pond.run("validate")
 
 
+def test_a_formatter_can_lay_it_out_another_way(pond):
+    before = said(pond)["toad/hop"]["cues"]
+    (pond.root / PLACE).write_text(json.dumps(json.loads(pond.read(PLACE)), indent=2))
+    assert "manifest" not in pond.run("validate")
+    croaks(pond, 2)
+    pond.replace(".assetcraft/objects/toad.md", "land: 2", "land: 1")
+    pond.run("publish toad/croak")
+    assert said(pond)["toad/hop"]["cues"] != before
+
+
 def test_an_overlay_has_a_file_for_each_animation_and_a_spot_only_its_points(pond):
     pond.run("overlay toad/belly --point 32,40")
     pond.run("publish toad/belly")

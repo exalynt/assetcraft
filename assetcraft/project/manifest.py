@@ -4,6 +4,7 @@
 """
 import json
 import os
+import re
 from dataclasses import replace
 from pathlib import Path
 
@@ -20,7 +21,8 @@ from .show import built, how_it_goes, with_damage
 
 EXAMPLE = "src/assets.json"
 MOST = 5  # states that it says something of, after a command that was for something else
-FIRST = '{\n "assetcraft": "manifest"'  # what tells one from a file of the project's own, also with a conflict of git's further on
+FIRST = '{\n "assetcraft": "manifest"'
+OURS = re.compile(r'\s*\{\s*"assetcraft"\s*:\s*"manifest"')  # it's not the project's own, also laid out by a formatter, or with a conflict of git's further on
 
 
 def wrong_place(root, text):
@@ -32,7 +34,7 @@ def wrong_place(root, text):
         return f"is {text}, and it has to be a .json file"
     if path.is_dir() or not may_go(root, path):
         return f"is {text}, which isn't a place in the project's repository, or it's in assetcraft's or git's own folder there"
-    if path.is_file() and not path.read_text(encoding="utf-8", errors="replace").startswith(FIRST):
+    if path.is_file() and not OURS.match(path.read_text(encoding="utf-8", errors="replace")):
         return f"is {text}, and there's a file there that isn't assetcraft's. Give it another place"
     return None
 
@@ -156,8 +158,16 @@ def checked(root, docs, objects):
     path = root / text
     said, late = told(root, docs, objects, path)
     now = text_of(said)
-    stale = path.read_text(encoding="utf-8") != now if path.is_file() else any(said.values())
+    stale = not says(path, now) if path.is_file() else any(said.values())
     return (path, now) if stale else None, {name: (why, name in said["states"]) for name, why in late.items()}
+
+
+def says(path, now):
+    """Whether it says that already, however a formatter laid it out."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) == json.loads(now)
+    except ValueError:
+        return False
 
 
 def without(late):
