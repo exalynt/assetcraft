@@ -26,14 +26,16 @@ def test_the_skills_are_copies(installed):
 
 
 def test_installing_again_changes_nothing(installed):
-    assert not re.search("^(added|updated|removed|kept) ", installed.run("install"), re.M)
+    before = {p: p.stat().st_mtime_ns for folder in AGENTS for p in (installed.home / folder).rglob("*.md")}
+    installed.run("install")
+    assert {p: p.stat().st_mtime_ns for p in before} == before
 
 
 def test_a_changed_skill_is_found_and_put_right(installed):
     skill = installed.home / ".agents/skills/assetcraft-publish/SKILL.md"
     skill.write_text(skill.read_text() + "changed\n")
-    assert "differs" in installed.refuses("check")
-    assert re.search("^updated .*assetcraft-publish$", installed.run("update --skills-only"), re.M)
+    installed.refuses("check")
+    installed.run("update --skills-only")
     installed.run("check")
 
 
@@ -42,7 +44,6 @@ def test_every_command_says_when_the_skills_are_from_another_version(installed):
     assert installed.call("effect list dust").stderr == ""
     lock.write_text(json.dumps(json.loads(lock.read_text()) | {"kit": "older"}))
     assert "assetcraft update --skills-only" in installed.call("effect list dust").stderr
-    assert "not this one" in installed.call("status").stdout.splitlines()[0]
     installed.run("update --skills-only")
     assert installed.call("effect list dust").stderr == ""
 
@@ -65,7 +66,7 @@ def test_removed_nothing_is_left_in_the_agents_folders(installed):
 def test_pixelfx_is_in_its_own_folder_unless_the_user_names_one(tmp_path, command, pixelfx):
     game = Game(tmp_path / "game", tmp_path / "home", command)
     shutil.copytree(pixelfx, game.data / "pixelfx", symlinks=True)
-    assert re.search(f"^ok .*{game.data / 'pixelfx'}$", game.run("install --agent claude").replace("~", str(game.home)), re.M)
+    game.run("install --agent claude")
     assert game.run("effect where").strip() == str(game.data / "pixelfx")
     assert "export const meta" in Path(game.run("effect where fire/torch").strip()).read_text()
 

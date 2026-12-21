@@ -1,4 +1,4 @@
-"""What the docs and the skills tell people and agents to write is right, and so are the commands they name."""
+"""What the docs and the skills tell people and agents to write is right. The commands they name are in unit/test_help.py."""
 import json
 import re
 from pathlib import Path
@@ -10,14 +10,7 @@ from assetcraft.scenes.script import wrong_in
 from assetcraft.scenes.states import wrong_state
 
 REPO = Path(__file__).resolve().parents[2]
-SKILLS = sorted((REPO / "kit").glob("*/SKILL.md"))
-COMMAND = re.compile(r"^assetcraft ((?:(?:animate|effect|voice-profile|backdrop|ui|scene) )?[a-z-]+)", re.M)
 NOT_SHOWN = ("swamp", "enemies")  # the collections an example names without showing their docs
-
-
-@pytest.mark.parametrize("line", sorted({m for path in SKILLS for m in COMMAND.findall(path.read_text())}))
-def test_every_command_the_skills_name_is_there(game, line):
-    assert "Usage:" in game.run(f"{line} --help")
 
 
 @pytest.mark.parametrize("file", ["docs/format.md", "docs/workflow.md", "kit/assetcraft-organize/SKILL.md", "kit/assetcraft-recommend/SKILL.md"])

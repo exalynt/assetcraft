@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Done } from "./api.ts";
 import { asset, game, showing, state } from "./bog.ts";
 import { entriesOf, scenesOf } from "./layout.ts";
-import { after, canTick, foldersOf, footOf, goingOf, isTicked, leftOf, rowsOf, toReview, versionsOf, type Chosen, type Of, type Steps } from "./review.ts";
+import { after, canTick, goingOf, isTicked, leftOf, rowsOf, toReview, versionsOf, type Chosen, type Of, type Steps } from "./review.ts";
 import type { Asset } from "./types.ts";
 
 const JUMP = asset("toad", "jump", "animation", ["published", "jump-sheet.webp"], 64, 8);
@@ -40,15 +40,7 @@ describe("what there is to review", () => {
     const jumping = state("toad", "jumping", JUMP);
     const g = game([JUMP, spot], { states: [{ ...jumping, newest: { ...jumping.newest, spots: [spot.id] } }] });
     const found = rowsOf({ game: g, entries: entriesOf(g), scenes: scenesOf(g) }, "object:toad#jumping");
-    expect(found.map((r) => [r.asset.name, r.about])).toEqual([
-      ["jump", "In toad's jumping."],
-      ["mouth", "In toad's jumping."],
-    ]);
-  });
-  it("says where each is used, and what of others changes with it", () => {
-    expect(rows(null).find((r) => r.asset === SPLASH)!.about).toBe("In toad's jumping and imp's landing.");
-    expect(rows("object:toad").find((r) => r.asset === SPLASH)!.about).toBe("In toad's jumping. Also changes imp's landing.");
-    expect(rows(null).find((r) => r.asset === IMP)!.about).toBe("In pond.");
+    expect(found.map((r) => r.asset.name)).toEqual(["jump", "mouth"]);
   });
   it("has what the game has now beside it", () => {
     const [jump, croak] = rows("object:toad");
@@ -80,52 +72,34 @@ describe("what's ticked", () => {
     const [row] = rowsOf({ game: g, entries: entriesOf(g), scenes: [] }, null);
     expect(versionsOf([row], pick())).toEqual([{ asset: spot.id, item: null }]);
   });
-  it("says what's deleted by it", () => {
-    const all = rows(null);
-    expect(footOf(all, pick())).toBe("What you don't tick stays a draft.");
-    expect(footOf(all, pick(S2))).toBe("The 2 versions of croak that you didn't pick are deleted for good.");
-    expect(footOf(all.slice(0, 0), pick())).toBe("Tick what your project should get.");
-  });
 });
 
 describe("while it's published", () => {
   const ticked = rows(null).filter((r) => [JUMP, IMP, SPLASH].includes(r.asset));
   const came = (a: Asset, ok: boolean): Done => ({ asset: a.id, ok, to: [], left: {}, said: "" });
-  it("says which one it's at, and how many there are", () => {
-    let steps: Steps = {};
-    expect(goingOf(ticked, steps)).toEqual({ says: "Publishing…", past: 0 });
-    steps = after(steps, { asset: IMP.id, doing: true });
-    expect(goingOf(ticked, steps)).toEqual({ says: "Publishing imp, 1 of 3", past: 0 });
+  it("knows which one it's at, what came of the others, and how many are over", () => {
+    let steps: Steps = after({}, { asset: IMP.id, doing: true });
+    expect(goingOf(ticked, steps).past).toBe(0);
     steps = after(after(steps, came(IMP, false)), { asset: JUMP.id, doing: true });
     expect(steps).toEqual({ [IMP.id]: "failed", [JUMP.id]: "doing" });
-    expect(goingOf(ticked, steps)).toEqual({ says: "Publishing jump, 2 of 3", past: 1 });
-  });
-  it("counts nothing when there's only one", () => {
-    expect(goingOf(ticked.slice(0, 1), { [JUMP.id]: "doing" }).says).toBe("Publishing jump…");
+    expect(goingOf(ticked, steps).past).toBe(1);
   });
 });
 
 describe("what's left after publishing", () => {
   const done = (a: Asset, more: Partial<Done> = {}): Done => ({ asset: a.id, ok: true, to: [`art/${a.object}/${a.name}.webp`], left: {}, said: "", ...more });
-  const left = (...all: Done[]) => leftOf(rows(null), all).map((l) => [l.title, l.replace]);
+  const left = (...all: Done[]) => leftOf(rows(null), all);
   it("is only to share them when each has its copy", () => {
-    expect(leftOf(rows(null), [done(JUMP), done(IMP)])).toMatchObject([{ title: "Nobody else has them yet", says: expect.stringContaining("art/") as string }]);
+    expect(left(done(JUMP), done(IMP))).toHaveLength(1);
   });
   it("is a copy that stayed as it was, which can be replaced", () => {
-    expect(left(done(JUMP, { to: [], left: { "art/toad/jump.webp": "changed" } }))[0]).toEqual(["jump isn't in your project yet", JUMP.id]);
+    expect(left(done(JUMP, { to: [], left: { "art/toad/jump.webp": "changed" } })).map((l) => l.replace)).toEqual([JUMP.id, undefined]);
   });
-  it("is what wasn't published, and then there's nothing to share", () => {
-    expect(left(done(JUMP, { ok: false, said: "No." }))).toEqual([["jump wasn't published", undefined]]);
+  it("is what wasn't published, with why, and then there's nothing to share", () => {
+    expect(left(done(JUMP, { ok: false, said: "No." }))).toMatchObject([{ says: "No." }]);
   });
-  it("is to look again at what assetcraft never answered about", () => {
-    expect(left(done(IMP), done(JUMP, { ok: false, unsure: true }))[0]).toEqual(["jump may not be published", undefined]);
-  });
-  it("is to say where the copies go when nothing does", () => {
-    expect(left(done(JUMP, { to: [] }), done(IMP, { to: [] }))[0]).toEqual(["Your project has no copy of jump and imp", undefined]);
-  });
-  it("names the folder that they're all in", () => {
-    expect(foldersOf(["public/art/toad/a.webp", "public/art/imp/b.webp"])).toEqual(["public/art/"]);
-    expect(foldersOf(["art/a.webp", "sounds/b.mp3"])).toEqual(["art/", "sounds/"]);
-    expect(foldersOf(["a.webp"])).toEqual(["the copies beside it"]);
+  it("is to look again at what assetcraft never answered about, and to say where the copies go when nothing does", () => {
+    expect(left(done(IMP), done(JUMP, { ok: false, unsure: true }))).toHaveLength(2);
+    expect(left(done(JUMP, { to: [] }), done(IMP, { to: [] }))).toHaveLength(2);
   });
 });

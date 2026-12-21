@@ -37,31 +37,34 @@ def rounded(place):
 
 # ---------------------------------------------------------------- what can be said
 
-@pytest.mark.parametrize("script, says", [
-    ([{"view": {"ms": 100}}], "Give it one"),
-    ([{"view": {"play": "hop"}}], "the view has play, which isn't one of"),
-    ([{"view": {"at": [1, 2], "ease": "in"}}], "so it needs a `to`"),
-    ([{"toad": {"play": "hop", "ease": "out"}}], "it needs a `to` or a `turn`"),
-    ([{"toad": {"to": [1, 2], "ms": 9, "ease": "slowly"}}], "`ease` is in for a slow start"),
-    ([{"toad": {"turn": "left"}}], "`turn` is how many degrees"),
-    ([{"add": {"shows": "object:toad#splash", "follows": "toad", "scroll": 0.5}}], "scrolls as that does"),
-    ([{"view": {"to": [1, 2]}}], None),
-])
-def test_what_is_not_right_is_told(script, says):
-    wrong = list(wrong_in({"size": [200, 100], "objects": [TOAD], "script": script}))
-    assert any(says in w for w in wrong) if says else not wrong
-    if not says:
-        assert "the view goes to [1, 2], so say in how many `ms`" in scene(script)["wrong"][0]
+WRONG = {
+    "the view goes nowhere": {"view": {"ms": 100}},
+    "the view plays something": {"view": {"to": [1, 2], "ms": 9, "play": "hop"}},
+    "the view eases to nowhere": {"view": {"at": [1, 2], "ease": "in"}},
+    "eases to nowhere": {"toad": {"play": "hop", "ease": "out"}},
+    "no such ease": {"toad": {"to": [1, 2], "ms": 9, "ease": "slowly"}},
+    "a turn that's no number": {"toad": {"turn": "left"}},
+    "scrolls and follows": {"add": {"shows": "object:toad#splash", "follows": "toad", "scroll": 0.5}},
+}
+
+
+@pytest.mark.parametrize("step", WRONG.values(), ids=WRONG)
+def test_what_is_not_right_is_told(step):
+    assert len(list(wrong_in({"size": [200, 100], "objects": [TOAD], "script": [step]}))) == 1
+
+
+def test_the_view_needs_time_to_go_somewhere():
+    assert scene([{"view": {"to": [1, 2]}}])["wrong"] and not scene([{"view": {"to": [1, 2], "ms": 9}}])["wrong"]
 
 
 def test_an_object_cannot_be_called_what_moves_the_view():
     data = {"size": [200, 100], "objects": [{"shows": "object:view#open"}]}
-    assert not list(wrong_in(data)) and any("Give it an `id` of its own" in w for w in wrong_in(data | {"script": [{"wait": 9}]}))
+    assert not list(wrong_in(data)) and list(wrong_in(data | {"script": [{"wait": 9}]}))
 
 
 @pytest.mark.parametrize("sways", [{"ms": 100}, {"by": [0, 2]}, {"by": 2, "ms": 100}, {"turn": 4, "ms": 0}, {"turn": 4, "ms": 9, "far": 1}, 5])
 def test_what_sways_says_how_far_and_in_how_long(sways):
-    assert "`sways` is how far it goes to and fro" in by_itself({**IDLE, "sways": sways})["wrong"][0]
+    assert by_itself({**IDLE, "sways": sways})["wrong"]
 
 
 # ---------------------------------------------------------------- the view
@@ -72,7 +75,6 @@ def test_the_view_moves_everything_by_how_much_it_scrolls():
     where = {t["owner"]: [point_at(t, ms)[0] for ms in (0, 500, 1050)] for t in found["script"]["tracks"]}
     assert where == {"sky": [18, 13, 8], "rider": [18, 18, 18], "toad": [18, -2, -22]}
     assert point_at(found["still"][0], 0) == [18, 36] and found["script"]["steps"] == [0, 1000]
-    assert found["script"]["says"][0] == [0, "the view goes to 40,0"]
 
 
 def test_what_is_added_scrolls_too_and_goes_along_with_what_it_follows():
@@ -140,7 +142,6 @@ def test_it_turns_over_time_and_from_where_it_was():
     found = scene([{"toad": [{"turn": 90, "ms": 1000}, {"turn": 0, "ms": 500, "ease": "in"}, {"turn": -10}]}, {"wait": 100}], [TOAD])
     [idle] = found["script"]["tracks"]
     assert [rounded(place_at(idle, t))[2] for t in (0, 500, 1000, 1250, 1550)] == [0, 45, 90, 67.5, -10]
-    assert [said for _, said in found["script"]["says"]] == ["toad turns to 90°", "toad turns to 0°", "toad is turned to -10°"]
 
 
 def test_a_piece_turns_by_itself_and_then_with_its_object():

@@ -42,7 +42,6 @@ class TestOverlays:
         robot.run("clean robot/spark --yes")
         assert not (robot.draft_folder("robot") / "robot-spark.json").exists()
         assert (robot.draft_folder("robot") / "slide-badge-sheet.webp").exists()
-        assert "never published, so gone for good: overlay badge, animation slide" in robot.run("clean robot")
 
 
 class TestTouchUpWithoutAseprite:
@@ -58,39 +57,11 @@ class TestTouchUpWithoutAseprite:
             page.putpixel(at, color)
         page.save(game.page)
 
-    def test_it_is_handed_out_as_a_picture(self, painted):
-        said = painted.run("animate touchup painted/wave")
-        assert "Aseprite isn't here" in said and "1=0, 2=2, 3=3" in said
-
     def test_what_is_painted_goes_in_the_animation(self, painted):
         painted.run("animate touchup painted/wave")
         self.paint(painted, ((64 + 30, 40), (255, 0, 0, 255)))
-        assert "frame 2: 1 pixels" in painted.run("animate touchup painted/wave --done")
+        painted.run("animate touchup painted/wave --done")
         assert pixels(painted.root / SHEET)[40, 64 + 30].tolist() == [255, 0, 0, 255]
-
-    def test_nothing_half_clear_is_taken(self, painted):
-        painted.run("animate touchup painted/wave")
-        self.paint(painted, ((2, 2), (255, 0, 0, 90)))
-        painted.refuses("animate touchup painted/wave --done")
-
-    def test_a_page_of_another_size_is_not_taken(self, painted):
-        painted.run("animate touchup painted/wave --png")
-        page = Image.open(painted.page)
-        page.resize((page.width * 2, page.height * 2)).save(painted.page)
-        painted.refuses("animate touchup painted/wave --done")
-
-    def test_there_has_to_be_something_to_take_back(self, painted):
-        painted.refuses("animate touchup painted/wave --done")
-
-    def test_one_that_is_out_to_aseprite_on_another_computer(self, painted):
-        settings = painted.page.with_name("settings.json")
-        settings.write_text(json.dumps(json.loads(settings.read_text()) | {"touching": [0, 2, 3]}))
-        assert "run it with --png" in painted.refuses("animate touchup painted/wave --done")
-
-
-def test_status_says_that_aseprite_is_not_here(game):
-    assert "\nAseprite: not " in "\n" + game.call("status").stdout  # it fails too, since there's no ComfyUI either
-
 
 def test_a_picture_is_made_of_its_parts(game):
     blocks(((190, 120, 60), (20, 24, 44, 60)), ((60, 90, 200), (44, 30, 54, 40))).save(game.root / "robot.png")

@@ -198,16 +198,38 @@ npm run dev                      # while working on it, with `assetcraft canvas 
 Never open the page in a browser on your own, with Playwright or anything else, unless the user asks for it. They look at it
 themselves, and send a screenshot when something's off. Say what to look at, and what you haven't seen working.
 
-A change comes with a test, in the smallest of these that can show it:
+### Tests
 
-- `tests/unit/` calls functions. No commands, no git, no network.
-- `tests/integration/` runs `assetcraft` on a game's files, with stand-ins for ComfyUI from `stand_ins.py`. No pixelfx.
+A change in what something does comes with a test, in the smallest of these that can show it:
+
+- `tests/unit/` calls functions. No commands, no git, no network. All that's refused, every variation and every edge is here.
+- `tests/integration/` runs `assetcraft` on a game's files, with stand-ins for ComfyUI from `stand_ins.py`. No pixelfx. Only what
+  someone does when all goes well, once for each command or way of working.
 - `tests/e2e/` is the real thing, but for ComfyUI: the skills installed, pixelfx in Node.js, which the first run downloads, and
-  an asset's whole life with git. CI runs these on an assetcraft that `uv tool install` made, with `--command`.
+  an asset's whole life with git. CI runs these on an assetcraft that `uv tool install` made, with `--command`. Only a few long ways through.
+- `canvas/src/*.test.ts` calls what has no React in it.
 
 `games.py` has `Game`, a game with a home of its own, so a test never reads or changes the user's. It also makes what a GPU
 would have made. What several tests start from is a fixture, and each test changes a copy. A test is a few lines that show one
 thing, and its name says what that is, so nothing is tested in `ci.yml`.
+
+Few tests that hold are better than many, so before writing one:
+
+- Look for the test that's there already, and change that one. Add one only for something that none of them would notice breaking.
+  A fix gets one test, which failed before it. New words, a new color or a moved button gets none.
+- Never check the words of an error or a note. Check what kind of error it is: `pytest.raises` with the class and no `match`, `game.refuses`,
+  which gives no words back, or the status that the canvas answers with. For `validate`, check that a doc that was right isn't anymore. Then check that nothing was written.
+  Without the words, a test can pass because something else went wrong. So the same thing done right is tested beside it, from the same fixture, and once, while writing it, look at why each is refused.
+  What a command says when all goes well is checked only for what someone goes on with, such as a file, an ID or a command to run, and with `--json` where there is one.
+- Never check where something is on the page, how large it is, its color, or what a label says. Check what's selected, opened, saved or asked of the server.
+  Where things are in a scene's picture is something else: the page and `scene preview` have to agree on that, so `moving` and `player` have tests for it. So do the pixels of what's made.
+- Several ways to be wrong are rows of one table in `tests/unit/`, as in `test_changes.py`, with the reason as the row's name. In the other two, there are no such tables.
+  What's refused is only there when it keeps the user's things safe: their files are never written over, nothing is deleted without `--yes`,
+  the canvas gives nothing to another site, and an effect's code can't read this computer.
+- Run a command once and check all of what came of it, and not once for each thing to check. Each run takes about half a second.
+- Nothing depends on how fast the computer is, or on what else runs on it: no `sleep` to let something happen, no short timeouts, no counting of
+  requests against a clock, no port that something else could have, no order of tests, and nothing from the network but pixelfx. Put a stand-in in place of the clock or the connection, as `test_comfyui.py` does.
+- When a change makes a test pointless, delete it, with the stand-ins and fixtures that only it used. When one fails now and then, fix why, or delete it. Never run it again until it passes.
 
 Nothing in CI has a GPU, so for a change to a picture, animation or sound, make one for real in a scratch repository,
 one job at a time, and look at what comes out.

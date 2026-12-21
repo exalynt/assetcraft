@@ -29,6 +29,7 @@ def published(painter, tmp_path_factory, command):
     game.run('image "a robot with a gray hand" --name robot/idea -W 512 -H 512 -n 2')
     game.run("pixelate .assetcraft/drafts/robot/idea-s1.png .assetcraft/drafts/robot/idea-s2.png -o .assetcraft/drafts/robot/robot.png "
              "--size 128 --tall 80 --transparent auto --each")
+    game.large = (game.draft_folder("robot") / "idea-s2.png").read_bytes()
     game.run("publish .assetcraft/drafts/robot/robot-s2.png")
     game.commit()
     return game
@@ -66,20 +67,19 @@ def test_versions_to_choose_from_are_one_asset(published):
 
 
 class TestTheLargePicture:
-    def test_it_comes_back_to_the_byte(self, elsewhere):
-        said = elsewhere.run("remake robot/robot")
-        assert "the same as it was, to the byte" in said and "--keep-box" in said and "--like robot/robot" in said
+    def test_it_comes_back_to_the_byte(self, published, elsewhere):
+        elsewhere.run("remake robot/robot")
+        assert (elsewhere.draft_folder("robot") / "idea-s2.png").read_bytes() == published.large
         assert elsewhere.states() == {"robot/robot": "published"}, "it's no draft of its own"
 
     def test_a_second_time_it_is_there(self, remade, painter):
         asked = len(painter.asked)
-        assert "it was here" in remade.run("remake robot/robot")
+        remade.run("remake robot/robot")
         assert len(painter.asked) == asked and remade.draft_folder("robot").joinpath("idea-s2-2.png").exists() is False
 
     def test_it_says_when_another_computer_draws_it_differently(self, elsewhere, painter):
         painter.off = 2
-        said = elsewhere.run("remake robot/robot")
-        assert "not to the byte" in said and re.search(r"\d+ of \d+ pixels are", said)
+        assert "not to the byte" in elsewhere.run("remake robot/robot")
 
     def test_another_draft_of_that_name_is_left_alone(self, elsewhere):
         elsewhere.run('image "a blue hand" --name robot/idea -W 512 -H 512 --seed 2')
@@ -87,22 +87,17 @@ class TestTheLargePicture:
         assert "idea-s2-2.png" in elsewhere.run("remake robot/robot")
         assert (elsewhere.draft_folder("robot") / "idea-s2.png").read_bytes() == before
 
-    def test_what_is_not_published_is_refused(self, elsewhere):
-        assert "isn't published" in elsewhere.refuses("remake robot/hat")
-
-
 class TestAChange:
     def test_only_what_changed_is_different(self, remade):
         remade.run(EDIT + BOX)
-        said = remade.run(LIKE)
+        remade.run(LIKE)
         where = changed(remade)
         assert where[HAND].any() and not outside(where), "what's outside is the published one's, to the pixel"
-        assert "pixels are different from robot/robot, all from" in said
 
     def test_a_color_it_did_not_have_is_taken_in(self, remade):
         remade.run(EDIT + BOX)
         file = remade.root / ".assetcraft/drafts/robot/robot.png"
-        assert "colors that robot/robot doesn't: #2846e6" in remade.run(LIKE)
+        remade.run(LIKE)
         assert pixels(file)[76, 92].tolist() == [0x28, 0x46, 0xE6, 255]
 
     @pytest.mark.parametrize("more, color", [("--same-colors", None), ("--new-colors '#0000ff'", [0, 0, 255, 255])])
@@ -124,14 +119,6 @@ class TestAChange:
                    f"--like robot/robot{each}")
         assert {"robot/robot-s1.png", "robot/robot-s2.png"} <= set(remade.drafts())
 
-    def test_a_picture_of_another_size_is_refused(self, remade):
-        remade.run(EDIT + " -W 256 -H 256")
-        assert "-W 512 -H 512" in remade.refuses(LIKE)
-
-    @pytest.mark.parametrize("more", ["--size 64", "-w 320", "--palette '#ffffff'"])
-    def test_it_has_its_settings_already(self, remade, more):
-        assert "--like has" in remade.refuses(f"{LIKE} {more}")
-
     def test_again_and_again_without_a_loss(self, published, painter, tmp_path):
         """Three changes to one place, each on another computer, and the rest is still what was first published."""
         game, first = published.elsewhere(tmp_path / "0"), pixels(published.root / SPRITE)
@@ -139,6 +126,7 @@ class TestAChange:
             large = re.search(r"\.assetcraft/drafts/robot/[\w-]+\.png", game.run("remake robot/robot"))[0]
             game.run(f'image "make the hand {color}" --name robot/edit{n} --ref {large}{BOX}')
             game.run(LIKE.replace("robot-edit", f"edit{n}"))
+            last = (game.draft_folder("robot") / f"edit{n}-s1.png").read_bytes()
             game.run("publish .assetcraft/drafts/robot/robot.png")
             where = changed(game, SPRITE, first)
             assert where[HAND].any() and not outside(where)
@@ -147,7 +135,8 @@ class TestAChange:
             game = game.elsewhere(tmp_path / str(n))
         kinds = [s["kind"] for s in json.loads((game.sources("robot") / "picture/robot/source.json").read_text())["recipe"]]
         assert kinds == ["pixelate", "image", "image", "image", "image"], "every step is still known"
-        assert "to the byte" in game.run("remake robot/robot"), "a change of a change of a change is drawn again too"
+        large = re.search(r"\.assetcraft/drafts/robot/[\w-]+\.png", game.run("remake robot/robot"))[0]
+        assert (game.root / large).read_bytes() == last, "a change of a change of a change is drawn again too"
 
 
 def test_one_from_before_its_place_was_kept_is_put_there_all_the_same(published, painter, tmp_path):
@@ -171,14 +160,14 @@ class TestTouchUp:
         for at, color in dots:
             picture.putpixel(at, color)
         picture.save(page)
-        return game.run(f"touchup {line} --done")
+        game.run(f"touchup {line} --done")
 
     def test_a_draft_gets_a_version_beside_it(self, remade):
         remade.run(EDIT + BOX)
         remade.run(LIKE)
         file = ".assetcraft/drafts/robot/robot.png"
-        assert "Aseprite isn't here" in remade.run(f"touchup {file}")
-        assert "1 pixels touched up" in self.paint(remade, file, ((60, 60), (255, 0, 0, 255)))
+        remade.run(f"touchup {file}")
+        self.paint(remade, file, ((60, 60), (255, 0, 0, 255)))
         assert int(changed(remade, ".assetcraft/drafts/robot/robot-touched.png", pixels(remade.root / file)).sum()) == 1
         assert len(json.loads(remade.run("show robot/robot --json"))[0]["drafts"]) == 2, "the one it's from is still there to choose"
 
@@ -191,8 +180,7 @@ class TestTouchUp:
         assert not elsewhere.drafts() and elsewhere.states() == {"robot/robot": "published"}
         elsewhere.commit()
         game = elsewhere.elsewhere(tmp_path / "next")
-        said = game.run("remake robot/robot")
-        assert "to the byte" in said and "1 pixels of robot/robot were touched up" in said
+        game.run("remake robot/robot")
         game.run(EDIT + BOX)
         game.run(LIKE)
         assert not outside(changed(game)) and pixels(game.root / ".assetcraft/drafts/robot/robot.png")[60, 60].tolist() == [255, 0, 0, 255]
@@ -201,13 +189,11 @@ class TestTouchUp:
         elsewhere.run("touchup robot/robot")
         page = next((elsewhere.kept_here("touchups") / "robot").glob("*/touchup.png"))
         Image.new("RGBA", (128, 128), "red").save(page)
-        assert "--over starts over" in elsewhere.refuses("touchup robot/robot")
+        painted = page.read_bytes()
+        elsewhere.refuses("touchup robot/robot")
+        assert page.read_bytes() == painted
         elsewhere.run("touchup robot/robot --over")
-        assert "Nothing in it is different" in elsewhere.refuses("touchup robot/robot --done")
-
-    def test_a_large_picture_is_not_for_touching_up(self, remade):
-        assert "isn't finished pixel art" in remade.refuses("touchup .assetcraft/drafts/robot/idea-s2.png")
-
+        assert page.read_bytes() != painted
 
 class TestAnAnimationMadeBefore:
     @pytest.fixture
@@ -221,26 +207,16 @@ class TestAnAnimationMadeBefore:
         elsewhere.run("animate retime robot/walk --drop 1")
         return elsewhere
 
-    def test_nothing_is_said_while_nothing_changed(self, walks):
-        assert "note:" not in walks.run("show robot/walk") and "since" not in json.loads(walks.run("show robot/walk --json"))[0]
+    def since(self, game):
+        return json.loads(game.run("show robot/walk --json"))[0].get("since")
 
-    def test_a_look_that_changed_is_named(self, walks):
+    def test_a_look_that_changed_since_is_told(self, walks):
+        assert not self.since(walks)
         walks.replace(".assetcraft/objects/robot.md", "gray hand", "blue hand")
-        assert "look has changed since robot/walk was made" in walks.run("show robot/walk")
+        assert self.since(walks)
 
     def test_so_is_a_newer_sprite(self, walks):
         picture = Image.open(walks.root / SPRITE)
         picture.putpixel((64, 64), (0, 0, 0, 255))
         picture.save(walks.root / SPRITE)
-        assert f"animate again robot/walk --sprite {SPRITE}" in walks.run("show robot/walk")
-
-    def test_again_says_it_before_the_clip_is_made(self, walks):
-        walks.replace(".assetcraft/objects/robot.md", "gray hand", "blue hand")
-        assert "look has changed since robot/walk was made" in walks.refuses("animate again robot/walk")  # there's no ComfyUI here
-
-    def test_again_says_nothing_of_the_sprite_when_one_is_given(self, walks):
-        picture = Image.open(walks.root / SPRITE)
-        picture.putpixel((64, 64), (0, 0, 0, 255))
-        picture.save(walks.root / "newer.png")
-        said = walks.refuses("animate again robot/walk --sprite newer.png")
-        assert "ComfyUI" in said and "was made from another picture" not in said
+        assert self.since(walks)

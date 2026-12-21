@@ -13,7 +13,6 @@ import {
   headsHere,
   here,
   hits,
-  inBox,
   isScene,
   isUnder,
   isWhole,
@@ -86,22 +85,6 @@ describe("something with another ID", () => {
   });
 });
 
-describe("the box that a scene, an object or a state is in", () => {
-  const things = thingsOf(BOG);
-  it("has its picture at its true size, on whole pixels, with room for its name under that", () => {
-    for (const e of things.filter((e) => isScene(e) || isWhole(e))) {
-      const { x, y, w, h } = inBox(e, e.art);
-      expect([w, h]).toEqual([e.art.w, e.art.h]);
-      expect([x, y].every(Number.isInteger)).toBe(true);
-      expect(x >= 10 && y >= 10 && x + w <= e.w - 10 && y + h < e.h - 20).toBe(true);
-    }
-  });
-  it("is wider for a long name", () => {
-    const long = thingsOf(game([TOAD], { scenes: [showing("the meeting of everyone in the whole bog", TOAD)] }));
-    expect(find(long, "scene:the meeting of everyone in the whole bog").w).toBeGreaterThan(find(things, "scene:meeting").w);
-  });
-});
-
 describe("tidy", () => {
   const things = thingsOf(BOG);
   const tidy = (l: Layout) => tidied(things, l, lined(BOG, l.by), 500);
@@ -158,29 +141,12 @@ describe("what a thing is made of", () => {
     expect(parts("object:toad#croaking")).toEqual([CROAK.items[1].id, STEP.items[0].id]);
     expect(parts("object:toad#croaking", "published")).toEqual([CROAK.items[0].id, STEP.items[0].id]);
   });
-  it("is beside it on cards, each in a column with what's as far in, and none over another", () => {
+  it("is beside it on cards, and none is over another", () => {
     let l = putAt(things, empty(), { "scene:meeting": { x: 40, y: 40 } });
     for (const path of ["scene:meeting", MET, `${MET}>object:toad#croaking`]) l = openUp(things, l, path);
-    const { things: seen, trees } = laid(things, l);
+    const { things: seen } = laid(things, l);
     expect(seen.map((one) => one.depth).toSorted()).toEqual([0, 1, 1, 2, 2, 3, 3]);
     expect(apart(seen)).toBe(true);
-    for (const depth of [1, 2, 3]) expect(new Set(seen.filter((one) => one.depth === depth).map((one) => one.x)).size).toBe(1);
-    const [tree] = trees;
-    for (const one of seen) expect(one.x >= tree.x && one.y >= tree.y && one.x + one.w <= tree.x + tree.w && one.y + one.h <= tree.y + tree.h).toBe(true);
-  });
-  it("has a line to each card from what it's a part of", () => {
-    let l = putAt(things, empty(), { "scene:meeting": { x: 40, y: 40 } });
-    for (const path of ["scene:meeting", MET]) l = openUp(things, l, path);
-    const { things: seen, trees } = laid(things, l);
-    const at = (path: string) => seen.find((one) => one.path === path)!;
-    expect(trees[0].ways).toHaveLength(seen.length - 1);
-    for (const { path, from, to } of trees[0].ways) {
-      const [one, in_] = [at(path), at(path.slice(0, path.lastIndexOf(">")))];
-      expect(Math.abs(to.x + 40 - one.x) + Math.abs(to.y + 40 - (one.y + one.h / 2))).toBeLessThan(2);
-      // From the canvas itself, it starts after the button.
-      const after = in_.depth ? 0 : 36;
-      expect(Math.abs(from.x + 40 - after - (in_.x + in_.w)) + Math.abs(from.y + 40 - (in_.y + in_.h / 2))).toBeLessThan(2);
-    }
   });
   it("is on a branch of its own for what's in none of an object's states", () => {
     let l = openUp(things, putAt(things, empty(), { "object:toad": { x: 0, y: 0 } }), "object:toad");

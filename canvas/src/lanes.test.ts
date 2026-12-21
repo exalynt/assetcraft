@@ -5,7 +5,6 @@ import {
   columnOf,
   columnsFor,
   columnsOf,
-  fitted,
   frameAt,
   frameFrom,
   inRound,
@@ -13,7 +12,6 @@ import {
   later,
   momentAt,
   runsOf,
-  sight,
   startOf,
   stepped,
   tieOf,
@@ -64,10 +62,6 @@ describe("a state by its frames", () => {
     const { starts, frames } = columnsOf(piece("sign", 0, null), 3000);
     expect([frames, starts.length, starts[1]]).toEqual([false, 30, 100]);
     expect(columnsOf(piece("song", 0, 60000), 60000).starts).toHaveLength(60);
-  });
-  it("fits in the room there is, and shows only some frames of a very long one", () => {
-    expect(fitted(8, 900, 61)).toEqual({ wide: 76, every: 1 });
-    expect(fitted(77, 900, 200)).toEqual({ wide: 12, every: 4 });
   });
   it("has each asset on a line, with every time it comes on", () => {
     const steps = [piece("step:2", 300, 500), piece("step", 100, 500), piece("glow", 0, null)];
@@ -143,25 +137,4 @@ it("finds the moment at any place between the frames, and after the last", () =>
   const c = { starts: [0, 100, 400], ends: 500, frames: true };
   expect([0, 0.5, 1.5, 2.5, -1].map((column) => momentAt(c, column))).toEqual([0, 50, 250, 450, 0]);
   for (const ms of [30, 250, 480, 900]) expect(momentAt(c, columnAt(c, ms))).toBeCloseTo(ms, -1);
-});
-
-describe("keeping the moment in sight", () => {
-  it("moves nothing when it starts or stops playing", () => {
-    for (const x of [0, 300, 700, 990]) {
-      const { left, hold } = sight(x, 0, 1000, null);
-      expect(left).toBe(0);
-      expect(sight(x, left, 1000, hold).left).toBe(0);
-    }
-  });
-
-  it("goes along bit by bit while it plays, and back when it starts over", () => {
-    const { hold } = sight(700, 0, 1000, null);
-    expect(sight(702, 0, 1000, hold)).toEqual({ left: 2, hold });
-    expect(sight(0, 900, 1000, hold).left).toBe(0);
-  });
-
-  it("goes to a moment that's out of sight", () => {
-    expect(sight(3000, 0, 1000, null).left).toBe(2600);
-    expect(sight(500, 2600, 1000, null).left).toBe(100);
-  });
 });

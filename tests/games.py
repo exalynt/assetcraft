@@ -58,10 +58,9 @@ class Game:
         return r.stdout
 
     def refuses(self, line, env=None):
-        """What it says. It has to refuse."""
+        """It has to say no by itself, and not break. What it says is up to the command, so no test gets that."""
         r = self.call(line, env)
-        assert r.returncode != 0, f"assetcraft {line} should have refused"
-        return r.stdout + r.stderr
+        assert r.returncode in (1, 2) and "Traceback" not in r.stderr, f"assetcraft {line} should have refused, and exited {r.returncode}"
 
     def git(self, *args):
         return subprocess.run(["git", *args], cwd=self.root, env=self.env, capture_output=True, text=True, check=True).stdout

@@ -3,7 +3,6 @@ import io
 import json
 import re
 import threading
-import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import av
@@ -146,27 +145,6 @@ class Painter(ComfyUI):
         file = io.BytesIO()
         picture.save(file, "png")
         return file.getvalue()
-
-
-class Slow(ComfyUI):
-    """One that takes a job at once, but is then too busy to answer the first few times it's asked how that's going."""
-
-    def __init__(self, times):
-        super().__init__()
-        self.times, self.asked = times, 0
-
-    def post(self, path, body):
-        return {"prompt_id": "a"} if path == "/prompt" else super().post(path, body)
-
-    def get(self, path, query):
-        if path == "/view":
-            return b"a picture"
-        if path != "/history/a":
-            return super().get(path, query)
-        self.asked += 1
-        if self.asked <= self.times:
-            time.sleep(1)
-        return {"a": {"status": {"completed": True}, "outputs": {"out": {"images": [{"filename": "a.png", "type": "temp"}]}}}}
 
 
 class Speaker(ComfyUI):

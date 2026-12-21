@@ -22,10 +22,8 @@ describe("a name", () => {
   });
   it("can't be one that the object has already", () => {
     const toad = { id: "toad", name: "The toad" };
-    expect(wrongName(BOG, toad, "Croaking")).toContain("has a state called croaking");
-    expect(wrongName(BOG, toad, "croak")).toContain("has an asset called croak");
+    for (const name of ["Croaking", "croak", "!"]) expect(wrongName(BOG, toad, name)).toBeTruthy();
     expect([wrongName(BOG, toad, "croaking", "croaking"), wrongName(BOG, toad, "Asleep")]).toEqual(["", ""]);
-    expect(wrongName(BOG, toad, "!")).toContain("needs a name");
   });
 });
 

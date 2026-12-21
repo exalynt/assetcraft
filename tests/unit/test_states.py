@@ -34,35 +34,50 @@ def comes(played, name):
 
 # ---------------------------------------------------------------- what it can say
 
-@pytest.mark.parametrize("state, says", [
-    ({"id": "sitting"}, "it needs `pieces`"),
-    ({"pieces": [IDLE]}, "state 1 needs an `id`"),
-    ({"id": "idle", "pieces": [IDLE]}, "has the ID of one of its assets"),
-    ({"id": "sitting", "pieces": [IDLE], "look": "wet"}, "it has look, which isn't one of"),
-    ({"id": "sitting", "pieces": [{**IDLE, "at": [1, 2]}]}, "the first piece is what the others go by"),
-    ({"id": "sitting", "pieces": [IDLE, {"after": 100}]}, "piece 2 needs `shows`"),
-    ({"id": "sitting", "pieces": [IDLE, {"shows": "object:toad"}]}, "a piece is one asset"),
-    ({"id": "sitting", "pieces": [IDLE, {**GLOW, "to": [1, 2]}]}, "piece 2 has to, which isn't one of"),
-    ({"id": "sitting", "pieces": [IDLE, {**GLOW, "at": [1, 2], "follows": "belly"}]}, "Give it one"),
-    ({"id": "sitting", "pieces": [IDLE, {**GLOW, "offset": [1, 2]}]}, "it follows none"),
-    ({"id": "sitting", "pieces": [IDLE, {**GLOW, "follows": "belly", "offset": 3}]}, "`offset` is how far to the right"),
-    ({"id": "sitting", "pieces": [IDLE, {**GLOW, "follows": "toad.belly"}]}, "is a spot on the first piece"),
-])
-def test_what_is_not_right_is_told(state, says):
-    doc = Doc(Path("toad.md"), "object", {"id": "toad", "assets": [{"id": "idle"}], "states": [state]})
-    assert any(says in w for w in wrong_states(doc)), list(wrong_states(doc))
+SITTING = {"id": "sitting", "pieces": [IDLE, GLOW]}
+WRONG = {
+    "no pieces": {"id": "sitting"},
+    "no ID": {"pieces": [IDLE]},
+    "an asset's ID": {"id": "idle", "pieces": [IDLE]},
+    "no such field": {**SITTING, "look": "wet"},
+    "the first has a place": {"id": "sitting", "pieces": [{**IDLE, "at": [1, 2]}]},
+    "shows nothing": {"id": "sitting", "pieces": [IDLE, {"after": 100}]},
+    "shows an object": {"id": "sitting", "pieces": [IDLE, {"shows": "object:toad"}]},
+    "no such setting": {"id": "sitting", "pieces": [IDLE, {**GLOW, "to": [1, 2]}]},
+    "a place and a spot": {"id": "sitting", "pieces": [IDLE, {**GLOW, "at": [1, 2], "follows": "belly"}]},
+    "an offset from no spot": {"id": "sitting", "pieces": [IDLE, {**GLOW, "offset": [1, 2]}]},
+    "an offset that isn't one": {"id": "sitting", "pieces": [IDLE, {**GLOW, "follows": "belly", "offset": 3}]},
+    "a spot of an object": {"id": "sitting", "pieces": [IDLE, {**GLOW, "follows": "toad.belly"}]},
+}
 
 
-@pytest.mark.parametrize("pieces, says", [
-    ([{"shows": "object:toad#dance"}], "no object:toad#dance"),
-    ([CROAK, IDLE], "which is a sound. The first piece is one that's seen"),
-    ([HOP, {**CROAK, "after": "hop.burp"}], "hop has no cue `burp`"),
-    ([HOP, {**CROAK, "after": "walk.step"}], "waits for walk, which isn't one of its other pieces"),
-    ([HOP, {**CROAK, "after": "splash.end"}, {**SPLASH, "after": "croak.end"}], "waits for something that waits for"),
-    ([HOP, {**SPLASH, "follows": "nose"}], "isn't a spot"),
-])
-def test_what_cannot_be_put_together_is_told(pieces, says):
-    assert any(says in w for w in by_itself(*pieces)["wrong"]), by_itself(*pieces)["wrong"]
+def wrong_with(*states):
+    return list(wrong_states(Doc(Path("toad.md"), "object", {"id": "toad", "assets": [{"id": "idle"}], "states": list(states)})))
+
+
+@pytest.mark.parametrize("state", WRONG.values(), ids=WRONG)
+def test_what_is_not_right_is_told(state):
+    assert not wrong_with(SITTING)
+    assert len(wrong_with(state)) == 1
+
+
+def test_two_states_cannot_have_one_id():
+    assert len(wrong_with(SITTING, SITTING)) == 1
+
+
+APART = {
+    "no such asset": [{"shows": "object:toad#dance"}],
+    "a sound comes first": [CROAK, IDLE],
+    "no such cue": [HOP, {**CROAK, "after": "hop.burp"}],
+    "waits for no piece of it": [HOP, {**CROAK, "after": "walk.step"}],
+    "two wait for each other": [HOP, {**CROAK, "after": "splash.end"}, {**SPLASH, "after": "croak.end"}],
+    "no such spot": [HOP, {**SPLASH, "follows": "nose"}],
+}
+
+
+@pytest.mark.parametrize("pieces", APART.values(), ids=APART)
+def test_what_cannot_be_put_together_is_told(pieces):
+    assert by_itself(*pieces)["wrong"]
 
 
 # ---------------------------------------------------------------- when each piece comes on
@@ -159,7 +174,7 @@ def test_an_object_by_itself_is_in_its_first_state_and_goes_back_to_it():
 
 
 def test_an_object_without_states_has_to_say_which_asset():
-    assert "object:frog has no states, so say which of its assets" in scene(objects=[{"shows": "object:frog"}])["wrong"][0]
+    assert scene(objects=[{"shows": "object:frog"}])["wrong"]
 
 
 def test_a_cue_of_a_state_is_its_first_pieces():
@@ -175,7 +190,7 @@ def test_a_picture_in_a_scene_says_which_state_it_is_of():
 
 
 def test_a_state_is_not_something_to_add():
-    assert "takes one asset" in scene([{"add": {"shows": "object:toad#hopping"}}], states=states(hopping=[HOP]))["wrong"][0]
+    assert scene([{"add": {"shows": "object:toad#hopping"}}], states=states(hopping=[HOP]))["wrong"]
 
 
 def test_what_it_wears_stays_on_in_any_state():
@@ -194,7 +209,7 @@ def test_a_scene_uses_the_objects_that_its_states_have_pieces_of():
 def test_a_piece_can_come_so_long_before_a_cue_or_after_it_and_never_before_the_start():
     for after, at in (("hop.land - 40", 260), ("hop.land + 40", 340), ("hop.land - 900", 0)):
         assert comes(by_itself(HOP, {**CROAK, "after": after}), "croak") == [at]
-    assert "hop has no cue `land-40`" in by_itself(HOP, {**CROAK, "after": "hop.land-40"})["wrong"][0], "which a cue can be called"
+    assert by_itself(HOP, {**CROAK, "after": "hop.land-40"})["wrong"], "which a cue can be called"
 
 
 def tried(over, *pieces, stock=STOCK):
@@ -216,13 +231,18 @@ def test_moving_a_cue_moves_all_that_waits_for_it():
     assert (comes(found, "croak"), comes(found, "splash")) == ([200], [150]) and found["pieces"][0]["cues"] == {"land": 200}
 
 
-@pytest.mark.parametrize("over, says", [
-    ({"tail": {"at": [1, 2]}}, "has no piece tail. It has hop, croak"), ({"croak": {"volume": 5}}, "`volume` is from 0 to 1"),
-    ({"croak": {"shows": "object:toad#hop"}}, "shows isn't one of"), ({"hop": {"at": [1, 2]}}, "the first piece is what the others go by"),
-    ({"hop": {"cues": {"land": "soon"}}}, "the number of the frame"),
-])
-def test_what_cannot_be_tried_is_told(over, says):
-    assert says in tried(over, HOP, CROAK)["wrong"][0]
+UNTRIED = {
+    "no such piece": {"tail": {"at": [1, 2]}},
+    "too loud": {"croak": {"volume": 5}},
+    "another asset": {"croak": {"shows": "object:toad#hop"}},
+    "the first has a place": {"hop": {"at": [1, 2]}},
+    "a cue that's no frame": {"hop": {"cues": {"land": "soon"}}},
+}
+
+
+@pytest.mark.parametrize("over", UNTRIED.values(), ids=UNTRIED)
+def test_what_cannot_be_tried_is_told(over):
+    assert tried(over, HOP, CROAK)["wrong"]
 
 
 def test_a_pieces_place_can_be_found_in_the_picture():

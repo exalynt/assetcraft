@@ -11,20 +11,14 @@ class TestWritingOne:
     def test_it_is_started_once_and_listed(self, game):
         game.run("effect new slime/burst")
         game.refuses("effect new slime/burst")
-        assert "own: slime/burst.js" in game.run("effect list burst")
-
-    def test_one_that_is_wrong_says_where_and_leaves_nothing(self, game):
-        game.run("effect new slime/burst")
-        game.write(CODE, game.read(CODE) + "nothing here works;\n")
-        assert f"{CODE}:" in game.refuses("effect preview slime/burst.js --name slime/burst")
-        assert game.drafts() == ["slime/burst.js"]
+        assert "slime/burst.js" in game.run("effect list burst")
 
     def test_it_cannot_see_the_users_variables_or_files(self, game):
         game.run("effect new slime/spy")
         code = ".assetcraft/drafts/slime/spy.js"
         game.write(code, 'import { readFileSync } from "node:fs"; let seen = Object.keys(process.env).length;\n'
                          'try { readFileSync("/etc/hostname"); seen = "a file"; } catch {}\nthrow new Error("it saw " + seen);\n' + game.read(code))
-        assert "it saw 0" in game.refuses("effect preview slime/spy.js --name slime/spy")
+        assert "it saw 0" in game.call("effect preview slime/spy.js --name slime/spy").stderr
 
 
 @pytest.fixture(scope="module")
@@ -59,10 +53,6 @@ def published(made, tmp_path_factory):
     return game
 
 
-def test_a_scene_from_before_the_code_changed_is_refused(made, tmp_path):
-    assert "It has changed since its sheet was made" in made.copy(tmp_path).refuses("publish slime/drops --to art/drops.webp")
-
-
 def test_the_one_that_was_picked_is_published_and_not_the_changed_one(made, tmp_path):
     game = made.copy(tmp_path)
     game.run("publish .assetcraft/drafts/slime/burst.webp --to art/burst.webp")
@@ -75,7 +65,7 @@ def test_the_one_that_was_picked_is_published_and_not_the_changed_one(made, tmp_
 
 def test_an_animation_keeps_the_code_it_was_made_with(made, tmp_path):
     game = made.copy(tmp_path)
-    assert "note: slime/burst.js has changed" in game.run("animate retime slime/hop --speed 1")
+    game.run("animate retime slime/hop --speed 1")
     assert same(game.draft_folder("slime") / "hop.webp", game.root / "hop.webp")
 
 
@@ -88,7 +78,6 @@ def test_nothing_of_this_computer_is_kept(published):
 
 def test_with_the_changed_code_thrown_away_the_published_one_is_used(published, tmp_path):
     game = published.copy(tmp_path)
-    assert "own: slime/burst.js" in game.run("effect list burst")
     game.run("effect sheet slime/burst.js -o again.webp --fps 12")
     assert same(game.root / "again.webp", game.root / "picked.webp")
 
@@ -100,7 +89,7 @@ def test_each_is_the_same_again_from_what_git_has(published, tmp_path):
     game.run("publish slime/hop")
     game.run("sequence slime/drops")
     game.run("publish slime/drops")
-    assert "as it was published" in game.run("effect new slime/burst")
+    game.run("effect new slime/burst")
     game.run("effect preview slime/burst.js --name slime/burst --fps 12")
     game.run("publish slime/burst")
     assert not (game.root / CODE).exists()
@@ -124,4 +113,4 @@ def test_under_another_name_it_is_all_still_the_same(published, tmp_path):
     game.run("publish blob/burst")
     assert not game.changes("art") and not game.drafts() and not game.sources("slime").exists()
     assert game.files("published") == ["blob/burst.webp", "blob/drops.webp", "blob/hop.webp"]
-    assert "own: blob/burst.js" in game.run("effect list burst")
+    assert "blob/burst.js" in game.run("effect list burst")

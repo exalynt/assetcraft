@@ -143,7 +143,7 @@ export function leftOf(rows: Row[], done: Done[]): Left[] {
 }
 
 /* The folder that all of these are in, or their own when that's only the project's. */
-export function foldersOf(files: string[]): string[] {
+function foldersOf(files: string[]): string[] {
   const paths = [...new Set(files.map((f) => f.split("/").slice(0, -1).join("/")))].map((f) => f.split("/"));
   if (!paths.length) return [];
   const [first, ...rest] = paths;

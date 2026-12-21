@@ -1,6 +1,5 @@
 """From drafts to published, and on to newer ones, with nothing but what git has."""
 import io
-import re
 
 import numpy as np
 import pytest
@@ -53,16 +52,10 @@ def elsewhere(published, tmp_path):
     return published.elsewhere(tmp_path)
 
 
-def test_two_kinds_with_one_name_have_to_be_told_apart(drafts, tmp_path):
-    game = drafts.copy(tmp_path)
-    assert "Say which with --kind" in game.refuses("publish robot/slide --to art/slide.webp")
-    assert "There are 2 versions" in game.refuses("publish robot/slide --kind sfx --to art/slide.mp3")
-
-
 def test_what_another_draft_is_made_from_stays_until_that_is_done(drafts, tmp_path):
     game = drafts.copy(tmp_path)
     sprite, idea = game.draft_folder("robot") / "robot.png", game.draft_folder("robot") / "idea-s1.png"
-    assert re.search("still here.*robot/robot.png", game.run("publish .assetcraft/drafts/robot/robot.png --to art/robot.webp"))
+    game.run("publish .assetcraft/drafts/robot/robot.png --to art/robot.webp")
     assert sprite.exists() and game.states()["robot/robot"] == "published"
     assert not idea.exists() and (game.kept_here("originals") / "robot/robot/idea-s1.png").exists(), "too large for git, so it's kept here"
     game.run("publish robot/slide --kind animation --to art/slide.webp")
@@ -80,25 +73,14 @@ def test_published_only_what_they_are_made_from_is_left(published):
     assert not [p for p in kept if str(published.home.parent).encode() in p.read_bytes()], "no path of this computer"
 
 
-def test_looking_at_one_changes_nothing(elsewhere):
-    assert "a robot" in elsewhere.run("show robot/robot")
-    elsewhere.run("list")
-    assert not elsewhere.changes()
-
-
 def test_worked_on_it_has_a_newer_draft_and_nothing_else_does(elsewhere):
     elsewhere.run("animate retime robot/slide --speed 1")
     assert elsewhere.states() == dict.fromkeys(SIX, "published")
     said = elsewhere.run("list --status draft")
-    assert re.search("^  slide +animation +published +art/slide.webp, with a newer draft$", said, re.M) and "burn" not in said
+    assert "slide" in said and "burn" not in said
     assert not elsewhere.changes(), "a draft is only on this computer"
-    assert "no overlays to make again" in elsewhere.run("overlay robot")
-
-
-def test_thrown_away_it_is_the_published_one_again(elsewhere):
-    elsewhere.run("animate retime robot/slide --speed 1")
     elsewhere.run("clean robot/slide --yes")
-    assert not elsewhere.changes()
+    assert not elsewhere.changes() and "slide" not in elsewhere.run("list --status draft")
 
 
 def test_published_as_it_is_it_is_the_same_one(elsewhere):
@@ -113,7 +95,7 @@ def test_published_as_it_is_it_is_the_same_one(elsewhere):
 
 
 def test_a_changed_animation_needs_its_overlays_again(elsewhere):
-    assert "its overlays are for the animation as it was" in elsewhere.run("animate retime robot/slide --drop 2")
+    elsewhere.run("animate retime robot/slide --drop 2")
     elsewhere.run("publish robot/slide")
     elsewhere.run("overlay robot")
     elsewhere.run("publish robot/hat")

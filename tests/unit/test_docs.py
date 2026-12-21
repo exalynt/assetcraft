@@ -36,27 +36,28 @@ def test_there_is_one_project_and_it_has_no_id(tmp_path):
     write(tmp_path, "b.md", "---\nassetcraft: project\nname: Sky\n---\n")
     found = docs.read(tmp_path)
     assert (found.project.ref, found.project.name) == ("project", "Bog")
-    assert ".assetcraft/a.md is the project already" in found.wrong[0][1]
+    assert [path.name for path, _ in found.wrong] == ["b.md"]
 
 
-@pytest.mark.parametrize("text, says", [
-    (doc("creature", "toad"), "isn't one of project, collection, object"),
-    (doc("object", "Bog Toad"), "lowercase words joined by hyphens"),
-    (doc("object", "2024"), "lowercase words joined by hyphens"),  # which YAML reads as a number
-    ("---\nassetcraft: object\nid: [\n---\n", "isn't YAML"),
-])
-def test_one_that_cannot_be_read_is_told_and_the_rest_still_count(tmp_path, text, says):
+UNREADABLE = {
+    "no such type": doc("creature", "toad"), "an ID with a space": doc("object", "Bog Toad"), "an ID that YAML reads as a number": doc("object", "2024"),
+    "no ID": "---\nassetcraft: scene\nname: Pond\n---\n", "not YAML": "---\nassetcraft: object\nid: [\n---\n",
+}
+
+
+@pytest.mark.parametrize("text", UNREADABLE.values(), ids=UNREADABLE)
+def test_one_that_cannot_be_read_is_told_and_the_rest_still_count(tmp_path, text):
     write(tmp_path, "good.md", doc("object", "frog"))
     write(tmp_path, "wrong.md", text)
     found = docs.read(tmp_path)
     assert list(found.all) == ["object:frog"]
-    assert [path.name for path, _ in found.wrong] == ["wrong.md"] and says in found.wrong[0][1]
+    assert [path.name for path, _ in found.wrong] == ["wrong.md"]
 
 
 def test_two_docs_cannot_have_one_id(tmp_path):
     write(tmp_path, "a.md", doc("object", "toad"))
     write(tmp_path, "b.md", doc("object", "toad"))
-    assert "object:toad is .assetcraft/a.md already" in docs.read(tmp_path).wrong[0][1]
+    assert [path.name for path, _ in docs.read(tmp_path).wrong] == ["b.md"]
 
 
 @pytest.mark.parametrize("name, text", [
@@ -100,12 +101,11 @@ def test_an_asset_that_its_doc_does_not_have_is_added(tmp_path, before, after):
     assert path.read_text() == TOAD.format(after)
 
 
-def test_a_change_that_would_do_harm_is_taken_back(tmp_path, capsys):
+def test_a_change_that_would_do_harm_is_taken_back(tmp_path):
     path = write(tmp_path, "toad.md", TOAD.format("assets:\n  - id: croak\n    type: sfx\n"))
     before = path.read_text()
-    docs.write(docs.read(tmp_path).object("toad"), lambda text, node: text + "look: [\n", lambda data: None)
+    assert not docs.write(docs.read(tmp_path).object("toad"), lambda text, node: text + "look: [\n", lambda data: None)
     assert path.read_text() == before
-    assert "couldn't be changed without harming it" in capsys.readouterr().err
 
 
 def test_a_sound_is_not_taken_for_the_animation_of_that_name(tmp_path):

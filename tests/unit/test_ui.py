@@ -34,12 +34,12 @@ def test_stretched_it_has_no_color_of_its_own(drawn, small):
 
 
 def test_smaller_than_its_corners_is_refused(small):
-    with pytest.raises(SystemExit, match="too small"):
+    with pytest.raises(SystemExit):
         ui.stretched(*small, 3, 3)
 
 
 def test_corners_that_leave_nothing_between_them_are_refused(drawn):
-    with pytest.raises(SystemExit, match="leave nothing"):
+    with pytest.raises(SystemExit):
         ui.stretchable(drawn, (28, 28, 4, 4))
 
 

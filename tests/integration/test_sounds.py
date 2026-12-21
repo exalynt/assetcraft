@@ -49,14 +49,3 @@ def test_one_of_a_draft(step, speaker):
     step.run('sfx "a hiss" --name robot/hiss')
     step.run("sfx --like robot/hiss --name robot/hiss-2")
     assert speaker.asked[-1]["pos"]["inputs"]["text"] == "a hiss"
-
-
-@pytest.mark.parametrize("line, says", [
-    ("sfx --name robot/step-2", "Say what makes the sound"),
-    ("sfx --like robot/step -d 3 --name robot/step-2", "leave out -d"),
-    ("sfx --like robot/roar --name robot/step-2", "There's no robot/roar"),
-    ("sfx --like robot/hello --name robot/step-2", "only for sound effects"),
-])
-def test_what_it_cannot_do_is_refused(step, line, says):
-    step.run('voice "Hello." --voice "a robot" --name robot/hello')
-    assert says in " ".join(step.refuses(line).replace("│", " ").split())

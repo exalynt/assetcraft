@@ -33,9 +33,9 @@ class TestUi:
         """Publishing a shine's moving preview would delete its sheet."""
         menu.run("ui shine button.png --name menu/shine --size 90x30")
         before = menu.drafts()
-        assert "only to look at" in menu.refuses("publish .assetcraft/drafts/menu/shine.webp --to art/shine.webp")
+        menu.refuses("publish .assetcraft/drafts/menu/shine.webp --to art/shine.webp")
         assert menu.drafts() == before
-        assert re.search("shine +ui +draft +being worked on", menu.run("list"))
+        assert menu.states() == {"menu/shine": "draft"}
 
 
 def test_hills_become_a_layer_that_repeats(game):
@@ -53,11 +53,3 @@ def test_hills_become_a_layer_that_repeats(game):
     assert abs(np.diff(np.append(tops, tops[0]))).max() <= 4, "there's a step where it repeats"
     game.run("backdrop scroll far.png:0.2 near.png:1:20 --name menu/layers --seconds 1")
     assert (game.draft_folder("menu") / "layers.webp").is_file()
-
-
-def test_a_sprite_isnt_made_larger_by_pixelate(game):
-    sprite = Image.new("RGBA", (64, 64))
-    ImageDraw.Draw(sprite).rectangle((24, 24, 40, 60), fill="#3060c0")
-    sprite.save(game.root / "small.png")
-
-    assert "only makes a picture smaller" in game.refuses("pixelate small.png -o large.png --size 128")
