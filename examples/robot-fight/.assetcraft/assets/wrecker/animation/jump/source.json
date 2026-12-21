@@ -1,0 +1,10 @@
+{
+ "name": "wrecker/jump",
+ "kind": "animation",
+ "accepted": "2026-12-21",
+ "to": "art/wrecker-jump.webp",
+ "from": "jump",
+ "game": {
+  "art/wrecker-jump.webp": "a1e240cea322bef331e81d80b21468dcb509802a"
+ }
+}

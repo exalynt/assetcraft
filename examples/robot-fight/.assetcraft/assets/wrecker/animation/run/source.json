@@ -1,0 +1,10 @@
+{
+ "name": "wrecker/run",
+ "kind": "animation",
+ "accepted": "2026-12-21",
+ "to": "art/wrecker-run.webp",
+ "from": "run",
+ "game": {
+  "art/wrecker-run.webp": "f00c9ee35d03c46f28d68c8ac994001504720736"
+ }
+}

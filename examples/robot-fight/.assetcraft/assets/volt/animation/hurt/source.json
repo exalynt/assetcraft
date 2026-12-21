@@ -1,0 +1,10 @@
+{
+ "name": "volt/hurt",
+ "kind": "animation",
+ "accepted": "2026-12-21",
+ "to": "art/volt-hurt.webp",
+ "from": "hurt",
+ "game": {
+  "art/volt-hurt.webp": "5f9ee34e25fe3fb602a967ce4e431ec237150c61"
+ }
+}

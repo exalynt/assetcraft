@@ -1,0 +1,68 @@
+{
+ "name": "wrecker/shoot",
+ "kind": "action",
+ "size": 128,
+ "fine": 5,
+ "frames": 25,
+ "seed": 1,
+ "strong": false,
+ "pieces": false,
+ "drawings": 12,
+ "prompt": "Pixel art game sprite, crisp dark outlines, flat colors, plain flat grey background, fixed camera, full body in view. A hunched, bulky rust-red and dark gray scrapyard robot with one big round red eye, a small grille mouth, a three-pronged steel claw on its front arm, a thick back arm with a big fist, two short pipes on its shoulder and heavy iron legs, facing right. Snappy game animation with clear, exaggerated poses. It plants its feet and points its claw arm straight out to the right, its arm and body jerk backward once from the recoil, then it lowers the arm to where it was. The complete movement, from start to finish, happens within this one short shot of 25 frames, about 1.6 seconds: it starts at once, and it is back in its starting pose at the end. It keeps the same size and the same parts. No smoke, no fire, no sparks, no dust.",
+ "sprite": ".assetcraft/assets/wrecker/wrecker-s2.png",
+ "character": "A hunched, bulky rust-red and dark gray scrapyard robot with one big round red eye, a small grille mouth, a three-pronged steel claw on its front arm, a thick back arm with a big fist, two short pipes on its shoulder and heavy iron legs",
+ "does": "It plants its feet and points its claw arm straight out to the right, its arm and body jerk backward once from the recoil, then it lowers the arm to where it was",
+ "facing": "right",
+ "effects": [],
+ "plan": [
+  [
+   0,
+   6
+  ],
+  [
+   3,
+   2
+  ],
+  [
+   4,
+   2
+  ],
+  [
+   5,
+   2
+  ],
+  [
+   6,
+   6
+  ],
+  [
+   9,
+   6
+  ],
+  [
+   13,
+   4
+  ],
+  [
+   15,
+   2
+  ],
+  [
+   16,
+   4
+  ],
+  [
+   18,
+   2
+  ],
+  [
+   19,
+   6
+  ],
+  [
+   24,
+   4
+  ]
+ ],
+ "drawn": 25
+}

@@ -1,0 +1,11 @@
+{
+ "crouch": "dcf92a2e42baee2e91a473253fdca18991a388af",
+ "heavy": "5f7b37cfd022a22178d50353a63927cfeefed26d",
+ "hurt": "0cf9e893b5954175edaf1e74b88542277d51ac95",
+ "jump": "1bf31377607fd6510b17681e2aa50778a8d55a1f",
+ "light": "f2ef352a34e424e012c01a4e84b3dbcc2ee66d21",
+ "run": "82296b5896cec86b16ba9f0450dc3a89b8f566b1",
+ "shoot": "9fad8697f9e1829835528f186f1c9059dbfbf152",
+ "stand": "1605649dbddf691df3663af7be1d7f18e7d6a2d7",
+ "walk": "24cee2d76f8237d97f08bb76b606b532bc606bce"
+}

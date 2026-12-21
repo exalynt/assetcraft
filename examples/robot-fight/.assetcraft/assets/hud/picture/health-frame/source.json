@@ -1,0 +1,69 @@
+{
+ "name": "hud/health-frame",
+ "kind": "picture",
+ "accepted": "2026-12-21",
+ "to": "art/hud-health-frame.webp",
+ "from": "health-frame",
+ "game": {
+  "art/hud-health-frame.webp": "2eaa1d28cb4c44ed8b7655f14f77005bd07473c7"
+ },
+ "file": "health-frame.webp",
+ "recipe": [
+  {
+   "kind": "ui",
+   "what": "health-frame",
+   "from": [
+    "health-frame-drawing-s1.png"
+   ],
+   "ui": "panel",
+   "corners": [
+    9,
+    9,
+    8,
+    8
+   ],
+   "file": "health-frame.webp"
+  },
+  {
+   "what": "health-frame-drawing-s1",
+   "kind": "pixelate",
+   "from": [
+    "health-frame-idea-s1.png"
+   ],
+   "size": 128,
+   "tall": 20,
+   "width": null,
+   "colors": 32,
+   "palette": null,
+   "scale": 1,
+   "transparent": "auto",
+   "tolerance": 40.0,
+   "file": "health-frame-drawing-s1.png"
+  },
+  {
+   "kind": "image",
+   "what": "health-frame-idea",
+   "file": "health-frame-idea-s1.png",
+   "prompt": "pixel art game user interface, one wide empty health bar frame, riveted dark steel with a thin yellow edge, long horizontal bar, dark empty blank inside, thick dark outline, light edge on top, front view, centered, plain flat green background, no text",
+   "lora": 1.0,
+   "seed": 1,
+   "size": [
+    1280,
+    640
+   ],
+   "refs": [],
+   "keep_box": null,
+   "keep_mask": null,
+   "model": "flux-2-klein-4b-fp8.safetensors"
+  }
+ ],
+ "files": {
+  "health-frame-drawing-s1.png": {
+   "sha1": "6684274f30c7fc2b813c27d1b3ff4585f94fab56"
+  },
+  "health-frame-idea-s1.png": {
+   "sha1": "4c2d25cdd2032971b094abdb013350a4d8eaa953",
+   "only": "on the computer it was made on"
+  }
+ }
+}

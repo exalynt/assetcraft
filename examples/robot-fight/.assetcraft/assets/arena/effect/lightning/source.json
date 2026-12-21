@@ -1,0 +1,48 @@
+{
+ "name": "arena/lightning",
+ "kind": "effect",
+ "accepted": "2026-12-21",
+ "to": "art/arena-lightning.webp",
+ "from": "lightning",
+ "game": {
+  "art/arena-lightning.webp": "d741661046faef264af8fb2625de3c9b4571caf4"
+ },
+ "file": "lightning.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "lightning",
+   "file": "lightning.webp",
+   "effect": "arena/lightning.js",
+   "code": "lightning.js",
+   "opts": null,
+   "fps": 15,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 512,
+    "h": 512,
+    "frames": 15,
+    "ms": 67,
+    "loop": false,
+    "origin": [
+     255,
+     358
+    ],
+    "own": [
+     42,
+     158,
+     427,
+     240
+    ]
+   }
+  }
+ ],
+ "files": {
+  "lightning.js": {
+   "sha1": "54b92686ca246af34038c103cd700e383c468ca9"
+  }
+ }
+}

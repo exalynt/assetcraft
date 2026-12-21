@@ -1,0 +1,10 @@
+{
+ "name": "volt/light",
+ "kind": "animation",
+ "accepted": "2026-12-21",
+ "to": "art/volt-light.webp",
+ "from": "light",
+ "game": {
+  "art/volt-light.webp": "869359854b203abe36f5b1bebbf1256122ea67b5"
+ }
+}

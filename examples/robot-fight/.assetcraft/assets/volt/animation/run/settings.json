@@ -1,0 +1,52 @@
+{
+ "name": "volt/run",
+ "kind": "loop",
+ "size": 128,
+ "fine": 5,
+ "frames": 25,
+ "seed": 1,
+ "strong": true,
+ "pieces": false,
+ "drawings": 8,
+ "prompt": "Pixel art game sprite, crisp dark outlines, flat colors, plain flat grey background, fixed camera, full body in view. A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a big blue fist on its back arm and heavy armored boots, facing right. Seamless looping game animation, on the spot, staying in the middle of the picture. It runs in place to the right, like on a treadmill, leaning far forward in a fast sprint, its legs pumping in long strides, its back arm pumping. The complete movement, from start to finish, happens within this one short shot of 25 frames, about 1.6 seconds: it starts at once, repeating at a steady pace. It keeps the same size and the same parts. No smoke, no fire, no sparks, no dust.",
+ "sprite": ".assetcraft/assets/volt/volt-knight-s3.png",
+ "character": "A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a big blue fist on its back arm and heavy armored boots",
+ "does": "It runs in place to the right, like on a treadmill, leaning far forward in a fast sprint, its legs pumping in long strides, its back arm pumping",
+ "facing": "right",
+ "effects": [],
+ "plan": [
+  [
+   5,
+   4
+  ],
+  [
+   7,
+   4
+  ],
+  [
+   9,
+   4
+  ],
+  [
+   10,
+   4
+  ],
+  [
+   12,
+   4
+  ],
+  [
+   14,
+   4
+  ],
+  [
+   15,
+   4
+  ],
+  [
+   17,
+   4
+  ]
+ ],
+ "drawn": 25
+}
