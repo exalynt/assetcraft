@@ -2,6 +2,7 @@
 
   <object>/<asset>   one asset's drafts, with its clips. If it was published before, it's the published one again
   <object>           all of the object's drafts
+  <file in .assetcraft/drafts/>   only that version of a picture, effect or sound. The others stay, to choose from
   --comfyui          the copies ComfyUI keeps of what assetcraft sent it and got back, for every repository, and those jobs in its history
 
 `assetcraft publish` already clears away the versions that weren't picked, so this is for what isn't wanted after all. Without any of
@@ -21,7 +22,8 @@ app = command.app()
 
 @app.command(help=command.text(__doc__))
 def clean(
-    object: Annotated[list[str] | None, typer.Argument(help="an object, such as robot, or one of its assets, such as robot/jump", show_default=False)] = None,
+    object: Annotated[list[str] | None, typer.Argument(show_default=False, help="an object, such as robot, one of its assets, such as robot/jump, "
+                                                                                "or a file in .assetcraft/drafts/")] = None,
     kind: Annotated[Literal[KINDS] | None, typer.Option("--kind", help="with robot/jump, when two have that name, such "
                                                                               "as an animation and its sound")] = None,
     comfyui: Annotated[bool, typer.Option("--comfyui", help="the copies in ComfyUI, for every repository")] = False,

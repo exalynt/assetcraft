@@ -1,14 +1,14 @@
 ---
 name: assetcraft-organize
-description: Write and keep the docs that say what the art and sound of a game or any other project are - its collections (the whole project's theme, look, colors, movement, sound), its groups (levels, chapters, enemies, power-ups), and its objects with their assets, and with the states that put those together, such as a kick with its sound and its spark - as Markdown in .assetcraft/. Use to set a project up for assetcraft, when the user wants several assets to share a style or theme, describes the look or feel of the project or of part of it, wants assets grouped, sorted, renamed, split or listed, rules something out ("nothing in the swamp is metal", "he never jumps"), wants an animation, its effects and its sounds joined into one thing ("the walk needs its footsteps"), asks what the project has, what's a draft and what's published, or wants old plan.md or collection files brought over. To get ideas for what something needs, use assetcraft-recommend, and to show several objects together in a scene, assetcraft-scenes.
+description: Write and keep the docs that say what the art and sound of a game or any other project are - the project itself (its theme, look, colors, movement, sound, and where its files go), its collections (levels, chapters, enemies, power-ups), and its objects with their assets, and with the states that put those together, such as a kick with its sound and its spark - as Markdown in .assetcraft/. Use to set a project up for assetcraft, when the user wants several assets to share a style or theme, describes the look or feel of the project or of part of it, wants assets grouped, sorted, renamed, split or listed, rules something out ("nothing in the swamp is metal", "he never jumps"), wants an animation, its effects and its sounds joined into one thing ("the walk needs its footsteps"), asks what the project has, or what's a draft and what's published. To get ideas for what something needs, use assetcraft-recommend, and to show several objects together in a scene, assetcraft-scenes.
 ---
 
 # Organizing a project's assets
 
 Four things, from the widest to the smallest, each written down once:
 
-- **A collection** is all that should look, feel and sound like one thing. Most often that's the whole project.
-- **A group** is any way the user wants to divide it up: a level, a chapter, enemies, power-ups.
+- **The project** is all of it, and what's true everywhere. There's one.
+- **A collection** is any way the user wants to divide it up: a level, a chapter, enemies, power-ups. An object can be in several, or in none.
 - **An object** is one character, place, thing or screen.
 - **An asset** is one piece of it that the project loads: a sprite, an animation, an effect, a backdrop, UI, a sound effect, music or a voice.
 
@@ -20,13 +20,15 @@ An asset has drafts while versions of it are being tried, only on the computer t
 
 ```bash
 # Run it in the project's repository. None of it uses the GPU.
-assetcraft init "Bog and Ember"          # starts .assetcraft/ and the project's collection, to fill in. Moves what an older assetcraft left
+assetcraft init "Bog and Ember"          # starts .assetcraft/ and its project.md, to fill in
 assetcraft list                          # every object with its states and its assets, and whether each is published. And the scenes
-assetcraft list --group swamp --status draft     # also --collection and --type. --type scene is only the scenes
-assetcraft canvas                        # all of it in the user's browser, grouped by any kind of group. Runs until it's stopped
-assetcraft show toad                     # one object, with all it has to fit from its collection and groups. Also group:swamp, scene:pond-fight, toad/croak, or a state, toad/croaking
+assetcraft list --collection swamp --status draft     # also --type. --type scene is only the scenes
+assetcraft canvas                        # all of it in the user's browser, grouped by collection. Runs until it's stopped
+assetcraft show toad                     # one object, with all it has to fit from the project and its collections. Also project, collection:swamp, scene:pond-fight, toad/croak, or a state, toad/croaking
 assetcraft scene preview toad/croaking   # a state by itself: a page of its moments, to look at yourself, and all of it as a moving .webp
 assetcraft canvas --state toad/croaking  # for the user: it plays in their browser, with its sounds
+assetcraft scene tune toad/croaking croak.after=300 croak.volume=0.5     # where, when and how loud its pieces come on, without touching the rest of the file
+assetcraft show toad/croaking --json --published     # all that code needs to play it: files, frames, places, ms
 assetcraft validate                      # what's wrong in the docs. Run it after every change to one
 assetcraft rename object:toad object:bog-toad    # an ID, everywhere it's written, and an object's files
 ```
@@ -35,31 +37,29 @@ There's no command to write a doc. Write the Markdown yourself, then run `valida
 
 ## The docs
 
-Markdown files in `.assetcraft/`, with a few fields in the frontmatter. `assetcraft:` says what a file is and `id:` which one. Where it is and what it's called say nothing, so leave the user's folders as they are. New ones go in `collections/`, `groups/`, `objects/` and `scenes/`, named after their ID.
+Markdown files in `.assetcraft/`, with a few fields in the frontmatter. `assetcraft:` says what a file is and `id:` which one. Where it is and what it's called say nothing, so leave the user's folders as they are. The project's is `project.md`, and new ones go in `collections/`, `objects/` and `scenes/`, named after their ID. `drafts/`, `published/` and `sources/` there are assetcraft's own: change nothing in them by hand.
 
 ```markdown
 ---
-assetcraft: collection
-id: bog-and-ember
+assetcraft: project
 name: Bog and Ember
 description: A slow puzzle game for children, about a lantern that's afraid of the dark.
 theme: A sleepy bog that's up to something. Funny and a little creepy, never scary.
-look: Fat, round shapes with dark outlines, 2 to 3 shades each. Match `art/toad-idle.webp`.
+look: Fat, round shapes with dark outlines, 2 to 3 shades each. Match the toad.
 colors: art/palette.png
 move: Long, lazy waits, then one sudden snap.
 sound: Mud, skin, reeds and air.
 music: Slow and plucky, with bass clarinet, banjo and wood blocks, about 80 bpm.
 never: Blood, neon, anything sleek.
+export: public/assets/{object}/{asset}
 ---
 ```
 
 ```markdown
 ---
-assetcraft: group
+assetcraft: collection
 id: swamp
 name: The swamp
-kind: level
-within: collection:bog-and-ember
 description: The first level. Murky greens, and fog that never quite lifts.
 never: Metal.
 ---
@@ -71,8 +71,7 @@ assetcraft: object
 id: toad
 name: Bog toad
 description: A fat toad that blocks the path until it's fed.
-within: collection:bog-and-ember
-groups: [group:swamp, group:enemies]
+collections: [collection:swamp, collection:enemies]
 look: A fat green bog toad with gold eyes, a pale belly and short webbed feet.
 sound: Wet, slow and heavy. Never cute, no words.
 never: It never jumps.
@@ -98,13 +97,14 @@ states:
 Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 ```
 
-- **Everything is named by its type and its ID**, the same everywhere: `collection:bog-and-ember`, `group:swamp`, `object:toad`, an asset as `object:toad#croak`, and a state as `object:toad#croaking`. IDs are lowercase words joined by hyphens. In a command that takes `--name`, the toad's croak is `toad/croak`.
-- **`id`, `name` and `description` are needed** in each, scenes too. `kind` is too, in a group: what groups like it are called, in one word of the user's own, such as `level`, `chapter` or `role`.
+- **Everything is named by its type and its ID**, the same everywhere: `collection:swamp`, `object:toad`, an asset as `object:toad#croak`, and a state as `object:toad#croaking`. IDs are lowercase words joined by hyphens. In a command that takes `--name`, the toad's croak is `toad/croak`.
+- **`id`, `name` and `description` are needed** in each, scenes too, but that the project has no `id`.
 - **`theme`, `look`, `colors`, `move`, `sound`, `music` and `never` go in any of them**, for all that belongs to it. Only the ones that say something.
-- **`colors` is what `--palette` takes**: a finished picture, by its path from the top of the repository, or a list of hex colors in quotes: `['#203010', '#80a040']`. When no one sprite has them all, make a small picture with one pixel for each, and keep it with the art.
+- **`colors` is what `--palette` takes**: a finished picture, by its path from the project's folder, or a list of hex colors in quotes: `['#203010', '#80a040']`. When no one sprite has them all, make a small picture with one pixel for each, and keep it with the art.
+- **`export` is where the project loads its files from**, for `assetcraft publish` to copy them there, by a path from the project's folder. The project's needs `{object}` and `{asset}` in it, and a collection or an object can have its own. Leave the ending out. Without it, what's published is only in `.assetcraft/published/`.
 - **An asset's `type`** is `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a sequence is an `animation`.
 - **An asset's `cues`** name moments of it by their frame, such as `cues: {hit: 13}`, for scenes to time other things by. The number is the drawing's in an animation's `frames.png`, so look there.
-- **There's no `status` to write.** `assetcraft list` says whether an asset is published, a draft, or `not published`: in its doc, with no drafts on this computer. If a doc has a `status` from an older assetcraft, `assetcraft init` takes it out.
+- **There's no `status` to write.** `assetcraft list` says whether an asset is published, a draft, or `not published`: in its doc, with no drafts on this computer.
 - **Quote a value that has `: ` or ` #` in it**, or put it under `>-`.
 - **No other fields.** Whatever more there is to say goes under the frontmatter, in any shape, such as the sprite and the crop that animations start from, or which moment in the code plays it. Don't say anything there that a field says, or that `show` can tell: sizes, how many versions there are, which files the project has.
 
@@ -126,37 +126,57 @@ states:
 
 - **The first piece leads.** It's one that's seen, the state lasts as long as it does, and it takes only `shows` (and `size`, for UI that stretches). The others go along with it, wherever it goes and whichever way it faces.
 - **`at`** is a place in the first piece's own frame, from its top left. **`follows: belly`** is a spot on it, from `assetcraft overlay toad/belly --point`. Without either, it's where the object stands. `behind: true` puts it behind.
-- **`after`** is so many ms, or a cue of another piece, by its asset's ID: `hop.land`. Add the cue to that asset's entry, from its frames. Don't guess it.
+- **`after`** is so many ms, or a cue of another piece, by its asset's ID: `hop.land`. Add the cue to that asset's entry, from its frames. Don't guess it. `hop.land - 40` is 40 ms before it, and `hop.land + 40` after, with the spaces.
 - **In a loop, a piece with an `after` or an `ms` comes in every round**, such as a footstep, and one without goes on and on by itself, such as rain. When the first piece plays once, so do the others.
 - **Its ID can't be one of its object's assets' too.** Say what the object is doing: `walking` for the one that plays `walk`.
 - **Only what's always part of it.** Who gets hurt, or how far a shot flies, is up to a scene.
 - **Offer one when an animation and what goes with it are there**, and write it when the user agrees or asks. Then `validate`, look at `scene preview`, and show them. A state has no status, and nothing in it is published: its assets are.
 
+### When it's a little off
+
+Change it with `scene tune`, or in the file, and read the file again first: the user can have changed it too. They can do all of this themselves on the canvas, which is quicker for a small move than telling you: `assetcraft canvas --state toad/hopping`, and a double-click on it opens the editor. There they drag each effect and sound to its frame, a cue to another one, and an effect in the picture to its place, and *Save* writes it in the object's file, just as `scene tune` does.
+
+| They say | Do |
+| --- | --- |
+| "The splash is too far left" | `assetcraft scene tune toad/hopping splash.at=36,60` |
+| "The splat comes too late" | First look whether the cue is on the right drawing. If it isn't, `hop.cues.land=9` moves it, for everything that waits for it, in every state and scene. If it is, `splat-sound.after='hop.land - 40'`: some sounds take a moment to be heard |
+| "It's too loud" | `splat-sound.volume=0.4` |
+| "It should be behind him" | `splash.behind=true` |
+
+A piece is called by its asset's ID, and the second one of the same asset is `splash:2`. With nothing after the `=`, a setting is taken out. A cue's number is for the newest version of its animation. While that's a draft with other drawings than the published one, the cue can be wrong for one of the two, so say that before you move it.
+
+### Building a state in the project's code
+
+Once the user is happy with a state and wants it in the project, build it from the state, and not from what you remember or by trying numbers. What it plays has to be published first: `assetcraft publish toad/hopping --ready`, after they've said yes to it.
+
+`assetcraft show toad/hopping --json --published` has each piece, with the first one leading:
+
+- **`file`** is what to load: the project's own copy. If it's in `.assetcraft/`, there's none yet, so see `assetcraft-publish` for `export`.
+- **`sheet`** has the size of a frame, how many are in a row, whether it loops, and `frames`: each step of it, as its frame and its ms. Use those times, and not one frame rate for all.
+- **`on_frame`** is the frame of the first piece that this one starts on. Start it when that frame is shown, rather than by a timer, so that it stays right when the game slows down. When `starts` is between two frames, wait for the rest of it. `cues` has the frame of each cue, for what the state doesn't have, such as when a hit counts.
+- **`place`** is in the first piece's own frame, from its top left. An effect's `origin`, in its `sheet`, goes there, and otherwise the middle of its bottom. Without a `place`, it's where the object stands. Mirror it with the object.
+- **`points`** is the file with a spot's place in every frame, for a piece that `follows` one.
+- **`volume`** is what sounded right beside the others here. Start from it, under the project's own volume settings.
+
+Frames are counted from 0 in the sheet there. **Never use a cue's number from the doc in code**: it's the drawing's in `frames.png`, and mostly another one. Name the state in a comment there, and nothing more. The project doesn't read it, so when a state changes later, change the code too.
+
 ## Where something goes
 
-Write each thing once, at the widest place where it's true. "Nothing is ever scary" is the collection's, "nothing metal in the swamp" the swamp's, "he never jumps" the toad's. An object has to fit all three, and where they differ the nearest to it counts.
+Write each thing once, at the widest place where it's true. "Nothing is ever scary" is the project's, "nothing metal in the swamp" the swamp's, "he never jumps" the toad's. An object has to fit all three. Where they differ, the nearest to it counts: its own doc, then its collections, the last it names first, then the project.
 
-- **What the user says about a whole part of the project** changes the collection or the group, and what they say about one thing changes that object. Write it when they say it, in their words, without being asked to.
-- **One collection does for a project.** Make a second only for another project in the same repository, or for a part that should look like something else altogether, such as a small game inside a larger one. With only one, an object needn't name it.
-- **Make a group when the user thinks in one**, or when a part of the project has something of its own to say. One without anything to say is fine: it's for sorting too. An object can be in several, and their `kind` is what they're sorted by, so use one word for all of a sort.
-- **What belongs to a whole place or to the whole project is an object too**: `swamp` for its backdrops, music and ambience, `menu` for the buttons and their sounds. It can have the same ID as the group.
+- **What the user says about a whole part of the project** changes the project's doc or the collection, and what they say about one thing changes that object. Write it when they say it, in their words, without being asked to.
+- **Make a collection when the user thinks in one**, or when a part of the project has something of its own to say, such as a small game inside a larger one. One without anything to say is fine: it's for sorting too. A project needs none to begin with.
+- **An object names its collections**, the one that says most about its look last. A collection isn't inside another, so name each that it's in.
+- **What belongs to a whole place or to the whole project is an object too**: `swamp` for its backdrops, music and ambience, `menu` for the buttons and their sounds. It can have the same ID as the collection.
 - **Keep it short.** Only what can't be seen at once in the art. Link to a style guide or a README instead of repeating it. Change a line in place, and don't add to the end.
-- **What the user doesn't want anymore comes out**: delete its entry. Don't write why. If it says something lasting, such as "no words, ever", that's a `never`.
+- **What the user doesn't want anymore comes out**: `assetcraft delete`, as `assetcraft-publish` says, or only its entry, when there's nothing of it yet. Don't write why. If it says something lasting, such as "no words, ever", that's a `never`.
 
 ## Setting a project up
 
-1. `assetcraft init`, with a name for the collection if the folder's won't do. For one of several projects in a repository, first make a `.assetcraft` folder in that project's own, and run every command in there.
-2. **Draft the collection from what's there**: the art, the README and design notes, the sounds and the code. Say what you guessed, and write it once the user agrees.
-3. **Objects come as they're worked on.** Don't write docs for all the art there is, unless they ask. `assetcraft publish` starts one for an object that has none, with nothing but its name: write its description then.
-4. `assetcraft validate`.
+1. `assetcraft init`, with a name for the project if the folder's won't do. For one of several projects in a repository, first make a `.assetcraft` folder in that project's own, and run every command in there.
+2. **Draft `project.md` from what's there**: the art, the README and design notes, the sounds and the code. Say what you guessed, and write it once the user agrees.
+3. **Ask where the project should load its files from**, and write it as `export`. Suggest what its code does already, or else `public/assets/{object}/{asset}`. If there's no code yet, leave it out: `assetcraft export` copies everything once there is.
+4. **Objects come as they're worked on.** Don't write docs for all the art there is, unless they ask. `assetcraft publish` starts one for an object that has none, with nothing but its name: write its description then.
+5. `assetcraft validate`.
 
 It's committed with the project. Don't commit it unless the user asks.
-
-## Bringing over what's older
-
-`assetcraft init` moves the files, and names what it can't turn into docs:
-
-- **A collection file with no frontmatter**: `# Swamp` is its `name`, `Covers:` goes in its `description`, and `Theme:`, `Look:`, `Colors:`, `Move:`, `Sound:`, `Music:` and `Never:` are the fields of the same names. If it only covers a part of the project, it's a group now.
-- **A `plan.md`**: `Looks:` is the object's `look`, `Sounds:` its `sound`, `Start:` goes in its body, what's ruled out is its `never`, and each thing still to make is an asset. What it says is done, or not now, stays out. Delete the plan when the doc has it.
-
-Show the user what you made of them before deleting anything.

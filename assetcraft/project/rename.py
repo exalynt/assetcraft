@@ -10,14 +10,14 @@ from ..animation.takes import WORK
 from ..game.made import LOG
 from ..scenes.script import ASSET
 from ..shared.docs import ID, edited, files, read, value_of
-from ..shared.files import HOME, assets, repo
+from ..shared.files import HOME, drafts_in, published_in, repo, sources_in
 
 
 def rename(a):
     root = repo()
     docs = read(root)
     (kind, _, old), (to, _, new) = a.old.rpartition(":"), a.new.rpartition(":")
-    kinds = ("collection", "group", "object", "scene")
+    kinds = ("collection", "object", "scene")
     if kind not in kinds or to != kind or not ID.fullmatch(new):
         sys.exit("It's the old reference and then the new one, such as: assetcraft rename object:toad object:bog-toad")
     places = folders(root, old) if kind == "object" else []
@@ -80,7 +80,7 @@ def say_in_script(doc, old, new):
 
 def folders(root, object):
     """Where an object's files are: in the repository, and on this computer."""
-    places = [assets(root), WORK / root.name, overlay.WORK / root.name, HOME / "originals" / root.name]
+    places = [drafts_in(root), published_in(root), sources_in(root), WORK / root.name, overlay.WORK / root.name, HOME / "originals" / root.name]
     return [p / object for p in places if (p / object).is_dir()]
 
 
@@ -97,7 +97,7 @@ def names_in(root):
     """The files that name other assets, which can be another object's."""
     home = [WORK / root.name, overlay.WORK / root.name]
     found = [p for place in home for p in place.rglob("settings.json")]
-    found += [p for name in (LOG, "settings.json", "source.json", "*.yaml", "*.yml") for p in assets(root).rglob(name)]
+    found += [p for name in (LOG, "settings.json", "source.json", "*.yaml", "*.yml") for d in (drafts_in(root), sources_in(root)) for p in d.rglob(name)]
     return [p for p in found if p.is_file()]
 
 
@@ -105,7 +105,7 @@ def say_new(path, old, new):
     """<object>/<asset>, also with .js or @frame after it, and the paths of its folder. A path in the game that looks like it stays."""
     text = path.read_text(encoding="utf-8")
     now = re.sub(rf"(?<![\w./@-]){old}/(?=[a-z0-9-]+(?:\.js|@\d+)?(?![\w./-]))", f"{new}/", text)
-    now = re.sub(rf"(\.assetcraft/assets/|/takes/[^/\"]+/|/overlays/[^/\"]+/){old}/", rf"\g<1>{new}/", now)
+    now = re.sub(rf"(\.assetcraft/(?:drafts|published|sources)/|/takes/[^/\"]+/|/overlays/[^/\"]+/){old}/", rf"\g<1>{new}/", now)
     now = re.sub(rf"(?<=effects/){old}/", f"{new}/", now)
     if now != text:
         path.write_text(now, encoding="utf-8")

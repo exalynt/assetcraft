@@ -1,11 +1,14 @@
 /* What's in the scene that's selected, and everything that the object that's picked in it is made of. */
+import { GoOrAdd } from "./Buttons.tsx";
 import { Thumb } from "./Frames.tsx";
-import { aboutOf, KindIcon, Line, NOTHING } from "./kinds.tsx";
+import { aboutOf, Icon, Line, NOTHING } from "./kinds.tsx";
+import { isSet } from "./layout.ts";
 import { TYPES } from "./tree.ts";
 import { versionsOf } from "./player.ts";
 import { overOf, pick, tryOut, usePlayed, useScene } from "./scene.ts";
 import { goToScene, play, set, showOnBoard, useCanvas } from "./store.ts";
 import { SceneThumb } from "./SceneThumb.tsx";
+import { SeenIn } from "./SeenIn.tsx";
 import type { Asset, Placed, Played, Scene, State } from "./types.ts";
 
 export function SceneDetails({ scene }: { scene: Scene }) {
@@ -26,6 +29,9 @@ function Everyone({ scene, played }: { scene: Scene; played: Played }) {
   const assets = useCanvas((s) => s.game!.assets);
   const objects = useCanvas((s) => s.game!.objects);
   const name = (object: string) => objects.find((o) => o.id === object)?.name ?? object;
+  const game = useCanvas((s) => s.game!);
+  const kind = (id: string) => (objects.some((o) => o.id === id && isSet(game, o)) ? "set" : "object");
+  const type = (id: string) => assets.find((a) => a.id === id)?.type;
   const mine = new Set(played.objects?.map((o) => o.shows));
   const comes = [...new Map(played.script?.tracks.filter((t) => t.owner === null && !mine.has(t.asset)).map((t) => [t.asset, t])).values()];
   return (
@@ -48,6 +54,7 @@ function Everyone({ scene, played }: { scene: Scene; played: Played }) {
         {/* The front one first, as in any list of layers. */}
         {played.objects?.toReversed().map((o) => (
           <button key={o.key} type="button" className="row on" onClick={() => pick(o)}>
+            <Icon of={kind(o.object)} size={18} />
             <Pic asset={assets.find((a) => a.id === o.shows)} />
             <span className="name">
               {name(o.object)}
@@ -65,6 +72,7 @@ function Everyone({ scene, played }: { scene: Scene; played: Played }) {
           <div className="rows">
             {comes.map((t) => (
               <button key={t.asset} type="button" className="row on" onClick={() => pick(t)}>
+                {type(t.asset) && <Icon of={type(t.asset)!} size={18} />}
                 <Pic asset={assets.find((a) => a.id === t.asset)} />
                 <span className="name">
                   {nameOf(assets, t.asset)}
@@ -106,9 +114,6 @@ function MadeOf({ id, object, clicked, placed }: { id: string; object: string; c
   const rows = (assets: Asset[]) => assets.map((a) => <Part key={a.id} id={id} asset={a} clicked={a.id === clicked} placed={placed} tried={tried?.shows} />);
   return (
     <>
-      <button type="button" className="tool round shut" aria-label="All that's in the scene" title="All that's in the scene" onClick={() => pick(null)}>
-        <Line name="back" size={18} />
-      </button>
       <h2>{game.objects.find((o) => o.id === object)?.name ?? object}</h2>
       {placed && !placed.sound ? (
         <div className="stands">
@@ -117,7 +122,7 @@ function MadeOf({ id, object, clicked, placed }: { id: string; object: string; c
             type="button"
             className="do"
             aria-pressed={placed.flip}
-            title="Try it the other way around"
+            data-tip="Try it the other way around"
             onClick={() => void tryOut(id, placed.key, { flip: tried?.flip === undefined ? !placed.flip : undefined })}
           >
             <Line name="mirror" size={17} />
@@ -146,19 +151,7 @@ function MadeOf({ id, object, clicked, placed }: { id: string; object: string; c
           <div className="rows">{rows(more)}</div>
         </details>
       )}
-      {also.length > 0 && (
-        <>
-          <h3>Also in</h3>
-          <div className="also">
-            {also.map((s) => (
-              <button key={s.id} type="button" className="do" onClick={() => goToScene(s.ref)}>
-                <Line name="scene" size={17} />
-                {s.name}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      <SeenIn title="Also in" scenes={also} />
     </>
   );
 }
@@ -176,16 +169,15 @@ function StateRow({ id, state, placed, tried }: { id: string; state: State; plac
         type="button"
         className="row on"
         aria-pressed={placed ? here : undefined}
-        title={!placed ? "Go to it on the canvas" : tried === state.id ? "Put back what was there" : "See it there"}
+        data-tip={!placed ? "Go to it on the canvas" : tried === state.id ? "Put back what was there" : "See it there"}
         onClick={go}
       >
+        <Icon of="state" size={18} />
         <SceneThumb scene={state} />
         <span className="name">{state.short}</span>
         {here && <span className="here">here</span>}
       </button>
-      <button type="button" className="tool round" aria-label={`Go to ${state.name}`} title="Go to it on the canvas" onClick={() => goToScene(state.ref)}>
-        <Line name="goto" size={18} />
-      </button>
+      <GoOrAdd base={state.ref} name={state.name} />
     </div>
   );
 }
@@ -220,9 +212,10 @@ function Part({ id, asset, clicked, placed, tried }: { id: string; asset: Asset;
         className="row on"
         disabled={!entry || worn}
         aria-pressed={tries ? here : undefined}
-        title={entry && !worn ? what : entry ? asset.description : NOTHING}
+        data-tip={entry && !worn ? what : entry ? asset.description : NOTHING}
         onClick={go}
       >
+        <Icon of={asset.type} size={18} />
         <Pic asset={asset} />
         <span className="name">
           {asset.name}
@@ -231,19 +224,8 @@ function Part({ id, asset, clicked, placed, tried }: { id: string; asset: Asset;
         {here && <span className="here">here</span>}
         {about && <span className={asset.status === "not published" ? "todo" : "draft"}>{about}</span>}
         {sound && <Line name={playing ? "pause" : "play"} size={17} />}
-        <KindIcon type={asset.type} size={17} />
       </button>
-      {entry && (
-        <button
-          type="button"
-          className="tool round"
-          aria-label={`Show ${asset.name} on the canvas`}
-          title="Show it on the canvas"
-          onClick={() => showOnBoard(asset)}
-        >
-          <Line name="goto" size={18} />
-        </button>
-      )}
+      <GoOrAdd base={asset.id} name={asset.name} />
       {worn && <Versions id={id} asset={asset} placed={placed} />}
     </div>
   );
@@ -266,5 +248,5 @@ function Versions({ id, asset, placed }: { id: string; asset: Asset; placed: Pla
 
 export function Pic({ asset }: { asset?: Asset }) {
   const entry = useCanvas((s) => s.entries.filter((e) => e.asset.id === asset?.id).sort((a, b) => Number(b.item.draft) - Number(a.item.draft))[0]);
-  return <span className="thumb">{entry ? <Thumb entry={entry} /> : asset && <KindIcon type={asset.type} size={20} />}</span>;
+  return <span className="thumb">{entry && <Thumb entry={entry} />}</span>;
 }

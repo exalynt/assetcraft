@@ -17,6 +17,13 @@ export default defineConfig([
     rules: {
       /* Many files export small helpers beside their components. That only costs a full reload instead of a hot one in the dev server, so it warns. */
       "react-refresh/only-export-components": "warn",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='title']",
+          message: "Use `data-tip`, which Tips.tsx shows in the page's own look.",
+        },
+      ],
     },
   },
 ]);

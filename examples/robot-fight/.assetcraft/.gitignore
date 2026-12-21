@@ -1,11 +1,2 @@
-# What's being tried. The folders have what published assets are made from, for git to keep.
-/assets/*/*
-!/assets/*/animation/
-!/assets/*/overlay/
-!/assets/*/sequence/
-!/assets/*/picture/
-!/assets/*/effect/
-!/assets/*/sfx/
-!/assets/*/music/
-!/assets/*/voice/
-!/assets/*/sound/
+# Drafts stay on the computer they're made on. Git keeps the rest.
+/drafts/

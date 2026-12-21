@@ -7,7 +7,7 @@ description: Make still pixel art for free on the user's own GPU through ComfyUI
 
 This is the first of three skills: **assetcraft-pixel-generation** draws the still picture, **assetcraft-pixel-animation** makes it move, and **assetcraft-pixel-effects** adds explosions, dust and the like. **assetcraft-pixel-ui** turns a drawing into buttons and panels. For what they sound like, there are **assetcraft-sound-effects**, **assetcraft-sound-voices** and **assetcraft-sound-music**.
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other groups, and the object itself say about how things look, move and sound. Put its `theme` and `look` in the prompt, give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Put its `theme` and `look` in the prompt, give `pixelate` the `--palette` it names, and keep to its `never`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 It all runs on the user's own GPU, in their ComfyUI, on this computer unless `assetcraft connect` says where else. If `status` can't reach it, ask the user to start it, or where it is. `docs/comfyui.md` in the assetcraft repository has its setup and models. If another program, such as LM Studio, has a model on the GPU, ask before making anything (this needs about 12 GB); `unload` frees it.
 
@@ -15,13 +15,13 @@ It all runs on the user's own GPU, in their ComfyUI, on this computer unless `as
 assetcraft status                                   # up? GPU memory, models present
 assetcraft image "PROMPT" --name chest/closed -n 4         # seeds 1-4, 1024x1024, plus a contact sheet
 assetcraft image "PROMPT" --name shop/room -W 1920 -H 1088 --lora 0.8
-assetcraft image "Change X to Y. Keep the rest the same" --name chest/blue --ref .assetcraft/assets/chest/closed-s3.png
+assetcraft image "Change X to Y. Keep the rest the same" --name chest/blue --ref .assetcraft/drafts/chest/closed-s3.png
 assetcraft image "Make the potion purple. Keep the rest the same" --name potion/purple --ref in.png --keep-box 150,170,220,260
-assetcraft pixelate .assetcraft/assets/troll/idea-s3.png -o .assetcraft/assets/troll/troll.png --size 128 --tall 96 --transparent model   # a sprite 96 tall, in a 128x128 frame
-assetcraft pixelate .assetcraft/assets/chest/key-s1.png -o .assetcraft/assets/chest/key.png --size 64 --transparent model --palette .assetcraft/assets/chest/chest.png   # in the chest's colors
-assetcraft pixelate .assetcraft/assets/shop/room-s2.png -o .assetcraft/assets/shop/room.png -w 640  # a whole scene
-assetcraft backdrop repeat .assetcraft/assets/swamp/hills-s2.png       # a layer whose right edge runs on into its left
-assetcraft backdrop scroll .assetcraft/assets/swamp/sky.png:0.1 .assetcraft/assets/swamp/hills.png:0.4 --name swamp/parallax   # watch the layers go by
+assetcraft pixelate .assetcraft/drafts/troll/idea-s3.png -o .assetcraft/drafts/troll/troll.png --size 128 --tall 96 --transparent model   # a sprite 96 tall, in a 128x128 frame
+assetcraft pixelate .assetcraft/drafts/chest/key-s1.png -o .assetcraft/drafts/chest/key.png --size 64 --transparent model --palette .assetcraft/drafts/chest/chest.png   # in the chest's colors
+assetcraft pixelate .assetcraft/drafts/shop/room-s2.png -o .assetcraft/drafts/shop/room.png -w 640  # a whole scene
+assetcraft backdrop repeat .assetcraft/drafts/swamp/hills-s2.png       # a layer whose right edge runs on into its left
+assetcraft backdrop scroll .assetcraft/drafts/swamp/sky.png:0.1 .assetcraft/drafts/swamp/hills.png:0.4 --name swamp/parallax   # watch the layers go by
 assetcraft cutout portrait.png -o portrait-cut.png  # only the background goes, at full size
 assetcraft unload                                   # free the GPU now
 ```
@@ -38,7 +38,7 @@ assetcraft unload                                   # free the GPU now
 
 ## Where things go
 
-- **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/assets/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/assets/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
+- **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/drafts/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/drafts/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
 - Pictures are `<asset>-s<seed>.png`, and several at once also get `<asset>-choices.png`, with all of them side by side. `pixelate` and `cutout` write where `-o` says, so give them the same folder. `prompts.jsonl` there has what made each: the prompt, seed and size make the same output again.
 - Look at pictures yourself with Read, then show them to the user as markdown links relative to the workspace, which VS Code opens in a tab. For several, link the choices first.
 - When they've picked, publish that one, as below. For a sprite, that's the finished one from `pixelate`, and not the big picture.
@@ -46,7 +46,7 @@ assetcraft unload                                   # free the GPU now
 
 ## When they like it, or it's finished
 
-`assetcraft-publish` has the rest: `assetcraft publish` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
+`assetcraft-publish` has the rest: `assetcraft publish` keeps the picked version, copies it to where the project loads it, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
 
 ## Images
 

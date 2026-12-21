@@ -1,4 +1,4 @@
-"""What published assets are made from, in the game's .assetcraft/assets/<object>/<kind>/<asset>/, for git to keep."""
+"""What published assets are made from, in the game's .assetcraft/sources/<object>/<kind>/<asset>/, for git to keep."""
 import copy
 import json
 import re
@@ -10,25 +10,25 @@ import yaml
 from ..animation.sequence import sequence_pictures
 from ..animation.takes import sprite_of
 from ..effects.own import code_of, is_own
-from ..shared.files import HOME, KINDS, assets, digest, portable
+from ..shared.files import HOME, digest, portable, sources_in
 from .made import items, logged
 
 SMALL = 100_000  # bytes. A larger picture that something was drawn from isn't for git
 
 
 def home_of(root, object, kind, what):
-    return assets(root) / object / kind / what
+    return sources_in(root) / object / kind / what
 
 
 def records(root, object=None):
     """Each published asset's source.json, and the folder it's in."""
-    return [(p.parent, json.loads(p.read_text())) for p in sorted(assets(root).glob(f"{object or '*'}/*/*/source.json")) if p.parts[-3] in KINDS]
+    return [(p.parent, json.loads(p.read_text())) for p in sorted(sources_in(root).glob(f"{object or '*'}/*/*/source.json"))]
 
 
 def is_published(root, object, kind, what):
-    """Whether it's in the game. One that's only kept for a sequence that plays it has no place there."""
+    """Whether it's published itself. One that's only kept for a sequence that plays it has no finished file."""
     path = home_of(root, object, kind, what) / "source.json"
-    return path.is_file() and "to" in json.loads(path.read_text())
+    return path.is_file() and bool(json.loads(path.read_text())["finished"])
 
 
 def originals(root, object, what):

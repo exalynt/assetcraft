@@ -1,0 +1,9 @@
+{
+ "name": "wrecker/walk",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "walk",
+ "finished": {
+  ".assetcraft/published/wrecker/walk.webp": "34f8b5eac04d1554437394c974b60182448625bb"
+ }
+}

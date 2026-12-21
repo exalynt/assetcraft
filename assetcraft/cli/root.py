@@ -1,6 +1,6 @@
 """Pictures, sounds, voices and music from your ComfyUI (see docs/comfyui.md).
 
-What's made goes to <repo>/.assetcraft/assets/<object>/ for --name <object>/<asset>,
+What's made goes to <repo>/.assetcraft/drafts/<object>/ for --name <object>/<asset>,
 with every request logged to prompts.jsonl beside them.
 """
 from . import OWN, comfyui, command, pictures, project, sounds, voices

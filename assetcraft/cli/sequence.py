@@ -18,7 +18,7 @@ app = command.app()
 def sequence(
     sequence: Annotated[list[Path], typer.Argument(help="the sequence's YAML file. The pictures it names are found from its folder. "
                                               "Or a published one's name, such as robot/smash, which puts its file back to change", show_default=False)],
-    out: Annotated[Path | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assetcraft/assets/<object>)")] = None,
+    out: Annotated[Path | None, typer.Option("-o", "--out", help="another folder (default: <repo>/.assetcraft/drafts/<object>)")] = None,
 ):
     command.run(make_all, locals())
 

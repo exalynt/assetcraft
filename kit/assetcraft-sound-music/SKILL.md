@@ -8,9 +8,9 @@ description: Make music for a game, a video or any other project for free on the
 ```bash
 assetcraft music "cozy fantasy shop, acoustic guitar and flute, calm" --name shop/theme -d 60 --bpm 90 --key "D major"
 assetcraft music "..." --name shop/theme --lyrics lyrics.txt     # sung. Without it, instrumental
-assetcraft loop .assetcraft/assets/shop/theme-s1.mp3           # theme-s1-loop.mp3, which the code repeats, and -loop-join.mp3 to hear the join
-assetcraft loop .assetcraft/assets/shop/theme-s1.mp3 --pick 2  # the next best place to join it
-assetcraft level .assetcraft/assets/shop/*.mp3                 # how loud each one is
+assetcraft loop .assetcraft/drafts/shop/theme-s1.mp3           # theme-s1-loop.mp3, which the code repeats, and -loop-join.mp3 to hear the join
+assetcraft loop .assetcraft/drafts/shop/theme-s1.mp3 --pick 2  # the next best place to join it
+assetcraft level .assetcraft/drafts/shop/*.mp3                 # how loud each one is
 assetcraft status                                   # is ComfyUI up?
 ```
 
@@ -47,7 +47,7 @@ Start from the `music` that `assetcraft show` says, and keep some of its instrum
 
 The model can't play a tune again that it made before, so tracks share a sound, and not a melody. Say so if they ask for one theme in several versions.
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other groups, and the object itself say about how things look, move and sound. Its `music` has the instruments, the style and the tempo that its tracks share. Keep the instruments from one track to the next, and change the tempo, the key and the mood. A track for a whole place or the whole project is its own object's, as in `--name swamp/title-music`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Its `music` has the instruments, the style and the tempo that its tracks share. Keep the instruments from one track to the next, and change the tempo, the key and the mood. A track for a whole place or the whole project is its own object's, as in `--name swamp/title-music`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## How loud it is
 
@@ -60,14 +60,14 @@ All music comes out equally loud, at -23 LUFS, and so does every sound effect an
 
 ## Files to review
 
-- **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/assets/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/assets/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
+- **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/drafts/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/drafts/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
 - Each one is an **MP3**, which VS Code plays in a tab, and is what most projects ship. Always give the user a markdown link to every file, relative to the workspace, with what's different about each. You can't hear them, so the user judges, and never say how one sounds.
 - `prompts.jsonl` beside them has what made each. The same words, seed and length make it again.
 - Change it as they say and make it again with the same `--name`: a new file never replaces an old one. When they've picked, publish that one, as below.
 
 ## When they like it, or it's finished
 
-`assetcraft-publish` has the rest: `assetcraft publish` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
+`assetcraft-publish` has the rest: `assetcraft publish` keeps the picked version, copies it to where the project loads it, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
 
 ## ComfyUI
 

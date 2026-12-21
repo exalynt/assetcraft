@@ -2,25 +2,36 @@ import { describe, expect, it } from "vitest";
 import { asset, CROAK, game, IMP, MENU, scene, showing, state, thingsOf, TOAD } from "./bog.ts";
 import {
   bounds,
+  countOf,
   empty,
   followed,
   forgotten,
-  frameOf,
   freePlace,
+  headsHere,
   here,
   hits,
+  inBox,
+  isScene,
   isUnder,
   isWhole,
   laid,
+  letGo,
+  movedTo,
   LABEL,
+  levelsOf,
   nameOf,
+  openTo,
   openUp,
   partsOf,
   put,
   putAt,
+  REST,
   shut,
   takeOff,
   tidied,
+  treeOf,
+  twinsOf,
+  wayTo,
   type Box,
   type Layout,
 } from "./layout.ts";
@@ -35,9 +46,8 @@ const BOG = game([TOAD, CROAK, IMP, STEP, MENU], { states: [state("toad", "croak
 
 const all = (things: Thing[], l = empty()) => put(things, l, things, VIEW, 500);
 const find = (things: Thing[], id: string) => things.find((e) => e.id === id)!;
-/* The room each thing on the canvas takes, and each frame. */
-const boxes = (things: Thing[], l: Layout): Box[] =>
-  here(things, l).flatMap((e) => [{ ...l.pos[e.id], w: e.w, h: e.h + LABEL }, frameOf(things, l, e) ?? []].flat());
+/* The room each thing on the canvas takes, with all of its branches. */
+const boxes = (things: Thing[], l: Layout): Box[] => here(things, l).map((e) => treeOf(things, l, e) ?? { ...l.pos[e.id], w: e.w, h: e.h + LABEL });
 const apart = (list: Box[]) => list.every((a, i) => list.slice(i + 1).every((b) => !hits(a, b)));
 
 describe("the canvas", () => {
@@ -62,32 +72,70 @@ describe("the canvas", () => {
   });
 });
 
+describe("the box that a scene, an object or a state is in", () => {
+  const things = thingsOf(BOG);
+  it("has its picture at its true size, on whole pixels, with room for its name under that", () => {
+    for (const e of things.filter((e) => isScene(e) || isWhole(e))) {
+      const { x, y, w, h } = inBox(e, e.art);
+      expect([w, h]).toEqual([e.art.w, e.art.h]);
+      expect([x, y].every(Number.isInteger)).toBe(true);
+      expect(x >= 10 && y >= 10 && x + w <= e.w - 10 && y + h < e.h - 20).toBe(true);
+    }
+  });
+  it("is wider for a long name", () => {
+    const long = thingsOf(game([TOAD], { scenes: [showing("the meeting of everyone in the whole bog", TOAD)] }));
+    expect(find(long, "scene:the meeting of everyone in the whole bog").w).toBeGreaterThan(find(things, "scene:meeting").w);
+  });
+});
+
 describe("tidy", () => {
   const things = thingsOf(BOG);
   const tidy = (l: Layout) => tidied(things, l, lined(BOG, l.by), 500);
-  it("has everything that's on under a heading once, and nothing over anything else", () => {
-    for (const by of ["", "kind:level"]) {
+  it("has everything that's on under one heading at most, and nothing over anything else", () => {
+    for (const by of ["", "collection"]) {
       const l = tidy({ ...all(things), by });
-      expect(l.heads.flatMap((h) => h.ids).toSorted()).toEqual(things.map((e) => e.id).toSorted());
+      const under = l.heads.flatMap((h) => h.ids);
+      expect(new Set(under).size).toBe(under.length);
+      expect(under.length).toBeGreaterThan(things.length / 2);
       expect(apart(boxes(things, l))).toBe(true);
     }
   });
+  const croaking = "object:toad#croaking";
+  const [draft, published] = [CROAK.items[1].id, CROAK.items[0].id];
+  const heads = (l: Layout) => headsHere(things, l).map((h) => h.name);
+  const three = tidy(putAt(things, empty(), Object.fromEntries([croaking, draft, published].map((id, n) => [id, { x: 300 * n, y: 0 }]))));
+  const by = (l: Layout, id: string, x: number, y: number) => letGo(things, movedTo(things, l, { [id]: { x: l.pos[id].x + x, y: l.pos[id].y + y } }), l);
+  it("has no heading over only one thing", () => {
+    expect(heads(tidy(putAt(things, empty(), { [croaking]: { x: 0, y: 0 } })))).toEqual([]);
+    expect(heads(three)).toEqual(["toad"]);
+    expect(heads(takeOff(things, three, [draft, published]))).toEqual([]);
+  });
+  it("has nothing under a heading that was dragged away from it", () => {
+    expect(by(three, croaking, 4, 4).heads[0].ids).toContain(croaking);
+    const l = by(three, croaking, 0, -900);
+    expect(l.heads[0].ids.toSorted()).toEqual([published, draft].toSorted());
+    expect(heads(by(l, draft, 0, 900))).toEqual([]);
+  });
+  it("has a heading go along with all that's under it, and the other way around", () => {
+    const [head] = three.heads;
+    const to = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, { x: three.pos[id].x + 50, y: three.pos[id].y + 70 }]));
+    const l = movedTo(things, three, to(head.ids));
+    expect(l.heads[0]).toMatchObject({ x: head.x + 50, y: head.y + 70 });
+    expect(movedTo(things, three, { [head.id]: { x: head.x + 50, y: head.y + 70 } }).pos).toEqual(l.pos);
+  });
   it("keeps what's open so, with room for it", () => {
     let l = all(things);
-    for (const id of ["scene:meeting", "scene:meeting>object:toad", CROAK.items[0].id]) l = openUp(things, l, id);
+    for (const id of ["scene:meeting", "scene:meeting>object:toad", "object:imp"]) l = openUp(things, l, id);
     l = tidy(l);
     expect(Object.keys(l.opened)).toHaveLength(3);
     expect(apart(boxes(things, l))).toBe(true);
-  });
-  it("puts what isn't shown now below the rest, so it's in nobody's way later", () => {
-    const l = tidy({ ...all(things), show: "drafts" });
-    expect(apart(boxes(things, { ...l, show: "all" }))).toBe(true);
   });
 });
 
 describe("what a thing is made of", () => {
   const things = thingsOf(BOG);
-  const parts = (id: string, show: Layout["show"] = "all") => partsOf(things, find(things, id), show).map((e) => e.id);
+  const MET = "scene:meeting>object:toad";
+  const parts = (id: string, mode: Layout["mode"] = "newest") => partsOf(things, find(things, id), mode).map((e) => e.id);
   it("is its objects for a scene, and its states and its other assets for an object", () => {
     expect(parts("scene:meeting")).toEqual(["object:toad", "object:imp"]);
     expect(parts("object:toad")).toEqual(["object:toad#croaking", TOAD.items[0].id]);
@@ -96,65 +144,140 @@ describe("what a thing is made of", () => {
     expect(parts("object:toad#croaking")).toEqual([CROAK.items[1].id, STEP.items[0].id]);
     expect(parts("object:toad#croaking", "published")).toEqual([CROAK.items[0].id, STEP.items[0].id]);
   });
-  it("is in its frame, with the frames of what's open in there, and nothing over anything else", () => {
-    let l = put(things, empty(), [find(things, "scene:meeting")], VIEW, 500);
-    const toad = "scene:meeting>object:toad";
-    for (const path of ["scene:meeting", toad, `${toad}>object:toad#croaking`, `${toad}>object:toad#croaking>${CROAK.items[1].id}`])
-      l = openUp(things, l, path);
-    const { things: seen, frames } = laid(things, l);
-    expect(frames.map((f) => f.depth).toSorted()).toEqual([0, 1, 2, 3]);
-    for (const f of frames) {
-      const mine = seen.filter((one) => one.path.startsWith(`${f.path}>`) && one.depth === f.depth + 1);
-      expect(apart(mine.map((one) => ({ ...one, h: one.h + LABEL })))).toBe(true);
-      for (const one of mine) expect(one.x >= f.x && one.y >= f.y && one.x + one.w <= f.x + f.w && one.y + one.h + LABEL <= f.y + f.h).toBe(true);
+  it("is beside it on cards, each in a column with what's as far in, and none over another", () => {
+    let l = putAt(things, empty(), { "scene:meeting": { x: 40, y: 40 } });
+    for (const path of ["scene:meeting", MET, `${MET}>object:toad#croaking`]) l = openUp(things, l, path);
+    const { things: seen, trees } = laid(things, l);
+    expect(seen.map((one) => one.depth).toSorted()).toEqual([0, 1, 1, 2, 2, 3, 3]);
+    expect(apart(seen)).toBe(true);
+    for (const depth of [1, 2, 3]) expect(new Set(seen.filter((one) => one.depth === depth).map((one) => one.x)).size).toBe(1);
+    const [tree] = trees;
+    for (const one of seen) expect(one.x >= tree.x && one.y >= tree.y && one.x + one.w <= tree.x + tree.w && one.y + one.h <= tree.y + tree.h).toBe(true);
+  });
+  it("has a line to each card from what it's a part of", () => {
+    let l = putAt(things, empty(), { "scene:meeting": { x: 40, y: 40 } });
+    for (const path of ["scene:meeting", MET]) l = openUp(things, l, path);
+    const { things: seen, trees } = laid(things, l);
+    const at = (path: string) => seen.find((one) => one.path === path)!;
+    expect(trees[0].ways).toHaveLength(seen.length - 1);
+    for (const { path, from, to } of trees[0].ways) {
+      const [one, in_] = [at(path), at(path.slice(0, path.lastIndexOf(">")))];
+      expect(Math.abs(to.x + 40 - one.x) + Math.abs(to.y + 40 - (one.y + one.h / 2))).toBeLessThan(2);
+      // From the canvas itself, it starts after the button.
+      const after = in_.depth ? 0 : 36;
+      expect(Math.abs(from.x + 40 - after - (in_.x + in_.w)) + Math.abs(from.y + 40 - (in_.y + in_.h / 2))).toBeLessThan(2);
     }
-    expect(frames.at(-1)!.sheet?.id ?? frames.find((f) => f.sheet)!.sheet!.id).toBe(CROAK.items[1].id);
+  });
+  it("is on a branch of its own for what's in none of an object's states", () => {
+    let l = openUp(things, putAt(things, empty(), { "object:toad": { x: 0, y: 0 } }), "object:toad");
+    const rest = `object:toad>${REST}`;
+    expect(laid(things, l).things.map((one) => one.name)).toEqual(["toad", "croaking", "In no state"]);
+    expect(countOf(things, rest, "newest")).toBe(1);
+    l = openUp(things, l, rest);
+    expect(laid(things, l).things.some((one) => one.path === `${rest}>${TOAD.items[0].id}`)).toBe(true);
+    expect(countOf(things, "object:imp", "newest")).toBe(2);
+  });
+  it("ends at the assets, which open to nothing", () => {
+    expect(countOf(things, CROAK.items[0].id, "newest")).toBe(0);
+    const on = putAt(things, empty(), { [CROAK.items[0].id]: { x: 0, y: 0 } });
+    expect(laid(things, openUp(things, on, CROAK.items[0].id)).trees).toEqual([]);
   });
   it("can be on the canvas by itself too, which is where it's found then", () => {
     let l = openUp(things, put(things, empty(), [find(things, "object:toad")], VIEW, 500), "object:toad");
     expect(laid(things, l).paths.get("object:toad#croaking")).toBe("object:toad>object:toad#croaking");
     l = putAt(things, l, { "object:toad#croaking": { x: 900, y: 0 } });
     expect(laid(things, l).paths.get("object:toad#croaking")).toBe("object:toad#croaking");
-    expect(laid(things, l).things.filter((one) => one.thing.id === "object:toad#croaking")).toHaveLength(2);
+    expect(laid(things, l).things.filter((one) => one.thing?.id === "object:toad#croaking")).toHaveLength(2);
+  });
+});
+
+describe("the same thing in several places", () => {
+  const things = thingsOf(BOG);
+  const croaking = "object:toad>object:toad#croaking";
+  const [draft, published] = [CROAK.items[1].id, CROAK.items[0].id];
+  let l = putAt(things, empty(), {
+    "scene:meeting": { x: 0, y: 0 },
+    "object:toad": { x: 0, y: 400 },
+    [draft]: { x: 0, y: 800 },
+    [published]: { x: 99, y: 800 },
+  });
+  for (const path of ["scene:meeting", "object:toad", croaking]) l = openUp(things, l, path);
+  const twins = (path: string) => twinsOf(things, laid(things, l).things, [path]);
+  it("is found by itself and on every branch that's open", () => {
+    expect(twins("object:toad")).toEqual(["scene:meeting>object:toad"]);
+    expect(twins("scene:meeting>object:toad")).toEqual(["object:toad"]);
+    expect(twins(croaking)).toEqual([]);
+  });
+  it("is found on a branch that shows another version of it, but not in one that's beside it", () => {
+    expect(twins(published)).toEqual([`${croaking}>${draft}`]);
+    expect(twins(draft)).toEqual([`${croaking}>${draft}`]);
   });
 });
 
 describe("opening something", () => {
   const things = thingsOf(BOG);
-  const [croak, imp] = [CROAK.items[0].id, IMP.items[0].id];
-  const start = putAt(things, empty(), { [croak]: { x: 0, y: 0 }, [imp]: { x: 100, y: 90 }, "object:imp": { x: 90, y: 10 } });
+  const imp = IMP.items[0].id;
+  const start = putAt(things, empty(), { "object:toad": { x: 0, y: 0 }, [imp]: { x: 160, y: 10 }, "object:imp": { x: 0, y: 130 } });
+  const croaking = "object:toad>object:toad#croaking";
   it("moves what's in its way, and moves it back when it's shut", () => {
-    const l = openUp(things, start, croak);
-    expect(frameOf(things, l, find(things, croak))!.w).toBe(8 * 64);
+    const l = openUp(things, start, "object:toad");
+    expect(l.pos["object:toad"]).toEqual(start.pos["object:toad"]);
     expect(apart(boxes(things, l))).toBe(true);
-    expect(shut(things, l, croak)).toEqual(start);
+    expect(l.pos[imp].x).toBe(160);
+    expect(shut(things, l, "object:toad")).toEqual(start);
   });
   it("makes more room for what's opened in it, and shuts all of that with it", () => {
-    let l = openUp(things, putAt(things, start, { "object:toad": { x: 0, y: -200 } }), "object:toad");
-    const before = l;
-    l = openUp(things, l, "object:toad>object:toad#croaking");
+    const before = openUp(things, start, "object:toad");
+    const l = openUp(things, before, croaking);
     expect(apart(boxes(things, l))).toBe(true);
-    expect(shut(things, l, "object:toad>object:toad#croaking").pos).toEqual(before.pos);
-    expect(shut(things, l, "object:toad")).toMatchObject({ opened: {}, pos: start.pos });
+    expect(shut(things, l, croaking).pos).toEqual(before.pos);
+    expect(shut(things, l, "object:toad")).toEqual(start);
   });
-  it("keeps the frames of two in a row apart, whatever is opened in them, and shuts them in any order", () => {
-    const row = putAt(things, empty(), { "object:toad": { x: 0, y: 0 }, [croak]: { x: 120, y: 0 }, [imp]: { x: 60, y: 90 } });
+  it("shuts nothing beside it, so that two can be compared", () => {
+    let l = putAt(things, empty(), { "scene:meeting": { x: 0, y: 0 } });
+    for (const path of ["scene:meeting", "scene:meeting>object:toad", "scene:meeting>object:imp"]) l = openUp(things, l, path);
+    expect(Object.keys(l.opened)).toHaveLength(3);
+    expect(apart(laid(things, l).things)).toBe(true);
+  });
+  it("keeps two in a row apart, whatever is opened in them, and shuts them in any order", () => {
+    const row = putAt(things, empty(), { "object:toad": { x: 0, y: 0 }, "object:imp": { x: 180, y: 0 }, [imp]: { x: 60, y: 130 } });
     let l = row;
-    const open = ["object:toad", croak, "object:toad>object:toad#croaking", `object:toad>object:toad#croaking>${CROAK.items[1].id}`];
-    for (const path of open) {
+    for (const path of ["object:toad", "object:imp", croaking]) {
       l = openUp(things, l, path);
       expect(apart(boxes(things, l))).toBe(true);
     }
-    for (const path of ["object:toad", croak]) l = shut(things, l, path);
+    for (const path of ["object:toad", "object:imp"]) l = shut(things, l, path);
     expect(l).toEqual(row);
   });
   it("leaves something where it was dragged to since", () => {
-    const l = forgotten(openUp(things, start, croak), [imp]);
-    expect(shut(things, l, croak).pos[imp]).toEqual(l.pos[imp]);
+    const l = forgotten(openUp(things, start, "object:toad"), [imp]);
+    expect(shut(things, l, "object:toad").pos[imp]).toEqual(l.pos[imp]);
   });
   it("moves back what made room for it when it's taken off", () => {
-    const l = takeOff(things, openUp(things, start, croak), [croak]);
+    const l = takeOff(things, openUp(things, start, "object:toad"), ["object:toad"]);
     expect(l.pos).toEqual({ [imp]: start.pos[imp], "object:imp": start.pos["object:imp"] });
+  });
+  it("goes as far as it's asked to for everything at once, and back", () => {
+    const on = putAt(things, empty(), { "scene:meeting": { x: 0, y: 0 }, "object:toad": { x: 0, y: 260 } });
+    const deepest = (l: Layout) => Math.max(...laid(things, l).things.map((one) => one.depth));
+    expect(levelsOf(things, on)).toEqual({ levels: ["scene", "object", "state", "part"], at: "scene" });
+    for (const [n, level] of (["scene", "object", "state", "part"] as const).entries()) {
+      const l = openTo(things, on, level);
+      expect([deepest(l), levelsOf(things, l).at]).toEqual([n, level]);
+      expect(apart(boxes(things, l))).toBe(true);
+    }
+    expect(openTo(things, openTo(things, on, "part"), "scene")).toEqual(on);
+    expect(levelsOf(things, openUp(things, openTo(things, on, "object"), "scene:meeting>object:toad")).at).toBe(null);
+  });
+  it("starts from what there is, and says nothing of what can't be opened", () => {
+    expect(levelsOf(things, putAt(things, empty(), { "object:toad": { x: 0, y: 0 }, [imp]: { x: 200, y: 0 } })).levels).toEqual(["object", "state", "part"]);
+    expect(levelsOf(things, putAt(things, empty(), { [imp]: { x: 0, y: 0 } })).levels).toEqual([]);
+  });
+});
+
+describe("the way to something", () => {
+  it("has it, and all that it's in", () => {
+    expect([...wayTo(["object:toad>object:toad#croaking", "scene:meeting"])]).toEqual(["object:toad", "object:toad>object:toad#croaking", "scene:meeting"]);
   });
 });
 
@@ -212,22 +335,6 @@ describe("a free place", () => {
   it("is below everything when the view is full", () => {
     const l = { ...empty(), pos: { [toad]: { x: 0, y: 0 } } };
     expect(freePlace(things, l, need, { x: 0, y: 0, w: 60, h: 60 }, { x: 0, y: 0 }).y).toBeGreaterThan(bounds(things, l)!.h);
-  });
-});
-
-describe("what's shown", () => {
-  const things = thingsOf({ ...game([TOAD, CROAK, IMP, POND]), scenes: [showing("croaking", POND, CROAK), showing("meeting", TOAD, IMP)] });
-  const shown = (show: Layout["show"]) =>
-    here(things, { ...all(things), show })
-      .filter((e) => !("item" in e))
-      .map((e) => e.id);
-  it("is a scene or an object with a draft in it, or with something published", () => {
-    expect(shown("drafts")).toEqual(["scene:croaking", "object:toad"]);
-    expect(shown("published")).toHaveLength(5);
-  });
-  it("is the published one beside the drafts of the same asset", () => {
-    const names = here(things, { ...all(things), show: "drafts" }).flatMap((e) => ("item" in e ? [e.item.name] : []));
-    expect(names).toEqual(["published", "croak-sheet.webp"]);
   });
 });
 

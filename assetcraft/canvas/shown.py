@@ -79,6 +79,18 @@ def cues_of(cues, facts, steps):
     return found
 
 
+def numbers_of(facts, steps):
+    """What a doc calls each frame that's shown, which is what a cue names it by. See `cues_of`."""
+    if tick := facts.get("tick"):
+        return [round(sum(ms for _, ms in steps[:n]) / tick) for n in range(len(steps))]
+    return list(facts.get("drawn", range(len(steps))))[:len(steps)]
+
+
+def cue_at(item, number):
+    """When the frame with this number comes, in one of the files as the page has it."""
+    return sum(ms for n, (_, ms) in zip(item.get("numbers", []), item.get("picture", {}).get("steps", [])) if n < number)
+
+
 def guessed(width, height, fps):
     """For an effect from before its sheet's facts were kept: frames in one row, if that's what it can be."""
     if height in SIZES and width % height == 0 and fps:

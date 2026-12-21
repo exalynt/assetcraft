@@ -2,7 +2,7 @@
 import re
 import sys
 
-from ..shared.docs import read, value_of, write
+from ..shared.docs import read, value_of, with_field, write
 from ..shared.files import repo
 from .scene import the_scene
 from .script import LARGEST, wrong_in
@@ -34,24 +34,11 @@ def place(a):
     def same(data):
         for n, at in to.items():
             data["objects"][n]["at"] = at
-    write(doc, change, same)
-    if [doc.data["objects"][n].get("at") for n in to] != list(to.values()):
+    if not write(doc, change, same):
         sys.exit(1)  # it said what to write by hand
     print(f"{doc.path.relative_to(root)}:", ", ".join(f"{keys[n]} at {x},{y}" for n, (x, y) in to.items()))
 
 
 def placed(text, item, at):
     """One object's settings with another `at`, in the way they're written."""
-    new = f"[{at[0]}, {at[1]}]"
-    if have := value_of(item, "at"):
-        start, end = have[1].start_mark.index, have[1].end_mark.index
-        if not have[1].flow_style:  # a list with dashes
-            end = len(text[:end].rstrip())
-            return text[:start].rstrip() + f" {new}" + text[end:]
-        return text[:start] + new + text[end:]
-    key, value = value_of(item, "shows")
-    if item.flow_style:
-        return text[:value.end_mark.index] + f", at: {new}" + text[value.end_mark.index:]
-    end = text.find("\n", value.end_mark.index)
-    end = len(text) if end < 0 else end
-    return text[:end] + "\n" + " " * key.start_mark.column + f"at: {new}" + text[end:]
+    return with_field(text, item, "at", f"[{at[0]}, {at[1]}]")

@@ -1,35 +1,40 @@
-/* What React Flow draws on the canvas: things, scenes, objects, frames and headings. Sizes are in the game's own pixels, and --zoom undoes the zoom for text. */
+/* What React Flow draws on the canvas: things, scenes, objects, what's on their branches, and headings. Sizes are in the game's own pixels, and --zoom undoes the zoom for text. */
 import { memo, type CSSProperties } from "react";
 import type { Node, NodeProps } from "@xyflow/react";
-import { Frames, SpriteSheet, Thumb, Wave } from "./Frames.tsx";
-import { KindIcon, KINDS, Line } from "./kinds.tsx";
-import { isScene, LABEL, modeFor, sizeOf, TILE, type Frame, type Heading } from "./layout.ts";
-import { Name } from "./Name.tsx";
+import { edit } from "./editor.ts";
+import { Frames, Thumb, Wave } from "./Frames.tsx";
+import { Icon, KINDS } from "./kinds.tsx";
+import { hasEditor, inBox, isEntry, isScene, picOf, sizeOf, TILE, type Heading, type Laid, type Tree, type Way } from "./layout.ts";
+import { Look } from "./Look.tsx";
+import { Name, Title } from "./Name.tsx";
 import { SceneThing, StillScene } from "./SceneThing.tsx";
 import { play, set, useCanvas } from "./store.ts";
+import { Turn } from "./Turn.tsx";
 import type { Entry, Whole } from "./types.ts";
 
-export type ThingNode = Node<{ entry: Entry; named: boolean }, "thing">;
-export type WholeNode = Node<{ whole: Whole }, "whole">;
-export type FrameNode = Node<{ frame: Frame; strong: boolean }, "frame">;
+export type ThingNode = Node<{ entry: Entry; named: boolean; twin: boolean }, "thing">;
+export type WholeNode = Node<{ whole: Whole; count: number; open: boolean; over: boolean; twin: boolean }, "whole">;
+/* `lit` is what's on the way to what's selected, and a `twin` is the same as that, in another place. */
+export type CardNode = Node<{ one: Laid; lit: boolean; twin: boolean }, "card">;
+export type LinesNode = Node<{ tree: Tree; lit: Set<string> }, "lines">;
 export type HeadingNode = Node<{ heading: Heading }, "heading">;
 
-const points = (id: string) => ({
+const points = (id: string | null) => ({
   onPointerEnter: () => !useCanvas.getState().dragging && set({ hover: id }),
   onPointerLeave: () => set({ hover: null }),
 });
 
-const Thing = memo(function Thing({ id, data, selected }: NodeProps<ThingNode>) {
-  const { entry, named } = data;
+const Thing = memo(function Thing({ data, selected }: NodeProps<ThingNode>) {
+  const { entry, named, twin } = data;
   const { item, asset } = entry;
   const hover = useCanvas((s) => s.hover === entry.id);
-  const strong = selected || hover;
+  const strong = selected || twin || hover;
   const kind = asset.type === "backdrop" ? " backdrop" : item.sound ? " sound" : "";
   return (
-    <div className={`thing${kind}${selected ? " picked" : ""}${hover ? " hover" : ""}`} {...points(entry.id)}>
+    <div className={`thing${kind}${selected ? " picked" : twin ? " twin" : ""}${hover ? " hover" : ""}`} {...points(entry.id)}>
       {item.picture ? <Frames entry={entry} /> : <SoundCard entry={entry} />}
       {(strong || named) && (
-        <Name path={id} thing={entry} strong={strong} icon={<KindIcon type={asset.type} size={15} />}>
+        <Name thing={entry} strong={strong}>
           {item.draft && <span className="draft">draft</span>}
         </Name>
       )}
@@ -41,11 +46,11 @@ const Thing = memo(function Thing({ id, data, selected }: NodeProps<ThingNode>) 
 const WholeThing = memo(function WholeThing({ id, data, selected }: NodeProps<WholeNode>) {
   const { whole } = data;
   const hover = useCanvas((s) => s.hover === whole.id);
-  const lead = useCanvas((s) => whole.lead[modeFor(s.layout.show)]);
-  const { w, h } = sizeOf(lead);
-  const place = { left: Math.floor((whole.w - w) / 2), top: whole.h - h, width: w, height: h };
+  const lead = useCanvas((s) => whole.lead[s.layout.mode]);
+  const { x, y, w, h } = inBox(whole, sizeOf(lead));
+  const place = { left: x, top: y, width: w, height: h };
   return (
-    <div className={`thing object${selected ? " picked" : ""}${hover ? " hover" : ""}`} {...points(whole.id)}>
+    <div className={`thing boxed${data.over ? " over" : ""}${selected ? " picked" : data.twin ? " twin" : ""}${hover ? " hover" : ""}`} {...points(whole.id)}>
       {Array.isArray(lead) ? (
         <div className="tiles" style={place}>
           {lead.map((e) => (
@@ -59,19 +64,51 @@ const WholeThing = memo(function WholeThing({ id, data, selected }: NodeProps<Wh
           {isScene(lead) ? <StillScene stood={lead} /> : <Frames entry={lead} />}
         </div>
       )}
-      <Name path={id} thing={whole} strong={selected || hover} icon={<Line name="object" size={15} />} />
+      <Title thing={whole} />
+      <Turn path={id} name={whole.object.name} count={data.count} open={data.open} />
     </div>
   );
 });
 
-/* What an open one is made of. The things in it are drawn over it, as nodes of their own. */
-const FrameThing = memo(function FrameThing({ data }: NodeProps<FrameNode>) {
-  const { sheet, up, at } = data.frame;
+/* What's on a branch: what it is, small enough to see many of them at once. The way to what's selected is lit, and moves. */
+const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) {
+  const { one, lit, twin } = data;
+  const { path, thing, kind, name, count, open } = one;
+  const hover = useCanvas((s) => !!thing && s.hover === thing.id);
+  const draft = thing && isEntry(thing) && thing.item.draft;
   return (
-    <div className={`inner${sheet ? " strip" : ""}${data.strong ? " strong" : ""}`}>
-      {up > LABEL && <i className="stalk" style={{ left: at, top: LABEL - up, height: up - LABEL }} />}
-      {sheet && <SpriteSheet entry={sheet} />}
+    <div className={`leaf${selected ? " picked" : twin ? " twin" : lit ? " lit" : ""}${hover ? " hover" : ""}`} {...points(thing?.id ?? null)}>
+      <span className="pic" style={{ width: picOf(kind) + 4 }}>
+        {thing ? <Look thing={thing} size={picOf(kind)} live={selected || lit || hover} /> : <Icon of={kind} size={20} />}
+      </span>
+      {thing && <Icon of={kind} size={16} />}
+      <span className="name" data-tip={name}>
+        {name}
+      </span>
+      {draft && !selected && <i className="odd" role="img" aria-label="a draft" data-tip="A draft" />}
+      {selected && thing && hasEditor(thing) && (
+        <button type="button" className="edit nodrag nopan" aria-label={`Edit ${name}`} onClick={() => edit(path)}>
+          Edit
+        </button>
+      )}
+      <Turn path={path} name={name} count={count} open={open} />
     </div>
+  );
+});
+
+/* The lines from everything that's open to what it opens to. */
+const Lines = memo(function Lines({ data }: NodeProps<LinesNode>) {
+  const { tree, lit } = data;
+  const lineOf = ({ from, to }: Way) => {
+    const middle = (from.x + to.x) / 2;
+    return `M${from.x} ${from.y}C${middle} ${from.y} ${middle} ${to.y} ${to.x} ${to.y}`;
+  };
+  const [bright, faint] = [tree.ways.filter((way) => lit.has(way.path)), tree.ways.filter((way) => !lit.has(way.path))];
+  return (
+    <svg aria-hidden="true" className="ways" width={tree.w} height={tree.h}>
+      <path d={faint.map(lineOf).join("")} />
+      <path className="lit" d={bright.map(lineOf).join("")} />
+    </svg>
   );
 });
 
@@ -96,11 +133,11 @@ function SoundCard({ entry }: { entry: Entry }) {
 const Head = memo(function Head({ data }: NodeProps<HeadingNode>) {
   const { name, type } = data.heading;
   return (
-    <div className="heading" title="Drag to move all of it">
-      {type && <Line name={type} size={21} />}
+    <div className="heading" data-tip="Drag to move all of it">
+      {type && <Icon of={type} size={21} />}
       {name}
     </div>
   );
 });
 
-export const nodeTypes = { thing: Thing, scene: SceneThing, whole: WholeThing, frame: FrameThing, heading: Head };
+export const nodeTypes = { thing: Thing, scene: SceneThing, whole: WholeThing, card: Card, lines: Lines, heading: Head };

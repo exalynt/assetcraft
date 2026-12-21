@@ -10,7 +10,7 @@ locally in [ComfyUI](https://github.com/comfyanonymous/ComfyUI).
 ```text
 "Make a robot bad guy with a walk, an attack and sounds"
 
-.assetcraft/assets/robot/
+.assetcraft/drafts/robot/
   robot.png           the sprite, 128x128 on transparency
   walk.webp           the animation, to watch
   walk-sheet.webp     its sprite sheet, for your code to load
@@ -21,8 +21,8 @@ locally in [ComfyUI](https://github.com/comfyanonymous/ComfyUI).
 ```
 
 Try as many versions as you like. Those are drafts, and git ignores them. Say which
-one is good, and it goes into the project while the rest are deleted. You can go on
-changing it whenever you want.
+one is good, and it's published for your project to load, while the rest are deleted. You can
+go on changing it whenever you want.
 
 ## What you get
 
@@ -79,26 +79,20 @@ work without it.
 touched up in it, by you, or by your agent through its MCP server. Without it, your
 agent fixes them in a PNG. [docs/aseprite.md](docs/aseprite.md) has how to set it up.
 
-### From a version where assets were accepted
+### From a version with groups, or with `.assetcraft/assets/`
 
-`assetcraft accept` is `assetcraft publish` now, and the `assetcraft-accept` skill is `assetcraft-publish`, which
-`assetcraft update` replaces. What you accepted is published, with nothing to do for it. An asset's `status` isn't in
-the docs anymore, since its files say it: run `assetcraft init` in each project, and it takes them out.
-`--status "to make"` is `--status "not published"`, and `assetcraft scene preview --accepted` is `--published`.
+The project has a doc of its own now, collections do what groups did, and drafts, published files and what they're made
+from each have their own folder. Nothing moves an older project over: ask your agent to do it by hand, by
+[docs/format.md](docs/format.md), and to run `assetcraft validate` when it's done.
 
-### From a version where a sequence was a scene
+- The collection that was the whole project is `.assetcraft/project.md`, with `assetcraft: project` and no `id`.
+- Each group is a collection. An object's `groups` and `within` are its `collections`, and a doc has no `status`.
+- In `.assetcraft/assets/<object>/`, the files are drafts, so they go to `.assetcraft/drafts/<object>/`. What's in
+  `<kind>/<asset>/` with a `source.json` goes to `.assetcraft/sources/<object>/<kind>/<asset>/`.
+- Then publish each asset again, which puts its finished file in `.assetcraft/published/`.
 
-`assetcraft scene <file>.yaml` is `assetcraft sequence <file>.yaml` now, and the files are the same.
-Run `assetcraft init` in each project, and it moves what's kept of those you published. A draft of one
-has to be made again before it's published. What's called a [scene](#scenes) now is something else: a
-preview of part of the project.
-
-### From a version before 0.3.0
-
-Drafts used to be in `.assets/`, and what published assets are made from in
-`.assetcraft/sources/`. Run `assetcraft init` in each project, and it moves both. It also
-names the collection files and plans it found, for your agent to write as docs.
-`assetcraft reopen` is gone: work on a published asset again, and publish it again.
+`assetcraft accept` is `assetcraft publish`, `assetcraft reopen` is gone, and `assetcraft scene <file>.yaml` is
+`assetcraft sequence <file>.yaml`.
 
 ### From a clone, before 0.2.0
 
@@ -139,20 +133,20 @@ Or run the command. Each has its own `--help`:
 
 ```bash
 assetcraft image "pixel art sprite, a small blue robot, plain flat green background, no text" --name robot/idea
-assetcraft pixelate .assetcraft/assets/robot/idea-s1.png -o .assetcraft/assets/robot/robot.png --size 128 --tall 80 --transparent model
-assetcraft animate make .assetcraft/assets/robot/robot.png --name robot/jump --kind action \
+assetcraft pixelate .assetcraft/drafts/robot/idea-s1.png -o .assetcraft/drafts/robot/robot.png --size 128 --tall 80 --transparent model
+assetcraft animate make .assetcraft/drafts/robot/robot.png --name robot/jump --kind action \
   --character "A small blue robot with two arms and short metal legs" \
   --does "It crouches down low, jumps straight up high into the air, then lands back on its feet"
 assetcraft animate fx robot/jump impacts/blunt-hit --at 18 --pos 64,120
 assetcraft overlay robot/hat --attach hat.png --at 64,30
-assetcraft effect preview status/frozen --on .assetcraft/assets/robot/robot.png --name robot/frozen
+assetcraft effect preview status/frozen --on .assetcraft/drafts/robot/robot.png --name robot/frozen
 assetcraft effect new robot/sparks                                  # one of the project's own, when none of the 244 fits
 assetcraft parts cut robot.yaml --only arm
 assetcraft sequence robot-drops-arm.yaml
-assetcraft backdrop repeat .assetcraft/assets/swamp/hills-s1.png
-assetcraft ui button .assetcraft/assets/menu/button-drawing.png --name menu/button
-assetcraft loop .assetcraft/assets/swamp/theme-s1.mp3
-assetcraft level .assetcraft/assets/swamp/*.mp3
+assetcraft backdrop repeat .assetcraft/drafts/swamp/hills-s1.png
+assetcraft ui button .assetcraft/drafts/menu/button-drawing.png --name menu/button
+assetcraft loop .assetcraft/drafts/swamp/theme-s1.mp3
+assetcraft level .assetcraft/drafts/swamp/*.mp3
 assetcraft scene preview rooftop-fight
 assetcraft sfx "springy boing, then a light metal landing" --name robot/jump-sound -d 1.5
 ```
@@ -181,10 +175,10 @@ object's doc, as below, so a later session can go on from there.
 Short Markdown files in `.assetcraft/` say what your project's art and sound are, and your
 agent reads them before it makes anything:
 
-- **A collection** is most often the whole project: its theme, look, colors, movement, sound and music,
-  and what to stay away from.
-- **A group** is any part of it you think in: a level, a chapter, enemies, power-ups. It can
-  add to what the collection says.
+- **The project** is what's true of all of it: its theme, look, colors, movement, sound and music,
+  what to stay away from, and where your code loads things from.
+- **A collection** is any part of it you think in: a level, a chapter, enemies, power-ups. It can
+  add to what the project says, and an object can be in several.
 - **An object** is one character, place or screen, with its **assets**: what each is, and
   how it should look, move or sound. Its **states** say how those go together, such as
   a kick with its sound and its spark.
@@ -196,7 +190,7 @@ assetcraft: object
 id: toad
 name: Bog toad
 description: A fat toad that blocks the path until it's fed.
-groups: [group:swamp, group:enemies]
+collections: [collection:swamp, collection:enemies]
 look: A fat green bog toad with gold eyes, a pale belly and short webbed feet.
 assets:
   - id: idle
@@ -208,8 +202,8 @@ assets:
 ```
 
 ```bash
-assetcraft init "Bog and Ember"     # start the collection, for you or your agent to fill in
-assetcraft list                     # every object with its assets and states. --collection, --group, --type and --status narrow it down
+assetcraft init "Bog and Ember"     # start project.md, for you or your agent to fill in
+assetcraft list                     # every object with its assets and states. --collection, --type and --status narrow it down
 assetcraft show toad                # the toad, with all it has to fit
 assetcraft validate                 # what's wrong in the files, such as a name that nothing has
 assetcraft rename object:toad object:bog-toad
@@ -260,18 +254,22 @@ assetcraft canvas
 It opens a canvas in your browser, to see whether what your project has looks and sounds like one thing.
 It starts empty, and the sidebar has all there is:
 
-- **Click something to put it on the canvas**, or drag it there. Click it again to go to it, and use its × to take
-  it off. The scenes, the objects, and the states and assets of each have *Add all* and *Remove all*.
-- **Expand something to see what it's made of**, with the button by its name. A scene opens to its objects, an object to its
-  [states](#states) and other assets, a state to its animation, effects and sounds, and an animation to its frames, with
-  the one that's playing lit. What's in there can be expanded too, and dragged out to have it by itself.
+- **Click something to put it on the canvas**, or drag it there. Click it again to go to it, and use its minus to
+  remove it. What's only on a branch of something else isn't there by itself yet, so a click adds it. The scenes, the objects, and the states and assets of each have *Add all* and *Remove all*.
+- **Open something to see what it's made of**, with the round button beside it. A scene branches out to its objects, an object to its
+  [states](#states) and other assets, and a state to its animation, effects and sounds. Go as far as you want, close any branch again, or
+  have *Open to* do it for everything at once. What you select is highlighted everywhere it is on the canvas, with the lines to it. Drag anything off its branch to have it by itself.
+- **Edit a scene or an object** with its *Edit* button, or a double-click, to change [when, where and how loud](#states) its effects and sounds come on. A double-click on a
+  state or an asset opens its object there, at that one.
 - **Drag things beside each other**, such as an enemy onto the backdrop it walks in. Everything
   is at its true size, and zooms in whole steps, so pixels stay pixels. Animations and effects play. *Tidy* lines everything up.
-- **Open an object in the sidebar** for its states and assets, search through all of it, or list only some types. If your project has
-  collections or groups, such as its levels, *Group by* puts the objects and scenes under those.
+- **Open an object in the sidebar** for its states and assets, search through all of it, or list only the scenes, the objects or some types of assets. If your project has
+  collections, such as its levels, pick one to list only what's in it, or press the button beside that to group everything by them. The status next to it lists only what
+  has drafts, what's published, or what isn't. That changes the list, and never what's on the canvas.
 - **Select something** to see its size and colors. Those outside the palette its docs name are ringed.
 - **Play a [scene](#scenes)** right there, beside the art it's made of.
-- **See only your drafts**, or only what's published. Publish a version, or throw its drafts away, right there.
+- **Publish a version**, or throw away that one or all of an asset's drafts, right there. An object or a state publishes all that's ready of it
+  at once, which is what has one draft: where there are more, you pick. *Delete* takes an asset out of the project, and shows you what would go first.
 
 Ctrl+Z undoes a change. Ctrl and the wheel zoom, and Shift and dragging select several. What your
 agent makes is under *Drafts* in the sidebar by itself, and beside the other versions when those are on the canvas. It
@@ -298,6 +296,26 @@ It isn't only for characters: a campfire burns with its crackle, and a menu is o
 Volt's kick together with its sound". On the canvas, select a state and play it with its sounds, or click
 anything in it to see which asset that is. Change it once, and it's changed in every scene.
 
+When the spark is a little too far left, or the crash comes a moment late, double-click the state on the canvas. The editor has its frames in a row,
+with each effect and sound on a line under them:
+
+- **Drag an effect or a sound** to the frame that it should come on, or use its minus and plus. What waits for a moment of the animation, such as the hit, still does.
+- **Drag a moment itself**, such as *hit*, and all that waits for it goes along, in every state and scene.
+- **Drag an effect in the picture** to where it should be, or type the place. One that follows a spot on the body goes where that goes.
+- **Set how loud a sound is**, and play it all with Space.
+
+It's only tried until you press *Save*, which writes it in the object's file. *Put back* and Ctrl+Z undo it. You can also tell your agent, or write it yourself:
+
+```bash
+assetcraft scene tune volt/heavy-attack heavy-hit.at=99,91 heavy-hit.after='heavy.hit - 40'   # 40 ms before the hit
+assetcraft scene tune volt/heavy-attack heavy-sound.volume=0.5
+assetcraft scene tune volt/heavy-attack heavy.cues.hit=9     # the hit itself is on another drawing, for all that waits for it
+```
+
+**It's also what your agent builds the real thing from.** Once a state looks and sounds right, ask for it in your code: "make Volt's
+heavy attack work in the game, as its state has it". `assetcraft show volt/heavy-attack --json --published` tells it which files to load, on which
+frame of the sheet each effect and sound starts, and where. Your project doesn't read the states itself, so after you change one, ask again.
+
 ### Scenes
 
 A scene puts objects together the way people will see them, at the project's own size, and plays a short
@@ -320,16 +338,18 @@ script:
 
 Every scene has an `id`, which is what commands and your agent call it, and a `name` for people. It goes on
 the canvas like everything else. The search finds one by its name, its ID, what's said of it, or anyone who's in it.
-Double-click it there to have it fill the view, or open the canvas there with `assetcraft canvas --scene <id>`.
+Open the canvas there with `assetcraft canvas --scene <id>`.
 Select it, and then:
 
 - **Play it** with the bar under it, with its sounds. Stop it anywhere, and drag the bar to look at any
   moment. It goes on while you select something else, to compare. It shows the newest of everything, or
-  with *Published*, only what the project has.
+  with *Published*, only what the project has. That's for all the scenes and states at once.
 - **Click anything in it** to see all it's made of: states, animations, stages of damage, effects and sounds, with
   which go together. Try another in its place, turn it around, put damage on it, or go to it on the canvas.
 - **Drag things in it** while it's stopped. *Save place* writes where they stand in the scene's file, and
   nothing else of what you try is written. Drag its name to move the scene itself.
+- **Double-click it for the editor**, which has what each object does, the effects and the sounds on lines by the seconds. Click
+  one to go to that moment, and open what an object does there to change it. The way back is to the same moment of the scene.
 
 A scene is only for looking at. The project doesn't load it, and nothing in it reacts to anything: the
 script says what happens and when. What there's nothing of yet is an outline with its name.
@@ -342,8 +362,9 @@ Try as many versions as you like: the project doesn't change. When one is good e
 so, or run:
 
 ```bash
-assetcraft publish robot/jump --to art/robot-jump.webp                          # into the project
-assetcraft publish .assetcraft/assets/robot/boing-s2.mp3 --to art/boing.mp3     # the second version of a sound
+assetcraft publish robot/jump
+assetcraft publish .assetcraft/drafts/robot/boing-s2.mp3     # the second version of a sound
+assetcraft publish robot --ready                             # all of the robot's that there's one draft of
 ```
 
 **The other versions are deleted at once**, so there's only what you picked. Publishing isn't
@@ -358,10 +379,10 @@ assetcraft clean robot/jump --yes                   # or not
 ```
 
 **assetcraft keeps no older versions. Git does.** If you may want to go back to a published
-version, commit it before you publish another: your art and `.assetcraft/`.
+version, commit it before you publish another.
 
-What a published asset is made from stays in `.assetcraft/assets/`, in a folder that git
-keeps. The project doesn't load it. With it, the asset can be changed on any computer.
+The finished file is in `.assetcraft/published/`, and what it's made from in `.assetcraft/sources/`. Git
+keeps both, so the asset can be changed on any computer.
 
 | Published              | What's kept                                          | Size                     |
 | ---------------------- | ---------------------------------------------------- | ------------------------ |
@@ -374,10 +395,31 @@ It asks before keeping more than 1 MB. The large picture that a sprite was made 
 on your computer, in `~/.local/share/assetcraft/originals/`. Without it, its prompt and
 seed make it again.
 
+### Where your code loads it from
+
+Say it once, in `.assetcraft/project.md`:
+
+```yaml
+export: public/assets/{object}/{asset}
+```
+
+From then on, `publish` also copies each asset there: the jump goes to `public/assets/robot/jump.webp`. Without it,
+what's published only stays in `.assetcraft/published/`.
+
+```bash
+assetcraft export                                            # copy all that's published, such as after changing that line
+assetcraft export robot/jump                                 # or one asset, an object, or collection:swamp
+assetcraft publish robot/jump --to art/robot-jump.webp       # a place of its own for one asset, which is remembered
+assetcraft publish robot/jump --no-export                    # leave the copy your project has as it is
+```
+
+Git stores two files that are the same only once, so the copy hardly makes your repository bigger.
+[docs/format.md](docs/format.md#where-the-project-loads-it-from) has the rest.
+
 ### Work on it together, or on another computer
 
 Drafts stay on your computer: git leaves them out. Publishing puts an asset where git has it,
-and commits nothing itself. So to share it, publish it, commit your art and `.assetcraft/`, and
+and commits nothing itself. So to share it, publish it, commit `.assetcraft/` with your project's copies, and
 push. Publish what's good enough for now, and a better one over it later.
 
 Whoever pulls it can go on from there: retime an animation, touch it up, play it in a
@@ -392,11 +434,22 @@ assetcraft clean                    # the drafts there are, and what's left in C
 assetcraft clean robot/jump         # what would go
 assetcraft clean robot/jump --yes   # delete it
 assetcraft clean robot --yes        # all of the robot's drafts
+assetcraft clean .assetcraft/drafts/robot/boing-s2.mp3 --yes   # only this version
 assetcraft clean --comfyui --yes    # take assetcraft's files off ComfyUI's lists, for every repository
 ```
 
 What was never published is gone for good then, since git ignores drafts, so it names that
 first. What's published, saved voices, the models and what you made in ComfyUI yourself stay.
+
+### Take an asset out of the project
+
+```bash
+assetcraft delete robot/boing         # what would go
+assetcraft delete robot/boing --yes   # delete it
+```
+
+That's all of it: what's published, what it's made from, its drafts, your project's copy and its line in the docs. It won't
+while a state, a scene or a sequence still uses it, and says which. It doesn't look through your code, so check that first. Git still has what you committed.
 
 ## Sequences
 
@@ -443,7 +496,7 @@ volume sliders you offer then work on top of that, and everything already sounds
 
 ```bash
 assetcraft level art/*.mp3                           # how loud each one is, also sounds from elsewhere
-assetcraft level .assetcraft/assets/robot/boing-s2.mp3 --to -30 # a quieter copy, beside it
+assetcraft level .assetcraft/drafts/robot/boing-s2.mp3 --to -30 # a quieter copy, beside it
 assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `off` leaves it as the model made it
 ```
 
@@ -471,8 +524,10 @@ assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `of
 | What                                      | Where                                          |
 | ----------------------------------------- | ---------------------------------------------- |
 | What your project has, and how it should look | Markdown in `.assetcraft/`, which you commit  |
-| Drafts                                    | `.assetcraft/assets/<object>/`, which git ignores |
-| What published assets are made from       | `.assetcraft/assets/<object>/<kind>/<asset>/`, which you commit |
+| Drafts                                    | `.assetcraft/drafts/<object>/`, which git ignores |
+| What's published                          | `.assetcraft/published/<object>/`, which you commit |
+| What published assets are made from       | `.assetcraft/sources/<object>/<kind>/<asset>/`, which you commit |
+| Your project's copies of what's published | Where `export` in `.assetcraft/project.md` says |
 | Saved voices                              | `~/.local/share/assetcraft/voices/`            |
 | Each clip, to change an animation later   | `~/.local/share/assetcraft/takes/`             |
 | Each overlay, to make it again            | `~/.local/share/assetcraft/overlays/`          |

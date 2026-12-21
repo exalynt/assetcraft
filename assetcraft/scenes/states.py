@@ -3,14 +3,17 @@ What comes of it is in timeline.py.
 
 The first piece leads. It's where the object is, and says how long the state lasts and whether it goes on and on. The others go along with it.
 """
+import copy
 from dataclasses import dataclass
 
+from ..canvas.shown import cue_at
 from ..shared.docs import ID
-from .script import ASSET, KINDS, objects_shown, settings
+from .script import ASSET, KINDS, named, objects_shown, settings
 
 STATE = {"id", "description", "pieces"}
 LEADS = {"shows", "size"}
 PIECE = {"shows", "at", "follows", "behind", "after", "ms", "flip", "volume", "size"}
+TUNED = ("at", "after", "volume", "behind", "cues")  # what can be changed of a piece without rewriting its state. The cues are its asset's
 OWN = {**KINDS,  # those that say something else here than in a scene
        "follows": (lambda v: isinstance(v, str) and ID.fullmatch(v), "is a spot on the first piece, such as belly"),
        "behind": (lambda v: isinstance(v, bool), "is true or false")}
@@ -53,6 +56,51 @@ def all_states(docs):
             found.setdefault(doc.id, state)
             found.setdefault(state.name, state)
     return found
+
+
+def keys_of_pieces(pieces):
+    """What each piece is called when it's changed: its asset's ID, with a number from the second on that has it, such as step-sound:2."""
+    ids = [ASSET.fullmatch(p["shows"])[2] for p in pieces]
+    return [f"{id}:{n + 1}" if (n := ids[:i].count(id)) else id for i, id in enumerate(ids)]
+
+
+def piece_of(state, key):
+    keys = keys_of_pieces(state.pieces)
+    if key not in keys:
+        raise ValueError(f"{state.ref} has no piece {key}. It has {', '.join(keys)}")
+    return keys.index(key)
+
+
+def tuned(state, over):
+    """The same state with other settings for some of its pieces. One that's None is taken out."""
+    pieces = copy.deepcopy(state.pieces)
+    for key, what in over.items():
+        piece = pieces[piece_of(state, key)]
+        for field, value in what.items():
+            if field not in TUNED:
+                raise ValueError(f"{field} isn't one of {', '.join(TUNED)}")
+            if field != "cues":
+                piece.pop(field, None)
+                piece.update({} if value is None else {field: value})
+    wrong = list(wrong_state({"id": state.id, "pieces": pieces}))
+    if wrong:
+        raise ValueError(wrong[0])
+    return State(state.object, state.id, state.description, pieces, [])
+
+
+def with_cues(state, stock, over):
+    """Every asset, with the cues that are tried in place of its doc's. A cue is the number of a frame, as in the doc."""
+    new = {}
+    for key, what in over.items():
+        cues = what.get("cues", {})
+        if not isinstance(cues, dict) or not all(isinstance(c, str) and ID.fullmatch(c) and type(n) is int and n >= 0 for c, n in cues.items()):
+            raise ValueError("`cues` has a name for each moment, and the number of the frame it comes with, such as {hit: 13}")
+        new.setdefault(named(state.pieces[piece_of(state, key)]["shows"]), {}).update(cues)
+
+    def tried(asset):
+        cues = new.get(f"{asset['object']}/{asset['name']}")
+        return {**asset, "items": [{**i, "cues": i.get("cues", {}) | {c: cue_at(i, n) for c, n in cues.items()}} for i in asset["items"]]} if cues else asset
+    return [tried(a) for a in stock]
 
 
 def wrong_state(state):

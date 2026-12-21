@@ -1,0 +1,9 @@
+{
+ "name": "volt/light",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "light",
+ "finished": {
+  ".assetcraft/published/volt/light.webp": "869359854b203abe36f5b1bebbf1256122ea67b5"
+ }
+}

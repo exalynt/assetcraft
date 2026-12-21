@@ -3,7 +3,7 @@ assetcraft: object
 id: wrecker
 name: Wrecker
 description: The bad robot, a hunched scrapyard brute that breaks things for fun.
-groups: [group:fighters]
+collections: [collection:fighters]
 look: >-
   A hunched, bulky rust-red and dark gray scrapyard robot with one big round red eye, a small grille mouth, a three-pronged steel claw on its front arm, a thick back arm with a big fist, two short pipes on its shoulder and heavy iron legs
 sound: >-

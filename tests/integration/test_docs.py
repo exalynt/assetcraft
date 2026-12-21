@@ -4,11 +4,11 @@ import re
 
 import pytest
 
+PROJECT = ".assetcraft/project.md"
 SWAMP = """---
-assetcraft: group
+assetcraft: collection
 id: swamp
 name: The swamp
-kind: level
 description: Murky greens.
 colors: ['#203010', '#80a040']
 ---
@@ -18,7 +18,7 @@ assetcraft: object
 id: toad
 name: Bog toad  # he's fat
 description: A fat toad that blocks the path.
-groups: [group:swamp]
+collections: [collection:swamp]
 look: a fat green toad with gold eyes
 assets:
   - id: idle
@@ -32,11 +32,10 @@ He never jumps. See object:toad#croak.
 
 @pytest.fixture
 def bog(game):
-    """A collection, and two docs in no particular place."""
+    """The project, and two docs in no particular place."""
     game.run('init "Bog and Ember"')
-    collection = ".assetcraft/collections/bog-and-ember.md"
-    game.replace(collection, "^description:$", "description: A sleepy bog that is up to something.")
-    game.replace(collection, "^# never:", "never:")
+    game.replace(PROJECT, "^description:$", "description: A sleepy bog that is up to something.")
+    game.replace(PROJECT, "^# never:", "never:")
     game.write(".assetcraft/any/where/1.md", SWAMP)
     game.write(".assetcraft/toad.md", TOAD)
     return game
@@ -47,9 +46,15 @@ def croaks(game):
         game.made("toad", f"croak-s{seed}.mp3", b"croak %d" % seed, kind="sfx", what="croak", text="a croak", seed=seed)
 
 
-def test_a_new_collection_still_needs_a_description(game):
+def test_a_new_project_still_needs_a_description(game):
     game.run('init "Bog and Ember"')
-    assert "it needs a `description`" in game.refuses("validate")
+    assert "project.md: it needs a `description`" in game.refuses("validate")
+
+
+def test_a_project_is_started_once(bog):
+    before = bog.read(PROJECT)
+    assert "its project file: .assetcraft/project.md" in bog.run("init Another")
+    assert bog.read(PROJECT) == before
 
 
 def test_docs_can_be_anywhere(bog):
@@ -61,14 +66,15 @@ def test_other_markdown_is_only_noted(bog):
     assert "note: .assetcraft/notes.md: isn't one of the docs" in bog.run("validate")
 
 
-@pytest.mark.parametrize("says", ["A sleepy bog", "never:.*blood.*collection:bog-and-ember", "palette '#203010,#80a040'", "gold eyes",
+@pytest.mark.parametrize("says", ["A sleepy bog", "never:.*blood.*\\(project\\)", "palette '#203010,#80a040'", "gold eyes",
                                   "croak +sfx +not published", "He never jumps"])
 def test_show_has_everything_an_object_has_to_fit(bog, says):
     assert re.search(says, bog.run("show toad"))
 
 
 @pytest.mark.parametrize("old, new, says", [
-    ("group:swamp", "group:castle", "group:castle, which there's no doc for"),
+    ("collection:swamp", "collection:castle", "collection:castle, which there's no doc for"),
+    ("^collections:.*", "groups: [group:swamp]", "`groups` isn't a field"),
     ("type: animation", "type: cartoon", "#idle needs a `type`"),
     ("#idle'", "#hop'", "no entry for"),
     ("^look:", "looks:", "`looks` isn't a field"),
@@ -88,8 +94,8 @@ def test_validate_finds_an_id_used_twice(bog):
 def test_whether_it_is_published_is_told_by_the_files_and_never_written_in_the_doc(bog):
     assert bog.states() == {"toad/idle": "not published", "toad/croak": "not published"}
     croaks(bog)
-    assert re.search("croak +sfx +draft +2 versions", bog.run("list --group swamp --type sfx"))
-    bog.run("publish .assetcraft/assets/toad/croak-s2.mp3 --to art/toad/croak.mp3")
+    assert re.search("croak +sfx +draft +2 versions", bog.run("list --collection swamp --type sfx"))
+    bog.run("publish .assetcraft/drafts/toad/croak-s2.mp3 --to art/toad/croak.mp3")
     assert bog.read("art/toad/croak.mp3") == "croak 2"
     assert bog.states() == {"toad/idle": "not published", "toad/croak": "published"}
     assert bog.read(".assetcraft/toad.md") == TOAD
@@ -97,7 +103,7 @@ def test_whether_it_is_published_is_told_by_the_files_and_never_written_in_the_d
 
 def test_one_that_is_published_stays_so_while_newer_versions_are_tried(bog):
     croaks(bog)
-    bog.run("publish .assetcraft/assets/toad/croak-s2.mp3 --to art/toad/croak.mp3")
+    bog.run("publish .assetcraft/drafts/toad/croak-s2.mp3 --to art/toad/croak.mp3")
     assert "croak" not in bog.run("list --status draft")
     croaks(bog)
     assert bog.states()["toad/croak"] == "published"
@@ -108,16 +114,31 @@ def test_one_that_is_published_stays_so_while_newer_versions_are_tried(bog):
 
 def test_an_id_is_renamed_everywhere(bog):
     croaks(bog)
-    bog.run("publish .assetcraft/assets/toad/croak-s2.mp3 --to art/toad/croak.mp3")
+    bog.run("publish .assetcraft/drafts/toad/croak-s2.mp3 --to art/toad/croak.mp3")
     bog.run("rename object:toad object:bog-toad")
-    bog.run("rename group:swamp group:the-swamp")
+    bog.run("rename collection:swamp collection:the-swamp")
     bog.run("validate")
     text = bog.read(".assetcraft/bog-toad.md")
-    assert "See object:bog-toad#croak" in text and "with: 'object:bog-toad#idle'" in text and "[group:the-swamp]" in text
-    source = json.loads(bog.read(".assetcraft/assets/bog-toad/sfx/croak/source.json"))
-    assert list(source["game"]) == ["art/toad/croak.mp3"], "the game's own path is the game's to change"
+    assert "See object:bog-toad#croak" in text and "with: 'object:bog-toad#idle'" in text and "[collection:the-swamp]" in text
+    source = json.loads(bog.read(".assetcraft/sources/bog-toad/sfx/croak/source.json"))
+    assert list(source["finished"]) == [".assetcraft/published/bog-toad/croak.mp3"]
+    assert list(source["exported"]) == ["art/toad/croak.mp3"], "the game's own path is the game's to change"
     assert "a croak" in bog.run("show bog-toad/croak")
 
 
 def test_what_is_not_there_cannot_be_renamed(bog):
     bog.refuses("rename object:frog object:toad")
+
+
+def test_the_project_has_everything_in_it(bog):
+    said = bog.run("show project")
+    assert "Bog and Ember" in said and "object:toad" in said
+
+
+@pytest.mark.parametrize("export, says", [
+    ("art/{object}", "`export` needs {asset} in it"), ("art/{asset}", "`export` needs {object} in it"),
+    ("art/{kind}/{object}-{asset}", "`export` has {kind}"),
+])
+def test_an_export_has_to_give_each_asset_its_own_place(bog, export, says):
+    bog.replace(PROJECT, "^never:", f"export: {export}\nnever:")
+    assert says in bog.refuses("validate")

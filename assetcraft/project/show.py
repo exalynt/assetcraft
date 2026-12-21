@@ -1,7 +1,10 @@
-"""Says what a game has: all of it in a list, or one collection, group, object, asset or scene in full."""
+"""Says what a game has: all of it in a list, or the project, a collection, object, asset or scene in full."""
 import json
 import sys
 
+from ..canvas.game import assets_in
+from ..canvas.shown import REST
+from ..game.export import Wrong, exports_of, pattern_of, places
 from ..game.sources import home_of
 from ..scenes.scene import the_scene, worked_out
 from ..scenes.script import objects_in, shown_in
@@ -11,9 +14,9 @@ from ..shared.files import repo
 from .assets import NOT_PUBLISHED, STATUSES, all_of, details, versions
 
 
-def line_of(root, asset):
+def line_of(root, docs, asset):
     """One asset, in a line of a list."""
-    said = [", ".join(asset.files)] if asset.published else []
+    said = [where(root, docs, asset)] if asset.published else []
     if asset.drafts or asset.status == "draft":
         n = 1 if asset.kind in ("animation", "overlay", "sequence") else len(versions(root, asset))
         if asset.published:
@@ -25,43 +28,53 @@ def line_of(root, asset):
     return f"  {asset.id:<18} {asset.type:<10} {asset.status:<13} {', '.join(said)}".rstrip()
 
 
+def where(root, docs, asset):
+    """Where the project has a copy of what's published, or the finished file when it has none."""
+    out = exports_of(root, docs, asset.published)
+    if out["wrong"]:
+        return f"can't be exported: {out['wrong']}"
+    said = {"missing": "not there yet", "older": "not this version yet", "changed": "changed there since"}
+    if not out["to"]:
+        return ", ".join(asset.files)
+    return ", ".join(name + (f" ({said[how]})" if how in said else "") for name, how in out["to"].items())
+
+
 def list_all(a):
     root = repo()
     docs, objects = all_of(root)
-    for kind, wanted in (("collection", a.collection), ("group", a.group)):
-        if wanted and f"{kind}:{wanted.removeprefix(kind + ':')}" not in docs.all:
-            sys.exit(f"There's no {kind}:{wanted.removeprefix(kind + ':')}. There is: {', '.join(d.id for d in docs.of(kind)) or 'none'}.")
+    wanted = a.collection and docs.all.get(f"collection:{a.collection.removeprefix('collection:')}")
+    if a.collection and not wanted:
+        sys.exit(f"There's no collection:{a.collection.removeprefix('collection:')}. There is: {', '.join(d.id for d in docs.of('collection')) or 'none'}.")
     found = []
     for o in objects:
-        over, groups = docs.collection_of(o.doc), docs.groups_of(o.doc)
-        if a.collection and (not over or over.id != a.collection.removeprefix("collection:")):
-            continue
-        if a.group and a.group.removeprefix("group:") not in [g.id for g in groups]:
+        inside = docs.collections_of(o.doc)
+        if wanted and wanted not in inside:
             continue
         assets = [x for x in o.assets if a.type in (None, x.type) and x.has(a.status)]
         if assets or not (a.type or a.status):
-            found.append((o, over, groups, assets))
-    scenes = [d for d in docs.of("scene") if not a.group and not a.status and a.type in (None, "scene")
-              and (not a.collection or docs.collection_of(d) is docs.all[f"collection:{a.collection.removeprefix('collection:')}"])]
+            found.append((o, inside, assets))
+    states, those = all_states(docs), {o.id for o in objects if wanted in docs.collections_of(o.doc)}
+    scenes = [d for d in docs.of("scene") if not a.status and a.type in (None, "scene") and (not wanted or those & set(objects_in(d, states)))]
     if a.json:
         return print(json.dumps({
-            "collections": [about(d) for d in docs.of("collection")], "groups": [about(d) for d in docs.of("group")],
-            "objects": [{**(about(o.doc) if o.doc else {"id": o.id, "ref": f"object:{o.id}", "name": o.id}), "collection": over and over.ref,
-                         "groups": [g.ref for g in groups], "assets": [details(root, x) for x in assets]} for o, over, groups, assets in found],
+            "project": about(docs.project) if docs.project else None, "collections": [about(d) for d in docs.of("collection")],
+            "objects": [{**(about(o.doc) if o.doc else {"id": o.id, "ref": f"object:{o.id}", "name": o.id}), "collections": [c.ref for c in inside],
+                         "assets": [details(root, docs, x) for x in assets]} for o, inside, assets in found],
             "scenes": [about(d) for d in scenes],
         }, indent=1, default=str))
-    for o, over, groups, assets in found:
-        names = [d.name for d in (over, *groups) if d]
+    for o, inside, assets in found:
+        names = [d.name for d in inside]
         print(f"object:{o.id}" + (f", {o.doc.name}" if o.doc else ", with no doc") + (f" ({', '.join(names)})" if names else ""))
         for x in assets:
-            print(line_of(root, x))
+            print(line_of(root, docs, x))
         if o.doc and not a.type and not a.status and (states := states_of(o.doc)):
             print(f"  its states: {', '.join(s.id for s in states)}")
     for d in scenes:
         shows = d.data.get("objects")
         print(f"{d.ref}, {d.name}: {len(shows) if isinstance(shows, list) else 0} in it" + (", with a script" if d.data.get("script") else ""))
     if not found and not scenes:
-        print("There's nothing like that here." if a.collection or a.group or a.type or a.status else f"{root.name} has no objects yet.")
+        name = docs.project.name if docs.project else root.name
+        print("There's nothing like that here." if a.collection or a.type or a.status else f"{name} has no objects yet.")
     if docs.wrong:
         print(f"\n{len(docs.wrong)} of its docs can't be read. Run: assetcraft validate")
 
@@ -99,25 +112,32 @@ def show(a):
     if not colon:  # as it's written for --name
         kind, (id, _, also) = "object", wanted.partition("/")
         asset = asset or also
-    if kind not in ("collection", "group", "object", "scene") or asset and kind != "object":
-        sys.exit(f"{a.what} is collection:<id>, group:<id>, object:<id>, object:<id>#<asset or state> or scene:<id>.")
+    if a.what == "project":
+        doc = docs.project or sys.exit("There's no project.md yet. `assetcraft init` starts it.")
+        return show_shared(docs, objects, doc, a.json)
+    if kind not in ("collection", "object", "scene") or asset and kind != "object":
+        sys.exit(f"{a.what} is project, collection:<id>, object:<id>, object:<id>#<asset or state> or scene:<id>.")
     if kind == "scene":
         return show_scene(root, the_scene(docs, id), a.json)
     if kind != "object":
         doc = docs.all.get(wanted) or sys.exit(f"There's no {wanted}. There is: {', '.join(d.ref for d in docs.of(kind)) or 'none'}.")
-        return show_shared(root, docs, objects, doc, a.json)
+        return show_shared(docs, objects, doc, a.json)
     o = next((o for o in objects if o.id == id), None)
     states = states_of(o.doc) if o and o.doc else []
     if asset and asset in [s.id for s in states] and asset not in [x.id for x in o.assets]:
-        return show_state(root, docs, o, next(s for s in states if s.id == asset), a.json)
+        return show_state(root, docs, objects, o, next(s for s in states if s.id == asset), a)
     if asset:
         x = [x for x in (o.assets if o else []) if x.id == asset] or sys.exit(f"There's no object:{id}#{asset}. `assetcraft list` has what there is.")
-        return print(json.dumps([details(root, y) for y in x], indent=1, default=str)) if a.json else [show_asset(root, y) for y in x]
+        files = files_of(root, docs, objects, {x[0].name})
+        found = [files.get(f"{y.object}/{y.id}/{y.type}", []) for y in x]
+        if a.json:
+            return print(json.dumps([details(root, docs, y) | {"files": f} for y, f in zip(x, found)], indent=1, default=str))
+        return [show_asset(root, docs, y, f) for y, f in zip(x, found)]
     doc = o and o.doc
     over, scenes = docs.over(doc), [d.ref for d in docs.of("scene") if id in objects_in(d, all_states(docs))]
     if a.json:
         return print(json.dumps({**(about(doc) if doc else {"ref": f"object:{id}"}), "over": [about(d) for d in over if d is not doc],
-                                 "assets": [details(root, x) for x in o.assets] if o else [], "scenes": scenes}, indent=1, default=str))
+                                 "assets": [details(root, docs, x) for x in o.assets] if o else [], "scenes": scenes}, indent=1, default=str))
     if doc:
         print(f"{doc.ref}, {doc.name}: {text(doc.data.get('description') or 'no description yet')}")
     else:
@@ -129,7 +149,7 @@ def show(a):
     if o and o.assets:
         print("assets:")
         for x in o.assets:
-            print(line_of(root, x))
+            print(line_of(root, docs, x))
             if x.entry and x.entry.get("description"):
                 print(f"    {text(x.entry['description'])}")
     if states:
@@ -144,20 +164,21 @@ def show(a):
         print(f"\n{doc.path.relative_to(root)}")
 
 
-def show_shared(root, docs, objects, doc, as_json):
-    """A collection or a group, with what's in it."""
-    inside = [o for o in objects if doc is docs.collection_of(o.doc) or doc in docs.groups_of(o.doc)]
+def show_shared(docs, objects, doc, as_json):
+    """The project or a collection, with what's in it."""
+    inside = [o for o in objects if doc is docs.project or doc in docs.collections_of(o.doc)]
     if as_json:
         return print(json.dumps({**about(doc), "objects": [f"object:{o.id}" for o in inside]}, indent=1, default=str))
-    kind = f" ({doc.data['kind']})" if doc.data.get("kind") else ""
-    print(f"{doc.ref}, {doc.name}{kind}: {text(doc.data.get('description') or 'no description yet')}")
+    print(f"{doc.ref}, {doc.name}: {text(doc.data.get('description') or 'no description yet')}")
     show_style([doc])
+    if doc.data.get("export"):
+        print(f"exported to {doc.data['export']}")
     for o in inside:
         count = {s: n for s in STATUSES if (n := sum(x.status == s for x in o.assets))}
         print(f"  object:{o.id:<18} {', '.join(f'{n} {s}' for s, n in count.items())}".rstrip())
     if doc.body:
         print(f"\n{doc.body}")
-    print(f"\n{doc.path.relative_to(root)}")
+    print(f"\n{doc.path.relative_to(docs.root)}")
 
 
 def show_scene(root, doc, as_json):
@@ -189,15 +210,81 @@ def show_scene(root, doc, as_json):
     print(f"\n{doc.path.relative_to(root)}")
 
 
-def show_state(root, docs, o, state, as_json):
+def copies_of(root, docs, assets):
+    """The project's copy of each finished file that has one, which is what its code loads."""
+    out = {}
+    for x in assets:
+        if x.published and (pattern := pattern_of(docs, x.published)[0]):
+            try:
+                out |= {finished: to for to, finished in places(root, x.published, pattern).items() if (root / to).is_file()}
+            except Wrong:
+                pass  # `where` says so
+    return out
+
+
+def built(item, copies):
+    """What code needs to show one file of an asset: the project's copy, how its sheet is cut, and which of its frames each cue is."""
+    out = {"file": copies.get(item["file"], item["file"]), "draft": item["draft"], **({"on": item["on"]} if "on" in item else {})}
+    if not (p := item.get("picture")) or not p["steps"]:
+        return out
+    frames = [list(s) for s in p["steps"]]
+    if not p["loop"]:
+        frames[-1][1] -= REST  # a pause that the canvas puts there
+    cues, starts = {}, [sum(ms for _, ms in frames[:n]) for n in range(len(frames))]
+    for cue, at in item.get("cues", {}).items():
+        cues[cue] = {"frame": frame_at(frames, starts, at), "ms": at}
+    return out | {"sheet": {"width": p["w"], "height": p["h"], "columns": p["cols"], "loop": p["loop"], "frames": frames,
+                            **({"origin": item["origin"]} if "origin" in item else {})}, "cues": cues}
+
+
+def frame_at(frames, starts, at):
+    """Which frame of the sheet is shown then, counted from 0, as code counts them."""
+    return next((cell for (cell, _), start in reversed(list(zip(frames, starts))) if start <= at), 0)
+
+
+def files_of(root, docs, objects, names):
+    """What there is of each of these assets, by its page's ID."""
+    ids = {name.split("/")[0] for name in names}
+    copies = copies_of(root, docs, [x for o in objects if o.id in ids for x in o.assets])
+    return {a["id"]: [built(i, copies) for i in a["items"]] for a in assets_in(root, objects, docs, ids) if f"{a['object']}/{a['name']}" in names}
+
+
+def pieces_told(root, docs, objects, out):
+    """A state's pieces, each with what code needs for it. All frames are counted from 0 in the sheet, and places are in the first piece's own frame."""
+    told = out.get("pieces", [])
+    names = {p["shows"].removeprefix("object:").replace("#", "/") for p in told}
+    assets = [x for o in objects for x in o.assets if x.name in names]
+    copies, found = copies_of(root, docs, assets), {}
+    for a in assets_in(root, objects, docs, {n.split("/")[0] for n in names}):
+        found |= {i["file"]: built(i, copies) for i in a["items"]}
+    lead, pieces = None, []
+    for p in told:
+        one = {k: v for k, v in p.items() if k not in ("asset", "starts", "numbers", "cues", "draft", "comes", "ms", "loop", "file")}
+        one |= {"starts": p["comes"], "lasts": p["ms"], **found.get(p.get("file"), {})}
+        if lead is None:
+            lead = one
+        elif frames := lead.get("sheet", {}).get("frames"):
+            one["on_frame"] = frame_at(frames, [sum(ms for _, ms in frames[:n]) for n in range(len(frames))], p["comes"])
+        if spot := p.get("follows"):
+            object = told[0]["shows"].removeprefix("object:").split("#")[0]
+            asset = next((x for o in objects for x in o.assets if x.name == f"{object}/{spot}" and x.published), None)
+            one["points"] = asset and next(iter(copies_of(root, docs, [asset]).values()), asset.files[0])
+        pieces.append(one)
+    return pieces
+
+
+def show_state(root, docs, objects, o, state, a):
     """What it's put together from, and what comes when."""
-    out = worked_out(root, state, draws=False)
+    as_json, mode = a.json, "published" if a.published else "newest"
+    out = worked_out(root, state, mode, draws=False)
     script, states = out.get("script") or {}, all_states(docs)
     # A scene has it by its name, or as its object's first state, by only the object's.
     names = {state.name, *([o.id] if states.get(o.id) == state else [])}
     scenes = [d.ref for d in docs.of("scene") if names & shown_in(d)]
     if as_json:
-        return print(json.dumps({"ref": state.ref, "id": state.id, "description": state.description, "pieces": state.pieces, "ms": script.get("length"),
+        loop = bool(out.get("pieces") and out["pieces"][0]["loop"])
+        return print(json.dumps({"ref": state.ref, "id": state.id, "description": state.description, "shown": mode, "loop": loop,
+                                 "pieces": pieces_told(root, docs, objects, out) or state.pieces, "ms": script.get("length"),
                                  "happens": script.get("says", []), "scenes": scenes, "wrong": out["wrong"], "notes": out["notes"]}, indent=1, default=str))
     print(f"{state.ref}, a state of {o.doc.name}" + (f": {text(state.description)}" if state.description else ""))
     for p in state.pieces if isinstance(state.pieces, list) else []:
@@ -216,15 +303,23 @@ def show_state(root, docs, o, state, as_json):
     print(f"\n{o.doc.path.relative_to(root)}")
 
 
-def show_asset(root, x):
+def show_asset(root, docs, x, files):
     print(f"object:{x.object}#{x.id}, {x.type}, {x.status}" + (f": {text(x.entry['description'])}" if x.entry and x.entry.get("description") else ""))
-    d = details(root, x)
+    d = details(root, docs, x)
     for path in d.get("drafts", []):
         print("  draft:", path)
     if x.status == NOT_PUBLISHED:
         print("  there are no drafts of it on this computer. Someone else may have some")
     if x.published:
-        print("  in the project:", ", ".join(d["game"]))
+        print("  published:", ", ".join(d["finished"]))
+        if d["exported"]:
+            print("  in the project:", where(root, docs, x))
+        for f in [f for f in files if not f["draft"] and "sheet" in f]:
+            s = f["sheet"]
+            print(f"  its sheet: {s['width']}x{s['height']} a frame, {s['columns']} across, {'over and over' if s['loop'] else 'once'}, "
+                  f"for {', '.join(str(ms) for _, ms in s['frames'])} ms")
+            for cue, at in f["cues"].items():
+                print(f"  its {cue}: frame {at['frame']} of the sheet, counted from 0, at {at['ms']} ms")
         for step in d["made"]:
             print("  made with:", json.dumps(step))
         if x.kind in ("animation", "overlay", "sequence"):

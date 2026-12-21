@@ -86,6 +86,11 @@ def test_walking_goes_by_whole_pixels_and_ends_there():
     assert point_at(last, 1000) == [60 - 32, 100 - 64]
 
 
+def test_one_can_wait_until_so_long_before_a_cue_or_after_it():
+    for after, at in (("toad.land - 50", 250), ("toad.land + 50", 350)):
+        assert ("hop", at) in starts(scene([{"toad": {"play": "hop"}, "frog": {"play": "hop", "after": after}}]), "frog")
+
+
 def test_it_shows_its_own_again_after_it_played_unless_it_stays():
     assert starts(scene([{"toad": {"play": "hop"}}, {"wait": 50}]), "toad") == [("hop", 0), ("idle", 400)]
     [hop] = tracks(scene([{"toad": {"play": "hop", "stay": True}}, {"wait": 50}]), "hop")

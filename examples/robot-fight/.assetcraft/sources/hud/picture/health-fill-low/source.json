@@ -1,0 +1,22 @@
+{
+ "name": "hud/health-fill-low",
+ "kind": "picture",
+ "published": "2026-12-21",
+ "from": "health-fill-low",
+ "finished": {
+  ".assetcraft/published/hud/health-fill-low.webp": "57918ad55bd899c0ad939a0179d3a7d063e68cc9"
+ },
+ "file": "health-fill-low.webp",
+ "recipe": [
+  {
+   "kind": "ui",
+   "what": "health-fill-low",
+   "from": [
+    "fill-low.png"
+   ],
+   "ui": "panel",
+   "corners": null,
+   "file": "health-fill-low.webp"
+  }
+ ]
+}

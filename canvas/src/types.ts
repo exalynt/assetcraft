@@ -19,6 +19,9 @@ export type Item = {
   off: string[];
   /* An overlay's: the animation that it's on. */
   on?: string;
+  /* What its doc calls each frame that's shown, which is what a cue is, and when each cue comes, in ms. */
+  numbers?: number[];
+  cues?: Record<string, number>;
 };
 
 export type Asset = {
@@ -36,8 +39,8 @@ export type Asset = {
   cues: string[];
   description: string;
   items: Item[];
+  /* Where the project's copy goes when it's published, without its ending. Null when the docs don't say. */
   to: string | null;
-  inGame: boolean;
   /* The assets that its doc says it goes with, and those it's made from, as <object>/<asset>. */
   with: string[];
   from: string[];
@@ -45,12 +48,11 @@ export type Asset = {
   points?: unknown;
 };
 
-export type GameObject = { id: string; name: string; collection: string | null; groups: string[]; palette: string[] };
+export type GameObject = { id: string; name: string; collections: string[]; palette: string[] };
 export type Game = {
   name: string;
   stamp: string;
   collections: { id: string; name: string }[];
-  groups: { id: string; name: string; kind: string }[];
   objects: GameObject[];
   assets: Asset[];
   states: State[];
@@ -80,6 +82,9 @@ export type Track = {
   hold: boolean;
   flip: boolean;
   points: [number, number, number][];
+  /* The ID of the state whose first piece it is. One of the others has its key in `piece`. */
+  state?: string;
+  piece?: string;
   round?: number;
 };
 export type Heard = { object: string; asset: string; name: string; file: string; stamp: string; at: number; until: number; loop: boolean; volume: number };
@@ -95,6 +100,30 @@ export type Placed = {
 };
 export type Script = { length: number; steps: number[]; says: [number, string][]; sounds: Heard[]; tracks: Track[] };
 
+/*
+ * One of a state's pieces. The first leads, and only it has `starts`, `numbers`, `cues` and `loop`: when each of its frames starts, what its doc calls each, which
+ * is what a cue is, and when each cue comes. The others have a `place` in the first one's own frame, unless they're only heard. `ms` is null for what goes on and on.
+ */
+export type Piece = {
+  key: string;
+  shows: string;
+  asset: string;
+  sound: boolean;
+  comes: number;
+  ms: number | null;
+  after?: number | string;
+  follows?: string;
+  volume?: number;
+  behind?: boolean;
+  place?: [number, number] | null;
+  file?: string;
+  draft?: boolean;
+  starts?: number[];
+  numbers?: number[];
+  cues?: Record<string, number>;
+  loop?: boolean;
+};
+
 /* A scene worked out. When something in its doc is wrong, there can be only that. */
 export type Played = {
   wrong: string[];
@@ -104,24 +133,39 @@ export type Played = {
   objects?: Placed[];
   still?: Track[];
   script?: Script;
+  /* Only a state has these. */
+  pieces?: Piece[];
 };
 export type Mode = "newest" | "published";
 /* What names a scene or a state anywhere, such as scene:pond or object:toad#hopping. Its `id` is only a part of that, and finds nothing. */
 export type Ref = `scene:${string}` | `object:${string}`;
 /* `ref` is its name. `uses` is every object it shows anything of, also those that only come on in its script. */
-export type Scene = { ref: Ref; id: string; name: string; description: string; collection: string | null; uses: string[] } & Record<Mode, Played>;
+export type Scene = { ref: Ref; id: string; name: string; description: string; uses: string[] } & Record<Mode, Played>;
 /* One of the ways that an object's assets are put together, played by itself just as a scene is. `short` is its name without its object's. */
 export type State = Scene & { object: string; short: string; pieces: ({ shows: string } & Record<string, unknown>)[] };
-/* What's tried of an object in place of what the scene's doc says. Only where it stands can be saved. */
-export type Tried = { at?: [number, number]; shows?: string; wears?: Record<string, number>; flip?: boolean };
+/*
+ * What's tried of an object in place of what the scene's doc says, or of one of a state's pieces, by its key. All of a piece can be saved, and of an object only
+ * where it stands. Null takes a setting out. A cue is the number of a frame.
+ */
+export type Tried = PieceTried & { shows?: string; wears?: Record<string, number>; flip?: boolean };
+
+export type PieceTried = {
+  at?: [number, number];
+  after?: number | string | null;
+  volume?: number | null;
+  behind?: boolean | null;
+  cues?: Record<string, number>;
+};
 
 /* An item with what it belongs to, and the room it takes in the game's own pixels. */
 export type Entry = { id: string; item: Item; asset: Asset; object: GameObject; w: number; h: number };
 /* A scene or a state on the canvas, by its reference, and whether anything in it has drafts, or is published. */
-export type Stood = { id: Ref; scene: Scene | State; w: number; h: number; hasDrafts: boolean; published: boolean };
+export type Stood = { id: Ref; scene: Scene | State; hasDrafts: boolean; published: boolean } & Art;
+/* `art` is how large its picture is, in the box that `w` and `h` are of. */
+export type Art = { w: number; h: number; art: { w: number; h: number } };
 /* What an object looks like by itself: one of its states, one of its assets, or a few of those when none says what it looks like. */
 export type Lead = Stood | Entry | Entry[];
-/* An object as one thing, by its reference, such as object:toad. */
-export type Whole = { id: string; object: GameObject; lead: Record<Mode, Lead>; w: number; h: number; hasDrafts: boolean; published: boolean };
+/* An object as one thing, by its reference, such as object:toad. A set only keeps assets together that belong to nothing, such as the music. */
+export type Whole = { id: string; object: GameObject; set: boolean; lead: Record<Mode, Lead>; hasDrafts: boolean; published: boolean } & Art;
 /* Everything that can be put on the canvas. */
 export type Thing = Entry | Stood | Whole;

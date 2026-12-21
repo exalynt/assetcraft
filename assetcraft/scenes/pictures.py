@@ -17,7 +17,7 @@ from ..game.made import logged
 from ..game.sources import home_of
 from ..install.pixelfx import PIXELFX_COMMIT
 from ..pictures.ui import stretched
-from ..shared.files import HOME, assets, digest
+from ..shared.files import HOME, digest, drafts_in
 
 MADE = HOME / "scenes"
 FILE = ".scene/"  # what their names start with where a file of the game's would be
@@ -61,7 +61,7 @@ def effects_on(folder):
 def entry_of(root, asset, item):
     """How one version was made, and the folder with what it was made with."""
     if item["draft"]:
-        folder = assets(root) / asset["object"]
+        folder = drafts_in(root) / asset["object"]
         return folder, next((e for name, e in logged(folder).items() if e.get("what") == asset["name"] and name.rpartition(".")[0] == item["name"]), {})
     folder = home_of(root, asset["object"], asset["kind"], asset["name"])
     record = json.loads((folder / "source.json").read_text())

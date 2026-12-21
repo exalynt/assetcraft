@@ -12,6 +12,11 @@
   --link: #8fb4f5;
   --orange: #fb923c;
   --green: #75d0c0;
+  /* What's put together, by its kind. The assets' are in kinds.tsx. */
+  --scene: #f0d264;
+  --object: #7fd6ee;
+  --set: #c3b49a;
+  --state: #d39bf0;
   font-family: "Exo 2 Variable", "Segoe UI", system-ui, sans-serif;
   font-size: 14px;
   line-height: 1.4;
@@ -168,6 +173,82 @@ p {
   border: 1px dashed #33475f;
 }
 
+/* ---- menus, and what's said of something that's pointed at. A browser that can't have a menu's list look like the rest shows its own */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: -4px 3px 0 auto;
+    border: solid var(--soft);
+    border-width: 0 1.7px 1.7px 0;
+    rotate: 45deg;
+  }
+  select:open {
+    border-color: var(--blue);
+  }
+  ::picker(select) {
+    max-width: 320px;
+    margin: 6px 0;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--raised);
+    color: var(--ink);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  }
+  option {
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    color: var(--soft);
+    white-space: normal;
+    cursor: pointer;
+  }
+  option:is(:hover, :focus-visible) {
+    outline: none;
+    background: #1a2947;
+    color: var(--ink);
+  }
+  option:checked {
+    color: var(--ink);
+  }
+  option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--blue);
+  }
+}
+.tooltip {
+  inset: auto;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 16px));
+  margin: 0;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  pointer-events: none;
+}
+
 /* ---- the sidebar */
 .side {
   width: 312px;
@@ -182,6 +263,21 @@ p {
   align-items: center;
   justify-content: space-between;
   padding: 14px 10px 12px 16px;
+  border-bottom: 1px solid var(--edge);
+}
+/* The project, over all that's in it. */
+.side h1 {
+  flex: none;
+  min-height: 1.4em; /* before its name is known, so that nothing under it moves */
+  margin: 0;
+  padding: 12px 16px 10px;
+  box-sizing: content-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
 }
 .rail {
   width: 56px;
@@ -245,6 +341,32 @@ p {
   right: 4px;
   top: 4px;
 }
+.levels {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--back);
+}
+.levels button {
+  flex: 1 1 auto;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 8px;
+  color: var(--soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.levels button:hover {
+  color: var(--ink);
+}
+.levels button[aria-pressed="true"] {
+  background: #1a2947;
+  color: var(--ink);
+}
 .types {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -271,22 +393,74 @@ p {
   border-color: var(--blue);
   background: #141d34;
 }
-.by {
+.narrow {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--soft);
-  font-size: 13.5px;
+  gap: 6px;
 }
-.by select {
-  flex: 1;
-  height: 32px;
-  padding: 0 8px;
+.narrow :is(select, button) {
+  height: 34px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--back);
   color: var(--ink);
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
+}
+.narrow :is(select, button):hover {
+  border-color: #3f5777;
+}
+.narrow button {
+  flex: none;
+  width: 34px;
+  display: grid;
+  place-items: center;
+}
+.narrow button[aria-pressed="true"],
+.narrow .narrowed select {
+  border-color: var(--blue);
+  background: #141d34;
+}
+.pick {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* As wide as the longest status. */
+.pick:first-child:not(:last-child) {
+  flex: none;
+  width: 118px;
+}
+.pick select {
+  width: 100%;
+  padding: 0 9px;
+}
+.chosen {
+  display: none;
+}
+@supports (appearance: base-select) {
+  .pick select {
+    color: transparent;
+  }
+  .chosen {
+    position: absolute;
+    inset: 0 26px 0 10px;
+    display: block;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 34px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  /* The arrow stays at the end, whatever's chosen. */
+  .pick select::picker-icon {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    margin: -5px 0 0;
+  }
 }
 .list {
   flex: 1 1 0;
@@ -317,7 +491,7 @@ p {
   font-size: 14.5px;
   font-weight: 700;
 }
-.fold .icon {
+.fold > .icon:first-child {
   color: var(--dim);
 }
 .part > .fold {
@@ -326,7 +500,7 @@ p {
   height: 40px;
   justify-content: center;
 }
-.fold[aria-expanded="true"] .icon {
+.fold[aria-expanded="true"] > .icon:first-child {
   transform: rotate(90deg);
 }
 .name {
@@ -357,11 +531,12 @@ p {
 .group.small .count {
   flex: 1;
 }
-.tool.all {
-  height: 30px;
-  padding: 0 7px;
-  color: var(--link);
-  font-size: 13px;
+.alls {
+  flex: none;
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+  padding-right: 8px;
 }
 .row {
   width: 100%;
@@ -381,6 +556,15 @@ p {
 .row.on {
   color: var(--ink);
 }
+.side .row {
+  color: var(--soft);
+}
+.side .row.on {
+  color: var(--ink);
+}
+.side .row:disabled {
+  opacity: 0.55;
+}
 .row.picked {
   background: #1a2947;
 }
@@ -394,9 +578,6 @@ p {
   font-size: 12px;
   font-weight: 400;
 }
-.row:not(.on) :is(.thumb, .name + .icon, .icon) {
-  opacity: 0.6;
-}
 .thumb {
   flex: none;
   width: 34px;
@@ -405,12 +586,6 @@ p {
   place-items: center;
   border-radius: 6px;
   background: var(--back);
-}
-.frame {
-  position: relative;
-}
-.shrunk .px {
-  image-rendering: auto;
 }
 :is(.thumb, .tiles) .heard {
   width: 28px;
@@ -423,25 +598,42 @@ p {
   border-radius: 50%;
   background: var(--orange);
 }
+/* What adds, removes and goes to a thing, the same wherever it is. */
 .mark {
   flex: none;
-  width: 20px;
-  height: 20px;
+  height: 22px;
+  min-width: 22px;
+  margin: 0 8px 0 4px;
   border: 1px solid #33475f;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--soft);
+}
+.mark:hover {
+  border-color: #2f62c4;
+  background: #2f62c4;
+  color: #fff;
 }
 .mark.off {
-  margin: 0 8px 0 4px;
   border-color: #1c3157;
   background: #1c3157;
   color: #9dc0fb;
 }
 .mark.off:hover {
-  border-color: #bb464e;
+  border-color: #a23a41;
   background: #a23a41;
   color: #fff;
+}
+.mark.all {
+  margin: 0;
+  padding: 0 9px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.mark.go .icon {
+  width: 14px;
 }
 .side .part .row:hover:not(:disabled) {
   background: #132032;
@@ -450,27 +642,42 @@ p {
   background: transparent;
 }
 
-/* ---- what's selected */
+/* ---- what's selected. It's over the canvas, so that nothing there moves when it comes and goes. */
 .details {
-  position: relative;
-  flex: none;
-  max-height: 48%;
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 7;
+  width: min(300px, calc(100% - 24px)); /* with the room around it, as DETAILS in store.ts */
+  max-height: calc(100% - 96px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 14px 16px 16px;
-  border-top: 1px solid #26364b;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: #0e192a;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
   font-size: 13.5px;
 }
-.details h2 {
-  padding-right: 32px;
+.details.away {
+  visibility: hidden;
 }
-.details .shut {
-  position: absolute;
-  right: 8px;
-  top: 8px;
+.details header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: -6px -8px -4px 0;
+  color: var(--soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.details header > .tool:first-child {
+  margin-left: -10px;
+}
+.details header > .tool:last-child {
+  margin-left: auto;
 }
 .facts {
   margin-top: -8px;
@@ -535,6 +742,7 @@ p {
 }
 .settle {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .settle .do:not(.yes) {
@@ -583,8 +791,51 @@ p {
 .thing.hover {
   outline-color: #4669a3;
 }
-.thing.picked {
+.thing:is(.picked, .twin) {
   outline-color: var(--blue);
+}
+/* A scene, an object or a state. Its edge takes no room, so that the picture in it stays on whole pixels. */
+.thing.boxed {
+  border-radius: 10px;
+  outline: 0;
+  background: #0f1b2e;
+  box-shadow: inset 0 0 0 max(1.5px, 1.5px / var(--zoom)) #2a3d58;
+}
+.thing.boxed.over {
+  background: transparent;
+  box-shadow: none;
+}
+.thing.boxed.hover {
+  box-shadow: inset 0 0 0 max(1.5px, 1.5px / var(--zoom)) #4669a3;
+}
+.thing.boxed.twin {
+  background: #182d4f;
+  box-shadow: inset 0 0 0 max(1.5px, 1.5px / var(--zoom)) var(--blue);
+}
+.thing.boxed.over.twin {
+  background: transparent;
+}
+.thing.boxed.picked {
+  box-shadow: inset 0 0 0 max(2px, 2px / var(--zoom)) var(--blue);
+}
+.title {
+  position: absolute;
+  inset: auto 10px 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #d3deee;
+  font-size: clamp(14px, 13px / var(--zoom), 20px);
+  line-height: 1.2;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.over > .title {
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000;
 }
 .label {
   position: absolute;
@@ -612,50 +863,117 @@ p {
 .far .label:not(.strong) {
   display: none;
 }
-/* What opens it. */
-.more {
-  height: 17px;
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  margin-left: 2px;
-  padding: 0 3px 0 6px;
-  border-radius: 9px;
-  background: #1c3157;
-  color: #9dc0fb;
-  font-size: 11.5px;
+/* What opens something to its branches, or closes them. */
+.turn {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  z-index: 1;
+  min-width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0 6px;
+  border: 1.5px solid #34486a;
+  border-radius: 13px;
+  background: #0c1626;
+  color: #d3deee;
+  font-size: 12.5px;
   font-weight: 600;
-  pointer-events: auto;
+  transform: translateY(-50%);
 }
-.more:hover {
+.turn:hover {
+  border-color: #2f62c4;
   background: #2f62c4;
   color: #fff;
 }
-.more .icon.line {
-  color: inherit;
-  transform: rotate(90deg);
+.turn[aria-expanded="true"] {
+  border-color: var(--blue);
 }
-.more[aria-expanded="true"] .icon {
-  transform: rotate(-90deg);
+/* From the box to the button. The lines go on from there. */
+.thing > .turn::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 10px;
+  height: 1.5px;
+  background: #34486a;
 }
-/* What an open one is made of, joined to it by a line. */
-.inner {
+.thing > .turn[aria-expanded="true"]::before {
+  background: var(--blue);
+}
+/* What's on a branch, and the lines that lead there. */
+.ways {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: #2f4260;
+  stroke-width: max(1.5px, 1.5px / var(--zoom));
+  pointer-events: none;
+}
+.react-flow__node-lines {
+  pointer-events: none !important; /* React Flow sets it on the node itself */
+}
+.ways .lit {
+  stroke: var(--blue);
+  stroke-width: max(2.5px, 2.5px / var(--zoom));
+}
+.leaf {
   position: relative;
   width: 100%;
   height: 100%;
-  background: #0c1727;
-  outline: calc(1px / var(--zoom)) solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 6px;
+  border: 1.5px solid #22334a;
+  border-radius: 9px;
+  background: #0f1b2e;
+  color: #d3deee;
 }
-.inner.strong {
-  outline-color: var(--blue);
+.leaf.hover {
+  background: #142339;
 }
-.stalk {
-  position: absolute;
-  width: calc(1px / var(--zoom));
-  background: var(--line);
+.leaf.lit {
+  border-color: #4669a3;
 }
-.inner.strong .stalk {
-  background: var(--blue);
+.leaf.twin {
+  border-color: var(--blue);
+  background: #182d4f;
+}
+.leaf.picked {
+  border-color: var(--blue);
+  background: #22406f;
+  color: #fff;
+}
+.leaf .name {
+  flex: 1 1 0;
+  font-weight: 600;
+}
+.pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.pic .heard {
+  flex: none;
+  width: 34px;
+  height: 24px;
+  margin: 0;
+}
+.edit {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: #2f62c4;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.edit:hover {
+  background: #3a72dc;
 }
 /* An object looks like its first state or one of its assets. The few assets of one that looks like nothing are side by side. */
 .look,
@@ -665,10 +983,10 @@ p {
 .tiles {
   display: flex;
   flex-wrap: wrap;
-  border-radius: 4px;
-  background: #101b2c;
+  border-radius: 6px;
+  background: #132136;
 }
-.tiles span:not(.frame, .heard) {
+.tiles span:not(.heard) {
   display: grid;
   place-items: center;
 }
@@ -691,15 +1009,6 @@ p {
 }
 .heading:hover {
   background: #1a2a41;
-}
-.strip .cell {
-  position: absolute;
-  background: #26406c;
-}
-.strip .grid {
-  background-image:
-    linear-gradient(90deg, var(--line) calc(1px / var(--zoom)), transparent 0), linear-gradient(var(--line) calc(1px / var(--zoom)), transparent 0);
-  background-size: var(--cell-w) var(--cell-h);
 }
 .card {
   display: flex;
@@ -786,7 +1095,13 @@ p {
 }
 .switch {
   display: flex;
+  align-items: center;
   gap: 2px;
+}
+.switch .to {
+  padding: 0 4px 0 6px;
+  color: var(--soft);
+  white-space: nowrap;
 }
 .rule {
   flex: none;
@@ -810,18 +1125,27 @@ p {
 }
 
 /* ---- a scene. The pictures in it are the game's pixels, as everything on the canvas is. */
-.scenic,
-.label .icon.line,
-.heading .icon.line {
-  color: var(--link);
+.what {
+  flex: none;
+  display: grid;
+  place-items: center;
 }
-.thing.scene {
-  outline-offset: 0;
+.what.scene {
+  color: var(--scene);
+}
+.what.object {
+  color: var(--object);
+}
+.what:is(.set, .rest) {
+  color: var(--set);
+}
+.what.state {
+  color: var(--state);
 }
 .screen {
   overflow: hidden;
 }
-.scene > .screen {
+.scene .screen {
   background: #101722;
 }
 .screen canvas {
@@ -831,18 +1155,6 @@ p {
 .screen canvas:focus-visible {
   outline: calc(2px / var(--zoom)) solid #22d3ee;
   outline-offset: calc(-2px / var(--zoom));
-}
-/* Its name is a handle too, for when what's in it fills it. */
-.scene > .label {
-  pointer-events: auto;
-}
-.far :is(.scene, .object) > .label,
-.far .label.inside {
-  display: flex;
-}
-.small :is(.scene, .object) > .label:not(.strong),
-.small .label.inside:not(.strong) {
-  display: none;
 }
 .unsized {
   border: calc(1.5px / var(--zoom)) dashed #33475f;
@@ -949,6 +1261,10 @@ p {
   color: #fdd2a4;
   overflow-wrap: anywhere;
 }
+.player .switch {
+  justify-content: center;
+  margin-top: 4px;
+}
 .player .cannot {
   margin: 2px 0 8px;
 }
@@ -1007,7 +1323,7 @@ p {
 .part.hover {
   background: #132032;
 }
-.part .row[aria-pressed="true"]:not(:has(.mark)),
+.part .row[aria-pressed="true"],
 .part.clicked {
   background: #16233a;
 }
@@ -1041,13 +1357,340 @@ p {
   height: 28px;
   border: 1px solid var(--line);
 }
-.also {
+
+/* ---- the editor. It's over all of the canvas, since what comes on when needs the width. */
+dialog.editor {
+  width: min(1320px, 100vw - 80px);
+  max-width: none;
+  height: min(900px, 100dvh - 64px);
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border-color: #34486a;
+  background: #0c1626;
+}
+dialog.editor::backdrop {
+  background: rgb(4 8 15 / 78%);
+}
+.editor > section {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.editor header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 54px;
+  padding: 0 8px 0 10px;
+  border-bottom: 1px solid var(--edge);
+}
+.editor h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  font-size: 18px;
+}
+.editor .end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.yet {
+  color: #f6cf8d;
+}
+.editor .cannot {
+  flex: none;
+  margin: 8px 18px;
+}
+.desk {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+}
+.shelf {
+  flex: none;
+  width: 236px;
+  padding: 6px 8px 12px;
+  overflow-y: auto;
+  border-right: 1px solid var(--edge);
+}
+.shelf h3 {
+  margin: 8px 10px 6px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.shelf .row {
+  height: 48px;
+}
+.shelf .row[aria-pressed="true"] {
+  background: #22406f;
+  color: #fff;
+}
+.shelf .pic {
+  width: 46px;
+}
+.shelf .row small {
+  display: block;
+  margin: 0;
+}
+.work {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.viewer {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 120px;
+  overflow: hidden;
+  background: #111f34;
+}
+.viewer.of-scene {
+  background: var(--back);
+}
+.viewer > .heard {
+  position: absolute;
+  inset: 20%;
+  height: auto;
+  margin: 0;
+}
+.large {
+  position: absolute;
+  transform-origin: 0 0;
+}
+.deck {
+  flex: none;
+  min-height: 58px;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 6px 18px;
+  border-top: 1px solid var(--edge);
 }
-.also .do {
-  border: 1px solid var(--line);
+.deck > input[type="range"] {
+  flex: 1 1 200px;
+  min-width: 0;
+  accent-color: var(--blue);
+}
+.count-of {
+  min-width: 112px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.soft {
+  color: var(--soft);
+}
+.what-is {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.stepper,
+.num {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #c3cfe1;
+  white-space: nowrap;
+}
+.stepper b {
+  min-width: 22px;
+  color: var(--ink);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.stepper .do {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+  background: #1a2b45;
+}
+.num input[type="number"] {
+  width: 66px;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid #2f4360;
+  border-radius: 7px;
+  background: #0f1b2e;
+}
+.num input[type="range"] {
+  width: 130px;
+  accent-color: #de7cb3;
+}
+/* As high for one line as for a few, so that nothing moves when another state is opened. */
+.timeline {
+  flex: none;
+  display: grid;
+  grid-template-columns: 100%;
+  align-items: start;
+  min-height: min(300px, 40%);
+  max-height: 50%;
+  overflow: auto;
+  border-top: 1px solid var(--edge);
+}
+.lines {
+  position: relative;
+  min-width: 100%;
+  padding: 0 14px 12px;
+}
+.line-of {
+  display: flex;
+  margin-top: 6px;
+}
+/* What a line is called stays at the left. As wide as NAMES in Timeline.tsx, with the room around it. */
+.who {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  flex: none;
+  width: 146px;
+  margin-left: -14px;
+  padding: 0 8px 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #0c1626;
+  font-weight: 600;
+}
+.lane {
+  position: relative;
+  flex: 1 1 0;
+}
+.lane > * {
+  position: absolute;
+}
+.now {
+  position: absolute;
+  top: 6px;
+  bottom: 10px;
+  z-index: 2;
+  width: 2px;
+  margin-left: 14px;
+  background: #fff;
+  pointer-events: none;
+}
+.frame {
+  top: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-left: 1px solid #22334a;
+}
+.frame:hover {
+  background: rgb(150 185 240 / 8%);
+}
+.frame span {
+  color: #b4c2d8;
+  font-size: 12.5px;
+  line-height: 22px;
+}
+.lit-frame {
+  top: 0;
+  height: 100%;
+  background: #22406f;
+}
+.mark-at {
+  top: 0;
+  color: var(--soft);
+  font-size: 12.5px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.flag {
+  top: 2px;
+  z-index: 1;
+  padding: 0 7px;
+  border-radius: 5px;
+  background: #f6cf8d;
+  color: #2a1c06;
+  font-size: 12.5px;
+  line-height: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.flag[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px #fff;
+}
+:is(.block, .flag):not(.still) {
+  cursor: ew-resize;
+  touch-action: none;
+}
+:is(.block, .flag).still {
+  cursor: default;
+}
+.block,
+.does,
+.run {
+  overflow: hidden;
+  border-radius: 7px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shows {
+  background: #3a2c17;
+  color: #f6cf8d;
+}
+.sounds {
+  background: #38213c;
+  color: #f3bfdd;
+}
+.block {
+  top: 0;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  border: 2px solid transparent;
+}
+.block > * {
+  flex: none;
+  pointer-events: none;
+}
+/* As high as it's loud. */
+.block .wave {
+  width: 100%;
+  transform: scaleY(var(--loud));
+}
+:is(.block, .does)[aria-pressed="true"] {
+  border-color: #fff;
+}
+.does {
+  top: 0;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  border: 2px solid transparent;
+  background: #1d3558;
+}
+.does > canvas {
+  flex: none;
+}
+.does.now-on {
+  background: #2d57a0;
+}
+.run {
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  line-height: 19px;
+  text-align: left;
+  text-overflow: ellipsis;
 }
 
 /* ---- asking, and what's wrong */
@@ -1067,24 +1710,15 @@ dialog form {
   flex-direction: column;
   gap: 14px;
 }
-dialog label {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  color: var(--soft);
-  font-size: 13.5px;
+dialog ul {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
 }
-dialog input {
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--back);
+dialog .path {
   color: var(--ink);
-}
-dialog input:read-only {
-  background: transparent;
-  color: var(--soft);
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
 }
 dialog pre {
   max-height: 160px;
@@ -1111,7 +1745,8 @@ dialog pre {
 }
 .note {
   position: fixed;
-  right: 16px;
+  left: 50%;
+  translate: -50%;
   top: 14px;
   z-index: 20;
   max-width: min(420px, calc(100vw - 32px));

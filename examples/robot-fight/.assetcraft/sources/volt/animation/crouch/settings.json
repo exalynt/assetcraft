@@ -1,0 +1,64 @@
+{
+ "name": "volt/crouch",
+ "kind": "change",
+ "size": 128,
+ "fine": 5,
+ "frames": 25,
+ "seed": 1,
+ "strong": false,
+ "pieces": false,
+ "drawings": 12,
+ "prompt": "Pixel art game sprite, crisp dark outlines, flat colors, plain flat grey background, fixed camera, full body in view. A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a big blue fist on its back arm and heavy armored boots, facing right. Snappy game animation with clear, exaggerated poses. It bends its knees and sinks down low into a deep crouch with its back fist raised in front of its chest as a guard, and stays down there. The complete movement, from start to finish, happens within this one short shot of 25 frames, about 1.6 seconds: it starts at once, and it holds its final pose at the end. It keeps the same size and the same parts. No smoke, no fire, no sparks, no dust.",
+ "sprite": ".assetcraft/drafts/volt/volt-knight-s3.png",
+ "character": "A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a big blue fist on its back arm and heavy armored boots",
+ "does": "It bends its knees and sinks down low into a deep crouch with its back fist raised in front of its chest as a guard, and stays down there",
+ "facing": "right",
+ "effects": [],
+ "plan": [
+  [
+   0,
+   4
+  ],
+  [
+   2,
+   2
+  ],
+  [
+   3,
+   2
+  ],
+  [
+   4,
+   2
+  ],
+  [
+   5,
+   2
+  ],
+  [
+   6,
+   2
+  ],
+  [
+   7,
+   2
+  ],
+  [
+   8,
+   2
+  ],
+  [
+   9,
+   4
+  ],
+  [
+   11,
+   6
+  ],
+  [
+   24,
+   4
+  ]
+ ],
+ "drawn": 25
+}

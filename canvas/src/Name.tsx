@@ -1,34 +1,27 @@
-/* What a thing is called, under it on the canvas, with the button that shows what it's made of. */
+/* What a thing on the canvas is called: under an asset, and in the box of anything that opens. */
 import type { ReactNode } from "react";
-import { Line } from "./kinds.tsx";
-import { countOf, isInside, nameOf, shortOf } from "./layout.ts";
-import { expand, useCanvas } from "./store.ts";
+import { Icon } from "./kinds.tsx";
+import { kindOf, nameOf } from "./layout.ts";
 import type { Thing } from "./types.ts";
 
-export function Name({ path, thing, strong, icon, children }: { path: string; thing: Thing; strong: boolean; icon: ReactNode; children?: ReactNode }) {
-  const count = useCanvas((s) => countOf(s.things, thing, s.layout.show));
-  const open = useCanvas((s) => !!s.layout.opened[path]);
+export function Name({ thing, strong, children }: { thing: Thing; strong: boolean; children?: ReactNode }) {
   return (
-    <div className={`label${strong ? " strong" : ""}${isInside(path) ? " inside" : ""}`}>
-      {icon}
-      {isInside(path) ? shortOf(thing) : nameOf(thing)}
+    <div className={`label${strong ? " strong" : ""}`}>
+      <Icon of={kindOf(thing)} size={15} />
+      {nameOf(thing)}
       {children}
-      {count > 0 && (
-        <button
-          type="button"
-          className="more nodrag nopan"
-          aria-expanded={open}
-          aria-label={`${open ? "Collapse" : "Expand"} ${nameOf(thing)}`}
-          title={open ? "Collapse it" : "Expand it, to see what it's made of"}
-          onClick={(e) => {
-            e.stopPropagation();
-            expand([path], !open);
-          }}
-        >
-          {count}
-          <Line name="turn" size={13} />
-        </button>
-      )}
+    </div>
+  );
+}
+
+export function Title({ thing, children }: { thing: Thing; children?: ReactNode }) {
+  return (
+    <div className="title">
+      <Icon of={kindOf(thing)} size={16} />
+      <span className="name" data-tip={nameOf(thing)}>
+        {nameOf(thing)}
+      </span>
+      {children}
     </div>
   );
 }

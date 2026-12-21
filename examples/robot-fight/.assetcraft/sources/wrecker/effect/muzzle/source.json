@@ -1,0 +1,47 @@
+{
+ "name": "wrecker/muzzle",
+ "kind": "effect",
+ "published": "2026-12-21",
+ "from": "muzzle",
+ "finished": {
+  ".assetcraft/published/wrecker/muzzle.webp": "02217b1082ce097751c667a9a6b0ca3bda2f155c"
+ },
+ "file": "muzzle.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "muzzle",
+   "file": "muzzle.webp",
+   "effect": "combat/muzzle.js",
+   "code": "muzzle.js",
+   "opts": "{\"size\": 1.2, \"smoke\": 7, \"seed\": 6}",
+   "fps": 15,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 96,
+    "h": 96,
+    "frames": 10,
+    "ms": 67,
+    "loop": false,
+    "origin": [
+     32,
+     48
+    ],
+    "own": [
+     2,
+     16,
+     96,
+     64
+    ]
+   }
+  }
+ ],
+ "files": {
+  "muzzle.js": {
+   "sha1": "045927a54dff21c2110f32449087c93446b114bb"
+  }
+ }
+}

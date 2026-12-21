@@ -1,7 +1,7 @@
-"""Where files go: in the game's .assetcraft/assets/<object>/, and what's kept on this computer.
+"""Where files go: in the game's .assetcraft/, and what's kept on this computer.
 
-Every version that's being tried is right in that folder, with the log of how each was made, and git ignores those. What a published
-asset is made from is in <kind>/<asset>/ there, and git keeps that.
+`drafts/<object>/` has every version that's being tried, with the log of how each was made, and git leaves it out. `published/<object>/` has
+the finished file of each asset that's published, and `sources/<object>/<kind>/<asset>/` what that's made from. Git keeps both.
 
 Only Python's standard library, since installing uses it too.
 """
@@ -21,9 +21,7 @@ HOME = Path(os.environ.get("ASSETCRAFT_HOME", Path.home() / ".local" / "share" /
 
 NAME = re.compile(r"[a-z0-9-]+/[a-z0-9-]+")  # <object>/<asset>
 KINDS = ("animation", "overlay", "sequence", "picture", "effect", "sfx", "music", "voice", "sound")  # sound: nothing says how it was made
-WAS_SEQUENCE = "scene"  # what a sequence was called
-IGNORE = "\n".join(["# What's being tried. The folders have what published assets are made from, for git to keep.", "/assets/*/*",
-                    *(f"!/assets/*/{kind}/" for kind in KINDS)]) + "\n"
+IGNORE = "# Drafts stay on the computer they're made on. Git keeps the rest.\n/drafts/\n"
 
 
 def game_here():
@@ -41,37 +39,33 @@ def repo():
     return game_here() or sys.exit("Run this in the project's repository.")
 
 
-def assets(root):
-    return root / ".assetcraft" / "assets"
+def drafts_in(root):
+    return root / ".assetcraft" / "drafts"
 
 
-def older(root):
-    """The folders from an older assetcraft, which `assetcraft init` moves: from before 0.3, and from when a sequence was called a scene."""
-    return [d for d in (root / ".assets", root / ".assetcraft" / "sources", *sorted(assets(root).glob(f"*/{WAS_SEQUENCE}"))) if d.is_dir()]
+def published_in(root):
+    return root / ".assetcraft" / "published"
+
+
+def sources_in(root):
+    return root / ".assetcraft" / "sources"
 
 
 def ignore_drafts(root):
     """Have git leave the drafts out, for everyone who has the repository."""
-    if subprocess.run(["git", "-C", str(root), "check-ignore", "-q", str(assets(root) / "x" / "x")]).returncode:
+    if subprocess.run(["git", "-C", str(root), "check-ignore", "-q", str(drafts_in(root) / "x")]).returncode:
         path = root / ".assetcraft" / ".gitignore"
         path.parent.mkdir(exist_ok=True)
         before = path.read_text() if path.exists() else ""
         path.write_text(before + ("\n" if before and not before.endswith("\n") else "") + IGNORE)
         print(f"note: {path.relative_to(root)} has git leave out what's being tried. Commit it with the project")
-    path, was = root / ".assetcraft" / ".gitignore", f"!/assets/*/{WAS_SEQUENCE}/"
-    if path.is_file() and was in (lines := path.read_text().splitlines()):
-        path.write_text("\n".join(line.replace(was, "!/assets/*/sequence/") for line in lines) + "\n")
-        print(f"note: {path.relative_to(root)} has git keep what sequences are made from, which were called scenes. Commit it with the project")
 
 
 def asset_folder(object):
     """Every version that's being tried for one character, place or other object, whichever skill makes it. Git ignores it."""
     root = repo()
     ignore_drafts(root)
-    if old := older(root):
-        print(f"note: {' and '.join(str(d.relative_to(root)) for d in old)} is from an older assetcraft, and isn't read anymore. "
-              "`assetcraft init` moves what's in it", file=sys.stderr)
-    d = assets(root) / object
+    d = drafts_in(root) / object
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -79,7 +73,7 @@ def asset_folder(object):
 def draft_folder_of(path):
     """The object's folder, if this file is one of the drafts."""
     d = path.resolve().parent
-    return d if d.parts[-3:-1] == (".assetcraft", "assets") else None
+    return d if d.parts[-3:-1] == (".assetcraft", "drafts") else None
 
 
 def out_dir(name, out=None):

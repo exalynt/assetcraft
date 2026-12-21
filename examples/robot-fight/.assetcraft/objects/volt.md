@@ -3,7 +3,7 @@ assetcraft: object
 id: volt
 name: Volt
 description: The good robot, a quick and fearless champion.
-groups: [group:fighters]
+collections: [collection:fighters]
 look: >-
   A heroic cobalt blue armored robot with silver trim, a knight-like helmet with a low crest and a bright yellow visor, dark gray mechanical joints, a silver pistol in its front hand, a blue armored back hand and heavy armored boots
 sound: >-

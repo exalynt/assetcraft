@@ -1,3 +1,4 @@
+import type { Kind as What } from "./layout.ts";
 import type { Asset, AssetType } from "./types.ts";
 
 type Kind = { name: string; one: string; color: string; d: string; stroke?: number };
@@ -13,7 +14,7 @@ export function aboutOf(asset: Asset): string {
   return drafts > 1 ? `${drafts} ${newer}drafts` : `${newer}draft`;
 }
 
-/* The types assetcraft makes. With the collections, groups and objects a game has, they're all the canvas goes by. */
+/* The types assetcraft makes. With the collections and objects a game has, they're all the canvas goes by. */
 export const KINDS: Record<AssetType, Kind> = {
   sprite: {
     ...{ name: "Sprites", one: "Sprite", color: "#e3e8ef", stroke: 3.2 },
@@ -73,17 +74,24 @@ const LINES = {
   panelOpen: "M3 3.5h14v13H3zM8 3.5v13M11.5 7.5L14 10L11.5 12.5",
   search: "M8.8 3.2a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM13 13l4 4",
   undo: "M7 4L3.5 7.5L7 11M3.5 7.5H12a4.2 4.2 0 0 1 0 8.4H8",
-  sheet: "M2 6h16v8H2zM7.3 6v8M12.7 6v8",
+  flag: "M5 17V3.5h10l-2.5 3.5l2.5 3.5H5",
+  behind: "M3 3h9v9H3zM15 8h2v9H8v-2",
   turn: "M7.5 5.5l4.5 4.5l-4.5 4.5",
   check: "M4.5 10.5l3.6 3.6L15.5 6.4",
   close: "M5.5 5.5l9 9M14.5 5.5l-9 9",
   on: "M6.3 10.3l2.5 2.5l5-5.4",
   add: "M10 6.6v6.8M6.6 10h6.8",
+  remove: "M6.6 10h6.8",
   minus: "M5 10h10",
   plus: "M10 5v10M5 10h10",
   asset: "M3 3.5h5.5V9H3zM11.5 3.5H17V9h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z",
   object: "M10 2.8l6.3 3.6v7.2L10 17.2l-6.3-3.6V6.4zM3.7 6.4L10 10l6.3-3.6M10 10v7.2",
   scene: "M3 4h14v12H3zM8.2 7.2v5.6l4.6-2.8z",
+  state: "M10 3l7 3.6l-7 3.6l-7-3.6zM3 10l7 3.6l7-3.6M3 13.4l7 3.6l7-3.6",
+  drafts: "M4 16l.8-3.4L13.4 4l2.6 2.6l-8.6 8.6zM11.6 5.8l2.6 2.6",
+  collection: "M3.5 3.5h5.2l7.8 7.8l-5.2 5.2l-7.8-7.8zM6.6 6.6h.1",
+  group: "M3 5h5l1.6 2H17v8.5H3z",
+  all: "M4 5h12M4 10h12M4 15h12",
   back: "M11.5 5.5L7 10l4.5 4.5",
   play: "M6.5 4.5v11l8.5-5.5z",
   pause: "M7 5v10M13 5v10",
@@ -101,3 +109,25 @@ export function Line({ name, size = 20 }: { name: keyof typeof LINES; size?: num
     </svg>
   );
 }
+
+/* The same icon for a kind of thing wherever there's one: in the sidebar, on the canvas and in the details. */
+export function Icon({ of, size }: { of: What; size: number }) {
+  if (of in KINDS) return <KindIcon type={of as AssetType} size={size} />;
+  const name = of as Exclude<What, AssetType>;
+  return (
+    <span className={`what ${name}`}>
+      <Line name={name === "set" || name === "rest" ? "group" : name} size={size} />
+    </span>
+  );
+}
+
+const PUT: Record<Exclude<What, AssetType>, string> = {
+  scene: "Scene",
+  object: "Object",
+  set: "Assets that belong to no object",
+  rest: "Assets in no state",
+  state: "State",
+};
+
+/* What one of them is called. */
+export const oneOf = (of: What) => (of in KINDS ? KINDS[of as AssetType].one : PUT[of as keyof typeof PUT]);

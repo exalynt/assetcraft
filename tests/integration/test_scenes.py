@@ -92,6 +92,39 @@ def test_validate_finds_what_is_wrong_in_a_state(stated, old, new, says):
     assert says in stated.refuses("validate")
 
 
+def test_a_states_pieces_are_moved_and_the_rest_of_the_file_stays(stated):
+    path = ".assetcraft/objects/robot.md"
+    before = stated.read(path)
+    stated.run("scene tune robot/sliding beep.after='slide.there - 40' beep.volume=0.25 slide.cues.there=3")
+    assert stated.read(path) == before.replace("after: slide.there, volume: 0.5", "after: slide.there - 40, volume: 0.25").replace("{there: 2}", "{there: 3}")
+    assert "239  object:robot#beep on robot" in stated.run("show robot/sliding") and "nothing wrong" in stated.run("validate")
+    stated.run("scene tune robot/sliding beep.after= beep.volume= slide.cues.there=2 slide.cues.gone=1")
+    assert stated.read(path) == before.replace(", after: slide.there, volume: 0.5", "").replace("{there: 2}", "{there: 2, gone: 1}")
+
+
+@pytest.mark.parametrize("line, says", [
+    ("robot/sliding boop.volume=1", "has no piece boop. It has slide, beep"), ("robot/sliding beep.volume=5", "`volume` is from 0 to 1"),
+    ("robot/sliding beep.after=slide.gone", "slide has no cue `gone`"), ("robot/sliding slide.at=1,2", "the first piece is what the others go by"),
+    ("robot/sliding beep=1", "isn't <piece>.<setting>=<value>"), ("robot/flying beep.volume=1", "There's no state robot/flying"),
+])
+def test_what_would_break_a_state_is_not_written(stated, line, says):
+    before = stated.read(".assetcraft/objects/robot.md")
+    assert says in stated.refuses(f"scene tune {line}") and stated.read(".assetcraft/objects/robot.md") == before
+
+
+def test_show_has_what_code_needs_to_build_a_state(stated):
+    stated.made("robot", "beep.mp3", b"beep", kind="sfx", what="beep")
+    stated.run("animate retime robot/slide --drop 1")  # so its frames in the sheet aren't numbered as they're drawn
+    found = json.loads(stated.run("show robot/sliding --json"))
+    slide, beep = found["pieces"]
+    assert (slide["sheet"]["width"], [cell for cell, _ in slide["sheet"]["frames"]]) == (64, [0, 1, 2]) and not found["loop"]
+    assert slide["cues"]["there"]["frame"] == beep["on_frame"] == 1 and slide["cues"]["there"]["ms"] == beep["starts"]
+    stated.run("publish robot/slide --to art/slide.webp")
+    published = json.loads(stated.run("show robot/sliding --json --published"))
+    assert (published["shown"], published["pieces"][0]["file"]) == ("published", "art/slide.webp")
+    assert "its there: frame 1 of the sheet, counted from 0" in stated.run("show robot/slide")
+
+
 def test_a_state_is_previewed_by_itself(stated, tmp_path):
     stated.run(f"scene preview robot/sliding -o {tmp_path / 'look'}")
     assert sorted(p.name for p in (tmp_path / "look").iterdir()) == [f"{stated.root.name}-robot-sliding{end}" for end in ("-moments.png", ".webp")]
@@ -176,15 +209,15 @@ def test_preview_draws_it_at_its_size_and_its_moments(duel, tmp_path):
 
 
 def test_a_sequence_stands_where_its_sprite_does_also_one_from_before_that_was_written_down(duel):
-    duel.write(".assetcraft/assets/robot/ends.yaml", "name: robot/ends\nsize: 128\nthings:\n  - {sprite: robot.png, throw: {to: 60, high: 20}, until: 8}\n")
-    ROBOT.save(duel.assets("robot") / "robot.png")
-    duel.run("sequence .assetcraft/assets/robot/ends.yaml")
+    duel.write(".assetcraft/drafts/robot/ends.yaml", "name: robot/ends\nsize: 128\nthings:\n  - {sprite: robot.png, throw: {to: 60, high: 20}, until: 8}\n")
+    ROBOT.save(duel.draft_folder("robot") / "robot.png")
+    duel.run("sequence .assetcraft/drafts/robot/ends.yaml")
     duel.replace(".assetcraft/scenes/duel.md", "other: {play: slide, after: robot.there}", "other: {play: ends}")
 
     def drawn():
         duel.run(f"scene preview duel --at 0 -o {duel.root / 'look'}")
         return (duel.root / "look" / f"{duel.root.name}-duel-moments.png").read_bytes()
-    before, log = drawn(), duel.assets("robot") / "prompts.jsonl"
+    before, log = drawn(), duel.draft_folder("robot") / "prompts.jsonl"
     assert '"own"' in log.read_text()
     log.write_text("".join(json.dumps({**e, "sheet": {k: v for k, v in (e.get("sheet") or {}).items() if k != "own"}} if e.get("sheet") else e) + "\n"
                            for e in map(json.loads, log.read_text().splitlines())))

@@ -1,0 +1,50 @@
+{
+ "name": "volt/volt",
+ "kind": "picture",
+ "published": "2026-12-21",
+ "from": "volt-knight-s3",
+ "finished": {
+  ".assetcraft/published/volt/volt.png": "15793f161ff36a77669e4a4a31719aedda49ee93"
+ },
+ "file": "volt-knight-s3.png",
+ "recipe": [
+  {
+   "what": "volt-knight-s3",
+   "kind": "pixelate",
+   "from": [
+    "knight-s3.png"
+   ],
+   "size": 128,
+   "tall": 64,
+   "width": null,
+   "colors": 32,
+   "palette": null,
+   "scale": 1,
+   "transparent": "model",
+   "tolerance": 40.0,
+   "file": "volt-knight-s3.png"
+  },
+  {
+   "kind": "image",
+   "what": "knight",
+   "file": "knight-s3.png",
+   "prompt": "pixel art sprite, full body of a handsome heroic robot champion standing in a boxing stance, side view facing right, polished cobalt blue riveted steel armor plates with white and silver trim, dark gray mechanical joints, sleek knight-like helmet with a bright glowing yellow visor, broad shoulders, narrow waist, big armored fists raised in front, a small cannon built into the front forearm pointing right, heavy armored boots, legs apart, arms away from the body, detailed metal shading with highlights, thick black outline, plain flat green background, nothing cut off, no text",
+   "lora": 1.0,
+   "seed": 3,
+   "size": [
+    1024,
+    1024
+   ],
+   "refs": [],
+   "keep_box": null,
+   "keep_mask": null,
+   "model": "flux-2-klein-4b-fp8.safetensors"
+  }
+ ],
+ "files": {
+  "knight-s3.png": {
+   "sha1": "b2bcb8be27869b51a91f015ce87de9985acb4001",
+   "only": "on the computer it was made on"
+  }
+ }
+}

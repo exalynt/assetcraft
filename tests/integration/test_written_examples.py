@@ -11,7 +11,7 @@ from assetcraft.scenes.states import wrong_state
 REPO = Path(__file__).resolve().parents[2]
 SKILLS = sorted((REPO / "kit").glob("*/SKILL.md"))
 COMMAND = re.compile(r"^assetcraft ((?:(?:animate|effect|voice-profile|backdrop|ui|scene) )?[a-z-]+)", re.M)
-NOT_SHOWN = {"swamp": "level", "enemies": "role"}  # the groups an example names without showing their docs
+NOT_SHOWN = ("swamp", "enemies")  # the collections an example names without showing their docs
 
 
 @pytest.mark.parametrize("line", sorted({m for path in SKILLS for m in COMMAND.findall(path.read_text())}))
@@ -28,9 +28,9 @@ def test_the_examples_of_the_format_are_valid(game, file):
         if "assetcraft: scene" in text:
             continue  # what it shows isn't made here. See below
         game.write(f".assetcraft/{n}.md", text)
-    for id, kind in NOT_SHOWN.items():
-        if any(f"group:{id}" in text for text in examples) and not any(f"\nid: {id}\n" in text for text in examples):
-            game.write(f".assetcraft/{id}.md", f"---\nassetcraft: group\nid: {id}\nname: {id}\nkind: {kind}\ndescription: more\n---\n")
+    for id in NOT_SHOWN:
+        if any(f"collection:{id}" in text for text in examples) and not any(f"\nid: {id}\n" in text for text in examples):
+            game.write(f".assetcraft/{id}.md", f"---\nassetcraft: collection\nid: {id}\nname: {id}\ndescription: more\n---\n")
     game.run("validate")
 
 

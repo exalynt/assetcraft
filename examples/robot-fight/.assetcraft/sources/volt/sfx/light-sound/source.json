@@ -1,0 +1,23 @@
+{
+ "name": "volt/light-sound",
+ "kind": "sfx",
+ "published": "2026-12-21",
+ "from": "light-sound",
+ "finished": {
+  ".assetcraft/published/volt/light-sound.mp3": "4f43adc297e654b2a0803fb6742d3aedd3957531"
+ },
+ "file": "light-sound-s2.mp3",
+ "recipe": [
+  {
+   "text": "a quick small servo zip, then one tight metal smack, dry and close",
+   "seed": 2,
+   "duration": 1.0,
+   "model": "stable_audio_3_small_sfx.safetensors",
+   "kind": "sfx",
+   "what": "light-sound",
+   "file": "light-sound-s2.mp3",
+   "seconds": 1.15,
+   "level": -23.0
+  }
+ ]
+}

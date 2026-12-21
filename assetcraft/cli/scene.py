@@ -2,7 +2,8 @@
 
 A scene shows some part of the project with its objects in it, and can play a short script, such as two robots trading blows. It's a Markdown
 file in .assetcraft/scenes/, beside the docs of the project's objects, and `assetcraft canvas` plays it. The assetcraft-scenes skill says how
-to write one. An object's states, the ways that its assets are put together, are in its own doc, and `preview` shows one of those by itself too.
+to write one. An object's states, the ways that its assets are put together, are in its own doc: `preview` shows one of those by itself too, and
+`tune` moves its pieces.
 `assetcraft show scene:<id>` says what's in it and what happens when, and `assetcraft validate` finds what's wrong.
 """
 from pathlib import Path
@@ -10,7 +11,7 @@ from typing import Annotated
 
 import typer
 
-from ..scenes import place, preview
+from ..scenes import place, preview, tune
 from . import command
 
 app = command.app(__doc__)
@@ -45,6 +46,16 @@ def place_command(
     places: Annotated[list[str], typer.Argument(metavar="OBJECT=X,Y...", help="such as volt=140,226, the middle of where it stands", show_default=False)],
 ):
     command.run(place.place, locals())
+
+
+@app.command("tune", help="write where and when the pieces of an object's state come on. The rest of its file stays as it is")
+def tune_command(
+    state: Annotated[str, typer.Argument(help="such as volt/heavy-attack", show_default=False)],
+    settings: Annotated[list[str], typer.Argument(metavar="PIECE.SETTING=VALUE...", show_default=False, help=(
+        "a piece by its asset's ID, and by step:2 for the second of one: spark.at=96,93, spark.after='kick.hit - 40', step.volume=0.5 or spark.behind=true. "
+        "kick.cues.hit=9 moves the cue itself, and all that waits for it. With nothing after the =, the setting is taken out"))],
+):
+    command.run(tune.tune, locals())
 
 
 def main():

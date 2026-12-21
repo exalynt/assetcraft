@@ -7,10 +7,10 @@ description: Make spoken lines for the characters or the narrator of a game, a v
 
 ```bash
 assetcraft voice "AUDITION TEXT, 12-20 s" --voice "warm, friendly female storyteller" --name narrator/audition -n 3
-assetcraft voice-profile create "Narrator" --from .assetcraft/assets/narrator/audition-s2.mp3
+assetcraft voice-profile create "Narrator" --from .assetcraft/drafts/narrator/audition-s2.mp3
 assetcraft voice "Congratulations!" "Try again!" --profile narrator --name narrator/lines
 assetcraft voice-profile list                       # or: voice-profile delete NAME
-assetcraft level .assetcraft/assets/narrator/*.mp3             # how loud each one is
+assetcraft level .assetcraft/drafts/narrator/*.mp3             # how loud each one is
 assetcraft status                                   # is ComfyUI up?
 ```
 
@@ -24,7 +24,7 @@ To fix one line, make it again with another `--seed`, or change its punctuation.
 
 - `voice-profile create` refuses a clip it didn't make. Never clone a real person's voice unless the user confirms that person agreed in writing; only then pass `--consented`.
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other groups, and the object itself say about how things look, move and sound. Its `theme`, `sound` and `never` say what its characters can sound like. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Its `theme`, `sound` and `never` say what its characters can sound like. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## How loud it is
 
@@ -37,14 +37,14 @@ Every line comes out equally loud, a whisper as much as a shout, at -23 LUFS, an
 
 ## Files to review
 
-- **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/assets/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/assets/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
+- **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/drafts/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/drafts/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
 - Each one is an **MP3**, which VS Code plays in a tab, and is what most projects ship. Always give the user a markdown link to every file, relative to the workspace, with what's different about each. You can't hear them, so the user judges, and never say how one sounds.
 - `prompts.jsonl` beside them has what made each. The same words, seed and length make it again.
 - Change it as they say and make it again with the same `--name`: a new file never replaces an old one. When they've picked, publish that one, as below.
 
 ## When they like it, or it's finished
 
-`assetcraft-publish` has the rest: `assetcraft publish` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
+`assetcraft-publish` has the rest: `assetcraft publish` keeps the picked version, copies it to where the project loads it, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
 
 ## ComfyUI
 

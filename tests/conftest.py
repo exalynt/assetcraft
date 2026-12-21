@@ -8,6 +8,8 @@ import pytest
 from filelock import FileLock
 from stand_ins import ComfyUI
 
+# Each process of the tests does its own work, and with a thread for each core in all of them, they only wait for each other. NumPy reads these once.
+os.environ.update(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
 # Before anything imports assetcraft, which looks where its own folder is right then.
 OWN_HOME = tempfile.TemporaryDirectory(prefix="assetcraft-tests-")
 os.environ["ASSETCRAFT_HOME"] = OWN_HOME.name

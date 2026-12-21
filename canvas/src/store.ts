@@ -7,13 +7,13 @@ import {
   empty,
   entriesOf,
   followed,
-  forgotten,
-  frameOf,
   hits,
   idAt,
   isInside,
-  isShown,
   laid,
+  letGo,
+  movedTo,
+  openTo,
   openUp,
   put,
   putAt,
@@ -24,26 +24,40 @@ import {
   takeOff,
   thingAt,
   tidied,
+  treeOf,
   wholesOf,
   LABEL,
   type Box,
   type By,
-  type Heading,
+  type Laid,
   type Layout,
+  type Level as Depth,
   type Pos,
-  type Show,
 } from "./layout.ts";
-import { lined, waysToGroup } from "./tree.ts";
-import type { Asset, AssetType, Entry, Game, Stood, Thing, Tried } from "./types.ts";
+import { lined, type Level, type Status } from "./tree.ts";
+import type { Asset, AssetType, Entry, Game, Mode, Ref, Stood, Thing, Tried } from "./types.ts";
 
 /* Only whole steps, so that a pixel of the art is always as large as the one beside it. */
 export const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 6, 8];
 const BAR = 64; // screen pixels at the bottom, where the tools are
+const DETAILS = 324; // screen pixels at the right, where the details are. As in style.css
 const PAST = 60;
 
-/* What's tried of each object in a scene. */
+/* What's tried of each object in a scene, or of each piece of a state. */
 export type Over = Record<string, Tried>;
-export type Asking = { what: "publish" | "throw-away"; entry: Entry };
+export type Asking =
+  | { what: "publish"; entry: Entry }
+  /* With `all`, every draft of its asset, and not only this version. */
+  | { what: "throw-away"; entry: Entry; all: boolean }
+  /* All that's ready of an object or a state, by its reference. */
+  | { what: "publish-ready"; id: string; name: string }
+  | { what: "delete"; asset: Asset };
+
+/*
+ * What's in the editor: a scene, or an object with one of its states or assets, which `shows` is the ID of. When that was opened from a scene,
+ * `scene` has it, with the moment to go back to.
+ */
+export type Editing = { scene: Ref | null; object: string | null; shows: string | null; from: number | null };
 
 type State = {
   game: Game | null;
@@ -54,21 +68,26 @@ type State = {
   layout: Layout;
   over: Record<string, Over>;
   past: { layout: Layout; over: Record<string, Over> }[];
-  /* By their paths, since something can be on the canvas and in a frame there too. */
+  /* By their paths, since something can be on the canvas and on a branch there too. */
   selected: string[];
   /* The ID of what's pointed at, wherever it's shown. */
   hover: string | null;
   dragging: boolean;
-  /* What's being dragged out of a frame, and where it is. */
+  /* What's being dragged off a branch, and where it is. */
   pulled: Record<string, Pos>;
   open: boolean;
   query: string;
-  /* The only types of assets that the sidebar lists, when there are any. */
+  /* The only collection that the sidebar lists, by its ID, or "" for all of them. */
+  collection: string;
+  /* What the sidebar lists, and the only types of it when that's assets. */
+  level: Level;
   only: AssetType[];
+  status: Status;
   /* What was opened or folded by hand in the sidebar. */
   turned: Record<string, boolean>;
   playing: string | null;
   asking: Asking | null;
+  editing: Editing | null;
   gone: boolean;
   flow: ReactFlowInstance | null;
   stage: HTMLElement | null;
@@ -88,10 +107,14 @@ export const useCanvas = create<State>(() => ({
   pulled: {},
   open: window.innerWidth >= 760,
   query: "",
+  collection: "",
+  level: "all",
   only: [],
+  status: "",
   turned: {},
   playing: null,
   asking: null,
+  editing: null,
   gone: false,
   flow: null,
   stage: null,
@@ -102,7 +125,11 @@ const now = useCanvas.getState;
 
 // ---------------------------------------------------------------- the view
 
-const size = () => ({ w: now().stage?.clientWidth || 1100, h: (now().stage?.clientHeight || 800) - BAR });
+/* What's free of the canvas: it goes under the tools, and under the details of what's selected when there's room for those beside it. */
+const size = () => {
+  const [wide, high] = [now().stage?.clientWidth || 1100, now().stage?.clientHeight || 800];
+  return { w: now().selected.length && wide >= 820 ? wide - DETAILS : wide, h: high - BAR };
+};
 
 /* What's in sight, in the game's own pixels. */
 function view(): Box {
@@ -125,13 +152,13 @@ const most = (box: Box, beside = 32, above = 24) => {
   return ZOOMS.findLast((z) => box.w * z <= w - beside && box.h * z <= h - above) ?? ZOOMS[0];
 };
 
-/* All of it, as large as it goes. With `home`, no smaller than 2x, starting from the top left when there's more. */
-export function fit(home = false) {
+/* All of it, as large as it goes. With `home`, no smaller than that, starting from the top left when there's more. */
+export function fit(home = 0) {
   const { things, layout } = now();
   const box = bounds(things, layout);
   if (!box) return;
   const { w, h } = size();
-  const zoom = home ? Math.min(4, Math.max(2, most(box))) : most(box);
+  const zoom = home ? Math.min(4, Math.max(home, most(box))) : most(box);
   look(Math.max(16, (w - box.w * zoom) / 2) - box.x * zoom, Math.max(12, (h - box.h * zoom) / 2) - box.y * zoom, zoom);
 }
 
@@ -139,7 +166,7 @@ const AROUND = { above: 60, below: 110 }; // screen pixels, for what can be done
 
 /* Go to this scene or state, putting it on if it isn't, and have it fill the view. */
 export function goToScene(id: string) {
-  const [path] = pathsOf([id]);
+  const [path] = placed([id]);
   if (!path) return;
   set({ selected: [path] });
   const { x, y, w: wide, h: high } = laid(now().things, now().layout).things.find((one) => one.path === path)!;
@@ -152,7 +179,7 @@ export function goToScene(id: string) {
 /* Have these in the middle, as close as it was, unless they don't fit or are too far away to see. */
 function focus(paths: string[]) {
   const { things, layout, flow } = now();
-  const box = bounds(things, layout, paths);
+  const box = bounds(things, layout, paths, true);
   if (!box || !flow) return;
   const before = whole(flow.getViewport().zoom);
   const { w, h } = size();
@@ -186,19 +213,20 @@ function reveal(paths: string[]) {
   look(into(at.x, box.x, box.w, w, 28), into(at.y, box.y, box.h, h, AROUND.above), zoom, true);
 }
 
-/* What was just opened, with its name and as much of its frame as fits at a size that names can be read at. */
-function revealOpen(paths: string[]) {
+/* What was just opened, with as much of its branches as fits at a size that they can be read at. When there are more, it's in the middle of those. */
+function revealOpen(path: string) {
   const { things, layout, flow } = now();
-  const box = bounds(things, layout, paths);
-  if (!box || !flow) return;
+  const [box, own] = [bounds(things, layout, [path]), bounds(things, layout, [path], true)];
+  if (!box || !own || !flow) return;
   const { w, h } = size();
   const zoom = Math.max(1, Math.min(whole(flow.getViewport().zoom), most(box, 48, AROUND.above + 12)));
-  const tall = box.h * zoom > h - AROUND.above - 12;
-  const wide = box.w * zoom > w - 48;
-  if (!tall && !wide) return reveal(paths);
+  const room = h - AROUND.above - 12;
+  if (box.h * zoom <= room && box.w * zoom <= w - 48) return reveal([path]);
+  const top = Math.max(box.y, Math.min(own.y + own.h / 2 - room / zoom / 2, box.y + box.h - room / zoom));
+  const left = Math.max(24, (w - box.w * zoom) / 2);
   look(
-    wide ? 24 - box.x * zoom : (w - box.w * zoom) / 2 - box.x * zoom,
-    tall ? AROUND.above - box.y * zoom : (h - box.h * zoom) / 2 - box.y * zoom,
+    left - box.x * zoom,
+    (box.h * zoom <= room ? Math.max(AROUND.above, (h - box.h * zoom) / 2) : AROUND.above) - (box.h * zoom <= room ? box.y : top) * zoom,
     zoom,
     true,
   );
@@ -225,22 +253,21 @@ const change = (how: (s: State) => Layout) =>
 
 export function undo() {
   const { past } = now();
-  if (!past.length) return;
+  if (!past.length || (now().editing && past.at(-1)!.over === now().over)) return; // in the editor, only what was tried is seen
   set({ past: past.slice(0, -1), over: past.at(-1)!.over });
   change(() => past.at(-1)!.layout);
 }
 
-/* Put these on by themselves, there or where there's room, and select them. What isn't shown now is shown again. */
+/* Put these on by themselves, there or where there's room, and select them. */
 export function add(ids: string[], at?: Pos) {
   const list = now().things.filter((e) => ids.includes(e.id));
   if (!list.length) return;
   keep();
-  if (!list.every((e) => isShown(e, now().layout.show))) change((s) => roomy(s.things, { ...s.layout, show: "all" }));
   set((s) => ({ layout: put(s.things, s.layout, list, view(), wide(), at), selected: list.map((e) => e.id) }));
   if (!at) reveal(list.map((e) => e.id));
 }
 
-/* Take these off. What's in a frame is there because of what it's in, so only that can be. */
+/* Take these off. What's on a branch is there because of what it's in, so only that can be. */
 export function remove(ids: string[]) {
   const on = ids.filter((id) => !isInside(id));
   if (!on.length) return;
@@ -248,22 +275,19 @@ export function remove(ids: string[]) {
   change((s) => takeOff(s.things, s.layout, on));
 }
 
-export const clear = () => remove(Object.keys(now().layout.pos));
+export const removeAll = () => remove(Object.keys(now().layout.pos));
 
-/* Where these are on the canvas: by themselves, or else in a frame. They're put on when they're nowhere. */
-function pathsOf(ids: string[]): string[] {
-  const { things, layout } = now();
-  const { paths } = laid(things, layout);
-  const found = ids.flatMap((id) => paths.get(id) ?? []);
-  if (found.length) return found.some((path) => !isInside(path)) ? found.filter((path) => !isInside(path)) : found;
-  add(ids);
-  return ids.filter((id) => now().layout.pos[id]);
+/* Those of these that are on the canvas by themselves. When none is, they're put on, even if one is on a branch of something else. */
+function placed(ids: string[]): string[] {
+  const on = () => ids.filter((id) => now().layout.pos[id]);
+  if (!on().length) add(ids);
+  return on();
 }
 
-/* What a click in the sidebar does: put them on, or when they're there already, go to them. */
+/* What a click in the sidebar does: put them on by themselves, or when they are already, go to them. */
 export function goTo(ids: string[]) {
   const before = now().layout;
-  const paths = pathsOf(ids);
+  const paths = placed(ids);
   if (now().layout !== before || !paths.length) return; // they were just put on, in sight
   const { things } = now();
   const draft = paths.find((path) => (thingAt(things, path) as Entry).item?.draft);
@@ -276,28 +300,42 @@ export const showOnBoard = (asset: Asset) => goTo(asset.items.map((i) => i.id));
 export function tidy() {
   keep();
   set((s) => ({ layout: tidied(s.things, s.layout, lined(s.game!, s.layout.by), wide()) }));
-  fit(true);
+  fit(Object.keys(now().layout.opened).length ? 1 : 2);
 }
 
 export const groupBy = (by: By) => set((s) => ({ layout: { ...s.layout, by }, turned: {} }));
 
-export function show(what: Show) {
+/* Have every scene and state play the newest drafts, or only what's published. */
+export function playWith(mode: Mode) {
   keep();
-  change((s) => roomy(s.things, { ...s.layout, show: what }));
+  change((s) => roomy(s.things, { ...s.layout, mode }));
 }
 
-/* Show what these are made of, or no longer. */
-export function expand(paths: string[], open: boolean) {
+const placeOf = (path: string): Laid | undefined => laid(now().things, now().layout).things.find((one) => one.path === path);
+
+/* Show what this is made of, or no longer. */
+export function expand(path: string, open: boolean) {
+  const before = placeOf(path);
   keep();
-  const how = open ? openUp : shut;
-  change((s) => paths.reduce((l, path) => how(s.things, l, path), s.layout));
-  if (open) revealOpen(paths);
+  change((s) => (open ? openUp(s.things, s.layout, path) : shut(s.things, s.layout, path)));
+  // A card is beside the middle of what it opens to, so it can move. It stays where it was on the screen, under the pointer.
+  const [after, at] = [placeOf(path), now().flow?.getViewport()];
+  if (before && after && at && (after.x !== before.x || after.y !== before.y))
+    look(at.x + (before.x - after.x) * at.zoom, at.y + (before.y - after.y) * at.zoom, at.zoom);
+  if (open) revealOpen(path);
+}
+
+/* Have everything on the canvas open as far as this, and no farther. */
+export function expandTo(level: Depth) {
+  keep();
+  change((s) => openTo(s.things, s.layout, level));
+  fit(1); // the cards can be read from there
 }
 
 // ---------------------------------------------------------------- the sidebar
 
 /* Look for something else. What was folded in what was found before is forgotten. */
-export const lookFor = (what: { query?: string; only?: AssetType[] }) =>
+export const lookFor = (what: { query?: string; collection?: string; level?: Level; only?: AssetType[]; status?: Status }) =>
   set((s) => ({ ...what, turned: Object.fromEntries(Object.entries(s.turned).filter(([key]) => !key.startsWith("found/"))) }));
 
 // ---------------------------------------------------------------- moving by hand
@@ -307,19 +345,24 @@ export function dragStarts() {
   set({ dragging: true, hover: null });
 }
 
-/* What was dragged out of a frame is put there by itself. Dropped in the frame, it's back where it was. */
+/* What was dragged off its branch is put there by itself. Dropped among the branches, it's back where it was. */
 export function dragEnds() {
   const { pulled, things, layout } = now();
   const out = Object.entries(pulled).filter(([path, at]) => {
     const e = thingAt(things, path);
-    const frame = frameOf(things, layout, thingAt(things, rootOf(path))!);
-    return e && frame && !hits({ ...at, w: e.w, h: e.h }, frame);
+    const tree = treeOf(things, layout, thingAt(things, rootOf(path))!);
+    return e && tree && !hits({ ...at, w: 1, h: 1 }, tree);
   });
   set({ dragging: false, pulled: {} });
   if (out.length) {
     const to = Object.fromEntries(out.map(([path, at]) => [idAt(path), at]));
     set({ layout: putAt(things, layout, to), selected: Object.keys(to) });
-  } else if (layout === now().past.at(-1)?.layout) set((s) => ({ past: s.past.slice(0, -1) })); // nothing moved
+    return;
+  }
+  const before = now().past.at(-1)?.layout;
+  if (layout === before)
+    set((s) => ({ past: s.past.slice(0, -1) })); // nothing moved
+  else if (before) set({ layout: letGo(things, layout, before) });
 }
 
 /* Where React Flow says things are now. A heading takes all that's under it along. */
@@ -331,16 +374,8 @@ export function moved(to: Record<string, Pos>) {
   if (!mine.length) return;
   if (!dragging) keepOnce();
   set((s) => {
-    const pos = { ...s.layout.pos };
-    const heads = s.layout.heads.map((h): Heading => {
-      const at = to[h.id];
-      if (!at) return h;
-      for (const id of h.ids) if (pos[id] && !to[id]) pos[id] = { x: pos[id].x + at.x - h.x, y: pos[id].y + at.y - h.y };
-      return { ...h, ...at };
-    });
-    for (const [id, at] of mine) if (pos[id]) pos[id] = at;
-    const by = [...mine.map(([id]) => id), ...heads.flatMap((h) => (to[h.id] ? h.ids : []))];
-    return { layout: forgotten({ ...s.layout, pos, heads }, by) };
+    const layout = movedTo(s.things, s.layout, Object.fromEntries(mine));
+    return { layout: dragging ? layout : letGo(s.things, layout, s.layout) };
   });
 }
 
@@ -372,8 +407,8 @@ export async function load() {
   const all = allOf(game);
   // From before things were put on one by one, a layout has all of them on it, and says nothing of what was opened.
   const before = saved.layout?.opened ? saved.layout : empty();
-  const by = waysToGroup(game).some((w) => w.by === before.by) ? before.by : "";
-  set((s) => ({ ...all, layout: followed(all.things, { ...before, by }, view()), open: saved.open ?? s.open }));
+  const by = game.collections.length ? before.by : "";
+  set((s) => ({ ...all, layout: followed(all.things, { ...before, by, mode: before.mode ?? "newest" }, view()), open: saved.open ?? s.open }));
   return saved;
 }
 

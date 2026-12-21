@@ -7,6 +7,7 @@ Everything comes out as tracks, back to front. A track is one picture or sheet, 
 - `points`: where its left top corner is, each from one moment to the next. A thing only ever moves by whole pixels. With `round`, they
   start over after that many ms, as they do for what follows a spot on an animation that goes on and on.
 - `flip`: whether it's mirrored in its own place.
+- `state`: the ID of the state whose first piece it is, and `piece` the key of one of the others.
 
 It knows nothing about what a scene is for. A thing does what the script says when it says so, and nothing in it reacts to anything.
 """
@@ -16,7 +17,8 @@ import math
 from ..canvas.shown import REST, take_of
 from ..game.sources import home_of
 from .pictures import at_size, effects_on, or_why, origin_of, own_of
-from .script import ADD, ASSET, CUE, WAIT, as_list, id_of, named, wrong_in
+from .script import ADD, ASSET, WAIT, as_list, id_of, named, waited_for, wrong_in
+from .states import keys_of_pieces, tuned, with_cues
 
 MODES = ("newest", "published")  # with the drafts that are being tried, or only with what's published
 NOTHING = "isn't published, and there are no drafts of it on this computer"
@@ -45,8 +47,15 @@ def played(root, doc, stock, states, mode="newest", over=None, draws=True):
     return out
 
 
-def alone(root, state, stock, states, mode="newest", draws=True):
-    """One state by itself, as if it were a scene: as large as all of it takes, and over and over."""
+def alone(root, state, stock, states, mode="newest", draws=True, over=None):
+    """One state by itself, as if it were a scene: as large as all of it takes, and over and over. `over` is what's tried in place of what
+    its doc says of a piece, by its key: {"spark": {"at": [96, 93], "after": "kick.hit - 40"}, "kick": {"cues": {"hit": 9}}}."""
+    if over:
+        try:
+            state, stock = tuned(state, over), with_cues(state, stock, over)
+        except ValueError as e:
+            return {"wrong": [str(e)], "notes": []}
+        states = states | {state.name: state}
     if state.wrong:
         return {"wrong": state.wrong, "notes": []}
     act = {"play": state.id, "stay": True}
@@ -58,7 +67,7 @@ def alone(root, state, stock, states, mode="newest", draws=True):
         if shown.length is None or shown.loop:  # whole rounds, so that it starts over without a jump
             act["ms"] = rounds_for(shown)
             del data["script"][1]
-        out |= {"objects": play.about(), "still": play.still(), "script": play.script()}
+        out |= {"objects": play.about(), "still": play.still(), "script": play.script(), "pieces": play.told_of(state, shown)}
         framed(out)
     out["notes"] = list(dict.fromkeys(play.notes))
     return out
@@ -124,7 +133,7 @@ class Shown:
             self.file = {"file": self.item["file"], "stamp": self.item["stamp"]}
             self.own = self.item.get("own") or [0, 0, p["w"], p["h"]]
             if asset["type"] == "effect":
-                found, why = or_why(lambda: origin_of(play.root, asset, self.item)) if play.draws else (None, None)
+                found, why = or_why(lambda: origin_of(play.root, asset, self.item)) if play.draws or "origin" in self.item else (None, None)
                 if why:
                     play.note(f"{play.name(asset)} may be a little out of place, since where its origin is isn't known: {why}")
                 self.origin, self.own = found or ([p["w"] // 2, p["h"] // 2], self.own)
@@ -264,16 +273,17 @@ class Play:
                 raise Wrong(f"{state.ref} starts with {leads['shows']}, which is a sound. The first piece is one that's seen, and the sounds come after it")
             lead.state = state.id
             shown = [(p, self.shown(self.asset(named(p["shows"])), p.get("size"))) for p in others]
-            lead.pieces = [(p, one, self.comes(state, p, [(leads, lead), *shown], ())) for p, one in shown]
+            all = [(leads, lead), *shown]
+            lead.pieces = [({**p, "key": key}, one, self.comes(state, p, all, ())) for (p, one), key in zip(shown, keys_of_pieces(state.pieces)[1:])]
             self.seen[key] = lead
         return self.seen[key]
 
     def comes(self, state, piece, pieces, going):
-        """When a piece comes on, in ms from the state's start: `after` so many, or at a cue of another."""
+        """When a piece comes on, in ms from the state's start: `after` so many, or at a cue of another, or so long from that. Never before the start."""
         after = piece.get("after", 0)
         if not isinstance(after, str):
             return after
-        what, cue = CUE.fullmatch(after).groups()
+        what, cue, more = waited_for(after)
         if what in going:
             raise Wrong(f"{state.ref}: {what} waits for something that waits for {what}")
         found = [(p, shown) for p, shown in pieces if named(p["shows"]).partition("/")[2] == what and p is not piece]
@@ -282,7 +292,7 @@ class Play:
         p, shown = found[0]
         begins = self.comes(state, p, pieces, (*going, what))
         if cue in (shown.timed or {}).get("cues", {}):
-            return begins + shown.timed["cues"][cue]
+            return max(0, begins + shown.timed["cues"][cue] + more)
         cues = shown.asset.get("cues") or ()
         if shown.timed or cues and cue not in cues:
             raise Wrong(f"{state.ref}: `after: {after}`: {what} has no cue `{cue}`, or one past its last frame. "
@@ -301,6 +311,28 @@ class Play:
         """What's in it, for the panel and for `show`."""
         return [{"key": key, "object": a.object, "shows": a.shows["id"], "state": a.plays[0][1].state, "at": list(a.at), "flip": a.flips[0][1],
                  "wears": a.wears[0][1], "sound": self.shown(a.shows).sound} for key, a in self.placed.items()]
+
+    def told_of(self, state, lead):
+        """Each of a state's pieces, for whoever changes it or builds it: when it comes on, for how long, and where it is in the first one's own frame."""
+        def told(key, spec, shown, comes):
+            return {"key": key, "shows": spec["shows"], "asset": shown.asset["id"], "sound": shown.sound, "comes": round(comes),
+                    "ms": spec.get("ms", None if shown.goes_on else shown.length),
+                    **{k: spec[k] for k in ("after", "follows", "volume", "behind") if k in spec},
+                    **({"file": shown.item["file"], "draft": shown.item["draft"]} if shown.item else {})}
+        starts = [sum(ms for _, ms in lead.steps[:n]) for n in range(len(lead.steps))]
+        timed = lead.timed or {}
+        first = told(keys_of_pieces(state.pieces)[0], state.pieces[0], lead, 0)
+        out = [first | {"starts": starts, "numbers": timed.get("numbers", []), "cues": timed.get("cues", {}), "loop": lead.goes_on}]
+        for spec, shown, comes in lead.pieces:
+            piece = told(spec["key"], spec, shown, comes)
+            if not shown.sound:
+                (x, y), (left, top) = self.on_body(lead, spec.get("at")), lead.own[:2]
+                if spot := spec.get("follows"):
+                    actor = self.placed[state.object]
+                    [(_, x, y), *_] = self.spots(actor, lead, spot, 0, comes, comes + 1, "once") or [(0, None, None)]
+                piece["place"] = [x - left, y - top] if x is not None else None
+            out.append(piece)
+        return out
 
     # ---------------------------------------------------------------- as it stands, and as it plays
 
@@ -378,14 +410,14 @@ class Play:
         def waits(after, before):
             if not isinstance(after, str):
                 return before + after
-            who, name = CUE.fullmatch(after).groups()
+            who, name, more = waited_for(after)
             if who not in queues:
                 raise Wrong(f"`after: {after}` needs {who} to play something in the same step")
             unsaid = []  # what isn't here, and may have it: its doc names that cue, or none yet, since it's still to be made
             for k, act in enumerate(queues[who]):
                 shown = shown_in(who, act)
                 if shown and name in (shown.timed or {}).get("cues", {}):
-                    return max(before, begins(who, k) + shown.timed["cues"][name])
+                    return max(before, begins(who, k) + shown.timed["cues"][name] + more)
                 if shown and not shown.timed:
                     cues = shown.asset.get("cues")
                     if name in (cues or ()) or not cues:
@@ -511,7 +543,7 @@ class Play:
             steps = [*shown.steps[:-1], [shown.steps[-1][0], shown.steps[-1][1] + REST]] if rest else shown.steps
             every = (total + (REST if rest else 0)) if shown.steps and (how == "idle" or shown.loop) else None
             points = self.along(actor, shown, shown.corner, shown.picture["w"], flip, start, until)
-            body.append(shown.track(steps, owner=key, every=every, hold=True, points=points, **time))
+            body.append(shown.track(steps, owner=key, every=every, hold=True, points=points, **time, **({"state": shown.state} if shown.state else {})))
             for what, version in wears.items():
                 if version and (over := self.worn(actor, shown, what, version, steps)):
                     x, y = shown.corner[0] + (shown.picture["w"] - over["w"]) // 2, shown.corner[1] + (shown.picture["h"] - over["h"]) // 2
@@ -593,7 +625,7 @@ class Play:
         time = {"steps": added.get("steps"), "owner": added.get("owner"), "from": round(at), "every": every, "hold": hold}
         if "actor" in added:  # a piece of one of its states
             actor, spot = added["actor"], spec.get("follows")
-            time["object"] = actor.object
+            time |= {"object": actor.object, "piece": spec["key"]}
         elif "follows" in spec:
             who, _, spot = spec["follows"].partition(".")
             actor = by_id[who]

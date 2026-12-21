@@ -1,0 +1,9 @@
+{
+ "name": "volt/hurt",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "hurt",
+ "finished": {
+  ".assetcraft/published/volt/hurt.webp": "5f9ee34e25fe3fb602a967ce4e431ec237150c61"
+ }
+}

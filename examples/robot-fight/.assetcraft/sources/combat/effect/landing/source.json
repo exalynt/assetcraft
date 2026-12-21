@@ -1,0 +1,47 @@
+{
+ "name": "combat/landing",
+ "kind": "effect",
+ "published": "2026-12-21",
+ "from": "landing",
+ "finished": {
+  ".assetcraft/published/combat/landing.webp": "4d11355d22c4803442583d434b6e767ba48f2ec9"
+ },
+ "file": "landing-2.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "landing",
+   "file": "landing-2.webp",
+   "effect": "combat/landing.js",
+   "code": "landing.js",
+   "opts": null,
+   "fps": 15,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 128,
+    "h": 128,
+    "frames": 13,
+    "ms": 67,
+    "loop": false,
+    "origin": [
+     65,
+     67
+    ],
+    "own": [
+     -7,
+     21,
+     144,
+     56
+    ]
+   }
+  }
+ ],
+ "files": {
+  "landing.js": {
+   "sha1": "91f5c21185d812856dc357caaf4929107b464a03"
+  }
+ }
+}

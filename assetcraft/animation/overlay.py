@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-from ..shared.files import HOME, asset_folder, assets, repo
+from ..shared.files import HOME, asset_folder, drafts_in, repo, sources_in
 from ..shared.sizes import fit_size
 from .export import GREY
 from .pixels import AROUND
@@ -442,7 +442,7 @@ def looks(moves):
 
 def files_of(character, what):
     """What one overlay has in the drafts, whichever animations there are now, and the folder it's made again from."""
-    folder, work = assets(repo()) / character, WORK / repo().name / character / what
+    folder, work = drafts_in(repo()) / character, WORK / repo().name / character / what
     moves = set(animations(character)) | (set(json.loads((work / "made.json").read_text())) if (work / "made.json").is_file() else set())
     names = [f"{move}-{what}{end}" for move in sorted(moves) for end in (".webp", "-sheet.webp")] + [f"{character}-{what}.json"]
     return [p for p in (*(folder / name for name in names), work) if p.exists()]
@@ -450,7 +450,7 @@ def files_of(character, what):
 
 def back_to_drafts(character, what):
     """The settings and the art of one that's published, to change it or make it again."""
-    work, kept = WORK / repo().name / character / what, assets(repo()) / character / "overlay" / what
+    work, kept = WORK / repo().name / character / what, sources_in(repo()) / character / "overlay" / what
     if (work / "settings.json").exists() or not (kept / "settings.json").is_file():
         return
     o = json.loads((kept / "settings.json").read_text())
@@ -464,7 +464,7 @@ def back_to_drafts(character, what):
 
 def out_of_date(character, moves):
     """The published overlays that were made for other animations than there are now."""
-    folder = assets(repo()) / character / "overlay"
+    folder = sources_in(repo()) / character / "overlay"
     return [p.parent.name for p in sorted(folder.glob("*/settings.json"))
             if not (made := p.with_name("made.json")).is_file() or json.loads(made.read_text()) != looks(moves)]
 

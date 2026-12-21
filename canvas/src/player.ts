@@ -2,7 +2,7 @@
  * What a scene shows at a moment, and what's at a place in it. It's all in the game's own pixels, and
  * none of it knows about React or the page. assetcraft/scenes/preview.py shows the same tracks in Python.
  */
-import type { Asset, Script, Track } from "./types.ts";
+import type { Asset, Entry, Piece, Played, Script, Track } from "./types.ts";
 
 export type Cell = { track: Track; cell: number; x: number; y: number };
 export type Area = { x: number; y: number; w: number; h: number };
@@ -74,6 +74,40 @@ export function versionsOf(asset: Asset): number {
   if (!p) return 0;
   const frames = Math.max(0, ...p.steps.map(([cell]) => cell)) + 1;
   return Math.max(1, Math.floor(p.rows / Math.ceil(frames / p.cols)));
+}
+
+/* A picture or an animation as a track of its own, over and over. */
+export function trackOf({ item, asset }: Entry): Track {
+  const { w, h, cols, steps } = item.picture!;
+  const every = steps.reduce((sum, [, ms]) => sum + ms, 0) || null;
+  const when = { at: 0, until: null, from: 0, every, hold: true, steps, points: [[0, 0, 0]] as Track["points"] };
+  return { ...when, owner: asset.object, object: asset.object, asset: asset.id, file: item.file, stamp: item.stamp, w, h, cols, flip: false };
+}
+
+const alone = new WeakMap<Entry, Played>();
+
+/* An asset as if it were a state with only that, so that it plays in the same way. assetcraft works out the real ones. */
+export function aloneOf(entry: Entry): Played {
+  let found = alone.get(entry);
+  if (found) return found;
+  const { item, asset } = entry;
+  const { picture, sound } = item;
+  const steps = picture?.steps ?? [];
+  const length = sound ? Math.round(sound.seconds * 1000) : steps.reduce((sum, [, ms]) => sum + ms, 0) || 1000;
+  const { file, stamp, numbers = [], cues = {} } = item;
+  const piece: Piece = {
+    ...{ key: asset.name, shows: `object:${asset.object}#${asset.name}`, asset: asset.id, sound: !!sound, comes: 0, ms: length, file, draft: item.draft },
+    ...(steps.length ? { starts: steps.map((_, n) => steps.slice(0, n).reduce((sum, [, ms]) => sum + ms, 0)), numbers, cues, loop: !!picture!.loop } : {}),
+  };
+  const heard = { object: asset.object, asset: asset.id, name: asset.name, file, stamp, at: 0, until: length, loop: false, volume: 1 };
+  const tracks = picture ? [trackOf(entry)] : [];
+  found = {
+    ...{ wrong: [], notes: [], repeat: !!picture?.loop, objects: [], still: tracks, pieces: [piece] },
+    ...(picture ? { size: [picture.w, picture.h] } : {}),
+    script: { length, steps: [], says: [], sounds: sound ? [heard] : [], tracks },
+  };
+  alone.set(entry, found);
+  return found;
 }
 
 export const clock = (ms: number) => `${(ms / 1000).toFixed(1)} s`;

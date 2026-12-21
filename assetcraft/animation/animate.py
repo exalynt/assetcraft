@@ -11,7 +11,7 @@ from ..effects.effect import frames_of
 from ..effects.own import code_of, is_own, kept_in, named
 from ..pictures.pixelate import on_square
 from ..shared.comfyui import run
-from ..shared.files import assets, repo
+from ..shared.files import repo, sources_in
 from .export import GREY, finish, game_sheet
 from .pixels import clean
 from .takes import WORK, animations, home, is_draft, kept_of, open_take, sprite_of, takes
@@ -111,7 +111,7 @@ def sheet(a):
 
 
 def show_all():
-    places = (WORK / repo().name, assets(repo()))
+    places = (WORK / repo().name, sources_in(repo()))
     for name in sorted({f"{d.name}/{move}" for place in places for d in place.glob("*") for move in animations(d.name)}):
         now, s = open_take(name)
         state = f"take {now.name} of {len(takes(name))}" if is_draft(name) or not kept_of(name) else "published"

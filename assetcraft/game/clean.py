@@ -11,8 +11,8 @@ import yaml
 from ..animation import overlay
 from ..animation.takes import WORK
 from ..shared.comfyui import JOB, call
-from ..shared.files import HOME, KINDS, NAME, WAS_SEQUENCE, assets, digest, repo, size
-from .made import LOG, drop_codes, items, logged, overlays_of, stays_for_others
+from ..shared.files import HOME, NAME, digest, drafts_in, repo, size, sources_in
+from .made import LOG, drop_codes, find, items, logged, overlays_of, stays_for_others, to_look_at
 from .sources import drafts_of, is_published
 
 MADE_FROM = ("from", "refs", "keep_mask", "palette", "on")  # what names files in prompts.jsonl
@@ -33,7 +33,7 @@ def place(path):
 
 def files_of(root, object, kind, what):
     """Everything that's there of one asset's drafts: its versions, its clips, and the pages made to look at."""
-    folder = assets(root) / object
+    folder = drafts_in(root) / object
     found = [i.path for i in items(root, object) if (i.kind, i.what) == (kind, what) and i.path]
     if kind == "animation":
         found.append(WORK / root.name / object / what)
@@ -87,7 +87,7 @@ def used_in(root, folder, going):
 
 def remove(root, going):
     """Delete these drafts. One that another draft is made from stays until that one is done, without being a draft itself."""
-    folders = [d for d in assets(root).glob("*") if d.is_dir()]
+    folders = [d for d in drafts_in(root).glob("*") if d.is_dir()]
     named = {place(i.path): i for d in folders for i in items(root, d.name) if i.path}
     going = {place(p) for p in going if p.exists()}
     asked = set(going)
@@ -114,9 +114,9 @@ def tidy(root, folder):
     """Take away what's of no use when the drafts it was for are gone."""
     drop_codes(folder)
     for d in folder.iterdir():
-        if d.is_dir() and d.name not in KINDS and not any(d.iterdir()):
+        if d.is_dir() and not any(d.iterdir()):
             d.rmdir()
-    if not any(p.is_file() and p.name != LOG for p in folder.iterdir()) and not any(p.is_dir() and p.name not in KINDS for p in folder.iterdir()):
+    if not any(p.name != LOG for p in folder.iterdir()):
         (folder / LOG).unlink(missing_ok=True)
     if not any(folder.iterdir()):
         folder.rmdir()
@@ -127,12 +127,12 @@ def tidy(root, folder):
 
 def show(root, paths):
     """Their names, for a line of a few of them."""
-    names = [str(p.relative_to(assets(root))) if p.is_relative_to(assets(root)) else f"{p.name}/" if p.is_dir() else p.name for p in paths]
+    names = [str(p.relative_to(drafts_in(root))) if p.is_relative_to(drafts_in(root)) else f"{p.name}/" if p.is_dir() else p.name for p in paths]
     return ", ".join(names[:8]) + (f" and {len(names) - 8} more" if len(names) > 8 else "")
 
 
 def objects(root):
-    places = [assets(root), WORK / root.name, overlay.WORK / root.name]
+    places = [drafts_in(root), sources_in(root), WORK / root.name, overlay.WORK / root.name]
     return sorted({d.name for place in places if place.is_dir() for d in place.iterdir() if d.is_dir() and not d.is_symlink()})
 
 
@@ -148,9 +148,9 @@ def clean(root, object, wanted, yes):
         if len(drafts) > 1:
             sys.exit(f"{object}/{what} is {' and '.join(k for k, _ in sorted(drafts))}. Say which with --kind.")
     going = [p for kind, what in drafts for p in files_of(root, object, kind, what)]
-    folder = assets(root) / object
+    folder = drafts_in(root) / object
     if not wanted:  # and whatever else is beside them, such as a rig
-        others = [p for p in folder.iterdir() if p.name != LOG and not (p.is_dir() and p.name in (*KINDS, WAS_SEQUENCE))] if folder.is_dir() else []
+        others = [p for p in folder.iterdir() if p.name != LOG] if folder.is_dir() else []
         going += [d / object for d in (WORK / root.name, overlay.WORK / root.name) if (d / object).is_dir()] + others
     going = list(dict.fromkeys(going))
     if not going:
@@ -166,6 +166,24 @@ def clean(root, object, wanted, yes):
         return
     _, stay, _ = remove(root, going)
     print("deleted them" + (f", but for {show(root, stay)}, which another draft is made from" if stay else ""))
+
+
+def clean_version(root, text, yes):
+    """Throw away one of the versions there are to choose from. The last one is all of the asset's drafts."""
+    item = find(root, text)
+    if item.kind in ("animation", "overlay", "sequence"):
+        sys.exit(f"{item} has only one draft at a time. To throw it away: assetcraft clean {item.object}/{item.what} --yes")
+    log_of = logged(item.path.parent)
+    others = [i.path for i in items(root, item.object) if (i.kind, i.what) == (item.kind, item.what) and i.path not in (None, item.path)
+              and i.path.stem != f"{item.path.stem}-sheet" and i.path.suffix != ".js" and not to_look_at(i.path, log_of)]
+    if not others:
+        return clean(root, item.object, (item.what, item.kind), yes)
+    going = [item.path, item.path.with_name(f"{item.path.stem}-sheet.webp"), HOME / "previews" / f"{item.object}-{item.path.stem}-frames.png"]
+    going = [p for p in going if p.exists()]
+    print(f"{item.object}: {show(root, going)}, {size(files_in(going))}\n  still to choose from: {show(root, others)}")
+    if yes:
+        _, stay, _ = remove(root, going)
+        print("deleted it" + (", but for what another draft is made from" if stay else ""))
 
 
 # ---------------------------------------------------------------- what ComfyUI keeps
@@ -237,6 +255,9 @@ def clean_all(a):
     if a.object:
         root, have = repo(), objects(repo())
         for name in dict.fromkeys(a.object):
+            if Path(name).suffix:
+                clean_version(root, name, a.yes)
+                continue
             object, _, what = name.partition("/")
             if what and not NAME.fullmatch(name) or object not in have:
                 sys.exit(f"There's no {name} here. There is: {', '.join(have) or 'nothing'}.")

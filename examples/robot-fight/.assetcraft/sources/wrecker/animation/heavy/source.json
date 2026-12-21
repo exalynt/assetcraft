@@ -1,0 +1,9 @@
+{
+ "name": "wrecker/heavy",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "heavy",
+ "finished": {
+  ".assetcraft/published/wrecker/heavy.webp": "9e521e3171dc51a64abeab52d819b043b912a527"
+ }
+}

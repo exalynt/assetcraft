@@ -1,0 +1,9 @@
+{
+ "name": "volt/shoot",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "shoot",
+ "finished": {
+  ".assetcraft/published/volt/shoot.webp": "7fe7c6ef0806a13ad9ed2703e6e57230c4e19cae"
+ }
+}

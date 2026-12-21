@@ -1,12 +1,12 @@
 """Every asset of a game, from the docs and from the files: what each is, whose it is, and whether it's a draft or published."""
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from ..animation.takes import WORK, takes
+from ..game.export import exports_of
 from ..game.made import Item, logged, to_look_at, type_of
 from ..game.sources import drafts_of, home_of, originals, records
 from ..shared.docs import TYPES_OF, Doc, read, related
-from ..shared.files import assets
+from ..shared.files import drafts_in, sources_in
 
 NOT_PUBLISHED = "not published"
 STATUSES = (NOT_PUBLISHED, "draft", "published")
@@ -37,8 +37,8 @@ class Asset:
 
     @property
     def files(self):
-        """The game's, when it's published."""
-        return list(self.published["game"]) if self.published else []
+        """Its finished ones, when it's published."""
+        return list(self.published["finished"]) if self.published else []
 
 
 @dataclass
@@ -52,14 +52,14 @@ def versions(root, asset):
     """The drafts to choose from, without the pages they're shown on and the code they're made with."""
     if asset.kind in ("animation", "overlay", "sequence"):
         return [p for p in asset.drafts if not p.stem.endswith("-sheet")]
-    log_of = logged(assets(root) / asset.object)
+    log_of = logged(drafts_in(root) / asset.object)
     return [p for p in asset.drafts if not to_look_at(p, log_of) and p.suffix != ".js"]
 
 
 def all_of(root):
     """The docs, and every object there is, with or without one."""
     docs = read(root)
-    folders = [d for place in (assets(root), WORK / root.name) if place.is_dir() for d in place.iterdir() if d.is_dir()]
+    folders = [d for place in (drafts_in(root), sources_in(root), WORK / root.name) if place.is_dir() for d in place.iterdir() if d.is_dir()]
     ids = {d.id for d in docs.of("object")} | {d.name for d in folders}
     found = [Object(id, docs.object(id), assets_of(root, docs, id)) for id in sorted(ids)]
     return docs, [o for o in found if o.doc or o.assets]
@@ -72,7 +72,7 @@ def assets_of(root, docs, id):
         type = type_of(root, item) if item.path or kind != "picture" else "sprite"
         made[kind, what] = Asset(id, what, type, kind, drafts=paths)
     for folder, record in records(root, id):
-        if "to" not in record:  # only kept for a sequence
+        if not record["finished"]:  # only kept for a sequence
             continue
         kind, what = record["kind"], folder.name
         steps = record.get("recipe") or [{}]
@@ -89,7 +89,7 @@ def assets_of(root, docs, id):
     return found + sorted(made.values(), key=lambda a: a.name)
 
 
-def details(root, asset):
+def details(root, docs, asset):
     """All there is to say of one, for `show --json`, `list --json` and the canvas."""
     out = {"ref": f"object:{asset.object}#{asset.id}", "name": asset.name, "type": asset.type, "status": asset.status, "listed": bool(asset.entry)}
     out |= {k: v for k, v in (asset.entry or {}).items() if k in ("description", "with")}
@@ -99,7 +99,8 @@ def details(root, asset):
         out["takes"] = takes(asset.name)
     if asset.published:
         folder = home_of(root, asset.object, asset.kind, asset.id)
-        out["game"] = asset.files
+        out["finished"] = asset.files
+        out["exported"] = exports_of(root, docs, asset.published)["to"]
         out["kept"] = str(folder.relative_to(root))
         out["made"] = [made_with(root, asset, folder, step) for step in asset.published.get("recipe", [])]
     return out
@@ -110,9 +111,8 @@ def made_with(root, asset, folder, step):
     def now(name):
         if not isinstance(name, str):
             return name
-        game = Path(asset.files[0]) if name == asset.published.get("file") else None
-        if game:
-            return str(game)
+        if name == asset.published.get("file"):
+            return asset.files[0]
         place = next((p for p in (folder / name, originals(root, asset.object, asset.id) / name) if p.is_file()), None)
         return (str(place.relative_to(root)) if place.is_relative_to(root) else str(place)) if place else name
     step = {k: v for k, v in step.items() if v not in (None, [], "") and k not in ("what", "kind")} | {"kind": step["kind"]}

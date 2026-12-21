@@ -1,7 +1,7 @@
 """Says how loud sounds are, and makes a copy of one at another loudness.
 
   assetcraft level art/*.mp3                              how loud each one is, and its peak. It changes nothing
-  assetcraft level .assetcraft/assets/swamp/splash-s2.mp3 --to -30   splash-s2-level.mp3, at that loudness
+  assetcraft level .assetcraft/drafts/swamp/splash-s2.mp3 --to -30   splash-s2-level.mp3, at that loudness
 
 Every sound, spoken line and piece of music made here comes out at LEVEL, so two of them played at the same volume are equally loud.
 How loud each one should be is the project's to say. The scale is LUFS, where 0 is as loud as a file can be, and 6 less is clearly

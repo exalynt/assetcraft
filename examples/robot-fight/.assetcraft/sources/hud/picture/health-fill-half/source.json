@@ -1,0 +1,22 @@
+{
+ "name": "hud/health-fill-half",
+ "kind": "picture",
+ "published": "2026-12-21",
+ "from": "health-fill-half",
+ "finished": {
+  ".assetcraft/published/hud/health-fill-half.webp": "27ada899fa559c5bc664c9a369e0082c96d02a13"
+ },
+ "file": "health-fill-half.webp",
+ "recipe": [
+  {
+   "kind": "ui",
+   "what": "health-fill-half",
+   "from": [
+    "fill-half.png"
+   ],
+   "ui": "panel",
+   "corners": null,
+   "file": "health-fill-half.webp"
+  }
+ ]
+}

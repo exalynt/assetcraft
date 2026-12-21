@@ -31,23 +31,27 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   - `loop.py` joins a sound's end to its start.
   - `level.py` measures how loud a sound is, and sets it. It knows nothing about what a sound is for: how
     loud each one should be is the game's to say, so add no levels for kinds of sound, and no mixing.
-- `game/` takes a draft into the game in `publish.py`, and keeps what it's made from in
-  `.assetcraft/assets/<object>/<kind>/<asset>/`, which `sources.py` reads and writes. `made.py` tells what a draft is by
+- `game/` settles on a draft in `publish.py`. The finished file goes in `.assetcraft/published/<object>/`, and what it's made from in
+  `.assetcraft/sources/<object>/<kind>/<asset>/`, which `sources.py` reads and writes. `made.py` tells what a draft is by
   `prompts.jsonl`, so whatever makes a file there logs it, with `log` or `log_made`. A new kind of asset, or a new
   setting that something is made from, has to survive being published, worked on from nothing but what git has, and published
-  again without the game's file changing.
+  again without the finished file changing.
+  - `export.py` copies what's published to where the game loads it, for `publish` too: `--to`, or the nearest `export` in the docs. The copy is the
+    same to the byte. Nothing of assetcraft's own reads it, and `source.json` has what went where, only to tell a copy from a file that's the user's.
   - `clean.py` deletes drafts, for `publish` too, but for those that another draft is made from. It knows
     ComfyUI's files by the names `upload_hashed` gives them, and by `JOB`, so change those together.
 - `project/` is what a game has: `assets.py` puts the docs and the files together, for `show.py`, `validate.py` and
   whatever else shows them. `rename.py` changes an ID everywhere, so whatever newly writes one down goes there too, and
-  `init.py` sets a game up, and moves what an older assetcraft left.
+  `delete.py` has to find it, since it takes an asset out only when nothing uses it. `ready.py` publishes what there's one draft of, and
+  `init.py` sets a game up. A game's code is written from what `show.py` says with `--json`: files, sheet frames counted from 0, places and ms. So
+  whatever changes how something plays has to be in there too.
 - `scenes/` plays a scene, which is a preview of a part of the game with several objects in it. `script.py` says what its doc can say.
   `timeline.py` works out what's where at each moment, as tracks that the page and `preview.py` only draw, so nothing about timing goes in those
   two. `states.py` says what an object's states can say: the ways its assets are put together, which are in its doc, and which a scene uses as it
   would an asset. By itself, one is played as a scene is, by `alone`. A state knows no kinds of objects, has no status and makes no file.
-  `pictures.py` makes what a scene needs and the game has no file of. `place.py` writes where things start in the doc, and nothing
-  else does. It's for showing what there is: no conditions, hits, input or physics, and nothing that knows what a scene is for.
-- `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `publish`, `clean` and `scene place` as commands of
+  `pictures.py` makes what a scene needs and the game has no file of. `place.py` writes where things start in a scene's doc, and `tune.py` where
+  and when a state's pieces come on, and nothing else does. Both do it with `with_field` in `shared/docs.py`, which leaves the rest of the file as it was. It's for showing what there is: no conditions, hits, input or physics, and nothing that knows what a scene is for.
+- `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `publish`, `clean`, `delete`, `scene place` and `scene tune` as commands of
   their own. `game.py` puts together what the page gets, and `shown.py` how each file is shown, at its true size. It writes nothing in
   a game itself. `app/` is the page, built from the repository's own `canvas/` folder, so never change it by hand.
 - `install/` copies the skills to each agent's folder in the user's home directory, from `TARGETS` in
@@ -59,23 +63,30 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 
 The page is in `canvas/`, at the top of the repository: React, TypeScript and React Flow (`@xyflow/react`), which does the panning, dragging and
 selecting. `layout.ts` is where everything goes, and `tree.ts` what the sidebar lists, with no React in either. `store.ts` is all that's known and all that can be done.
+The sidebar's filters, the status too, are only for its list, and never hide what's on the canvas. Whether scenes and states play the newest or what's published is `layout.mode`, for all of them.
 The canvas has only what was put there, so nothing new goes on by itself but another version of an asset that's on. A click in the sidebar adds a thing or goes to it, and never takes it off.
-Whatever is made of something opens to that in a frame under it, in the same way for all: a scene, an object, a state, an animation. `partsOf` in `layout.ts` says what's in what.
-What's in a frame has no place of its own: it goes by its path, such as `object:toad>object:toad#hopping`, and `laid` works out where it is. So the same thing can be in several, and `selected` has paths.
-An object, a scene and a state are things on the canvas like the assets, by their references, with the same selection, zoom, details and Undo, so they get no page or panel of their own.
+The sidebar only knows what's there by itself: what's on a branch of something else is added all the same. What's selected is highlighted wherever else it is, by `twinsOf`, on every branch that's open.
+Only a scene and an object have an editor of their own, by `hasEditor`, so only those have the Edit button.
+Whatever is made of something opens to that on branches beside it, from left to right: a scene, an object, a state. `kidsOf` in `layout.ts` says what's on them, and they end at the assets.
+What's on a branch is a card, and opening one closes no other, so that two can be compared. An animation's frames are only in the editor.
+What's on a branch has no place of its own: it goes by its path, such as `object:toad>object:toad#hopping`, and `laid` works out where it is. So the same thing can be on several, and `selected` has paths.
+An object, a scene and a state are things on the canvas like the assets, by their references, with the same selection, zoom, details and Undo, so they get no page of their own but the editor.
 They have `scene.ts` for playing them and trying things in a scene, `player.ts` for what's shown at a moment, with no React in it, `pictures.ts` to draw that,
-and `SceneThing.tsx`, `SceneThumb.tsx`, `Player.tsx`, `SceneDetails.tsx` and `StateDetails.tsx`. The page knows the types of assets, and the collections, groups and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
+`Screen.tsx` to have it picked and dragged, and `SceneThing.tsx`, `SceneThumb.tsx`, `Player.tsx`, `SceneDetails.tsx` and `StateDetails.tsx`.
+The editor is over all of the canvas, with one shell in `Editor.tsx` for a scene and for an object, and what's done in it in `editor.ts`. `lanes.ts` works out its lines, with no React in it: a state's by the
+frames of its first piece, each as wide as the others, and a scene's by its seconds. It tries things with `tryOut`, as the canvas does, so Undo has them too, and nothing is written until Save.
+When something happens in a scene is only looked at there, since its script ties it all together. The page knows the types of assets, and the collections and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
 so change those together. What's built is committed, since installing assetcraft builds nothing.
 
 `kit/assetcraft-recommend` has no code. It says what to make, and the other skills
 say how, so a new skill or command, or a new limit, goes in its tables too.
 
-`docs/format.md` is the format of a game's docs: collections, groups, objects with their assets and states, and scenes.
+`docs/format.md` is the format of a game's docs: the project, its collections, objects with their assets and states, and scenes.
 `shared/docs.py` reads it, `project/validate.py`, `scenes/script.py` and `scenes/states.py` check it, and `kit/assetcraft-organize` and `kit/assetcraft-scenes` teach it, so
-change all of them together. As in docqet, a doc is found by its frontmatter and named by `<type>:<id>`, and
+change all of them together. As in docqet, a doc is found by its frontmatter and named by `<type>:<id>`, but for the project, which there's one of, and
 where its file is says nothing. People and agents write the docs. assetcraft only writes an asset's entry
-when it's published without one, where things stand in a scene, and an ID that's renamed, and leaves the rest of the file as it was. What can be
-worked out from the files isn't a field. A group's `kind` is the user's own word, and no code knows one.
+when it's published without one, or takes it out when it's deleted, where things stand in a scene, how a state's pieces are tuned, and an ID that's renamed, and leaves the rest of the file as it was. What can be
+worked out from the files isn't a field. A collection is whatever the user divides the game up by, and no code knows what.
 
 ## Rules
 
@@ -102,15 +113,16 @@ worked out from the files isn't a field. A group's `kind` is the user's own word
 - A skill's name starts with `assetcraft-`, in its folder and its `name:`.
 - Keep to the standard sizes, in `SIZES` and `SCENES` in `shared/sizes.py`. Only what `ui.py` makes is any size.
 - Every sound, spoken line and piece of music is made at `LEVEL` in `sound/audio.py`, so they're all equally loud.
-- Everything made goes to `.assetcraft/assets/<object>/` through `out_dir` or
+- Everything made goes to `.assetcraft/drafts/<object>/` through `out_dir` or
   `asset_folder`. Nothing made is committed here, but for the games in `examples/`, which show what assetcraft can do.
 - What's kept in `.assetcraft/` is committed in the games, for good, all but the drafts. Keep it small, and
   never write a path or anything else of this computer in it.
 - Drafts stay on the computer they're made on, and what's published is for git. The files say which an asset is, so no doc ever does, and
   with nothing of it here it's only `not published`: never say that it's still to be made, or being made elsewhere. Nothing
   else is tracked: no versions, no history, no reasons. Git has those.
-- `clean` deletes nothing without `--yes`. `publish` is a yes for the other versions of that asset, and only those.
-  Both only delete what assetcraft made. Saved voices always stay.
+- `clean` deletes nothing without `--yes`. `publish` is a yes for the other versions of that asset, and only those, so `--ready` leaves an asset with several to the user.
+  `export` writes over nothing that the user changed, and deletes its old copies only with `--yes`. All of them only delete what assetcraft made.
+  Saved voices always stay.
 - A new model needs a license that allows commercial use, and its source and
   license in `docs/comfyui.md`. Ask before a large download.
 - pixelfx stays at the commit in `install/pixelfx.py`, with the patch beside it. Read what changed before moving it. It's

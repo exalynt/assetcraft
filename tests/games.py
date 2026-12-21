@@ -12,12 +12,15 @@ from PIL import Image
 
 OURS = ("COMFYUI_URL", "PIXELFX_DIR", "ASSETCRAFT_HOME", "CLAUDE_CONFIG_DIR")  # what would change how the command behaves here
 
+# Where nothing can answer, and any computer says so at once. A closed port of this one's isn't refused everywhere: in WSL2 it can take a minute.
+NOWHERE = "http://255.255.255.255:9"
+
 
 class Game:
     def __init__(self, root, home, command, **env):
         self.root, self.home, self.command, self.more = root, home, command, env
         self.env = {k: v for k, v in os.environ.items() if k not in OURS} | {
-            "HOME": str(home), "ASEPRITE_PATH": "/not/here", "COMFYUI_URL": "http://127.0.0.1:9",  # where nothing answers
+            "HOME": str(home), "ASEPRITE_PATH": "/not/here", "COMFYUI_URL": NOWHERE,
             **{f"GIT_{who}_{what}": value for who in ("AUTHOR", "COMMITTER") for what, value in (("NAME", "test"), ("EMAIL", "test@example.com"))},
             **{k: str(v) for k, v in env.items()}}
         home.mkdir(parents=True, exist_ok=True)
@@ -76,12 +79,20 @@ class Game:
         """What assetcraft keeps on this computer."""
         return self.home / ".local" / "share" / "assetcraft"
 
-    def assets(self, object):
-        return self.root / ".assetcraft" / "assets" / object
+    def draft_folder(self, object):
+        return self.root / ".assetcraft" / "drafts" / object
+
+    def sources(self, object):
+        return self.root / ".assetcraft" / "sources" / object
 
     def drafts(self):
         """Every file that's being tried, of any object."""
-        return sorted(p.relative_to(self.root / ".assetcraft" / "assets").as_posix() for p in (self.root / ".assetcraft" / "assets").glob("*/*") if p.is_file())
+        return self.files("drafts")
+
+    def files(self, place):
+        """Everything in one of assetcraft's own folders: drafts, published or sources."""
+        folder = self.root / ".assetcraft" / place
+        return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
 
     def write(self, name, text):
         path = self.root / name
@@ -105,7 +116,7 @@ class Game:
 
     def made(self, object, name, data, **entry):
         """A draft as a model leaves it, with its line in the log."""
-        folder = self.assets(object)
+        folder = self.draft_folder(object)
         folder.mkdir(parents=True, exist_ok=True)
         (folder / name).write_bytes(data)
         with (folder / "prompts.jsonl").open("a") as f:

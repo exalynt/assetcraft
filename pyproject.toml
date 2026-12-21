@@ -27,8 +27,8 @@ dev = ["filelock", "pytest>=9,<10", "pytest-xdist>=3.8,<4"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]
-# The tests of one file stay in one process, so what they share is only made once.
-addopts = "--import-mode=importlib -n auto --maxprocesses 8 --dist loadfile"
+# A process that's done takes tests over from the others, a run of them at a time, so what a file's tests share is seldom made twice.
+addopts = "--import-mode=importlib -n auto --maxprocesses 16 --dist worksteal"
 
 [tool.ruff]
 line-length = 160

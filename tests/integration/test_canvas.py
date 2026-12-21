@@ -38,9 +38,9 @@ class Open:
 
 @pytest.fixture
 def game(game: Game):
-    """A robot with a sprite to choose, an animation and a sound, all drafts, in colors that its collection has but for one."""
+    """A robot with a sprite to choose, an animation and a sound, all drafts, in colors that the project has but for one."""
     game.run('init "Robots"')
-    game.replace(".assetcraft/collections/robots.md", "^---$(?=\n\n|\n*\\Z)", "colors: ['#14141e', '#be783c']\n---")
+    game.replace(".assetcraft/project.md", "^# export: .*", "colors: ['#14141e', '#be783c']\nexport: art/{object}/{asset}")
     ROBOT.save(game.root / "robot.png")
     for seed in (1, 2):
         game.made("robot", f"robot-s{seed}.png", (game.root / "robot.png").read_bytes(), kind="image", what="robot", text="a robot", seed=seed)
@@ -68,6 +68,16 @@ def test_it_has_each_asset_as_the_game_would_show_it(canvas):
     assert beep[0]["sound"]["seconds"] == pytest.approx(1, abs=0.1)
 
 
+def test_it_has_the_collections_an_object_is_in_and_where_its_copies_go(canvas, game):
+    game.write(".assetcraft/collections/enemies.md", "---\nassetcraft: collection\nid: enemies\nname: Enemies\ndescription: All that fight\n---\n")
+    game.write(".assetcraft/objects/robot.md", "---\nassetcraft: object\nid: robot\nname: Robot\ndescription: A robot\ncollections: [collection:enemies]\n"
+                                              "export: art/{asset}\n---\n")
+    page = json.loads(canvas.get("/api/game"))
+    assert (page["name"], page["collections"]) == ("Robots", [{"id": "enemies", "name": "Enemies"}])
+    assert page["objects"][0]["collections"] == ["enemies"]
+    assert canvas.assets()["robot/slide"]["to"] == "art/slide"
+
+
 def test_it_gives_only_what_is_on_it_and_its_own_page(canvas, game):
     file = canvas.assets()["robot/robot"]["items"][0]["file"]
     assert canvas.get(f"/file/{file}") == (game.root / "robot.png").read_bytes()
@@ -85,13 +95,15 @@ def test_another_site_gets_nothing(canvas):
 
 def test_a_version_is_published_into_the_game(canvas, game):
     asset = canvas.assets()["robot/robot"]
-    ask = {"asset": asset["id"], "item": asset["items"][1]["id"], "to": "art/robot.png"}
-    assert not canvas.post("/api/publish", ask | {"to": "../robot.png"})["ok"]
+    assert asset["to"] == "art/robot/robot"
+    ask = {"asset": asset["id"], "item": asset["items"][1]["id"]}
+    game.write("art/robot/robot.png", "mine")
+    assert not canvas.post("/api/publish", ask)["ok"]
+    (game.root / "art/robot/robot.png").unlink()
     assert canvas.post("/api/publish", ask)["ok"]
-    assert (game.root / "art/robot.png").is_file() and game.states()["robot/robot"] == "published"
+    assert (game.root / "art/robot/robot.png").is_file() and game.states()["robot/robot"] == "published"
     assets = canvas.assets()
     assert [i["draft"] for i in assets["robot/robot"]["items"]] == [False]
-    assert assets["robot/slide"]["to"] == "art/slide.webp", "named as the game names its others"
 
 
 def test_drafts_are_thrown_away(canvas, game):
@@ -124,7 +136,7 @@ def test_a_scene_is_played_with_what_is_tried_in_it_and_nothing_is_written(canva
     path = game.write(".assetcraft/scenes/duel.md", DUEL)
     [duel] = json.loads(canvas.get("/api/game"))["scenes"]
     [track] = duel["newest"]["script"]["tracks"]
-    assert (duel["name"], duel["uses"], duel["collection"]) == ("The duel", ["robot"], "robots")
+    assert (duel["name"], duel["uses"]) == ("The duel", ["robot"])
     assert (duel["id"], track["points"], track["w"]) == ("duel", [[0, 8, 16]], 64) and canvas.get(f"/file/{track['file']}")
     tried = canvas.post("/api/scene", {"scene": "scene:duel", "mode": "newest", "over": {"robot": {"at": [50, 80]}}})
     assert tried["script"]["tracks"][0]["points"] == [[0, 18, 16]] and path.read_text() == DUEL
@@ -162,3 +174,56 @@ def test_where_things_stand_in_a_scene_is_saved_from_it(canvas, game):
 def test_only_what_is_drawn_for_a_scene_is_given_from_outside_the_game(canvas):
     for path in ("/file/.scene/0123456789abcdef0123.webp", "/file/.scene/../settings.json", "/file/.scene/settings.json"):
         assert canvas.refuses(canvas.get, path) == 404
+
+
+def test_a_state_is_played_with_what_is_tried_in_it_and_then_written(canvas, game):
+    path = game.write(".assetcraft/objects/robot.md", SLIDING)
+    ask = {"state": "object:robot#sliding", "over": {"beep": {"after": "slide.there - 20", "volume": 1}, "slide": {"cues": {"there": 3}}}}
+    [state] = json.loads(canvas.get("/api/game"))["states"]
+    assert (state["newest"]["pieces"][0]["numbers"], state["newest"]["pieces"][0]["cues"]) == ([0, 1, 2, 3], {"there": 93})
+    tried = canvas.post("/api/state", {**ask, "mode": "newest"})
+    assert ([s["at"] for s in tried["script"]["sounds"]], [p["comes"] for p in tried["pieces"]]) == ([259], [0, 259]) and path.read_text() == SLIDING
+    assert canvas.post("/api/tune", ask)["ok"]
+    assert path.read_text() == SLIDING.replace("there: 1", "there: 3").replace("{shows: object:robot#beep, after: 100}",
+                                                                             "{shows: object:robot#beep, volume: 1, after: slide.there - 20}")
+    assert canvas.post("/api/tune", {**ask, "over": {"beep": {"after": None, "volume": None}}})["ok"] and "{shows: object:robot#beep}" in path.read_text()
+    assert not canvas.post("/api/tune", {**ask, "over": {"beep": {"volume": 5}}})["ok"]
+    assert canvas.refuses(canvas.post, "/api/tune", {**ask, "state": "object:robot#flying"}) == 404
+    assert canvas.refuses(canvas.post, "/api/tune", {**ask, "over": {"beep": 5}}) == 400
+
+
+SLIDING = """---
+assetcraft: object
+id: robot
+name: Robot
+description: It slides.
+assets:
+  - {id: slide, type: animation, cues: {there: 1}}
+states:
+  - id: sliding
+    pieces:
+      - {shows: object:robot#slide}
+      - {shows: object:robot#beep, after: 100}
+---
+"""
+
+
+def test_one_version_is_thrown_away_and_what_is_ready_is_published(canvas, game):
+    game.write(".assetcraft/objects/robot.md", SLIDING)
+    robot = canvas.assets()["robot/robot"]
+    assert canvas.post("/api/throw-away", {"asset": robot["id"], "item": robot["items"][0]["id"]})["ok"]
+    assert [i["name"] for i in canvas.assets()["robot/robot"]["items"]] == ["robot-s2"]
+    assert canvas.post("/api/ready", {"what": "object:robot"}) == {"ok": True, "ready": ["robot/beep", "robot/slide"], "choose": [], "left": ["robot/robot"]}
+    assert canvas.post("/api/publish-ready", {"what": "object:robot#sliding"})["ok"]
+    assert game.states() == {"robot/slide": "published", "robot/beep": "published", "robot/robot": "draft"}
+    assert canvas.refuses(canvas.post, "/api/publish-ready", {"what": "--yes"}) == 404
+
+
+def test_an_asset_is_deleted_once_nothing_uses_it(canvas, game):
+    game.write(".assetcraft/objects/robot.md", SLIDING)
+    beep = {"asset": canvas.assets()["robot/beep"]["id"]}
+    assert canvas.post("/api/would-delete", beep)["uses"] == ["object:robot#sliding"] and not canvas.post("/api/delete", beep)["ok"]
+    game.replace(".assetcraft/objects/robot.md", "      - {shows: object:robot#beep, after: 100}\n", "")
+    said = canvas.post("/api/would-delete", beep)
+    assert not said["uses"] and "beep.mp3" in said["goes"][0] and game.states()["robot/beep"] == "draft"
+    assert canvas.post("/api/delete", beep)["ok"] and "robot/beep" not in game.states()

@@ -1,0 +1,41 @@
+{
+ "name": "combat/light-hit",
+ "kind": "effect",
+ "published": "2026-12-21",
+ "from": "light-hit",
+ "finished": {
+  ".assetcraft/published/combat/light-hit.webp": "7faf57446c49c4ae4f26a0db6d45c6eae55dfec9"
+ },
+ "file": "light-hit.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "light-hit",
+   "file": "light-hit.webp",
+   "effect": "impacts/hit-spark",
+   "opts": null,
+   "fps": 15,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 128,
+    "h": 128,
+    "frames": 7,
+    "ms": 67,
+    "loop": false,
+    "origin": [
+     38,
+     84
+    ],
+    "own": [
+     -6,
+     20,
+     136,
+     80
+    ]
+   }
+  }
+ ]
+}

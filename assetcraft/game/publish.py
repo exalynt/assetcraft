@@ -1,4 +1,4 @@
-"""Puts a finished asset in the game, keeps what it's made from in the repository, and deletes its other versions."""
+"""Keeps the finished file of an asset, with what it's made from, for git to have, exports it, and deletes its other versions."""
 import datetime
 import json
 import re
@@ -18,43 +18,27 @@ from ..animation.takes import same_take, save_animation, sprite_of
 from ..effects.effect import write_sheet
 from ..effects.own import is_own
 from ..shared.docs import list_in_doc, read
-from ..shared.files import HOME, assets, digest, portable, size
+from ..shared.files import HOME, digest, drafts_in, portable, size
 from .clean import files_of, remove, show
+from .export import Wrong, copy_out, exports_of, finished_name, plan, replaceable, with_place, write_record
 from .made import SOUNDS, find, items, logged, type_of
-from .sources import Keeper, home_of, originals, save_sequence
+from .sources import Keeper, home_of, originals, records, save_sequence
 
 MOST = 1_000_000  # bytes of sources for one asset, without --big
 
 
-def game_path(root, text, suffixes):
-    path = Path(text).resolve()
-    if not path.is_relative_to(root) or path.relative_to(root).parts[0] in (".git", ".assetcraft"):
-        sys.exit(f"{text} isn't a place in the project. --to is the file it loads, such as art/troll-club.webp.")
-    if path.suffix.lower() not in suffixes or path.is_dir():
-        sys.exit(f"--to has to be a {' or '.join(suffixes)} file.")
-    return path
+def stage(root, item, name, a, here, large, made, before):
+    """Make the finished files in `made`, and the sources in `here` and `large`. Returns what to record, and each finished file by its name."""
+    folder = drafts_in(root) / item.object
 
+    def new(file):
+        """Where to make one, and what to say of where it's going to be."""
+        return made / file, finished_name(root, item.object, file)
 
-def replaceable(root, path, new, before):
-    """Never write over something that can't be had back: it's new, it's the version published before, or git has it."""
-    if not path.exists() or digest(path) in (digest(new), before.get(str(path.relative_to(root)))):
-        return
-    name = str(path.relative_to(root))
-    git = ["git", "-C", str(root)]
-    tracked = subprocess.run([*git, "ls-files", "--error-unmatch", "--", name], capture_output=True).returncode == 0
-    if not tracked or subprocess.run([*git, "status", "--porcelain", "--", name], capture_output=True, text=True, check=True).stdout:
-        sys.exit(f"{name} is in the project already, and git doesn't have it as it is now, so replacing it would lose it. "
-                 "Commit it first, or give another --to.")
-
-
-def stage(root, item, to, a, here, large, made, before):
-    """Make the game's files in `made`, and the sources in `here` and `large`. Returns what to record, and each file's place in the game."""
-    folder = assets(root) / item.object
     if item.kind == "animation":
-        path = game_path(root, to, [".webp"])
-        game_sheet(f"{item.object}/{item.what}", made / path.name, path.relative_to(root))
+        game_sheet(f"{item.object}/{item.what}", *new(f"{name}.webp"))
         save_animation(root, f"{item.object}/{item.what}", here)
-        return {}, {path: made / path.name}
+        return {}, {f"{name}.webp": made / f"{name}.webp"}
 
     if item.kind == "overlay":
         work = overlay.WORK / root.name / item.object / item.what
@@ -67,16 +51,12 @@ def stage(root, item, to, a, here, large, made, before):
         for n, _ in enumerate(o["art"]):
             shutil.copyfile(work / f"art-{n}.png", here / f"art-{n}.png")
         (here / "settings.json").write_text(json.dumps({**o, "art": [f"art-{n}.png" for n, _ in enumerate(o["art"])]}, indent=1) + "\n")
-        moves = [name.split("/")[1] for name, *_ in moves]
-        point = o["kind"] == "point"
-        files = {None: folder / f"{item.object}-{item.what}.json"} if point else {m: folder / f"{m}-{item.what}-sheet.webp" for m in moves}
-        if not point and len(files) > 1 and "{move}" not in to:
-            sys.exit(f"It has a sheet for each of {', '.join(moves)}, so put {{move}} in --to, such as art/{item.object}-{{move}}-{item.what}.webp.")
-        out = {}
-        for move, path in files.items():
+        moves = [move.split("/")[1] for move, *_ in moves]
+        out = ({f"{name}.json": folder / f"{item.object}-{name}.json"} if o["kind"] == "point" else
+               {f"{m}-{name}.webp": folder / f"{m}-{name}-sheet.webp" for m in moves})
+        for path in out.values():
             if not path.exists():
                 sys.exit(f"{path.name} isn't there. Run `assetcraft overlay {item.object}`, and look at it again.")
-            out[game_path(root, to.replace("{move}", move or ""), [path.suffix])] = path
         return {}, out
 
     if item.kind == "sequence":
@@ -86,12 +66,11 @@ def stage(root, item, to, a, here, large, made, before):
             sys.exit(f"{file if sheet.is_file() else sheet} is gone, so {item} can't be published.")
         if entry.get("parts") != sequence.parts_of(file, yaml.safe_load(file.read_text())):
             sys.exit(f"It has changed since its sheet was made. Run `assetcraft sequence {portable(root, str(file))}`, and look at it again.")
-        return {"animations": save_sequence(root, item, file, here), "sheet": entry.get("sheet")}, {game_path(root, to, [".webp"]): sheet}
+        return {"animations": save_sequence(root, item, file, here), "sheet": entry.get("sheet")}, {f"{name}.webp": sheet}
 
     keeper = Keeper(root, folder, here, large)
     entry = logged(folder).get(item.path.name)
     if item.kind == "effect":
-        path = game_path(root, to, [".webp"])
         how, side = {k: entry.get(k) for k in ("opts", "fps", "start", "seconds", "fade", "on")}, a.size or before.get("size")
         if how["on"]:
             here.mkdir(parents=True, exist_ok=True)
@@ -109,23 +88,28 @@ def stage(root, item, to, a, here, large, made, before):
             here.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(code, here / own["code"])
             keeper.files = {**keeper.files, own["code"]: {"sha1": digest(code)}}
-        facts = write_sheet(entry["effect"], made / path.name, path.relative_to(root), code=here / own["code"] if own else None, size=side, **how)
+        facts = write_sheet(entry["effect"], *new(f"{name}.webp"), code=here / own["code"] if own else None, size=side, **how)
         step = {k: v for k, v in entry.items() if k != "time"} | {"on": "sprite.png" if how["on"] else None, "sheet": facts} | own
-        return {"file": item.path.name, "size": side, "recipe": [step], "files": keeper.files}, {path: made / path.name}
+        return {"file": item.path.name, "size": side, "recipe": [step], "files": keeper.files}, {f"{name}.webp": made / f"{name}.webp"}
 
     steps = keeper.recipe(item.path.name)
     if not steps:
         print(f"note: nothing says how {item.path.name} was made, so it can be put back, and not made again")
-    # The game's file is the sound or the picture itself, so there's no second copy.
-    new = item.path
+    # The finished file is the sound or the picture itself, so there's no second copy among what it's made from.
+    finished, suffix = item.path, item.path.suffix.lower()
     if item.kind in SOUNDS:
-        path = game_path(root, to, [item.path.suffix.lower()])
         if any(s.get("profile") for s in steps):
             print("note: its saved voice is only on this computer, in", HOME / "voices")
-    elif (path := game_path(root, to, [".png", ".webp"])).suffix != item.path.suffix:
-        new = made / path.name
-        Image.open(item.path).save(new, **({"lossless": True, "method": 6, "exact": True} if path.suffix == ".webp" else {}))
-    return {"file": item.path.name, "recipe": steps, "files": keeper.files}, {path: new}
+    elif (suffix := picture_suffix(a.to, before, suffix)) != item.path.suffix:
+        finished = made / f"{name}{suffix}"
+        Image.open(item.path).save(finished, **({"lossless": True, "method": 6, "exact": True} if suffix == ".webp" else {}))
+    return {"file": item.path.name, "recipe": steps, "files": keeper.files}, {f"{name}{suffix}": finished}
+
+
+def picture_suffix(to, before, own):
+    """A picture is a .png or a .webp: what --to asks for, or else what it was before, or what the draft is."""
+    asked = [Path(text).suffix.lower() for text in (to or "", *before.get("finished", {}), own)]
+    return next((s for s in asked if s in (".png", ".webp")), ".png")
 
 
 def put(new, place):
@@ -145,21 +129,20 @@ def publish(root, a):
         sys.exit(f"--as is for a picture, an effect or a sound. Make this {item.kind} under the other name.")
     place = home_of(root, item.object, item.kind, name)
     before = json.loads((place / "source.json").read_text()) if (place / "source.json").exists() else {}
-    if not a.to and "to" not in before:
-        sys.exit("Say where the project loads it from, with --to, such as --to art/troll-club.webp.")
-    to = str(Path(a.to).resolve() if a.to else root / before["to"])
-    if "to" in before and to != str(root / before["to"]) and any((root / p).exists() for p in before["game"]):
-        sys.exit(f"{item.object}/{name} is already in the project, as {before['to']}. To replace it, use that --to or none. "
-                 "To have both, give this one its own name with --as. If it has moved, delete the old file first.")
     if a.size and item.kind != "effect":
         sys.exit("--size is only for an effect.")
     with tempfile.TemporaryDirectory() as tmp:
         here, large, made = (Path(tmp) / n for n in ("here", "large", "made"))
         for d in (here, large, made):
             d.mkdir()
-        extra, files = stage(root, item, to, a, here, large, made, before)
-        for path, new in files.items():
-            replaceable(root, path, new, before.get("game", {}))
+        extra, new = stage(root, item, name, a, here, large, made, before)
+        finished = {finished_name(root, item.object, file): path for file, path in new.items()}
+        had, others = before.get("finished", {}), [r for f, r in records(root) if f != place]
+        for path in finished:
+            if other := next((r for r in others if path in r["finished"]), None):
+                sys.exit(f"{path} is {other['kind']} {other['name']}. Give this one another name, or that one.")
+            if not replaceable(root, path, finished[path], had.get(path)):
+                sys.exit(f"{path} was changed by hand, and git doesn't have it as it is now, so publishing would lose it. Commit it first.")
         # A sequence can only be made again with the animations it plays.
         also = []
         for played in extra.get("animations", []):
@@ -171,21 +154,32 @@ def publish(root, a):
             elif not same_take(clips.open_take(played)[0], kept):
                 sys.exit(f"The sequence plays {played} as it is now, which isn't the published version. Publish that first.")
         today = datetime.date.today().isoformat()
-        record = {"name": f"{item.object}/{name}", "kind": item.kind, "published": today, "to": str(Path(to).relative_to(root)), "from": item.what,
-                  "game": {str(p.relative_to(root)): digest(new) for p, new in files.items()}, **{k: v for k, v in extra.items() if v}}
-        (here / "source.json").write_text(json.dumps(record, indent=1) + "\n")
+        record = {"name": f"{item.object}/{name}", "kind": item.kind, "published": today, "from": item.what,
+                  "finished": {path: digest(file) for path, file in finished.items()}, **{k: v for k, v in extra.items() if v},
+                  **{k: before[k] for k in ("to", "exported") if k in before}}
+        docs, to = read(root), {}
+        if not a.no_export:
+            try:
+                record = with_place(root, docs, record, a.to) if a.to else record
+                to = plan(root, docs, record, others, finished)
+            except Wrong as e:
+                sys.exit(f"{e}.\nNothing was published. To publish it without that: --no-export")
+        write_record(here, record)
         for played, folder, _ in also:
-            (folder / "source.json").write_text(json.dumps({"name": played, "kind": "animation", "published": today, "game": {}}, indent=1) + "\n")
+            (folder / "source.json").write_text(json.dumps({"name": played, "kind": "animation", "published": today, "finished": {}}, indent=1) + "\n")
         kept = [p for d in (here, *(f for _, f, _ in also)) for p in d.rglob("*") if p.is_file()]
         if sum(p.stat().st_size for p in kept) > MOST and not a.big:
             sys.exit(f"What it's made from is {size(kept)}, which git would keep for good:\n  " +
                      "\n  ".join(f"{p.name}, {size([p])}" for p in sorted(kept, key=lambda p: -p.stat().st_size)[:8]) +
                      "\nNothing was published. Ask the user, then add --big if that's fine.")
         added = size(kept)
-        for path, new in files.items():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(new, path)
-            print("in the project:", path.relative_to(root), size([path]))
+        for path, file in finished.items():
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(file, root / path)
+            print("published:", path, size([root / path]))
+        for path in had:
+            if path not in finished and (root / path).is_file() and digest(root / path) == had[path]:
+                (root / path).unlink()  # it had another ending, or an animation that's gone
         put(here, place)
         for played, folder, kept in also:
             put(folder, kept)
@@ -196,6 +190,7 @@ def publish(root, a):
             put(large, mine)
             print(f"too large for the repository, so kept on this computer only: {', '.join(p.name for p in mine.iterdir())}, {size(list(mine.iterdir()))}")
     print(f"made from: {place.relative_to(root)}, {added}")
+    say_exported(root, docs, place, record, to, a)
     if subprocess.run(["git", "-C", str(root), "check-ignore", "-q", str(place / "source.json")]).returncode == 0:
         print("WARNING: git ignores .assetcraft/, so this won't be committed. Take it out of the repository's .gitignore.")
     kind = type_of(root, item)
@@ -205,18 +200,34 @@ def publish(root, a):
     gone, stay, room = remove(root, going)
     list_in_doc(root, item.object, name, kind)
     print(f"cleared away: {show(root, gone)}, {room}")
-    print("to share it: commit what's in the project with .assetcraft/, and push")
+    print("to share it: commit .assetcraft/" + (", with what's in the project," if to else "") + " and push")
     if stay:
         print(f"still here, since another draft is made from it: {show(root, stay)}")
     if name != item.what and (left := [i.path for i in items(root, item.object) if (i.kind, i.what) == (item.kind, item.what) and i.path]):
         print(f"still here, since this one has a name of its own: {show(root, left)}. `assetcraft clean {item.object}/{item.what} --yes` deletes them")
 
 
+def say_exported(root, docs, place, record, to, a):
+    """Copy it to where the project loads it, unless that's not wanted or nothing says where."""
+    if to:
+        old = [p for p in record.get("exported", {}) if p not in to and (root / p).is_file()]
+        copy_out(root, record, to)
+        write_record(place, record)
+        print("in the project:", ", ".join(to))
+        if old:
+            print(f"still at {', '.join(old)} too, from before. `assetcraft export {record['name']} --yes` deletes that")
+    elif a.no_export and any(says != "same" for says in exports_of(root, docs, record)["to"].values()):
+        print(f"not exported, so the project doesn't have this one. `assetcraft export {record['name']}` copies it there")
+    elif not a.no_export:
+        print(f"the project has no copy, since nothing says where it loads it from. `assetcraft export {record['name']} --to <file>` makes one, "
+              "and `export` in .assetcraft/project.md says it for all")
+
+
 def drawn_for(root, item, record):
     """The pictures it was drawn from, with their other versions: those no doc has as an asset, and no model's finished ones but its own."""
     if not item.path:
         return []
-    log_of, doc = logged(assets(root) / item.object), read(root).object(item.object)
+    log_of, doc = logged(drafts_in(root) / item.object), read(root).object(item.object)
     listed = {e["id"] for e in doc.assets} if doc else set()
     drawn = {Path(f).name for step in record.get("recipe", []) if step["kind"] in ("pixelate", "cutout", "repeat", "ui", "cut") for f in step["from"]}
     rough = {(i.kind, i.what) for i in items(root, item.object) if i.path and i.path.name in drawn and i.what not in listed

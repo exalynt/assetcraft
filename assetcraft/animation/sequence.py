@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw
 from ..effects.effect import frames_of
 from ..effects.own import code_of, is_own
 from ..effects.pixelfx import uses_sprite
-from ..shared.files import HOME, NAME, asset_folder, assets, digest, log_made, repo
+from ..shared.files import HOME, NAME, asset_folder, digest, drafts_in, log_made, repo, sources_in
 from ..shared.sizes import SIZES
 from .export import SHOWN
 from .takes import TICK, open_take, sprite_of
@@ -456,9 +456,7 @@ def parts_of(path, spec):
 def back_to_drafts(name):
     """The file of a sequence by its name: the one being worked on, or the published one, with its pictures beside it."""
     object, what = name.split("/")
-    folder = assets(repo()) / object
-    kept = folder / "sequence" / what
-    path = folder / f"{what}.yaml"
+    path, kept = drafts_in(repo()) / object / f"{what}.yaml", sources_in(repo()) / object / "sequence" / what
     if path.is_file():
         return path
     if not (kept / f"{what}.yaml").is_file():

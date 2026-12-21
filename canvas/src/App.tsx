@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { watch } from "./api.ts";
 import { keepUp } from "./scene.ts";
+import { Editor } from "./Editor.tsx";
 import { Settle } from "./Settle.tsx";
 import { Sidebar } from "./Sidebar.tsx";
 import { Stage } from "./Stage.tsx";
 import { fit, keepSaving, load, refresh, set, useCanvas } from "./store.ts";
+import { Tips } from "./Tips.tsx";
 
 export function App() {
   const [wrong, setWrong] = useState("");
@@ -26,7 +28,7 @@ export function App() {
         const scenes = keepUp();
         if (!scenes.linked) {
           if (saved.view) void useCanvas.getState().flow!.setViewport(saved.view);
-          else requestAnimationFrame(() => fit(true));
+          else requestAnimationFrame(() => fit(2));
         }
         const saving = keepSaving();
         setLater(() => saving.later);
@@ -52,7 +54,9 @@ export function App() {
         <Sidebar />
         <Stage onMoved={later} />
       </div>
+      <Editor />
       <Settle />
+      <Tips />
       {(wrong || gone || unread > 0) && (
         <div role="status" className="note">
           {wrong

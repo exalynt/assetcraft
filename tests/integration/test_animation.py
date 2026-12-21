@@ -6,7 +6,7 @@ import pytest
 from games import blocks, pixels, slides
 from PIL import Image
 
-SHEET = ".assetcraft/assets/painted/wave-sheet.webp"
+SHEET = ".assetcraft/drafts/painted/wave-sheet.webp"
 
 
 class TestOverlays:
@@ -25,13 +25,13 @@ class TestOverlays:
     def test_art_goes_along(self, robot, what, art, line):
         art.save(robot.root / "art.png")
         robot.run(f"overlay robot/{what} {line}")
-        sheet = pixels(robot.assets("robot") / f"slide-{what}-sheet.webp")
+        sheet = pixels(robot.draft_folder("robot") / f"slide-{what}-sheet.webp")
         left = [int(sheet[:, i * 64:i * 64 + 64, 3].any(0).argmax()) for i in range(6)]
         assert left == pytest.approx([24 + 2 * i for i in range(6)], abs=1)
 
     def test_a_point_is_followed(self, robot):
         robot.run("overlay robot/spark --point 33,49")
-        path = json.loads((robot.assets("robot") / "robot-spark.json").read_text())["slide"]
+        path = json.loads((robot.draft_folder("robot") / "robot-spark.json").read_text())["slide"]
         assert all(p["seen"] for p in path)
         assert [p["x"] for p in path] == pytest.approx([33 + 2 * i for i in range(6)], abs=1)
 
@@ -40,8 +40,8 @@ class TestOverlays:
         robot.run("overlay robot/badge --paint badge.png")
         robot.run("overlay robot/spark --point 33,49")
         robot.run("clean robot/spark --yes")
-        assert not (robot.assets("robot") / "robot-spark.json").exists()
-        assert (robot.assets("robot") / "slide-badge-sheet.webp").exists()
+        assert not (robot.draft_folder("robot") / "robot-spark.json").exists()
+        assert (robot.draft_folder("robot") / "slide-badge-sheet.webp").exists()
         assert "never published, so gone for good: overlay badge, animation slide" in robot.run("clean robot")
 
 

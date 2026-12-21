@@ -1,8 +1,8 @@
 import { Thumb } from "./Frames.tsx";
-import { KINDS, Line } from "./kinds.tsx";
-import { idAt, isEntry, isState, isWhole, nameOf } from "./layout.ts";
+import { Icon, Line, oneOf } from "./kinds.tsx";
+import { idAt, isEntry, isScene, isSet, isState, isWhole, kindOf, nameOf } from "./layout.ts";
 import { ObjectDetails } from "./ObjectDetails.tsx";
-import { useChosen } from "./scene.ts";
+import { pick, useChosen, useScene } from "./scene.ts";
 import { SceneDetails } from "./SceneDetails.tsx";
 import { StateDetails } from "./StateDetails.tsx";
 import { goTo, set, useCanvas } from "./store.ts";
@@ -16,7 +16,7 @@ function sizeOf({ item }: Entry) {
   return `${p.w}×${p.h}${p.steps.length ? `, ${p.steps.length} frames` : ""}`;
 }
 
-/* What's selected: one thing in full, what a scene is made of, or the colors that a few of them have. */
+/* What's selected, over the right side of the canvas: one thing in full, what a scene is made of, or the colors that a few of them have. */
 export function Details() {
   const selected = useCanvas((s) => s.selected);
   const all = useCanvas((s) => s.things);
@@ -24,12 +24,11 @@ export function Details() {
   const ids = new Set(selected.map(idAt));
   const picked = all.filter((e) => ids.has(e.id));
   const [one] = picked;
+  const dragging = useCanvas((s) => s.dragging);
   if (!picked.length) return null;
   return (
-    <section aria-label="Selected" className={`details${scene || isWhole(one) ? " inside" : ""}`}>
-      <button type="button" className="tool round shut" aria-label="Clear the selection" onClick={() => set({ selected: [] })}>
-        <Line name="close" size={18} />
-      </button>
+    <section aria-label="Selected" className={`details${scene || isWhole(one) ? " inside" : ""}${dragging ? " away" : ""}`}>
+      <Top one={picked.length === 1 ? one : null} />
       {picked.length > 1 ? (
         <Few picked={picked} />
       ) : isEntry(one) ? (
@@ -45,25 +44,56 @@ export function Details() {
   );
 }
 
+/* What kind of thing it is, with the way back from an object to the scene that it was picked in. */
+function Top({ one }: { one: Thing | null }) {
+  const game = useCanvas((s) => s.game!);
+  const inScene = useScene((s) => s.picked);
+  const from = one && isScene(one) && !isState(one.scene) && inScene ? one.scene : null;
+  const object = from && game.objects.find((o) => o.id === inScene!.object);
+  const kind = object ? (isSet(game, object) ? "set" : "object") : one && kindOf(one);
+  return (
+    <header>
+      {from && (
+        <button type="button" className="tool round" aria-label={`Back to ${from.name}`} data-tip={`Back to ${from.name}`} onClick={() => pick(null)}>
+          <Line name="back" size={18} />
+        </button>
+      )}
+      {kind && <Icon of={kind} size={18} />}
+      <span>
+        {kind && oneOf(kind)}
+        {from ? ` in ${from.name}` : one && isEntry(one) ? ` of ${one.object.name}` : ""}
+      </span>
+      <button type="button" className="tool round" aria-label="Close" data-tip="Close" onClick={() => set({ selected: [] })}>
+        <Line name="close" size={18} />
+      </button>
+    </header>
+  );
+}
+
 function One({ entry }: { entry: Entry }) {
   const { item, asset, object } = entry;
   const entries = useCanvas((s) => s.entries);
   const versions = entries.filter((e) => e.asset === asset);
+  const drafts = versions.filter((e) => e.item.draft).length;
   const n = item.colors.length;
   const fits = n - item.off.length;
   return (
     <>
       <h2>{item.name}</h2>
       <p className="facts">
-        {KINDS[asset.type].one} of {object.name}
-        <br />
         {sizeOf(entry)}, {item.draft ? "draft" : "published"}
       </p>
       {asset.description && <p>{asset.description}</p>}
       {versions.length > 1 && (
         <div role="group" aria-label="Versions" className="versions">
           {versions.map((e) => (
-            <button key={e.id} type="button" aria-pressed={e === entry} title={e.item.draft ? e.item.name : "The published one"} onClick={() => goTo([e.id])}>
+            <button
+              key={e.id}
+              type="button"
+              aria-pressed={e === entry}
+              data-tip={e.item.draft ? e.item.name : "The published one"}
+              onClick={() => goTo([e.id])}
+            >
               <Thumb entry={e} />
               {!e.item.draft && <Line name="check" size={13} />}
             </button>
@@ -76,19 +106,27 @@ function One({ entry }: { entry: Entry }) {
           {item.off.length ? `${fits || "None"} of its ${n} colors ${fits === 1 ? "is" : "are"} in the palette.` : "All of its colors are in the palette."}
         </p>
       )}
-      {asset.hasDrafts && (
-        <div className="settle">
-          {item.draft && (
-            <button type="button" className="do yes" onClick={() => set({ asking: { what: "publish", entry } })}>
-              <Line name="check" size={17} />
-              Publish
-            </button>
-          )}
-          <button type="button" className="do" onClick={() => set({ asking: { what: "throw-away", entry } })}>
-            Throw {versions.filter((e) => e.item.draft).length > 1 ? "drafts" : "draft"} away
+      <div className="settle">
+        {item.draft && (
+          <button type="button" className="do yes" onClick={() => set({ asking: { what: "publish", entry } })}>
+            <Line name="check" size={17} />
+            Publish
           </button>
-        </div>
-      )}
+        )}
+        {item.draft && drafts > 1 && asset.kind !== "overlay" && (
+          <button type="button" className="do" onClick={() => set({ asking: { what: "throw-away", entry, all: false } })}>
+            Throw this one away
+          </button>
+        )}
+        {asset.hasDrafts && (
+          <button type="button" className="do" onClick={() => set({ asking: { what: "throw-away", entry, all: true } })}>
+            Throw {drafts > 1 ? `all ${drafts} drafts` : "draft"} away
+          </button>
+        )}
+        <button type="button" className="do" onClick={() => set({ asking: { what: "delete", asset } })}>
+          Delete the asset
+        </button>
+      </div>
     </>
   );
 }
@@ -113,7 +151,7 @@ function Colors({ entry, name }: { entry: Entry; name?: string }) {
     <div className="colors">
       {name && <div>{name}</div>}
       {colors.map((c) => (
-        <span key={c} title={off.includes(c) ? `${c}, outside the palette` : c} className={off.includes(c) ? "off" : ""} style={{ background: c }} />
+        <span key={c} data-tip={off.includes(c) ? `${c}, outside the palette` : c} className={off.includes(c) ? "off" : ""} style={{ background: c }} />
       ))}
     </div>
   );

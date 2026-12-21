@@ -9,25 +9,25 @@ One sprite goes in, and one short animation comes out, in about 30 to 60 seconds
 
 ```bash
 # Run it in the project's repository.
-assetcraft animate make .assetcraft/assets/troll/troll.png --name troll/club --kind attack --facing left \
+assetcraft animate make .assetcraft/drafts/troll/troll.png --name troll/club --kind attack --facing left \
   --character "A big green troll with a wooden club in its right hand, brown trousers and bare feet" \
   --does "It swings the club up high behind its head, holds it there, then smashes it down on the ground in front of it, then straightens up"
 assetcraft animate again troll/club --does "..."            # a new clip, changing only what's given (--seed, --frames, --size and so on)
 assetcraft animate retime troll/club --drop 14              # the same clip, timed another way, in 2 seconds. Also --keep, --speed, --drawings, --auto
 assetcraft animate touchup troll/club                       # out to be fixed by hand, and back with --done
 assetcraft animate fx troll/club impacts/blunt-hit --at 13 --pos 26,116      # only when the user asks. --clear takes it off
-assetcraft publish troll/club --to ui/src/games/<id>/art/troll-club.webp       # only once it's approved: see assetcraft-publish
+assetcraft publish troll/club                     # only once it's approved: see assetcraft-publish
 assetcraft animate list
 assetcraft overlay troll/hat --attach hat.png --at 63,45     # only when the user asks: art that moves with all of its animations, without a GPU
-assetcraft sequence .assetcraft/assets/troll/drops-club.yaml            # only when the user asks: sprites, animations, effects and loose parts on one timeline
+assetcraft sequence .assetcraft/drafts/troll/drops-club.yaml            # only when the user asks: sprites, animations, effects and loose parts on one timeline
 ```
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other groups, and the object itself say about how things look, move and sound. Its `move` says how things move here, its `look` is the `--character`, and its `never` what to leave out. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Its `move` says how things move here, its `look` is the `--character`, and its `never` what to leave out. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## What the user wants
 
 - **One clip for each animation asked for, then change it as they say.** Never a batch of seeds to choose from: they want quick rounds, not a long wait. Asked for three movements, make them one after another and show each as it's done.
-- **Two files for each, and nothing else**: the animation, `.assetcraft/assets/<character>/<move>.webp`, and its sprite sheet, `<move>-sheet.webp`, with every drawing in order at 1x. Only that movement is in them: no background, no comparison side by side, no movements joined together. The script writes both, and a new version replaces them. The character's picture, sounds and voice are in the same folder, so use the name that `assetcraft list` has, and put nothing there the user didn't ask for. What it works with is in `~/.local/share/assetcraft/takes/<repo>/`, for you to read and not to show.
+- **Two files for each, and nothing else**: the animation, `.assetcraft/drafts/<character>/<move>.webp`, and its sprite sheet, `<move>-sheet.webp`, with every drawing in order at 1x. Only that movement is in them: no background, no comparison side by side, no movements joined together. The script writes both, and a new version replaces them. The character's picture, sounds and voice are in the same folder, so use the name that `assetcraft list` has, and put nothing there the user didn't ask for. What it works with is in `~/.local/share/assetcraft/takes/<repo>/`, for you to read and not to show.
 - **Effects and overlays only when they ask.** Picking one from `assetcraft-recommend`'s list is asking. An overlay adds two files for each movement, as below.
 - **Snappy rather than smooth**, with few drawings and long holds. Wan's own timing is too smooth for pixel art.
 - **Standard sizes and a true pixel look**, as below.
@@ -43,7 +43,7 @@ assetcraft sequence .assetcraft/assets/troll/drops-club.yaml            # only w
    - A few wrong pixels: `touchup`, as below.
    - A wrong movement: `again` with a clearer `--does`. Change the seed only when the words are already right. After two tries that fail the same way, show the user the best and say what's wrong.
 5. **Show it**: a link to the animation and one to its sheet, and a sentence on anything that still isn't right. You only see still frames, so the user judges the motion.
-6. **Into the project** once they approve: `assetcraft publish` writes the same sheet there, prints each frame's duration for `anims.create`, and keeps every drawing, so it can still be changed later. Never change a project's art before that.
+6. **Publish it** once they approve: `assetcraft publish` puts the same sheet where the project loads it, prints each frame's duration for `anims.create`, and keeps every drawing, so it can still be changed later. Never change a project's art before that.
 
 ## Asking for a movement
 
@@ -108,7 +108,7 @@ assetcraft overlay troll                                            # makes them
 
 ## When they like it, or it's finished
 
-`assetcraft-publish` has the rest: `assetcraft publish` puts the picked version in the project, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
+`assetcraft-publish` has the rest: `assetcraft publish` keeps the picked version, copies it to where the project loads it, deletes the others, and keeps what it's made from, so it can be changed whenever they like. Use that skill when the user likes a version, says it's good enough for now, or wants one dropped. Never copy a file into the project yourself, or delete versions by hand.
 
 ## Touching up
 
@@ -203,7 +203,7 @@ assetcraft parts cut dwarf.yaml --only lantern   # take just this off
 `assetcraft sequence` makes one animation and its sheet out of sprites, animations, effects, sheets the project has already and loose parts. Use it when things have to happen together or after each other: coins that fly out of a chest, a hat that falls off, a crate that breaks, a character that falls down and fades away. It needs no GPU, and takes a second or two.
 
 ```bash
-assetcraft sequence .assetcraft/assets/dwarf/drops-lantern.yaml   # writes .assetcraft/assets/<object>/<asset>.webp and <asset>-sheet.webp, for its name
+assetcraft sequence .assetcraft/drafts/dwarf/drops-lantern.yaml   # writes .assetcraft/drafts/<object>/<asset>.webp and <asset>-sheet.webp, for its name
 ```
 
 ```yaml

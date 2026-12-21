@@ -9,18 +9,18 @@ export function asset(object: string, name: string, type: AssetType, versions: s
     picture: { w: size, h: size, cols: frames || 1, rows: 1, steps: Array.from({ length: frames }, (_, i) => [i, 100]) },
   }));
   const hasDrafts = items.some((i) => i.draft);
-  const about = { kind: type, listed: true, hasDrafts, cues: [], description: "", to: null, inGame: versions.includes("published"), with: [], from: [] };
-  return { id, object, name, type, status: about.inGame ? "published" : hasDrafts ? "draft" : "not published", items, ...about };
+  const about = { kind: type, listed: true, hasDrafts, cues: [], description: "", to: null, with: [], from: [] };
+  return { id, object, name, type, status: versions.includes("published") ? "published" : hasDrafts ? "draft" : "not published", items, ...about };
 }
 
 export function game(assets: Asset[], more: Partial<Game> = {}): Game {
-  const object = (id: string, groups: string[]) => ({ id, name: id, collection: "bog", groups, palette: [] });
+  const object = (id: string, collections: string[]) => ({ id, name: id, collections, palette: [] });
   return {
-    ...{ name: "bog", stamp: "1", wrong: 0, states: [], scenes: [], collections: [{ id: "bog", name: "Bog" }], assets },
-    groups: [
-      { id: "swamp", name: "The swamp", kind: "level" },
-      { id: "mine", name: "The mine", kind: "level" },
-      { id: "enemies", name: "Enemies", kind: "role" },
+    ...{ name: "bog", stamp: "1", wrong: 0, states: [], scenes: [], assets },
+    collections: [
+      { id: "swamp", name: "The swamp" },
+      { id: "mine", name: "The mine" },
+      { id: "enemies", name: "Enemies" },
     ],
     objects: [object("toad", ["swamp", "mine", "enemies"]), object("imp", ["mine"]), object("menu", [])],
     ...more,
@@ -34,7 +34,7 @@ export const MENU = asset("menu", "button", "ui", ["b-s1.png", "b-s2.png"], 30);
 
 const nothing = { wrong: [], notes: [] };
 export const scene = (id: string, name: string, uses: string[], more: Partial<Scene> = {}): Scene => ({
-  ...{ ref: `scene:${id}`, id, name, description: "Mud everywhere.", collection: "bog", uses, newest: nothing, published: nothing },
+  ...{ ref: `scene:${id}`, id, name, description: "Mud everywhere.", uses, newest: nothing, published: nothing },
   ...more,
 });
 const placed = (a: Asset): Placed => ({ key: a.object, object: a.object, shows: a.id, state: null, at: [0, 0], flip: false, wears: {}, sound: false });

@@ -1,0 +1,68 @@
+{
+ "name": "wrecker/heavy",
+ "kind": "attack",
+ "size": 128,
+ "fine": 5,
+ "frames": 25,
+ "seed": 1,
+ "strong": true,
+ "pieces": false,
+ "drawings": 12,
+ "prompt": "Pixel art game sprite, crisp dark outlines, flat colors, plain flat grey background, fixed camera, full body in view. A hunched, bulky rust-red and dark gray scrapyard robot with one big round red eye, a small grille mouth, a three-pronged steel claw on its front arm, a thick back arm with a big fist, two short pipes on its shoulder and heavy iron legs, facing right. Fast, snappy game attack animation with strong exaggerated poses. It raises its claw arm up high above its head and holds it there, then smashes it straight down onto the ground in front of it on the right, then straightens up. The complete movement, from start to finish, happens within this one short shot of 25 frames, about 1.6 seconds: it starts at once, and it is back in its starting pose at the end. It keeps the same size and the same parts. No smoke, no fire, no sparks, no dust.",
+ "sprite": ".assetcraft/drafts/wrecker/wrecker-s2.png",
+ "character": "A hunched, bulky rust-red and dark gray scrapyard robot with one big round red eye, a small grille mouth, a three-pronged steel claw on its front arm, a thick back arm with a big fist, two short pipes on its shoulder and heavy iron legs",
+ "does": "It raises its claw arm up high above its head and holds it there, then smashes it straight down onto the ground in front of it on the right, then straightens up",
+ "facing": "right",
+ "effects": [],
+ "plan": [
+  [
+   0,
+   2
+  ],
+  [
+   3,
+   3
+  ],
+  [
+   4,
+   3
+  ],
+  [
+   7,
+   3
+  ],
+  [
+   9,
+   9
+  ],
+  [
+   11,
+   2
+  ],
+  [
+   13,
+   9
+  ],
+  [
+   14,
+   3
+  ],
+  [
+   16,
+   3
+  ],
+  [
+   17,
+   3
+  ],
+  [
+   18,
+   3
+  ],
+  [
+   24,
+   4
+  ]
+ ],
+ "drawn": 25
+}

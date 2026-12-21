@@ -152,6 +152,13 @@ def test_a_cue_of_a_state_is_its_first_pieces():
     assert [t["at"] for t in tracks(found, "hop") if t["owner"] == "frog"] == [300]
 
 
+def test_a_picture_in_a_scene_says_which_state_it_is_of():
+    playing = states(hopping=[HOP, {**SPLASH, "at": [32, 64]}], leaping=[HOP])
+    found = scene([{"toad": [{"play": "hopping"}, {"play": "leaping"}, {"play": "hop"}]}], states=playing)
+    assert [t.get("state") for t in tracks(found, "hop")] == ["hopping", "leaping", None]
+    assert all("state" not in t for t in tracks(found, "splash"))
+
+
 def test_a_state_is_not_something_to_add():
     assert "takes one asset" in scene([{"add": {"shows": "object:toad#hopping"}}], states=states(hopping=[HOP]))["wrong"][0]
 
@@ -165,3 +172,44 @@ def test_a_scene_uses_the_objects_that_its_states_have_pieces_of():
     doc = Doc(Path("pond.md"), "scene", {"objects": [TOAD], "script": [{"toad": {"play": "riding"}}]})
     riding = State("toad", "riding", "", [{"shows": "object:horse#trot"}, IDLE], [])
     assert objects_in(doc, {"toad/riding": riding}) == {"toad", "horse"} and objects_in(doc, {}) == {"toad"}
+
+
+# ---------------------------------------------------------------- moving its pieces
+
+def test_a_piece_can_come_so_long_before_a_cue_or_after_it_and_never_before_the_start():
+    for after, at in (("hop.land - 40", 260), ("hop.land + 40", 340), ("hop.land - 900", 0)):
+        assert comes(by_itself(HOP, {**CROAK, "after": after}), "croak") == [at]
+    assert "hop has no cue `land-40`" in by_itself(HOP, {**CROAK, "after": "hop.land-40"})["wrong"][0], "which a cue can be called"
+
+
+def tried(over, *pieces, stock=STOCK):
+    return alone(Path("/not/here"), states(it=list(pieces))["toad/it"], stock, states(it=list(pieces)), over=over)
+
+
+def test_what_is_tried_of_a_piece_is_shown_and_none_is_as_if_it_was_not_said():
+    pieces = HOP, {**CROAK, "after": 100, "volume": 0.5}, {**CROAK, "after": "hop.land"}, {**SPLASH, "at": [32, 64]}
+    found = tried({"croak": {"after": None, "volume": 0.2}, "croak:2": {"after": "hop.land - 100"}, "splash": {"at": [10, 20], "behind": True}}, *pieces)
+    assert [(s["at"], s["volume"]) for s in found["script"]["sounds"]] == [(0, 0.2), (200, 1)]
+    assert [(p["key"], p["comes"]) for p in found["pieces"]] == [("hop", 0), ("croak", 0), ("croak:2", 200), ("splash", 0)]
+    assert found["pieces"][3]["place"] == [10, 20] and [t["asset"].split("/")[1] for t in found["script"]["tracks"]] == ["splash", "hop"]
+
+
+def test_moving_a_cue_moves_all_that_waits_for_it():
+    hop = asset("toad", "jump", [100] * 4, cues={"land": 300}, numbers=[0, 2, 5, 9])
+    pieces = {"shows": "object:toad#jump"}, {**CROAK, "after": "jump.land"}, {**SPLASH, "after": "jump.land - 50"}
+    found = tried({"jump": {"cues": {"land": 5}}}, *pieces, stock=[*STOCK, hop])
+    assert (comes(found, "croak"), comes(found, "splash")) == ([200], [150]) and found["pieces"][0]["cues"] == {"land": 200}
+
+
+@pytest.mark.parametrize("over, says", [
+    ({"tail": {"at": [1, 2]}}, "has no piece tail. It has hop, croak"), ({"croak": {"volume": 5}}, "`volume` is from 0 to 1"),
+    ({"croak": {"shows": "object:toad#hop"}}, "shows isn't one of"), ({"hop": {"at": [1, 2]}}, "the first piece is what the others go by"),
+    ({"hop": {"cues": {"land": "soon"}}}, "the number of the frame"),
+])
+def test_what_cannot_be_tried_is_told(over, says):
+    assert says in tried(over, HOP, CROAK)["wrong"][0]
+
+
+def test_a_piece_says_where_it_is_in_the_first_ones_frame():
+    pieces = by_itself(HOP, {**SPLASH, "at": [40, 20]}, GLOW, {**GLOW, "follows": "belly", "after": 100}, CROAK)["pieces"]
+    assert [p.get("place") for p in pieces[1:]] == [[40, 20], [32, 64], [11, 20], None] and pieces[0]["starts"] == [0, 100, 200, 300]

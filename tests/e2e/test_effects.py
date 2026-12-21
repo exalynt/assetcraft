@@ -23,19 +23,19 @@ def frames(path):
 
 def test_a_preview_is_a_draft_that_git_leaves_out(game):
     game.run("effect preview impacts/blunt-hit --name robot/dust --fps 12")
-    assert (game.assets("robot") / "dust.webp").stat().st_size
-    assert game.states() == {"robot/dust": "draft"} and not game.changes(".assetcraft/assets")
+    assert (game.draft_folder("robot") / "dust.webp").stat().st_size
+    assert game.states() == {"robot/dust": "draft"} and game.changes() == ["?? .assetcraft/.gitignore"]
 
 
 def test_the_sheet_that_the_canvas_plays_is_the_one_the_game_gets(game):
     game.run("effect preview impacts/blunt-hit --name robot/dust --fps 12")
-    draft = pixels(game.assets("robot") / "dust-sheet.webp")
-    logged = json.loads(game.read(".assetcraft/assets/robot/prompts.jsonl").splitlines()[-1])["sheet"]
-    game.run("publish .assetcraft/assets/robot/dust.webp --to art/dust.webp")
+    draft = pixels(game.draft_folder("robot") / "dust-sheet.webp")
+    logged = json.loads(game.read(".assetcraft/drafts/robot/prompts.jsonl").splitlines()[-1])["sheet"]
+    game.run("publish .assetcraft/drafts/robot/dust.webp --to art/dust.webp")
     sheet = pixels(game.root / "art/dust.webp")
     seen = draft[..., 3] > 0  # a clear pixel can have any color
     assert (draft[..., 3] == sheet[..., 3]).all() and (draft[seen] == sheet[seen]).all()
-    kept = json.loads(game.read(".assetcraft/assets/robot/effect/dust/source.json"))
+    kept = json.loads(game.read(".assetcraft/sources/robot/effect/dust/source.json"))
     assert logged["ms"] == 83 and kept["recipe"][0]["sheet"] == logged
 
 
@@ -67,7 +67,7 @@ things:
   - {chips: robot.png, count: 5, at: [4, 8], until: 20, throw: {to: [0, 64], high: [4, 20]}}
 """)
         robot.said = robot.run("sequence drops.yaml")
-        robot.sheet = robot.assets("robot") / "drops-arm-sheet.webp"
+        robot.sheet = robot.draft_folder("robot") / "drops-arm-sheet.webp"
         return robot
 
     def test_it_says_what_happens(self, sequence):

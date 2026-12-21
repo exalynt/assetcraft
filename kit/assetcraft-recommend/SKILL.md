@@ -12,7 +12,7 @@ A description or a sprite goes in, and a numbered list of described assets comes
 /assetcraft-recommend a bog toad that swallows coins
 /assetcraft-recommend troll. He's slow, never runs, and needs two more attacks
 /assetcraft-recommend troll, fresh                   without how the project works now
-/assetcraft-recommend group:swamp                    a group, or the whole collection: what all of it shares, and still needs
+/assetcraft-recommend collection:swamp               a collection, or the whole project: what all of it shares, and still needs
 ```
 
 That's how it's asked for in an agent with slash commands. In another, the user says "use assetcraft-recommend for the troll", and it's the same.
@@ -22,7 +22,7 @@ That's how it's asked for in an agent with slash commands. In another, the user 
 ## What counts most
 
 1. **What the user says.** It wins over the project, without debate. "He never flies" takes flying off the list, with everything that goes with it, such as rockets and their sound.
-2. **Facts about the art**: the size of a pixel, frame sizes, the style, the colors, which way things face, and what's already made. Always look these up and keep to them, so that what's new fits in. The same goes for what its collection and its groups say.
+2. **Facts about the art**: the size of a pixel, frame sizes, the style, the colors, which way things face, and what's already made. Always look these up and keep to them, so that what's new fits in. The same goes for what the project and its collections say.
 3. **How the project works now**: how it moves, what it does, which moments have a sound. It's where ideas come from, and never a limit. A project in the making shows what's been built so far, not what's wanted.
    - Never leave an idea out because there's no code for it. Say `needs code` beside it.
    - Never call what the user asked for a mistake because the project does it differently.
@@ -30,13 +30,13 @@ That's how it's asked for in an agent with slash commands. In another, the user 
 
 With "fresh", "ignore the project" or the like, leave out the third. The second still counts, and so do the world it's set in and who it's for.
 
-## A whole group, or the whole project
+## A whole collection, or the whole project
 
-Asked about a group or a collection rather than one object, run `assetcraft show` with it, and look at all that's in it. If there isn't one yet, or it says little, draft it first as `assetcraft-organize` says. Then recommend as below: what all of it shares, such as music, ambience, backdrops, common sounds and effects, and which objects it still lacks, one line each. What it shares belongs to an object of its own, such as `swamp`. Each of the others gets a list of its own when its turn comes.
+Asked about a collection or the project rather than one object, run `assetcraft show collection:<id>` or `assetcraft show project`, and look at all that's in it. If there isn't one yet, or it says little, draft it first as `assetcraft-organize` says. Then recommend as below: what all of it shares, such as music, ambience, backdrops, common sounds and effects, and which objects it still lacks, one line each. What it shares belongs to an object of its own, such as `swamp`. Each of the others gets a list of its own when its turn comes.
 
 ## The steps
 
-1. **Run `assetcraft show <object>`.** It says what its collection, its groups and its own doc say it has to fit, and which of its assets are published, are drafts, or are neither. What's written there still holds. If the user wants to go on with what's written down and not published yet, go to "Making them".
+1. **Run `assetcraft show <object>`.** It says what the project, its collections and its own doc say it has to fit, and which of its assets are published, are drafts, or are neither. What's written there still holds. If the user wants to go on with what's written down and not published yet, go to "Making them".
 2. **Look at the sprite** with Read, enlarged if it's small. Get its real size from the file. Note the parts it really has, and which side each is on, so that no movement uses a head or a hand it doesn't have. If it's a sheet, work out the size of a frame from the project's code, and say what each row shows. Choose the frame to start animations from: standing, whole, nothing in front of it, and not in the middle of a movement the user doesn't want. Write it down as `--crop x,y,w,h`. With no sprite yet, drawing one is item 1, and there's no crop. Take its frame size, pixel size and the way it faces from the things most like it in the project, and say which.
 3. **Look at the project**, as far as it helps:
    - its README and design notes, for what the project is, who it's for and what it has to feel like
@@ -59,7 +59,7 @@ Go through what applies, and leave out what doesn't. Aim for about 12 items, and
 | A place | the background, what moves in it, weather, ambience, music, things to stand in it |
 | A title screen or a menu | a backdrop, in layers if it moves, the title, one button and one panel for all of it, a shine on the main one, music, sounds for hover, press and back, how it goes over into what comes next |
 | How it all comes together | a state for each thing that an object does, with its sound and its effect, and a scene or two once there's enough to show: a fight, an arrival, damage building up to the end, a screen as the player sees it |
-| A whole group or project | music for each kind of moment (title, playing, danger, shop, a win, a loss), ambience, backdrops, sounds and effects that all of it uses, what's missing from it |
+| A whole collection or project | music for each kind of moment (title, playing, danger, shop, a win, a loss), ambience, backdrops, sounds and effects that all of it uses, what's missing from it |
 
 - **Start from who it is.** A slow, heavy brute and a nervous thief don't get the same walk, hits or sounds. At least one idea should fit nothing else in the project.
 - **Think of each moment whole.** An attack is a movement, perhaps an effect, and a sound. Number them apart, so each can be picked, and say which belong together.
@@ -85,7 +85,7 @@ Write what the skill that makes it needs, so it can go straight into the command
 | Spoken lines | `assetcraft-sound-voices` | the voice, and the words |
 | Music | `assetcraft-sound-music` | where it plays, the style, the instruments, the mood, its tempo, its length, and whether it loops |
 
-What's in the project already and needs changing, rather than making, is changed from how it was published: see `assetcraft-publish`.
+What's in the project already and needs changing, rather than making, is changed from how it was published: see `assetcraft-publish`. When only where or when something comes on is off, the asset is fine: that's in its state, which `assetcraft-organize` tunes.
 
 Don't recommend what these can't do, or what isn't needed:
 
@@ -141,7 +141,7 @@ assetcraft: object
 id: toad
 name: Bog toad
 description: A fat, patient toad who sits still until coins come near.
-groups: [group:swamp]
+collections: [collection:swamp]
 look: A fat green bog toad with gold eyes, a pale belly and short webbed feet.
 sound: Wet, slow and heavy, all mud, skin and air. Never cute, no words.
 never: He never jumps. No sound for sitting still.
@@ -159,7 +159,7 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 ```
 
 - **`look`** is the `--character` for every animation, in the same words each time.
-- **`never`** has what the user ruled out for good, in their words, so it isn't suggested again. What they say about the whole project or a whole level goes in its collection or its group.
+- **`never`** has what the user ruled out for good, in their words, so it isn't suggested again. What they say about the whole project or a whole level goes in the project's doc or the collection's.
 - **`assets`** has what they picked, in the order to make it. Give each a name of its own. Leave out what they didn't pick. Change a description when they change their mind, and take out what they drop.
 - Run `assetcraft validate` after it. `assetcraft list --status "not published"` has what's left. If others work on the project too, somebody may have drafts of those: ask the user before making one.
 
@@ -173,4 +173,4 @@ Use the skill in the table for each item, and follow it: this one only says what
 4. **Sounds** don't wait for anything, so make them while the user looks at something else, but never two jobs at once. Two or three versions of each.
 5. **See it together**: once there are a few, suggest `assetcraft canvas`, which shows the user all of it beside what the project has. `assetcraft-publish` says how to open it. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer to put them together as a state of the object, with `assetcraft-organize`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries. For several objects together, offer a scene, with `assetcraft-scenes`.
 
-Check `assetcraft status` before the first one. Nothing goes into the project before they approve it, with `assetcraft-publish`, and none of the code marked `needs code` gets written, until the user says so.
+Check `assetcraft status` before the first one. Nothing is published before they approve it, with `assetcraft-publish`, and none of the code marked `needs code` gets written, until the user says so.

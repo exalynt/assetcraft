@@ -4,9 +4,7 @@ import shutil
 import pytest
 from games import blocks, same, slides
 
-from assetcraft.shared.files import KINDS
-
-CODE = ".assetcraft/assets/slime/burst.js"
+CODE = ".assetcraft/drafts/slime/burst.js"
 
 
 class TestWritingOne:
@@ -23,7 +21,7 @@ class TestWritingOne:
 
     def test_it_cannot_see_the_users_variables_or_files(self, game):
         game.run("effect new slime/spy")
-        code = ".assetcraft/assets/slime/spy.js"
+        code = ".assetcraft/drafts/slime/spy.js"
         game.write(code, 'import { readFileSync } from "node:fs"; let seen = Object.keys(process.env).length;\n'
                          'try { readFileSync("/etc/hostname"); seen = "a file"; } catch {}\nthrow new Error("it saw " + seen);\n' + game.read(code))
         assert "it saw 0" in game.refuses("effect preview slime/spy.js --name slime/spy")
@@ -39,11 +37,11 @@ def made(new_game):
     game.run("effect new slime/burst")
     game.run("effect preview slime/burst.js --name slime/burst --fps 12")
     game.run("animate fx slime/hop slime/burst.js --at 2 --pos 32,60")
-    game.write(".assetcraft/assets/slime/drops.yaml",
+    game.write(".assetcraft/drafts/slime/drops.yaml",
                "{name: slime/drops, things: [{sprite: ../../../slime.png, until: 12, throw: {to: 40, high: 8}, lands: slime/burst.js}]}\n")
-    game.run("sequence .assetcraft/assets/slime/drops.yaml")
+    game.run("sequence .assetcraft/drafts/slime/drops.yaml")
     game.run("effect sheet slime/burst.js -o picked.webp --fps 12")
-    shutil.copy(game.assets("slime") / "hop.webp", game.root / "hop.webp")
+    shutil.copy(game.draft_folder("slime") / "hop.webp", game.root / "hop.webp")
     game.replace(CODE, r"burst\(14", "burst(40")
     return game
 
@@ -52,10 +50,10 @@ def made(new_game):
 def published(made, tmp_path_factory):
     """All three published, the changed code thrown away, and committed."""
     game = made.copy(tmp_path_factory.mktemp("published"))
-    game.run("sequence .assetcraft/assets/slime/drops.yaml")
+    game.run("sequence .assetcraft/drafts/slime/drops.yaml")
     game.run("publish slime/hop --to art/hop.webp")
     game.run("publish slime/drops --to art/drops.webp")
-    game.run("publish .assetcraft/assets/slime/burst.webp --to art/burst.webp")
+    game.run("publish .assetcraft/drafts/slime/burst.webp --to art/burst.webp")
     game.run("clean slime --yes")
     game.commit()
     return game
@@ -67,7 +65,7 @@ def test_a_scene_from_before_the_code_changed_is_refused(made, tmp_path):
 
 def test_the_one_that_was_picked_is_published_and_not_the_changed_one(made, tmp_path):
     game = made.copy(tmp_path)
-    game.run("publish .assetcraft/assets/slime/burst.webp --to art/burst.webp")
+    game.run("publish .assetcraft/drafts/slime/burst.webp --to art/burst.webp")
     assert same(game.root / "art/burst.webp", game.root / "picked.webp")
     # The changed code is the start of another, so it's still there.
     assert game.states()["slime/burst"] == "published" and (game.root / CODE).exists()
@@ -78,11 +76,11 @@ def test_the_one_that_was_picked_is_published_and_not_the_changed_one(made, tmp_
 def test_an_animation_keeps_the_code_it_was_made_with(made, tmp_path):
     game = made.copy(tmp_path)
     assert "note: slime/burst.js has changed" in game.run("animate retime slime/hop --speed 1")
-    assert same(game.assets("slime") / "hop.webp", game.root / "hop.webp")
+    assert same(game.draft_folder("slime") / "hop.webp", game.root / "hop.webp")
 
 
 def test_nothing_of_this_computer_is_kept(published):
-    files = [p for p in published.assets("slime").rglob("*") if p.is_file()]
+    files = [p for p in published.sources("slime").rglob("*") if p.is_file()]
     assert files and not published.drafts()
     assert not [p for p in files if str(published.home.parent).encode() in p.read_bytes()]
     assert not (published.data / "takes" / "game" / "slime").exists()
@@ -98,7 +96,7 @@ def test_with_the_changed_code_thrown_away_the_published_one_is_used(published, 
 def test_each_is_the_same_again_from_what_git_has(published, tmp_path):
     game = published.elsewhere(tmp_path)
     game.run("animate retime slime/hop --speed 1")
-    assert same(game.assets("slime") / "hop.webp", game.root / "hop.webp")
+    assert same(game.draft_folder("slime") / "hop.webp", game.root / "hop.webp")
     game.run("publish slime/hop")
     game.run("sequence slime/drops")
     game.run("publish slime/drops")
@@ -119,11 +117,11 @@ def test_under_another_name_it_is_all_still_the_same(published, tmp_path):
     home = game.root / ".assetcraft"
     assert not [p for p in home.rglob("*") if p.suffix in (".json", ".jsonl", ".yaml") and "slime/" in p.read_text()]
     game.run("animate retime blob/hop --speed 1")
-    assert same(game.assets("blob") / "hop.webp", game.root / "hop.webp")
+    assert same(game.draft_folder("blob") / "hop.webp", game.root / "hop.webp")
     game.run("publish blob/hop")
     game.run("sequence blob/drops")
     game.run("publish blob/drops")
     game.run("publish blob/burst")
-    assert not game.changes("art") and not game.drafts() and not game.assets("slime").exists()
-    assert {p.name for p in game.assets("blob").iterdir()} <= set(KINDS)
+    assert not game.changes("art") and not game.drafts() and not game.sources("slime").exists()
+    assert game.files("published") == ["blob/burst.webp", "blob/drops.webp", "blob/hop.webp"]
     assert "own: blob/burst.js" in game.run("effect list burst")

@@ -1,0 +1,9 @@
+{
+ "name": "wrecker/jump",
+ "kind": "animation",
+ "published": "2026-12-21",
+ "from": "jump",
+ "finished": {
+  ".assetcraft/published/wrecker/jump.webp": "a1e240cea322bef331e81d80b21468dcb509802a"
+ }
+}

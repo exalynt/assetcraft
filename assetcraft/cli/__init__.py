@@ -25,8 +25,10 @@ OWN = {
     "loop": "make music or ambience repeat without a gap",
     "level": "say how loud sounds are, or make a copy louder or quieter",
     "canvas": "see all of the project's assets beside each other, in the browser",
-    "publish": "put a finished one in the project, and clear its other versions away",
+    "publish": "settle on a version of an asset, and clear the others away",
+    "export": "copy what's published to where the project loads it",
     "clean": "throw drafts away, and clear what ComfyUI keeps",
+    "delete": "take an asset out of the project for good",
 }
 
 

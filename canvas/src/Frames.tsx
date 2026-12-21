@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 import { fileUrl } from "./api.ts";
+import { Crop } from "./Crop.tsx";
 import { KINDS } from "./kinds.tsx";
-import type { Entry, Picture } from "./types.ts";
+import { trackOf } from "./player.ts";
+import type { Entry, Picture, Track } from "./types.ts";
 
 const share = (i: number, n: number) => (n > 1 ? (i / (n - 1)) * 100 : 0);
 
@@ -17,50 +19,34 @@ function keyframes(p: Picture, at: (frame: number) => Keyframe): { frames: Keyfr
   return { frames: [...frames, { ...at(p.steps.at(-1)![0]), offset: 1 }], duration };
 }
 
-/* Plays it on this element. All of them count from the same moment, so a sprite and its sheet are always at the same frame. */
-function usePlay(picture: Picture, at: (p: Picture, frame: number) => Keyframe, still = false) {
+/* Plays it on this element. All of them count from the same moment, so the same thing twice is always at the same frame. */
+function usePlay(picture: Picture, at: (p: Picture, frame: number) => Keyframe) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (still || picture.steps.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (picture.steps.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const { frames, duration } = keyframes(picture, (frame) => at(picture, frame));
     const playing = ref.current!.animate(frames, { duration, iterations: Infinity });
     playing.startTime = 0;
     return () => playing.cancel();
-  }, [picture, at, still]);
+  }, [picture, at]);
   return ref;
 }
 
 const backAt = (p: Picture, frame: number): Keyframe => ({
   backgroundPosition: `${share(frame % p.cols, p.cols)}% ${share(Math.floor(frame / p.cols), p.rows)}%`,
 });
-const cellAt = (p: Picture, frame: number): Keyframe => ({ transform: `translate(${(frame % p.cols) * 100}%, ${Math.floor(frame / p.cols) * 100}%)` });
 
-/* One thing as it moves in the game, or its first frame when it's still. It fills whatever it's in. */
-export function Frames({ entry, still }: { entry: Entry; still?: boolean }) {
+/* One thing as it moves in the game. It fills whatever it's in. */
+export function Frames({ entry }: { entry: Entry }) {
   const p = entry.item.picture!;
-  const ref = usePlay(p, backAt, still);
-  // An effect starts from nothing, so a still of it is from its middle.
-  const first = p.steps[still && entry.asset.type === "effect" ? Math.floor(p.steps.length / 3) : 0]?.[0] ?? 0;
+  const ref = usePlay(p, backAt);
+  const first = p.steps[0]?.[0] ?? 0;
   const style = {
     backgroundImage: `url("${fileUrl(entry.item)}")`,
     backgroundSize: `${p.cols * 100}% ${p.rows * 100}%`,
     ...backAt(p, first),
   } as CSSProperties;
   return <div ref={ref} className="px fill" style={style} />;
-}
-
-/* Its whole sheet, with the frame that's shown right now lit. */
-export function SpriteSheet({ entry }: { entry: Entry }) {
-  const p = entry.item.picture!;
-  const ref = usePlay(p, cellAt);
-  const grid = { "--cell-w": `${entry.w}px`, "--cell-h": `${entry.h}px` } as CSSProperties;
-  return (
-    <>
-      <div ref={ref} className="cell" style={{ width: entry.w, height: entry.h }} />
-      <div className="px fill" style={{ backgroundImage: `url("${fileUrl(entry.item)}")`, backgroundSize: "100% 100%" }} />
-      <div className="grid fill" style={grid} />
-    </>
-  );
 }
 
 /* A sound's waveform, from its middle up and down. */
@@ -75,16 +61,21 @@ export function Wave({ entry }: { entry: Entry }) {
 
 /* A small still of it, for wherever it's listed. */
 export function Thumb({ entry, size = 30 }: { entry: Entry; size?: number }) {
-  if (entry.item.sound)
+  const { item, asset } = entry;
+  const tracks = useMemo(() => (item.picture ? [stillOf(entry)] : []), [entry, item]);
+  if (item.sound)
     return (
-      <span className="heard" style={{ "--color": KINDS[entry.asset.type].color } as CSSProperties}>
+      <span className="heard" style={{ "--color": KINDS[asset.type].color } as CSSProperties}>
         <Wave entry={entry} />
       </span>
     );
-  const k = Math.min(1, size / Math.max(entry.w, entry.h));
-  return (
-    <span className={`frame${k < 1 ? " shrunk" : ""}`} style={{ width: Math.round(entry.w * k), height: Math.round(entry.h * k) }}>
-      <Frames entry={entry} still />
-    </span>
-  );
+  return <Crop tracks={tracks} t={0} of={asset.id} whole={[item.picture!.w, item.picture!.h]} size={size} />;
 }
+
+/* An effect starts from nothing, so a still of it is from its middle. */
+const stillAt = (entry: Entry) => {
+  const { steps } = entry.item.picture!;
+  return steps[entry.asset.type === "effect" ? Math.floor(steps.length / 3) : 0]?.[0] ?? 0;
+};
+
+const stillOf = (entry: Entry): Track => ({ ...trackOf(entry), every: null, steps: [[stillAt(entry), 1]] });

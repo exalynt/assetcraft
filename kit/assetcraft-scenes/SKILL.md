@@ -73,7 +73,7 @@ A list of steps, one after the other. **Everything in a step starts together**, 
 | `to: [240, 226], ms: 1600` | Goes there in that time. With `play: walking`, it walks there |
 | `at: [240, 226]` | Is there at once |
 | `flip: true`, `wears: {damage: 2}` | As above, from now on |
-| `after: 400`, `after: toad.hit` | Starts that many ms later, or when that cue comes |
+| `after: 400`, `after: toad.hit` | Starts that many ms later, or when that cue comes. `toad.hit - 40` is 40 ms before it, and `toad.hit + 40` after |
 | A list of them | A queue: one after the other, while others in the same step do something else |
 
 A loop or a still picture goes on forever, and so does a state that starts with one, so say for how many `ms`.
@@ -122,7 +122,9 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 
 ## What the user can do there
 
-A scene goes on the canvas like everything else, at the same size, so it can be seen beside its assets, and expands to the objects in it. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Published*, only what's published. They can click anything in it to see all that it's made of, try another of its states or assets, or another stage of damage, in its place, hear its sounds, and go from there to any of it on the canvas.
+A scene goes on the canvas like everything else, at the same size, so it can be seen beside its assets, and branches out to the objects in it. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Published*, only what's published. They can click anything in it to see all that it's made of, try another of its states or assets, or another stage of damage, in its place, hear its sounds, and go from there to any of it on the canvas.
+
+A double-click opens it in the editor, with what each object does, the effects and the sounds by the seconds. When something happens is only looked at there, so that's still yours to write in the script. From there they can open a state, and change when, where and how loud its effects and sounds come on, for every scene that has it.
 
 While it's stopped, they can drag things in it, and **Save place writes where they stand in the scene's file**. So read that file again before you change it, and leave their places as they are. What they only try isn't written anywhere: when they say "keep that one", you write it.
 
@@ -131,10 +133,11 @@ While it's stopped, they can drag things in it, and **Save place writes where th
 | They say | Change |
 | --- | --- |
 | "He stands too high", "move him left" | `assetcraft scene place`, for where he starts. The `to` of the steps after that, in the file |
-| "The hit comes too late" | Its cue, if that's the wrong frame. Otherwise `after`, in the object's state or here, wherever the hit is |
+| "The hit comes too late" | Its cue, if that's the wrong frame. Otherwise `after`, such as `toad.hit - 40`, here or in the object's state, wherever the hit is. For a state, `assetcraft scene tune` writes both |
 | "His punch is too slow" | The animation, for every scene and the project: `assetcraft animate retime` |
 | "He slides on the ice" | `ms` of his walk: a step of the animation has to cover about as much as the ground he makes |
 | "The blast is too quiet" | Its `volume`, in the object's state or here. The project has volumes of its own, which a scene doesn't set |
+| "Now make it work like this in the game" | The project's code, from each object's state: `assetcraft-organize` says how. Who does what, and when, is the game's to decide, and not the script's |
 | "I like that" about an asset | Publish the asset, with `assetcraft-publish`. A scene has nothing to publish |
 
 It's committed with the project, as the other docs are. Don't commit it unless the user asks.

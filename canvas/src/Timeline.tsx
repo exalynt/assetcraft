@@ -1,0 +1,95 @@
+/* What the editor has under the picture, the same for a scene and a state: lines with what comes on in them, and the moment that's shown over all of it. */
+import { createContext, useContext, useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { Icon } from "./kinds.tsx";
+import { sight } from "./lanes.ts";
+import type { Kind } from "./layout.ts";
+import { useScene } from "./scene.ts";
+import { useRoom } from "./Viewer.tsx";
+
+export const NAMES = 132; // screen pixels at the left, for what each line is called. As in style.css
+const SIDES = 28; // and what's free at both sides of it all
+const Scroller = createContext<RefObject<HTMLDivElement | null>>({ current: null });
+
+/* `long` is how wide the lines are, given the room there is. `at` is how far along the moment is that's shown. */
+type TimelineProps = { label: string; long: (room: number) => number; at: (t: number, long: number) => number; children: (room: number) => ReactNode };
+
+export function Timeline({ label, long, at, children }: TimelineProps) {
+  const [ref, [wide]] = useRoom<HTMLDivElement>();
+  const room = Math.max(0, wide - NAMES - SIDES);
+  return (
+    <div ref={ref} className="timeline" role="group" aria-label={label}>
+      <Scroller value={ref}>
+        {room > 0 && (
+          <div className="lines" style={{ width: NAMES + long(room) + SIDES }}>
+            {children(room)}
+            <Head at={(t) => at(t, long(room))} room={room} />
+          </div>
+        )}
+      </Scroller>
+    </div>
+  );
+}
+
+/* The line over all of it. While it plays, it takes what's in sight along once it would leave it, and nothing moves when it all fits. */
+function Head({ at, room }: { at: (t: number) => number; room: number }) {
+  const scroller = useContext(Scroller);
+  const x = useScene((s) => Math.round(at(s.t ?? 0)));
+  const playing = useScene((s) => s.playing);
+  const holds = useRef<number | null>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const { left, hold } = sight(x, el.scrollLeft, room, playing ? holds.current : null);
+    holds.current = playing ? hold : null;
+    if (left !== el.scrollLeft) el.scrollTo({ left });
+  }, [x, playing, room, scroller]);
+  return <i aria-hidden="true" className="now" style={{ left: NAMES + x }} />;
+}
+
+export function Row({ name, kind, high, children }: { name?: string; kind?: Kind; high: number; children: ReactNode }) {
+  return (
+    <div className="line-of" style={{ height: high }}>
+      <div className="who">
+        {kind && <Icon of={kind} size={17} />}
+        <span className="name" data-tip={name}>
+          {name}
+        </span>
+      </div>
+      <div className="lane">{children}</div>
+    </div>
+  );
+}
+
+type Grabbed = { x: number; by: number };
+
+/* Dragging something sideways by whole columns. `by` is how many it's away by now, and `done` is only called when it's any. A click is `clicked`. */
+export function useSlide(wide: number, done: (by: number) => void, clicked: () => void, can: boolean) {
+  const from = useRef<Grabbed | null>(null);
+  const [by, setBy] = useState(0);
+  const end = (go: boolean) => {
+    const g = from.current;
+    from.current = null;
+    setBy(0);
+    if (!g || !go) return;
+    if (g.by) done(g.by);
+    else clicked();
+  };
+  return {
+    by,
+    grab: {
+      onPointerDown: (e: PointerEvent) => {
+        if (e.button) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        from.current = { x: e.clientX, by: 0 };
+      },
+      onPointerMove: (e: PointerEvent) => {
+        const g = from.current;
+        if (!g || !can) return;
+        g.by = Math.round((e.clientX - g.x) / wide);
+        setBy(g.by);
+      },
+      onPointerUp: () => end(true),
+      onPointerCancel: () => end(false),
+    },
+  };
+}

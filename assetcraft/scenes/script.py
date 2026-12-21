@@ -5,6 +5,7 @@ from ..shared.docs import ID
 
 ASSET = re.compile(r"object:([a-z0-9-]+)(?:#([a-z0-9-]+))?")  # without an asset or a state of its own, it's the object's first state
 CUE = re.compile(r"([a-z0-9-]+)\.([a-z0-9-]+)")
+AFTER = re.compile(CUE.pattern + r"(?: ([+-]) (\d+))?")  # and so many ms after it, or before. With spaces, since a cue can be called hit-2
 LARGEST = 1920  # pixels of the game's own, across or down
 LONGEST = 120_000  # ms that one thing in a script can take
 ADD, WAIT = "add", "wait"  # what a step has beside the objects in it
@@ -17,6 +18,12 @@ ADDED = {"shows", "at", "to", "follows", "behind", "ms", "after", "flip", "stay"
 def id_of(placed):
     """What the script calls it: an ID of its own, or its object's."""
     return placed.get("id") or ASSET.fullmatch(placed["shows"])[1]
+
+
+def waited_for(after):
+    """What an `after` such as `toad.hit - 40` waits for: whose cue, which, and how many ms from it."""
+    who, cue, sign, ms = AFTER.fullmatch(after).groups()
+    return who, cue, int(f"{sign or '+'}{ms or 0}")
 
 
 def as_list(value):
@@ -87,8 +94,8 @@ KINDS = {
     "repeat": (lambda v: isinstance(v, bool), "is true or false"),
     "ms": (lambda v: number(v) and 0 < v <= LONGEST, f"is how many milliseconds, up to {LONGEST}"),
     "wait": (lambda v: number(v) and 0 < v <= LONGEST, f"is how many milliseconds, up to {LONGEST}"),
-    "after": (lambda v: number(v) and 0 <= v <= LONGEST or isinstance(v, str) and CUE.fullmatch(v),
-              "is milliseconds, or an object's cue, such as toad.hit"),
+    "after": (lambda v: number(v) and 0 <= v <= LONGEST or isinstance(v, str) and AFTER.fullmatch(v),
+              "is milliseconds, or an object's cue, such as toad.hit, or toad.hit - 40 for 40 ms before it"),
     "wears": (versions, "has an overlay's ID and which version of it, from 1, or 0 for none, such as {damage: 2}"),
     "follows": (lambda v: isinstance(v, str) and (ID.fullmatch(v) or CUE.fullmatch(v)),
                 "is an object in the scene, or a spot on it, such as toad or toad.belly"),

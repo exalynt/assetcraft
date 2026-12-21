@@ -1,8 +1,11 @@
 /* What a state of an object is put together from, and the scenes that the object is in. */
-import { KindIcon, Line } from "./kinds.tsx";
+import { GoOrAdd } from "./Buttons.tsx";
+import { Icon, Line, NOTHING } from "./kinds.tsx";
 import { pickAsset, usePlayed, useScene } from "./scene.ts";
 import { Pic } from "./SceneDetails.tsx";
-import { goToScene, play, showOnBoard, useCanvas } from "./store.ts";
+import { PublishReady } from "./PublishReady.tsx";
+import { SeenIn } from "./SeenIn.tsx";
+import { play, useCanvas } from "./store.ts";
 import type { State } from "./types.ts";
 
 /* When a piece comes on and where it goes, as its doc says. */
@@ -55,45 +58,24 @@ export function StateDetails({ state }: { state: State }) {
                 type="button"
                 className="row on"
                 disabled={!asset || !entry}
-                title={!entry ? "Still to be made" : sound ? (playing === entry.id ? "Stop" : "Hear it") : "Show which one it is"}
+                data-tip={!entry ? NOTHING : sound ? (playing === entry.id ? "Stop" : "Hear it") : "Show which one it is"}
                 onClick={() => (sound ? play(entry!) : pickAsset(state.object, asset!.id))}
               >
+                {asset && <Icon of={asset.type} size={18} />}
                 <Pic asset={asset} />
                 <span className="name">
                   {name}
                   {more && <small>{more}</small>}
                 </span>
                 {sound && <Line name={playing === entry.id ? "pause" : "play"} size={17} />}
-                {asset && <KindIcon type={asset.type} size={17} />}
               </button>
-              {asset && entry && (
-                <button
-                  type="button"
-                  className="tool round"
-                  aria-label={`Show ${name} on the canvas`}
-                  title="Show it on the canvas"
-                  onClick={() => showOnBoard(asset)}
-                >
-                  <Line name="goto" size={18} />
-                </button>
-              )}
+              {asset && <GoOrAdd base={asset.id} name={name} />}
             </div>
           );
         })}
       </div>
-      {seen.length > 0 && (
-        <>
-          <h3>Scenes with {object.name}</h3>
-          <div className="also">
-            {seen.map((s) => (
-              <button key={s.ref} type="button" className="do" onClick={() => goToScene(s.ref)}>
-                <Line name="scene" size={17} />
-                {s.name}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      <PublishReady id={state.ref} name={state.name} />
+      <SeenIn title={`Scenes with ${object.name}`} scenes={seen} />
       {played && played.notes.length > 0 && (
         <ul className="notes">
           {played.notes.map((n) => (

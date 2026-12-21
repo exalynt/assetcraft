@@ -15,10 +15,12 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from ..project.delete import plan, told
+from ..project.ready import what_is_ready
 from ..scenes.pictures import FILE, place_of
 from ..scenes.scene import the_scene, the_state
 from ..scenes.states import all_states
-from ..scenes.timeline import MODES, played
+from ..scenes.timeline import MODES, alone, played
 from ..shared.docs import read
 from ..shared.files import HOME, repo
 from .game import game_of, stamp_of
@@ -135,6 +137,10 @@ def handler(canvas, hosts):
                 return self.answer({"ok": True})
             if self.path in ("/api/scene", "/api/place"):
                 return self.scene(body)
+            if self.path in ("/api/state", "/api/tune"):
+                return self.state(body)
+            if self.path in ("/api/ready", "/api/publish-ready"):
+                return self.ready(body)
             game, _ = canvas.now()
             asset = next((a for a in game["assets"] if a["id"] == body.get("asset")), None)
             if not asset:
@@ -143,10 +149,51 @@ def handler(canvas, hosts):
                 item = next((i for i in asset["items"] if i["id"] == body.get("item") and i["draft"]), None)
                 if not item:
                     return self.refuse(404, "That version isn't there anymore.")
-                return self.answer(canvas.run("publish", item["pick"], "--kind", asset["kind"], "--to", str(body.get("to") or asset["to"])))
+                return self.answer(canvas.run("publish", item["pick"], "--kind", asset["kind"]))
+            if self.path == "/api/throw-away" and asset["hasDrafts"] and body.get("item"):
+                item = next((i for i in asset["items"] if i["id"] == body["item"] and i["draft"]), None)
+                if not item or item["pick"] == f"{asset['object']}/{asset['name']}":
+                    return self.refuse(404, "That version isn't there anymore.")
+                return self.answer(canvas.run("clean", item["pick"], "--yes"))
             if self.path == "/api/throw-away" and asset["hasDrafts"]:
                 return self.answer(canvas.run("clean", f"{asset['object']}/{asset['name']}", "--kind", asset["kind"], "--yes"))
+            if self.path in ("/api/would-delete", "/api/delete"):
+                name, kind = f"{asset['object']}/{asset['name']}", asset["kind"]
+                if self.path == "/api/delete":
+                    return self.answer(canvas.run("delete", name, *(["--kind", kind] if kind else []), "--yes"))
+                try:
+                    found = plan(canvas.root, name, kind)
+                except SystemExit as e:
+                    return self.answer({"ok": False, "said": str(e.code)})
+                return self.answer({"ok": True, "uses": found["uses"], "goes": list(told(canvas.root, found))})
             self.refuse(404, "There's nothing like that to do.")
+
+        def ready(self, body):
+            """What an object or a state has that can be published without choosing, or all of that published."""
+            what, game = str(body.get("what")), canvas.now()[0]
+            if what not in [f"object:{o['id']}" for o in game["objects"]] + [s["ref"] for s in game["states"]]:
+                return self.refuse(404, "That isn't there anymore.")
+            if self.path == "/api/publish-ready":
+                return self.answer(canvas.run("publish", what, "--ready"))
+            try:
+                ready, choose, left = what_is_ready(canvas.root, what)
+            except SystemExit as e:
+                return self.answer({"ok": False, "said": str(e.code)})
+            self.answer({"ok": True, "ready": [x.name for x, _ in ready], "choose": [x.name for x, _ in choose], "left": [x.name for x in left]})
+
+        def state(self, body):
+            """Plays a state with what's being tried in it, or writes that in its object's doc."""
+            ref, over, game = body.get("state"), body.get("over"), canvas.now()[0]
+            if ref not in [s["ref"] for s in game["states"]]:
+                return self.refuse(404, "That state isn't there anymore.")
+            if not isinstance(over, dict) or not all(isinstance(what, dict) for what in over.values()):
+                return self.refuse(400, "It needs what's tried in it.")
+            if self.path == "/api/tune":
+                return self.answer(canvas.run("scene", "tune", "--", ref, *settings_of(over)))
+            if body.get("mode") not in MODES:
+                return self.refuse(400, "It needs what's tried in it.")
+            docs = read(canvas.root)
+            self.answer(alone(canvas.root, the_state(docs, ref), game["assets"], all_states(docs), body["mode"], over=over))
 
         def scene(self, body):
             """Plays a scene with what's being tried in it, or writes where things stand in it."""
@@ -179,6 +226,17 @@ def handler(canvas, hosts):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = os.name != "nt"  # on Windows that would share a port that's taken
+
+
+def settings_of(over):
+    """What's tried in a state, as `assetcraft scene tune` takes it."""
+    for key, what in over.items():
+        for field, value in what.items():
+            if field == "cues" and isinstance(value, dict):
+                yield from (f"{key}.cues.{cue}={n}" for cue, n in value.items())
+            else:
+                said = "" if value is None else ",".join(map(str, value)) if isinstance(value, list) else str(value)
+                yield f"{key}.{field}={said.lower() if isinstance(value, bool) else said}"
 
 
 def running(root, port):

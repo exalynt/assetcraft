@@ -2,6 +2,7 @@
 import json
 
 import pytest
+from games import NOWHERE
 from stand_ins import SomethingElse
 
 
@@ -27,7 +28,7 @@ class TestConnect:
         assert connected.run("connect") == (f"ComfyUI is looked for at http://{comfyui.address}, from assetcraft connect\n"
                                             "ComfyUI 1.2.3 answers there\n")
 
-    @pytest.mark.parametrize("wrong", ["ftp://somewhere", "host:port", "127.0.0.1:9"])
+    @pytest.mark.parametrize("wrong", ["ftp://somewhere", "host:port", NOWHERE])
     def test_what_is_not_there_is_not_kept(self, connected, wrong):
         before = connected.saved.read_text()
         connected.refuses(f"connect {wrong}")

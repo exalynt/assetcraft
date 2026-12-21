@@ -1,0 +1,47 @@
+{
+ "name": "arena/rain-near",
+ "kind": "effect",
+ "published": "2026-12-21",
+ "from": "rain-near",
+ "finished": {
+  ".assetcraft/published/arena/rain-near.webp": "b9ac0013ccc289cca85cee46181661b47a4e273b"
+ },
+ "file": "rain-near.webp",
+ "recipe": [
+  {
+   "kind": "effect",
+   "what": "rain-near",
+   "file": "rain-near.webp",
+   "effect": "arena/rain.js",
+   "code": "rain.js",
+   "opts": "{\"near\": 1}",
+   "fps": 15,
+   "start": 0.0,
+   "seconds": null,
+   "fade": null,
+   "on": null,
+   "sheet": {
+    "w": 512,
+    "h": 512,
+    "frames": 15,
+    "ms": 67,
+    "loop": true,
+    "origin": [
+     255,
+     337
+    ],
+    "own": [
+     42,
+     137,
+     427,
+     240
+    ]
+   }
+  }
+ ],
+ "files": {
+  "rain.js": {
+   "sha1": "9e7e3a4f4c5e07e7a45e48cf5f7827c51b448c2d"
+  }
+ }
+}

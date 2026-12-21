@@ -3,15 +3,15 @@ import json
 import re
 import sys
 
-from ..game.sources import home_of
+from ..game.export import EXAMPLE, exports_of, wrong_pattern
 from ..scenes.scene import all_worked_out
 from ..scenes.states import states_of, wrong_states
 from ..shared.docs import ENTRY, FIELDS, HEX, ID, STYLE, TYPES, files
 from ..shared.docs import a as a_
-from ..shared.files import older, repo
+from ..shared.files import repo
 from .assets import all_of
 
-REF = re.compile(r"(collection|group|object):([a-z0-9-]+)(#([a-z0-9-]+))?")
+REF = re.compile(r"(collection|object):([a-z0-9-]+)(#([a-z0-9-]+))?")
 
 
 def validate(a):
@@ -25,22 +25,28 @@ def validate(a):
         for x in o.assets:
             path, name = o.doc.path if o.doc else None, f"object:{o.id}#{x.id}"
             if x.published and (gone := [f for f in x.files if not (root / f).exists()]):
-                wrong.append((path, f"{name} is published, and {', '.join(gone)} isn't there. If it has moved, say where in `to` and `game` in "
-                                    f"{home_of(root, o.id, x.kind, x.id).relative_to(root)}/source.json"))
+                wrong.append((path, f"{name} is published, and {', '.join(gone)} isn't there. Git has it, or publish it again"))
+            if x.published:
+                out = exports_of(root, docs, x.published)
+                if out["wrong"]:
+                    wrong.append((path, f"{name} can't be exported: {out['wrong']}"))
+                if late := [f for f, how in out["to"].items() if how in ("missing", "older")]:
+                    notes.append((path, f"{name} is published, and not yet copied to {', '.join(late)}. Run: assetcraft export {x.name}"))
+                if odd := [f for f, how in out["to"].items() if how == "changed"]:
+                    notes.append((path, f"{name} isn't what's in {', '.join(odd)}, which was changed there"))
+                if out["left"]:
+                    notes.append((path, f"{name} is still at {', '.join(out['left'])} too, from before. `assetcraft export {x.name} --yes` deletes that"))
             if not x.entry and o.doc and x.id in [s.id for s in states_of(o.doc)]:
                 wrong.append((path, f"{name} is an asset that isn't in its doc, and a state has the same ID, so a scene couldn't tell them apart"))
             if not x.entry and o.doc:
                 notes.append((path, f"{name}, {x.type}, isn't in its doc"))
-        if o.doc and any("status" in e for e in o.doc.assets):
-            notes.append((o.doc.path, "has a `status` for its assets, from an older assetcraft. Only the files say that now, and "
-                                      "`assetcraft init` takes it out"))
         if not o.doc:
             notes.append((None, f"object:{o.id} has assets and no doc"))
     for path in files(root):
         if path not in {d.path for d in docs.all.values()} | {p for p, _ in docs.wrong}:
             notes.append((path, "isn't one of the docs, since it doesn't start with `assetcraft:` and a type in its frontmatter"))
-    if old := older(root):
-        notes.append((None, f"{' and '.join(str(d.relative_to(root)) for d in old)} is from an older assetcraft. `assetcraft init` moves it"))
+    if not docs.project:
+        notes.append((None, "there's no project.md, which says what's true of the whole project. `assetcraft init` starts it"))
     where = [{"file": str(p.relative_to(root)) if p else None, "says": s, "wrong": bad} for bad, found in ((True, wrong), (False, notes)) for p, s in found]
     if a.json:
         print(json.dumps(where, indent=1))
@@ -55,29 +61,32 @@ def validate(a):
 def wrong_in(root, docs, doc):
     """What's wrong in one doc."""
     style = () if doc.type == "scene" else STYLE  # a scene only shows things, so nothing is made to fit it
-    data, known = doc.data, ("assetcraft", "id", "name", "description", *style, *FIELDS[doc.type])
+    data, known = doc.data, ("assetcraft", *(("id",) if doc.type != "project" else ()), "name", "description", *style, *FIELDS[doc.type])
     for key in data:
         if key not in known:
-            yield f"`{key}` isn't a field of {a_(doc.type)}. It has {', '.join(known)}. Anything more to say goes under the frontmatter"
+            whose = a_(doc.type) if doc.type != "project" else "the project"
+            yield f"`{key}` isn't a field of {whose}. It has {', '.join(known)}. Anything more to say goes under the frontmatter"
     for key in ("name", "description"):
         if not isinstance(data.get(key), str) or not data[key].strip():
             yield f"it needs a `{key}`, in words"
-    if doc.type == "group" and not (isinstance(data.get("kind"), str) and ID.fullmatch(data["kind"])):
-        yield "it needs a `kind`: what groups like it are called, in one word of your own, such as level or enemies"
     for key in style:
         value = data.get(key)
         if key in data and (not value or not all(isinstance(v, str) for v in (value if isinstance(value, list) else [value]))):
             yield f"`{key}` is empty or isn't text" + (". A color goes in quotes, or YAML takes it for a comment: '#aabbcc'" if key == "colors" else "")
         elif value and key == "colors":
             yield from wrong_colors(root, value if isinstance(value, list) else [value])
-    if data.get("within") is not None:
-        yield from wrong_ref(docs, "within", data["within"], "collection")
+    if "export" in data and "export" in known:
+        text = data["export"]
+        if not isinstance(text, str) or not text.strip():
+            yield f"`export` is where the project loads things from, such as {EXAMPLE}"
+        elif said := wrong_pattern(text, ("asset",) if doc.type == "object" else ("object", "asset")):
+            yield f"`export` {said}"
     if doc.type == "object":
-        groups = data.get("groups")
-        if groups is not None and not isinstance(groups, list):
-            yield "`groups` is a list, such as [group:swamp]"
-        for ref in groups if isinstance(groups, list) else []:
-            yield from wrong_ref(docs, "groups", ref, "group")
+        inside = data.get("collections")
+        if inside is not None and not isinstance(inside, list):
+            yield "`collections` is a list, such as [collection:swamp]"
+        for ref in inside if isinstance(inside, list) else []:
+            yield from wrong_ref(docs, "collections", ref, "collection")
         yield from wrong_assets(root, docs, doc)
         yield from wrong_states(doc)
 
@@ -96,7 +105,7 @@ def wrong_colors(root, colors):
     if len(colors) > 1:
         yield "`colors` is one picture, or a list of hex colors such as '#aabbcc'"
     elif not (root / colors[0]).is_file():
-        yield f"`colors` names {colors[0]}, which isn't there. It's a path from the top of the repository"
+        yield f"`colors` names {colors[0]}, which isn't there. It's a path from the project's folder"
 
 
 def wrong_ref(docs, key, ref, kind):
@@ -119,7 +128,7 @@ def wrong_assets(root, docs, doc):
             yield f"asset {n} needs an `id`: lowercase words joined by hyphens, such as tongue-grab"
             continue
         name = f"#{e['id']}"
-        if odd := [k for k in e if k not in (*ENTRY, "status")]:
+        if odd := [k for k in e if k not in ENTRY]:
             yield f"{name} has {', '.join(map(str, odd))}, which isn't one of {', '.join(ENTRY)}"
         if e.get("type") not in TYPES:
             yield f"{name} needs a `type`, one of {', '.join(TYPES)}"

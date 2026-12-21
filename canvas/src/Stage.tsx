@@ -1,34 +1,43 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Background, NodeToolbar, Position, ReactFlow, useViewportStore, type NodeChangeset, type OnNodeDrag } from "@xyflow/react";
+import { Details } from "./Details.tsx";
 import { Line } from "./kinds.tsx";
-import { countOf, HEAD, headsHere, hits, idAt, isEntry, isInside, isScene, isState, isUnder, isWhole, laid, thingAt, type Laid } from "./layout.ts";
-import { nodeTypes, type FrameNode, type HeadingNode, type ThingNode, type WholeNode } from "./nodes.tsx";
+import { edit } from "./editor.ts";
+import { HEAD, headsHere, hasEditor, hits, isEntry, isInside, isScene, isState, isUnder, isWhole, laid, thingAt, twinsOf, wayTo, type Laid } from "./layout.ts";
+import { nodeTypes, type CardNode, type HeadingNode, type LinesNode, type ThingNode, type WholeNode } from "./nodes.tsx";
 import { Player } from "./Player.tsx";
-import { forget, overOf, placesOf, savePlaces, useChosen } from "./scene.ts";
+import { forget, isStateId, overOf, placesOf, savePieces, savePlaces, useChosen } from "./scene.ts";
 import type { SceneNode } from "./SceneThing.tsx";
-import { add, dragEnds, dragStarts, expand, goToScene, moved, remove, set, undo, useCanvas, zoomBy, ZOOMS } from "./store.ts";
+import { add, dragEnds, dragStarts, goToScene, moved, remove, set, undo, useCanvas, zoomBy, ZOOMS } from "./store.ts";
 import { Tools } from "./Tools.tsx";
 
-type Any = ThingNode | SceneNode | WholeNode | FrameNode | HeadingNode;
+type Any = ThingNode | SceneNode | WholeNode | CardNode | LinesNode | HeadingNode;
 export const DRAGGED = "application/x-assetcraft";
-const OPEN = 3000; // frames are over everything else, and each is over what it's in
+const OPEN = 3000; // branches are over everything else
 
-function nodeOf({ thing, path, x, y, w, h, depth }: Laid, picked: boolean, drops: Laid[]): ThingNode | SceneNode | WholeNode {
-  const inside = depth > 0;
-  const back = !inside && isUnder(thing);
-  const front = picked ? 2000 : 1000;
+function nodeOf(one: Laid, picked: boolean, lit: boolean, twin: boolean, pulled: boolean, drops: Laid[]): ThingNode | SceneNode | WholeNode | CardNode {
+  const { thing, path, x, y, w, h, depth, count, open, name } = one;
   const measured = { width: w, height: h };
-  const same = {
-    ...{ id: path, position: { x, y }, ...measured, measured, selected: picked, deletable: !inside },
-    zIndex: inside ? OPEN + 2 * depth : back ? (isEntry(thing) ? 0 : 1) : front,
-  };
+  const same = { id: path, position: { x, y }, ...measured, measured, selected: picked };
+  if (depth || !thing)
+    return {
+      ...{ ...same, type: "card", deletable: false, draggable: !!thing, zIndex: OPEN + (pulled ? 3 : picked ? 2 : 1), data: { one, lit, twin } },
+      ariaLabel: name,
+    };
+  const back = isUnder(thing);
+  // What stands on a backdrop or a scene has no box, which would hide it.
+  const over = !back && drops.some((d) => hits({ x, y, w, h }, d));
+  const base = { ...same, zIndex: back ? (isEntry(thing) ? 0 : 1) : picked ? 2000 : 1000 };
   if (isScene(thing))
-    return { ...same, type: "scene", data: { stood: thing }, ariaLabel: `${thing.scene.name}, ${isState(thing.scene) ? "a state of an object" : "a scene"}` };
-  if (isWhole(thing)) return { ...same, type: "whole", data: { whole: thing }, ariaLabel: `${thing.object.name}, an object` };
+    return {
+      ...{ ...base, type: "scene", data: { stood: thing, count, open, over, twin } },
+      ariaLabel: `${thing.scene.name}, ${isState(thing.scene) ? "a state of an object" : "a scene"}`,
+    };
+  if (isWhole(thing)) return { ...base, type: "whole", data: { whole: thing, count, open, over, twin }, ariaLabel: `${thing.object.name}, an object` };
   // A name over a backdrop or a scene would be over the art too, so it's only there when it's pointed at.
-  const named = inside || back || !drops.some((d) => hits({ x, y, w, h }, d));
+  const named = !over;
   const ariaLabel = `${thing.item.name}, ${thing.asset.type} of ${thing.object.name}${thing.item.draft ? ", a draft" : ""}`;
-  return { ...same, type: "thing", data: { entry: thing, named }, ariaLabel };
+  return { ...base, type: "thing", data: { entry: thing, named, twin }, ariaLabel };
 }
 
 /* Everything that's on, as React Flow's nodes. Where they are is the store's to say. */
@@ -39,7 +48,7 @@ function useNodes(): Any[] {
   const pulled = useCanvas((s) => s.pulled);
   return useMemo(() => {
     const all = laid(things, layout);
-    const drops = all.things.filter((one) => !one.depth && isUnder(one.thing));
+    const drops = all.things.filter((one) => !one.depth && !!one.thing && isUnder(one.thing));
     const picked = new Set(selected);
     const heads = headsHere(things, layout).map((heading): HeadingNode => {
       const measured = { width: HEAD.w, height: HEAD.h };
@@ -54,21 +63,26 @@ function useNodes(): Any[] {
         data: { heading },
       };
     });
-    const frames = all.frames.map((frame): FrameNode => {
-      const measured = { width: frame.w, height: frame.h };
-      const same = { id: `frame:${frame.path}`, position: { x: frame.x, y: frame.y }, ...measured, measured, zIndex: OPEN + 2 * frame.depth + 1 };
+    const twins = new Set(twinsOf(things, all.things, selected));
+    const lit = wayTo([...selected, ...twins]);
+    const lines = all.trees.map((tree): LinesNode => {
+      const measured = { width: tree.w, height: tree.h };
+      const still = { draggable: false, selectable: false, focusable: false, deletable: false };
       return {
-        ...same,
-        type: "frame",
-        draggable: false,
-        selectable: false,
-        focusable: false,
-        deletable: false,
-        data: { frame, strong: picked.has(frame.path) },
+        id: `lines:${tree.path}`,
+        type: "lines",
+        position: { x: tree.x, y: tree.y },
+        ...measured,
+        measured,
+        ...still,
+        zIndex: OPEN,
+        data: { tree, lit },
       };
     });
-    const nodes = all.things.map((one) => nodeOf(pulled[one.path] ? { ...one, ...pulled[one.path], depth: 99 } : one, picked.has(one.path), drops));
-    return [...heads, ...frames, ...nodes];
+    const nodes = all.things.map((one) =>
+      nodeOf(pulled[one.path] ? { ...one, ...pulled[one.path] } : one, picked.has(one.path), lit.has(one.path), twins.has(one.path), !!pulled[one.path], drops),
+    );
+    return [...heads, ...lines, ...nodes];
   }, [things, layout, selected, pulled]);
 }
 
@@ -95,6 +109,7 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
   const nodes = useNodes();
   const stage = useRef<HTMLElement>(null);
   const ready = useCanvas((s) => !!s.game);
+  const editing = useCanvas((s) => !!s.editing);
 
   useEffect(() => {
     const el = stage.current!;
@@ -138,9 +153,8 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
         onInit={(flow) => set({ flow: flow as never })}
         onNodeClick={(_, node) => {
           if (node.type === "heading") set({ selected: node.data.heading.ids.filter((id) => nodes.some((n) => n.id === id)) });
-          if (node.type === "frame") set({ selected: [node.data.frame.path] });
         }}
-        onNodeDoubleClick={(_, node) => node.type === "scene" && goToScene(node.data.stood.id)}
+        onNodeDoubleClick={(_, node) => node.type !== "heading" && edit(node.id)}
         onNodeDragStart={pick}
         onNodeDragStop={dragEnds}
         onSelectionDragStart={dragStarts}
@@ -159,15 +173,16 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
         elevateNodesOnSelect={false}
         onlyRenderVisibleElements
         multiSelectionKeyCode={["Shift", "Meta", "Control"]}
-        deleteKeyCode={["Delete", "Backspace"]}
+        deleteKeyCode={editing ? null : ["Delete", "Backspace"]}
       >
         <Dots />
         <Zoom />
         <Bar />
         <Player />
       </ReactFlow>
-      {ready && !nodes.length && <p className="nothing">Click anything in the sidebar to put it here, or drag it.</p>}
+      {ready && !nodes.length && <p className="nothing">Click anything in the sidebar to add it here, or drag it.</p>}
       <Tools />
+      <Details />
     </main>
   );
 }
@@ -197,71 +212,62 @@ function Zoom() {
   return null;
 }
 
-/* What can be done with the things that are selected, right above them. */
+/* What can be done with the things that are selected, right above them. What's on a branch has all of that on its card and in its details. */
 function Bar() {
   const selected = useCanvas((s) => s.selected);
   const things = useCanvas((s) => s.things);
-  const layout = useCanvas((s) => s.layout);
   const dragging = useCanvas((s) => s.dragging);
   const scene = useChosen();
-  const opens = selected.filter((path) => countOf(things, thingAt(things, path)!, layout.show) > 0);
-  const open = opens.length > 0 && opens.every((path) => layout.opened[path]);
-  const inside = selected.filter(isInside);
+  const mine = selected.filter((path) => !isInside(path));
   const one = selected.length === 1 ? thingAt(things, selected[0]) : undefined;
   const draft = one && isEntry(one) && one.item.draft ? one : null;
   return (
-    <NodeToolbar
-      nodeId={selected}
-      isVisible={selected.length > 0 && !dragging}
-      position={Position.Top}
-      offset={12}
-      className="bar"
-      aria-label="Selected"
-      role="group"
-    >
+    <NodeToolbar nodeId={mine} isVisible={mine.length > 0 && !dragging} position={Position.Top} offset={12} className="bar" aria-label="Selected" role="group">
+      {one && hasEditor(one) && (
+        <button type="button" className="do yes" data-tip="Open it in the editor (double-click it)" onClick={() => edit(selected[0])}>
+          <Line name="drafts" size={17} />
+          Edit
+        </button>
+      )}
       {draft && (
-        <button type="button" className="do yes" onClick={() => set({ asking: { what: "publish", entry: draft } })}>
+        <button type="button" className="do" onClick={() => set({ asking: { what: "publish", entry: draft } })}>
           <Line name="check" size={17} />
           Publish
         </button>
       )}
       {scene && <SceneActions id={scene} />}
-      {opens.length > 0 && (
-        <button type="button" className="do" aria-pressed={open} onClick={() => expand(opens, !open)}>
-          <Line name="sheet" size={18} />
-          {open ? "Collapse" : "Expand"}
-        </button>
-      )}
-      {inside.length > 0 ? (
-        <button type="button" className="do" title="Put it on the canvas by itself too. Dragging it out does the same" onClick={() => add(inside.map(idAt))}>
-          Take out
-        </button>
-      ) : (
-        <button type="button" className="do" onClick={() => remove(selected)}>
-          Take off
-        </button>
-      )}
+      <button type="button" className="do" data-tip="Remove from the canvas (Delete)" onClick={() => remove(mine)}>
+        <Line name="remove" size={20} />
+        Remove
+      </button>
     </NodeToolbar>
   );
 }
 
 function SceneActions({ id }: { id: string }) {
   const over = useCanvas((s) => overOf(s, id));
+  const state = isStateId(id);
   const moved = Object.keys(placesOf(over)).length;
   return (
     <>
-      {moved > 0 && (
-        <button type="button" className="do yes" title="Write where they stand in the scene's file" onClick={() => void savePlaces(id)}>
+      {state && Object.keys(over).length > 0 && (
+        <button type="button" className="do yes" data-tip="Write it in its object's file, for every scene that uses it" onClick={() => void savePieces(id)}>
+          <Line name="check" size={17} />
+          Save
+        </button>
+      )}
+      {!state && moved > 0 && (
+        <button type="button" className="do yes" data-tip="Write where they stand in the scene's file" onClick={() => void savePlaces(id)}>
           <Line name="check" size={17} />
           Save {moved > 1 ? `${moved} places` : "place"}
         </button>
       )}
       {Object.keys(over).length > 0 && (
-        <button type="button" className="do" title="Everything as the scene's file says" onClick={() => forget(id)}>
+        <button type="button" className="do" data-tip="Everything as its file says" onClick={() => forget(id)}>
           Put back
         </button>
       )}
-      <button type="button" className="do" title="Have it fill the view (double-click it)" onClick={() => goToScene(id)}>
+      <button type="button" className="do" data-tip="Have it fill the view" onClick={() => goToScene(id)}>
         <Line name="search" size={16} />
         Zoom to it
       </button>

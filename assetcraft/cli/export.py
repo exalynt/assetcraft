@@ -1,0 +1,38 @@
+"""Copies what's published to where the project loads it.
+
+  assetcraft export                                        all of it
+  assetcraft export troll/club                             one asset. Also an object, troll, or collection:swamp
+  assetcraft export troll/club --to art/troll-club.webp    one asset, to a place of its own, which is remembered
+
+Where that is, `export` in .assetcraft/project.md says for everything, such as public/assets/{object}/{asset}, from the project's folder. A
+collection or an object can have another in its own doc. It can be anywhere in the repository. `assetcraft publish` does this by itself, so
+it's for when that place has changed, or for what was published before there was one.
+
+It never writes over a file that was changed there, unless git has it. What's still where it went before is only listed, until it's run with --yes.
+"""
+from typing import Annotated, Literal
+
+import typer
+
+from ..game.export import export
+from ..shared.files import KINDS
+from . import command
+
+app = command.app()
+
+
+# With nothing after it, it exports everything, so that isn't a call for help.
+@app.command(help=command.text(__doc__), no_args_is_help=False)
+def export_command(
+    what: Annotated[list[str] | None, typer.Argument(help="<object>/<asset>, an <object>, or collection:<id>. Without it, everything that's published",
+                                                     show_default=False)] = None,
+    to: Annotated[str | None, typer.Option("--to", help="the file the project loads, for one asset. For an overlay on several animations, "
+                                                        "with {move} in it")] = None,
+    kind: Annotated[Literal[KINDS] | None, typer.Option("--kind", help="when two have the same name, such as an animation and its sound")] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="delete the copies that are still where they went before")] = False,
+):
+    command.run(export, locals())
+
+
+def main():
+    command.start(app, "export")

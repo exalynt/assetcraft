@@ -70,6 +70,33 @@ export function solidOf(c: Cell): Solid {
   return found;
 }
 
+const used = new Map<string, Area>();
+
+/* The part of its frame that a whole animation needs, by the pixels that have something on them in any of its frames. Null until its sheet is there. */
+export function usedIn(track: Track): Area | null {
+  const { w, h } = track;
+  const all = { x: 0, y: 0, w, h };
+  if (!track.file) return all;
+  const image = imageOf(track);
+  if (!image) return null;
+  const key = `${image.src} ${w} ${track.flip} ${track.steps[0]?.[0]}`;
+  let found = used.get(key);
+  if (!found) {
+    const ctx = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true })!;
+    for (const cell of new Set(track.steps.length ? track.steps.map(([n]) => n) : [0])) drawCell(ctx, image, { track, cell, x: 0, y: 0 }, 0, 0);
+    const { data } = ctx.getImageData(0, 0, w, h);
+    let [left, top, right, bottom] = [w, h, -1, -1];
+    for (let n = 3; n < data.length; n += 4) {
+      if (data[n] <= 8) continue;
+      const [x, y] = [(n >> 2) % w, Math.floor((n >> 2) / w)];
+      [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
+    }
+    found = right < 0 ? all : { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
+    used.set(key, found);
+  }
+  return found;
+}
+
 /* The room that all of these take together, by the pixels that have something on them. */
 export function areaOf(cells: Cell[]): Area | null {
   const areas = cells.flatMap((c) => {

@@ -7,8 +7,6 @@ import pytest
 from games import ROBOT, blocks, slides
 from PIL import Image
 
-from assetcraft.shared.files import KINDS
-
 SIX = {"robot/robot", "robot/slide", "robot/drops", "robot/hat", "robot/burn", "robot/slide-sound"}
 
 
@@ -23,15 +21,15 @@ def drafts(new_game):
     game.made("robot", "idea-s1.png", blob.getvalue(), kind="image", what="idea", prompt="a robot", seed=1, refs=[])
     for seed in (1, 2):
         game.made("robot", f"slide-s{seed}.mp3", b"sound %d" % seed, kind="sfx", what="slide", text="whoosh", seed=seed)
-        game.take("robot/slide", slides(ROBOT, 6, right=seed), sprite=game.assets("robot") / "robot.png", number=seed, plan=[[i, 3] for i in range(5)])
+        game.take("robot/slide", slides(ROBOT, 6, right=seed), sprite=game.draft_folder("robot") / "robot.png", number=seed, plan=[[i, 3] for i in range(5)])
     blocks(((200, 30, 30), (0, 0, 8, 6)), size=(8, 6)).save(game.root / "hat.png")
-    game.run("pixelate .assetcraft/assets/robot/idea-s1.png -o .assetcraft/assets/robot/robot.png --size 64 --transparent auto")
+    game.run("pixelate .assetcraft/drafts/robot/idea-s1.png -o .assetcraft/drafts/robot/robot.png --size 64 --transparent auto")
     game.run("animate retime robot/slide --take 2")
     game.run("overlay robot/hat --attach hat.png --at 28,26")
     game.run("effect preview spawn/dissolve-burn --on robot/slide@0 --name robot/burn --fps 12")
-    game.write(".assetcraft/assets/robot/drops.yaml",
+    game.write(".assetcraft/drafts/robot/drops.yaml",
                "{name: robot/drops, things: [{animation: robot/slide}, {sprite: robot.png, throw: {to: 60, high: 10}, lands: impacts/blunt-hit}]}\n")
-    game.run("sequence .assetcraft/assets/robot/drops.yaml")
+    game.run("sequence .assetcraft/drafts/robot/drops.yaml")
     return game
 
 
@@ -39,12 +37,12 @@ def drafts(new_game):
 def published(drafts, tmp_path_factory):
     """All six published and committed."""
     game = drafts.copy(tmp_path_factory.mktemp("published"))
-    game.run("publish .assetcraft/assets/robot/robot.png --to art/robot.webp")
+    game.run("publish .assetcraft/drafts/robot/robot.png --to art/robot.webp")
     game.run("publish robot/slide --kind animation --to art/slide.webp")
     game.run("publish robot/drops --to art/drops.webp")
     game.run("publish robot/hat --to art/hat.webp")
-    game.run("publish .assetcraft/assets/robot/burn.webp --to art/burn.webp")
-    game.run("publish .assetcraft/assets/robot/slide-s2.mp3 --as slide-sound --to art/slide.mp3")
+    game.run("publish .assetcraft/drafts/robot/burn.webp --to art/burn.webp")
+    game.run("publish .assetcraft/drafts/robot/slide-s2.mp3 --as slide-sound --to art/slide.mp3")
     game.run("clean robot/slide --yes")  # the other sound
     game.commit()
     return game
@@ -63,8 +61,8 @@ def test_two_kinds_with_one_name_have_to_be_told_apart(drafts, tmp_path):
 
 def test_what_another_draft_is_made_from_stays_until_that_is_done(drafts, tmp_path):
     game = drafts.copy(tmp_path)
-    sprite, idea = game.assets("robot") / "robot.png", game.assets("robot") / "idea-s1.png"
-    assert re.search("still here.*robot/robot.png", game.run("publish .assetcraft/assets/robot/robot.png --to art/robot.webp"))
+    sprite, idea = game.draft_folder("robot") / "robot.png", game.draft_folder("robot") / "idea-s1.png"
+    assert re.search("still here.*robot/robot.png", game.run("publish .assetcraft/drafts/robot/robot.png --to art/robot.webp"))
     assert sprite.exists() and game.states()["robot/robot"] == "published"
     assert not idea.exists() and (game.data / "originals/game/robot/robot/idea-s1.png").exists(), "too large for git, so it's kept here"
     game.run("publish robot/slide --kind animation --to art/slide.webp")
@@ -75,9 +73,10 @@ def test_what_another_draft_is_made_from_stays_until_that_is_done(drafts, tmp_pa
 
 def test_published_only_what_they_are_made_from_is_left(published):
     assert published.states() == dict.fromkeys(SIX, "published")
-    assert not published.drafts() and {p.name for p in published.assets("robot").iterdir()} <= set(KINDS)
+    assert not published.drafts()
+    assert published.files("published") == [f"robot/{n}" for n in ("burn.webp", "drops.webp", "robot.webp", "slide-hat.webp", "slide-sound.mp3", "slide.webp")]
     kept = [p for p in (published.root / ".assetcraft").rglob("*") if p.is_file()]
-    assert sum(p.stat().st_size for p in kept) < 200_000
+    assert sum(p.stat().st_size for p in kept if "sources" in p.parts) < 200_000
     assert not [p for p in kept if str(published.home.parent).encode() in p.read_bytes()], "no path of this computer"
 
 
@@ -106,7 +105,7 @@ def test_published_as_it_is_it_is_the_same_one(elsewhere):
     elsewhere.run("animate retime robot/slide --speed 1")
     elsewhere.run("publish robot/slide")
     elsewhere.run("sequence robot/drops")
-    assert (elsewhere.assets("robot") / "drops/robot.png").exists() and not elsewhere.changes(".assetcraft/assets")
+    assert (elsewhere.draft_folder("robot") / "drops/robot.png").exists() and not elsewhere.changes()
     elsewhere.run("publish robot/drops")
     elsewhere.run("overlay robot/hat --at 28,26")
     elsewhere.run("publish robot/hat")
