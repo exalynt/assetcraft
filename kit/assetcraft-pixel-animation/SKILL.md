@@ -17,6 +17,7 @@ assetcraft animate retime troll/club --drop 14              # the same clip, tim
 assetcraft animate touchup troll/club                       # out to be fixed by hand, and back with --done
 assetcraft animate fx troll/club impacts/blunt-hit --at 13 --pos 26,116      # only when the user asks. --clear takes it off
 assetcraft publish troll/club                     # only once it's approved: see assetcraft-publish
+assetcraft look troll/club                        # for you: the published one and the draft, each frame enlarged with its number. --frame 13 is one, with a grid
 assetcraft animate list
 assetcraft overlay troll/hat --attach hat.png --at 63,45     # only when the user asks: art that moves with all of its animations, without a GPU
 assetcraft sequence .assetcraft/drafts/troll/drops-club.yaml            # only when the user asks: sprites, animations, effects and loose parts on one timeline
@@ -36,7 +37,7 @@ assetcraft sequence .assetcraft/drafts/troll/drops-club.yaml            # only w
 
 1. **The starting pose.** If the project has the character, use its own sprite: `--crop x,y,w,h` takes one frame out of a sheet. If there's none, draw one with `assetcraft-pixel-generation`, and let the user pick it before animating. Every movement of a character comes from that one picture.
 2. **Make one clip** with `make`. Tell the user what's being made, and that ComfyUI shows its progress in its Logs panel (Ctrl+`), if they want to watch.
-3. **Look at `frames.png`**, at the path it prints: every frame with its number, and the kept ones in red. Check that the movement is complete, nothing is broken or missing, and the holds are on the right poses. Act on any warning it prints.
+3. **Look at `frames.png`**, at the path it prints: every frame of the clip with its number, and the kept ones in red. `assetcraft look` has only the kept ones, larger, with how long each is shown, and an overlay on what it goes with. Check that the movement is complete, nothing is broken or missing, and the holds are on the right poses. Act on any warning it prints.
 4. **Fix what's wrong with the smallest step that does it:**
    - Broken frames (a third arm, a second ball, a flash): `retime --drop`, or `--keep` with other frames.
    - A hold on the wrong pose, too slow or too fast: `retime --keep 0:2,3:3,8:9,12:9,...`, where each is a frame and its ticks of 31 ms, or `--speed`.
@@ -133,7 +134,7 @@ With the MCP, `view_sprite`, `read_rows` and `render_onion_skin` are for looking
 
 ## Effects, when asked
 
-Choose one with `assetcraft-pixel-effects` (`assetcraft effect list dust`), or write one with it when none fits. `--at` is the number in `frames.png` of the frame it starts on, usually the hit. `--pos` is where its origin goes, in the sprite's own pixels. `--behind` puts it behind the character, `--seconds` cuts it short, `--fade` then thins it out over that many more seconds instead of stopping it dead, and `--opts '{"light": 0}'` takes off the soft glow. If it goes past the sprite's frame, the preview gets a bigger standard square, and the character doesn't change.
+Choose one with `assetcraft-pixel-effects` (`assetcraft effect list dust`), or write one with it when none fits. `--at` is the number in `frames.png` of the frame it starts on, usually the hit. `--pos` is where its origin goes, in the sprite's own pixels: read it off `assetcraft look troll/club --frame 13`, and check it with `--mark 26,116`. `--behind` puts it behind the character, `--seconds` cuts it short, `--fade` then thins it out over that many more seconds instead of stopping it dead, and `--opts '{"light": 0}'` takes off the soft glow. If it goes past the sprite's frame, the preview gets a bigger standard square, and the character doesn't change.
 
 It stays a layer of its own. Both sheets leave it out, and `sheet` prints when and where it plays, and `assetcraft effect sheet` makes the project's file for it.
 

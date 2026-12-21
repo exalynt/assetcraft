@@ -5,10 +5,11 @@ import { sight } from "./lanes.ts";
 import type { Kind } from "./layout.ts";
 import { Changed } from "./Name.tsx";
 import { useScene } from "./scene.ts";
+import { useUnder } from "./Split.tsx";
 import type { Asset, Thing } from "./types.ts";
 import { useRoom } from "./Viewer.tsx";
 
-export const NAMES = 160; // screen pixels at the left, for what each line is called. As in style.css
+export const NAMES = 176; // screen pixels at the left, for what each line is called. As in style.css
 const SIDES = 28; // and what's free at both sides of it all
 const Scroller = createContext<RefObject<HTMLDivElement | null>>({ current: null });
 
@@ -19,7 +20,7 @@ export function Timeline({ label, long, at, children }: TimelineProps) {
   const [ref, [wide]] = useRoom<HTMLDivElement>();
   const room = Math.max(0, wide - NAMES - SIDES);
   return (
-    <div ref={ref} className="timeline" role="group" aria-label={label}>
+    <div ref={ref} className="timeline under" style={useUnder()} role="group" aria-label={label}>
       <Scroller value={ref}>
         {room > 0 && (
           <div className="lines" style={{ width: NAMES + long(room) + SIDES }}>
@@ -48,12 +49,21 @@ function Head({ at, room }: { at: (t: number) => number; room: number }) {
   return <i aria-hidden="true" className="now" style={{ left: NAMES + x }} />;
 }
 
-/* `of` is what it's a line of, which can have drafts, and `head` what's at its left in place of a name. */
-type RowProps = { name?: string; kind?: Kind; of?: Thing | Asset; head?: ReactNode; high: number; children: ReactNode };
+/* Have it in sight once it's picked. */
+export function useSeen(on: boolean) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (on) ref.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [on]);
+  return ref;
+}
 
-export function Row({ name, kind, of, head, high, children }: RowProps) {
+/* `of` is what it's a line of, which can have drafts, and `head` what's at its left in place of a name. The `first` stays at the top. */
+type RowProps = { name?: string; kind?: Kind; of?: Thing | Asset; head?: ReactNode; high: number; first?: boolean; children: ReactNode };
+
+export function Row({ name, kind, of, head, high, first, children }: RowProps) {
   return (
-    <div className="line-of" style={{ height: high }}>
+    <div className={`line-of${first ? " first" : ""}`} style={{ height: high }}>
       <div className="who">
         {head}
         {kind && <Icon of={kind} size={17} />}
@@ -71,18 +81,21 @@ export function Row({ name, kind, of, head, high, children }: RowProps) {
 
 type Grabbed = { from: number; by: number };
 
-/* Dragging something sideways by whole columns, or with `down`, up and down by whole rows. `by` is how many it's away by now, and `done` is only called when it's any. A click is `clicked`. */
-export function useSlide(wide: number, done: (by: number) => void, clicked: () => void, can: boolean, down = false) {
+/*
+ * Dragging something sideways by whole columns, or with `down`, up and down by whole rows. `by` is how many it's away by now, and `done` is only called when it's any.
+ * When that takes a moment, it stays where it was let go of until then. A click is `clicked`.
+ */
+export function useSlide(wide: number, done: (by: number) => Promise<unknown> | void, clicked: () => void, can: boolean, down = false) {
   const at = (e: PointerEvent) => (down ? e.clientY : e.clientX);
   const from = useRef<Grabbed | null>(null);
   const [by, setBy] = useState(0);
   const end = (go: boolean) => {
     const g = from.current;
     from.current = null;
-    setBy(0);
-    if (!g || !go) return;
-    if (g.by) done(g.by);
-    else clicked();
+    const takes = go && g?.by ? done(g.by) : null;
+    if (takes) void takes.finally(() => !from.current && setBy(0));
+    else setBy(0);
+    if (go && g && !g.by) clicked();
   };
   return {
     by,
@@ -102,4 +115,38 @@ export function useSlide(wide: number, done: (by: number) => void, clicked: () =
       onPointerCancel: () => end(false),
     },
   };
+}
+
+/* Steps with the arrow keys, which are one change once they're over. `by` is how many there are that aren't done yet. */
+export function useGathered(done: (by: number) => Promise<unknown>) {
+  const [by, setBy] = useState(0);
+  const waits = useRef({ sum: 0, going: 0, timer: 0, done });
+  useEffect(() => {
+    waits.current.done = done;
+  });
+  const go = () => {
+    const w = waits.current;
+    clearTimeout(w.timer);
+    if (!w.sum) return;
+    const mine = w.sum;
+    w.going += mine;
+    w.sum = 0;
+    void w.done(mine).finally(() => {
+      w.going -= mine;
+      setBy(w.going + w.sum);
+    });
+  };
+  const leave = useRef(go);
+  useEffect(() => {
+    const last = leave.current;
+    return () => last();
+  }, []);
+  const add = (n: number) => {
+    const w = waits.current;
+    w.sum += n;
+    setBy(w.going + w.sum);
+    clearTimeout(w.timer);
+    w.timer = window.setTimeout(go, 500);
+  };
+  return { by, add };
 }

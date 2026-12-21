@@ -15,8 +15,9 @@ assetcraft list --type scene              # the scenes there are, by ID and name
 assetcraft show toad                      # what an object has to show: its states, animations, overlays, effects and sounds
 assetcraft validate                       # what's wrong in a scene. Run it after every change to one
 assetcraft show scene:pond-fight          # who's in it, and what happens when, in ms
-assetcraft scene preview pond-fight       # a page of its moments, to look at yourself, and all of it as a moving .webp, without sounds
-assetcraft scene preview pond-fight --at 400,460,520     # only the page, with these moments
+assetcraft look scene:pond-fight          # for you: its moments, as large as they fit. --at 400,460,520 is only these, and --grid has places to read off
+assetcraft scene preview pond-fight       # all of it as a moving .webp for the user, without sounds, and a page of its moments
+assetcraft left scene:pond-fight          # what's left until all that's in it is published
 assetcraft scene place pond-fight toad=140,226 frog=300,226    # where things start, without touching the rest of the file
 assetcraft canvas --scene pond-fight      # for the user: it plays in their browser, with sounds
 ```
@@ -25,7 +26,7 @@ assetcraft canvas --scene pond-fight      # for the user: it plays in their brow
 
 ## Writing one
 
-It's a doc like the project's others: Markdown in `.assetcraft/scenes/`, named after its ID. There's no command to start one. Write the file, then run `validate`.
+It's a doc like the project's others: Markdown in `.assetcraft/scenes/`, named after its ID. Write the file, then run `validate`. The user can start one on the canvas too, and change all of it there, so read a file again before you change it.
 
 ```markdown
 ---
@@ -103,7 +104,7 @@ A cue names a frame of an animation, in its object's doc, beside the asset:
 
 Then `after: toad.hit` in a scene is that moment, and it's still right after the animation is made faster. The toad has to play the slap in the same step, by itself or in a state that starts with it. A state's own pieces wait for it as `slap.hit`.
 
-- **Look for the frame. Don't guess it.** `assetcraft animate` prints where an animation's `frames.png` is, with a number on each drawing, and the hit is the first one where the fist is all the way out. Those numbers are what a cue takes. A sequence's are its own numbered frames. Anything else counts its sheet's frames from 0.
+- **Look for the frame. Don't guess it.** `assetcraft look toad/slap` has each frame with its number, which is what a cue takes, and the hit is the first one where the arm is all the way out.
 - Name what happens, such as `hit`, `fire`, `land` or `step`, the same for every object that does it.
 
 ## Spots that effects follow
@@ -115,7 +116,7 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 1. **Look for one that's there already**, with `assetcraft list --type scene`, and change that when it's the same moment of the project. Then **`assetcraft show`** for each object that's to be in it. Use only what's there, and never make art for a scene without being asked. What an object does with a sound or an effect of its own is a state: write the ones that are missing. What there's nothing of here can be in it all the same: it's an outline with its name, which shows what's still missing.
 2. **Set the stage first**: the backdrop, and who stands where. Put feet on the floor that's drawn, and look at how far an attack reaches to see how close two fighters have to be.
 3. **Then the script, a step at a time**: who comes in, what they do, what answers it. Keep it under about 20 s. Two short scenes say more than one long one.
-4. **`validate`, then look at it yourself**: read the page that `assetcraft scene preview` prints. Check that feet stay on the floor, that each hit touches what it hits, that nobody slides while standing, and that whoever goes left faces left. Fix that before the user sees it.
+4. **`validate`, then look at it yourself**, with `assetcraft look scene:<id>`. Check that feet stay on the floor, that each hit touches what it hits, that nobody slides while standing, and that whoever goes left faces left. Fix that before the user sees it.
 5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself, and has every scene under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
 
 `note:` lines say what isn't shown as it will be, such as an asset that isn't published and has no drafts on this computer. They aren't mistakes. What waits for a cue of one of those comes when it starts, until there are frames to say when.
@@ -124,9 +125,9 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 
 A scene goes on the canvas like everything else, at the same size, so it can be seen beside its assets, and branches out to the objects in it. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Published*, which is there when something in it has both, only what's published. They can click anything in it to see all that it's made of, try another of its states or assets, or another stage of damage, in its place, hear its sounds, and go from there to any of it on the canvas.
 
-A double-click opens it in the editor, with what each object does, the effects and the sounds by the seconds. When something happens is only looked at there, so that's still yours to write in the script. From there they can open a state, and change when, where and how loud its effects and sounds come on, for every scene that has it.
+A double-click opens it in the editor, where they can change all that its file says: what's in it and what's in front, each step, who does what in it, when, where to and for how long, and the effects and sounds that come on by themselves. From there they can open an object's state, and change when, where and how loud its effects and sounds come on, for every scene that has it. *Add scene* in the sidebar starts a new one.
 
-While it's stopped, they can drag things in it, and **where they stand is written in the scene's file at once**. So read that file again before you change it, and leave their places as they are. What they only try isn't written anywhere: when they say "keep that one", you write it.
+**Whatever they change in the editor is written in the scene's file at once**, and so is where things stand when they drag them on the canvas. So read that file again before you change it, and leave what they changed as it is. What they only try in the details on the canvas isn't written anywhere: when they say "keep that one", you write it.
 
 ## What to change when something's off
 

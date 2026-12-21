@@ -16,7 +16,7 @@ import type { Asset, AssetType, Scene, State } from "./types.ts";
 
 const LEVELS: { level: Level; name: string; icon: ReactNode; none: string }[] = [
   { level: "all", name: "All", icon: <Line name="all" size={17} />, none: "There's nothing here yet. Ask your agent to make something." },
-  { level: "scene", name: "Scenes", icon: <Icon of="scene" size={17} />, none: "There are no scenes yet. Ask your agent to show some objects together." },
+  { level: "scene", name: "Scenes", icon: <Icon of="scene" size={17} />, none: "There are no scenes yet. Add one with Add scene." },
   { level: "object", name: "Objects", icon: <Icon of="object" size={17} />, none: "There are no objects yet. Add one with Add object." },
   { level: "asset", name: "Assets", icon: <Line name="asset" size={17} />, none: "There are no assets yet. Ask your agent to make some." },
 ];
@@ -105,9 +105,9 @@ function Library({ focus }: { focus: boolean }) {
           <Line name="panelShut" />
         </button>
       </header>
-      <div className="project">
-        <h1 data-tip={game?.name}>{game?.name}</h1>
-        {game && (
+      <h1 data-tip={game?.name}>{game?.name}</h1>
+      {game && (
+        <div className="starts">
           <button
             type="button"
             className="do raised"
@@ -117,8 +117,17 @@ function Library({ focus }: { focus: boolean }) {
             <Line name="plus" size={17} />
             Add object
           </button>
-        )}
-      </div>
+          <button
+            type="button"
+            className="do raised"
+            data-tip="Add a scene: objects together, and what happens with them"
+            onClick={() => set({ asking: { what: "new-scene" } })}
+          >
+            <Line name="plus" size={17} />
+            Add scene
+          </button>
+        </div>
+      )}
       <div className="find">
         <div className="search">
           <Line name="search" size={18} />

@@ -277,7 +277,7 @@ object is the scene's: how far a shot flies, or who gets hurt.
 
 A scene puts objects together as people will see them, at the project's own size, and can play a
 short script of what they do: a fight, an arrival, damage that builds up until something breaks.
-The [canvas](../README.md#scenes) plays it. It's only for looking at. The project never loads it,
+The [canvas](canvas.md#scenes) plays it. It's only for looking at. The project never loads it,
 it has no status, and it always shows the newest version of everything in it, or only what's
 published, if you ask for that.
 
@@ -309,7 +309,7 @@ script:
 | --- | --- |
 | `id`, `name`, `description` (needed) | As in every doc. The canvas finds a scene by them, and by the objects in it |
 | `size` (needed) | How wide and high it is, in the project's own pixels |
-| `objects` (needed) | What's in it from the start, from back to front |
+| `objects` (needed) | What's in it from the start, from back to front. One that's just started has `[]` |
 | `script` | What happens: steps, one after the other. Without one, everything stands there and plays by itself |
 | `repeat` | `true` starts the script over at its end. Otherwise it stops on its last moment |
 
@@ -484,6 +484,8 @@ that a sprite was drawn from, and saved voices.
 | `assetcraft list` | Every object with its assets and states, and the scenes. `--collection`, `--type` and `--status` narrow it down, and `--type scene` is only the scenes |
 | `assetcraft show object:toad` | The toad, with everything from the project and its collections that it has to fit, and what's written under their frontmatter. Also takes `project`, a collection, an asset, a state or a scene, and `toad` or `toad/croak`. `--published` leaves the drafts out |
 | `assetcraft validate` | What's wrong in the docs, such as a reference to nothing, an ID used twice or a field that isn't one. Exits 1 if anything is |
+| `assetcraft left` | What's still to do until all of it is published and in the project, and how. Also takes an object, a state or a scene. [More](checking.md#assetcraft-left) |
+| `assetcraft look toad/croak` | One enlarged picture of every version, with numbered frames, for an agent to look at. Also takes a state, `scene:pond-fight`, `toad`, a collection or `project`. [More](checking.md#assetcraft-look) |
 | `assetcraft canvas` | All of it in the browser, to see beside each other: the assets, the objects in each of their states, and the scenes. Groups the objects and scenes by collection. `--scene pond-fight` opens it at a scene, and `--state toad/croaking` at a state |
 | `assetcraft add sign.png --name shop/sign` | Takes in a finished picture that was made somewhere else, as a draft. For a sheet, `--frame 48x32 --ms 90` says how it's cut and timed |
 | `assetcraft publish toad --ready` | Publishes what there's one draft of: the toad's own assets, and those of others that its states use. Also takes a state, `toad/croaking`, or a scene, `scene:pond-fight`, for all that's seen or heard in it |
@@ -497,7 +499,7 @@ that a sprite was drawn from, and saved voices.
 | `assetcraft new object:toad '{name: The toad, description: It hops.}'` | Starts a doc, or a state: `object:toad#croaking '{pieces: [{shows: object:toad#croak}]}'`. `--at 1` puts a state first. With a `type`, it's the entry of an asset that's still to be made |
 | `assetcraft change object:toad '{look: Fat.}'` | Changes these fields of a doc, a state or an asset's entry, each to all of its new value, and leaves the rest of the file as it is, with its comments. `null` takes one out, and `--at 1` puts a state first. It's refused when it breaks anything, in a scene too |
 
-`list`, `show` and `validate` take `--json`. Nothing here needs a GPU. You can
+`list`, `show`, `validate` and `left` take `--json`. Nothing here needs a GPU. You can
 always write in a doc yourself too, or ask your agent, which has the `assetcraft-organize` skill for it.
 
 A project doesn't need any docs to begin with. What has none is still made, listed and

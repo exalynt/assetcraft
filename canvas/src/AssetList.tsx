@@ -22,7 +22,7 @@ export function useShown(): (asset: Asset) => Entry | undefined {
 const REST = 600; // ms that one that plays once stands still before it does again. As in assetcraft/canvas/shown.py
 
 /* How long it is, or why there's nothing of it to see. */
-function longOf(asset: Asset, entry: Entry | undefined): string {
+export function longOf(asset: Asset, entry: Entry | undefined): string {
   if (!entry) return asset.points ? "only a spot" : aboutOf(asset) || "not published";
   const { sound, picture } = entry.item;
   if (sound) return exactly(sound.seconds * 1000);

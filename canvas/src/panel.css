@@ -346,6 +346,64 @@ dialog form .assets > .found {
   font-weight: 600;
   white-space: nowrap;
 }
+/* Between the picture and what's under it. It takes no more room than the line that's drawn there. */
+.split {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  height: 1px;
+  background: var(--edge);
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+}
+.split::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0 -5px;
+}
+.split::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 22px);
+  top: -2px;
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: #3b5170;
+}
+.split:is(:hover, :active, :focus-visible) {
+  background: var(--link);
+}
+.split:is(:hover, :active, :focus-visible)::after {
+  background: var(--link);
+}
+.split + :is(.deck, .under) {
+  border-top: 0;
+}
+/* A line that has several rows of things is called what it is at its top. */
+.line-of:has(.run) .who {
+  align-items: flex-start;
+  line-height: 22px;
+}
+.line-of:has(.run) .who .icon {
+  margin-top: 2px;
+}
+.timeline :is(.block, .end-of) {
+  scroll-margin: 40px 20px 16px 196px;
+}
+.only {
+  padding: 0 8px;
+}
+.only .box {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--link);
+  border-radius: 4px;
+}
 .who > .do.link {
   height: 26px;
   margin-left: -8px;
@@ -365,6 +423,12 @@ dialog form .assets > .found {
   background: var(--link);
   cursor: col-resize;
   touch-action: none;
+}
+/* Over the line of the moment, which would go through their text. */
+.add-to,
+.pause-says {
+  z-index: 3;
+  background: #0c1626;
 }
 .add-to {
   position: sticky;
@@ -425,14 +489,123 @@ dialog form > h2 {
 }
 
 /* ---- the project's name in the sidebar, with what starts something */
-.project {
+.starts {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+.starts .do {
+  flex: 1;
+  justify-content: center;
+}
+
+/* ---- a scene */
+.its-steps {
   flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-right: 12px;
+  padding: 7px 18px;
+  border-top: 1px solid var(--edge);
 }
-.project h1 {
-  flex: 1 1 0;
+.its-steps > .do {
+  flex: none;
+  height: 44px;
+}
+.its-steps > .do:first-child[aria-pressed="true"],
+.chip[aria-pressed="true"] {
+  background: #22406f;
+  color: #fff;
+}
+.chips {
   min-width: 0;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+.chip {
+  flex: none;
+  min-width: 56px;
+  height: 44px;
+  padding: 0 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border-bottom: 2px solid transparent;
+  background: #132032;
+}
+.chip:hover {
+  background: #1a2a41;
+}
+.chip.now-on {
+  border-bottom-color: #fff;
+}
+.chip b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.chip small {
+  color: var(--soft);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.no-steps {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px;
+}
+.no-steps > p {
+  max-width: 70ch;
+  margin: 0;
+}
+.no-steps > p:first-child {
+  font-weight: 700;
+}
+.new-step {
+  position: absolute;
+  top: 6px;
+  bottom: 10px;
+  margin-left: 14px;
+  border-left: 1px solid #2b3d57;
+  pointer-events: none;
+}
+.pause-says {
+  position: sticky;
+  left: 4px;
+  width: max-content;
+  margin: 10px 0 0 4px;
+}
+.acts-as {
+  background: #1d3558;
+}
+.to-where {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+button.where {
+  align-items: flex-start;
+  padding: 8px 9px;
+  border-color: transparent;
+  font-weight: 400;
+  text-align: left;
+}
+button.where[aria-pressed="true"] {
+  border-color: var(--blue);
+}
+button.where small {
+  display: block;
+}
+.wears-one {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }

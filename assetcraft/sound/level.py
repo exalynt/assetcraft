@@ -6,6 +6,7 @@ from scipy import signal
 
 from ..shared.files import free_name, generated_entry, log_made
 from .audio import SOUNDS
+from .heard import heard, said
 from .samples import read, read_made, write
 
 PEAK = -1.0  # dB that no peak goes over, since an MP3's come out a little higher than they went in
@@ -129,12 +130,12 @@ def save(path, flac, kind, to):
     sound, rate = read_made(flac)
     loud = loudness(sound, rate, by_moment(kind, len(sound) / rate))
     if loud is None:
-        gain, said = 0, "silent"
+        gain, told = 0, "silent"
     else:
         gain, held = gain_for(loud, peak(sound), to)
-        said = f"{loud + gain:.1f} LUFS" + (f", since its peak would clip at {to:g}" if held else "")
+        told = f"{loud + gain:.1f} LUFS" + (f", since its peak would clip at {to:g}" if held else "")
     write(path, sound * 10 ** (gain / 20), rate)
-    return said
+    return told
 
 
 def measure(a):
@@ -152,7 +153,7 @@ def measure(a):
         if loud is None:
             print(f"{path}  silent")
             continue
-        print(f"{path}  {loud:.1f} LUFS ({how}), peak {top:.1f} dB")
+        print(f"{path}  {loud:.1f} LUFS ({how}), peak {top:.1f} dB, {said(heard(sound, rate))}")
         if a.to is None:
             continue
         gain, held = gain_for(loud, top, a.to)

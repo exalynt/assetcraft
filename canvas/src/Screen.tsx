@@ -58,7 +58,7 @@ export function Screen({ id, name, size, active, moves, view = size, origin = HE
     const next = () => {
       const { playing, picked, pointed: key, shift: by } = useScene.getState();
       const cells = cellsNow(id).map((c) => {
-        const mine = by?.id === id && (scene ? c.track.owner : c.track.piece) === by.key;
+        const mine = by?.id === id && layerOf(c.track, scene) === by.key;
         return { ...c, x: c.x + left + (mine ? by.x : 0), y: c.y + top + (mine ? by.y : 0) };
       });
       // There can be many scenes, and most of them are the same as a moment ago.

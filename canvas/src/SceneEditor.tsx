@@ -1,169 +1,286 @@
-/* A scene in the editor: who is in it, and what they all do from its start to its end, by the seconds. Its script says when, so that's only looked at here. */
-import { useState } from "react";
-import { editObject } from "./editor.ts";
-import { Num } from "./Fields.tsx";
+/* A scene in the editor: what's in it, its steps, and what happens in all of them or in the one that's open. Beside it is all that can be changed of what's picked. */
+import { useEffect, type ReactNode } from "react";
+import { ActPanel, AddedPanel } from "./ActPanel.tsx";
+import { AddToScene } from "./AddToScene.tsx";
+import { chooseAct, choosePlaced, openStep, toStart } from "./editor.ts";
+import { changeSteps, putScene } from "./edits.ts";
 import { Icon, Line } from "./kinds.tsx";
 import { blocksOf, runsOf, type Block, type Run } from "./lanes.ts";
 import { Look } from "./Look.tsx";
+import { Moved } from "./Moved.tsx";
 import { Changed } from "./Name.tsx";
 import { FrameButtons, HearButton, Modes, PlayButton } from "./Player.tsx";
 import { changeFrom, clock } from "./player.ts";
-import { scrub, stop, tryOut, usePlayed, useScene } from "./scene.ts";
+import { scrub, stop, usePlayed, useScene } from "./scene.ts";
+import { OddPanel, PlacedPanel, ScenePanel, StepPanel, type Doing } from "./ScenePanel.tsx";
+import { calledIn, isPause, movePlaced, stepsOf, whatBrings, whatDoes, withStep, type Spot } from "./scripting.ts";
+import { Split, useUnder } from "./Split.tsx";
+import { StepLines } from "./StepLines.tsx";
 import { useCanvas } from "./store.ts";
-import { Row, Timeline } from "./Timeline.tsx";
-import type { Placed, Played, Ref, Scene, Script } from "./types.ts";
+import { NAMES, Row, Timeline } from "./Timeline.tsx";
+import type { Played, Scene, Script } from "./types.ts";
 import { Viewer } from "./Viewer.tsx";
 
 const SECOND = 112; // screen pixels
-const HIGH = 21; // each row of what comes on
+const HIGH = 25; // each row of what comes on
 
 export function SceneEditor({ scene }: { scene: Scene }) {
   const played = usePlayed(scene.ref);
+  const doc = scene.doc ?? null;
+  const said = useScene((s) => s.step);
+  const step = doc && said !== null && stepsOf(doc)[said] ? said : null;
+  // It was deleted since, or Undo took it away.
+  const gone = said !== null && step === null;
+  useEffect(() => {
+    if (gone) toStart();
+  }, [gone]);
+  const soon = useScene((s) => (s.soon?.ref === scene.ref ? s.soon.doc : null));
   if (!played) return null;
+  const doing = doc && { scene, doc, played };
   return (
     <div className="desk">
-      <Cast scene={scene.ref} played={played} />
+      <Cast scene={scene} played={played} can={!!doc} />
       <div className="work">
         <Viewer id={scene.ref} name={scene.name} played={played} />
         {played.wrong.length > 0 && <p className="cannot">{played.wrong.join(". ")}</p>}
-        {played.script ? <Lanes scene={scene.ref} played={played} script={played.script} /> : <NoScript />}
+        {(played.script || doing) && <Split />}
+        {played.script && <Deck scene={scene} script={played.script} step={step} />}
+        {doing && stepsOf(doing.doc).length > 0 && <Steps {...doing} open={step} />}
+        {doing && step !== null ? (
+          <StepLines key={step} {...doing} step={step} />
+        ) : played.script ? (
+          <Lanes doing={doing} played={played} script={played.script} />
+        ) : (
+          doing && !stepsOf(doing.doc).length && <NoScript doing={doing} />
+        )}
       </div>
+      <aside aria-label="What's picked" className="panel">
+        {doing ? <Picked {...doing} doc={soon ?? doing.doc} step={step} /> : <OddPanel scene={scene} played={played} />}
+      </aside>
     </div>
   );
 }
 
-const NoScript = () => (
-  <div className="deck">
-    <span className="soft">Nothing happens in it yet. Its file can have a `script`.</span>
-  </div>
-);
+const addStep = (scene: Scene, at: number) => void changeSteps(scene.ref, (doc) => withStep(doc, at), at);
 
-/* What an object shows, as something the editor can open. */
-const refOf = (object: string, state: string | null) => (state ? `object:${object}#${state}` : null);
-
-function useOpen(scene: Ref) {
-  const entries = useCanvas((s) => s.entries);
-  return (object: string, state: string | null, asset: string, file?: string) => {
-    const of = entries.filter((e) => e.asset.id === asset);
-    const shows = refOf(object, state) ?? (of.find((e) => e.item.file === file) ?? of[0])?.id;
-    editObject(state ? object : asset.split("/")[0], shows, { scene, from: useScene.getState().t });
-  };
+function NoScript({ doing: { scene, played } }: { doing: Doing }) {
+  const any = !!played.objects?.length;
+  return (
+    <div className="no-steps under" style={useUnder()}>
+      <p>{any ? "Nothing happens in it yet." : "There’s nothing in it yet."}</p>
+      <p className="soft">
+        {any
+          ? "Everything stands where it starts, and goes on by itself. In a step, they can do something: go somewhere, play a state, or have a sound or an effect come on."
+          : "Add what’s there from its start, from any object of the project."}
+      </p>
+      <button type="button" className="do yes" onClick={() => (any ? addStep(scene, 0) : toStart({ panel: "add" }))}>
+        <Line name="plus" size={17} />
+        {any ? "Add step" : "Add to the scene"}
+      </button>
+    </div>
+  );
 }
 
-function Cast({ scene, played }: { scene: Ref; played: Played }) {
+/* What the panel at the right is for: what's picked, or else the step that's open, or all of the scene. */
+function Picked({ step, ...doing }: Doing & { step: number | null }) {
+  const panel = useScene((s) => s.panel);
+  const act = useScene((s) => s.act);
+  const key = useScene((s) => s.picked?.key);
+  if (panel === "whole") return <ScenePanel {...doing} />;
+  if (panel === "add") return <AddToScene key={step} {...doing} />;
+  if (act && step !== null) {
+    const Panel = act.who === null ? AddedPanel : ActPanel;
+    return <Panel key={`${step} ${act.who} ${act.n}`} {...doing} step={step} act={act} />;
+  }
+  const one = doing.played.objects?.find((o) => o.key === key);
+  if (one) return <PlacedPanel key={one.key} {...doing} one={one} />;
+  return step === null ? <ScenePanel {...doing} /> : <StepPanel key={step} {...doing} step={step} />;
+}
+
+// ---------------------------------------------------------------- what's in it
+
+/* The front one first, as in any list of layers. They're dragged into another order. */
+function Cast({ scene, played, can }: { scene: Scene; played: Played; can: boolean }) {
   const things = useCanvas((s) => s.things);
-  const names = useCanvas((s) => s.game!.objects);
-  const open = useOpen(scene);
+  const game = useCanvas((s) => s.game!);
+  const picked = useScene((s) => s.picked?.key);
+  const panel = useScene((s) => s.panel);
+  const objects = played.objects ?? [];
+  const last = objects.length - 1;
   return (
-    <nav aria-label="Who is in it" className="shelf">
-      <h3>In this scene</h3>
-      {/* The front one first, as in any list of layers. */}
-      {played.objects?.toReversed().map((o) => {
-        const thing = things.find((e) => e.id === (refOf(o.object, o.state) ?? `object:${o.object}`));
-        return (
-          <button key={o.key} type="button" className="row on" data-tip="Open it in the editor" onClick={() => open(o.object, o.state, o.shows)}>
-            <span className="pic">{thing && <Look thing={thing} size={42} live={false} />}</span>
-            <span className="name">
-              {names.find((one) => one.id === o.object)?.name ?? o.object}
-              <small>{o.state?.replaceAll("-", " ") ?? o.shows.split("/")[1]}</small>
-            </span>
-            <Changed of={thing} />
-            <Line name="turn" size={16} />
+    <nav aria-label="What's in it" className="shelf">
+      <div className="over-list">
+        <h3>In this scene</h3>
+        {can && (
+          <button type="button" className="do link" aria-pressed={panel === "add"} onClick={() => toStart({ panel: "add" })}>
+            <Line name="plus" size={17} />
+            Add
           </button>
+        )}
+      </div>
+      {objects.toReversed().map((o, n) => {
+        const ref = o.state ? `object:${o.object}#${o.state}` : null;
+        const thing = things.find((e) => e.id === (ref ?? `object:${o.object}`));
+        const name = calledIn(game, objects, o.key);
+        const move = (to: number) => putScene(scene.ref, (doc) => movePlaced(doc, o.key, last - to));
+        return (
+          <Moved key={o.key} n={n} count={can ? objects.length : 1} name={name} to={move}>
+            <button type="button" className="row on" aria-pressed={picked === o.key} onClick={() => choosePlaced(o)}>
+              <span className="pic">{thing && <Look thing={thing} size={42} live={false} />}</span>
+              <span className="name">
+                <span className="kind">
+                  <Icon of="object" size={15} />
+                  {name}
+                </span>
+                <small>{o.state?.replaceAll("-", " ") ?? o.shows.split("/")[1]}</small>
+              </span>
+              <Changed of={thing} />
+            </button>
+          </Moved>
         );
       })}
+      {last > 0 && <p className="soft">The higher one is, the more in front.</p>}
     </nav>
   );
 }
 
-const STANDS = ["sprite", "animation", "ui"];
+// ---------------------------------------------------------------- playing it, and its steps
 
-function Lanes({ scene, played, script }: { scene: Ref; played: Played; script: Script }) {
-  const assets = useCanvas((s) => s.game!.assets);
-  const names = useCanvas((s) => s.game!.objects);
-  const states = useCanvas((s) => s.game!.states);
-  const things = useCanvas((s) => s.things);
-  const stood = things.find((e) => e.id === scene);
-  const [chosen, setChosen] = useState<Block | null>(null);
-  const open = useOpen(scene);
-  const { length, tracks, sounds } = script;
-  const of = new Map(assets.map((a) => [a.id, a]));
-  const typeOf = (id: string) => of.get(id)?.type ?? "";
-  const nameOf = (object: string) => names.find((o) => o.id === object)?.name ?? object;
-  const doing = (block: Block) => states.find((s) => s.ref === refOf(nameless(block), block.state))?.short ?? block.state ?? block.asset.split("/")[1];
-  const nameless = (block: Block) => played.objects?.find((o) => o.key === block.track.owner)?.object ?? block.object;
-  // A backdrop or the weather is there all the time, and does nothing.
-  const who = (played.objects ?? []).filter((o) => STANDS.includes(typeOf(o.shows)));
-  const effects = runsOf(tracks.filter((t) => typeOf(t.asset) === "effect" && of.get(t.asset)?.kind !== "overlay"), length); // prettier-ignore
-  const heard = runsOf(sounds, length);
-  const x = (ms: number) => (ms / 1000) * SECOND;
-  const go = (block: Block) => open(nameless(block), block.state, block.asset, block.file);
+function Deck({ scene, script, step }: { scene: Scene; script: Script; step: number | null }) {
+  const stood = useCanvas((s) => s.things.find((e) => e.id === scene.ref));
+  const part = step === null ? undefined : script.parts?.[step];
   return (
-    <>
-      <div className="deck">
-        <button type="button" className="tool square" aria-label="Back to the start" data-tip="Back to the start, where things can be moved" onClick={stop}>
-          <Line name="stop" />
-        </button>
-        <FrameButtons go={(t, by) => changeFrom(tracks, t, by, length)} one="change">
-          <PlayButton />
-        </FrameButtons>
-        <Seek length={length} />
-        {sounds.length > 0 && <HearButton />}
-        {stood && <Modes thing={stood} />}
-      </div>
-      <div className="tune" role="group" aria-label="What's picked">
-        {chosen ? (
-          <button type="button" className="do yes" onClick={() => go(chosen)}>
-            Open {doing(chosen)} in {nameOf(nameless(chosen))}
-          </button>
-        ) : (
-          <Stands scene={scene} objects={played.objects ?? []} name={nameOf} />
-        )}
-      </div>
-      <Timeline label="What happens in it" long={() => x(length) + 24} at={(t) => x(t)}>
-        {() => (
-          <>
-            <Row high={22}>
-              {Array.from({ length: Math.ceil(length / 1000) }, (_, n) => (
-                <button key={n} type="button" className="mark-at" style={{ left: x(n * 1000) }} onClick={() => scrub(n * 1000)}>
-                  {n} s
-                </button>
-              ))}
-            </Row>
-            {who.map((o) => (
-              <Row
-                key={o.key}
-                name={`${nameOf(o.object)}${o.key.includes(":") ? ` ${o.key.split(":")[1]}` : ""}`}
-                of={things.find((e) => e.id === `object:${o.object}`)}
-                high={50}
-              >
-                {blocksOf(tracks, o.key, length, (t) => STANDS.includes(typeOf(t.asset)) && of.get(t.asset)?.kind !== "overlay").map((block) => (
-                  <Does
-                    key={block.at}
-                    {...{ block, name: doing(block), left: x(block.at), width: x(block.to - block.at) - 3 }}
-                    shows={refOf(nameless(block), block.state)}
-                    on={chosen?.at === block.at && chosen.track.owner === block.track.owner}
-                    pick={() => {
-                      setChosen(block);
-                      scrub(block.at);
-                    }}
-                    go={() => go(block)}
-                  />
-                ))}
-              </Row>
-            ))}
-            <Runs name="Effects" kind="effect" runs={effects} x={x} />
-            <Runs name="Sounds" kind="sfx" runs={heard} x={x} />
-          </>
-        )}
-      </Timeline>
-    </>
+    <div className="deck">
+      <button
+        type="button"
+        className="tool square"
+        aria-label="Back to the start"
+        data-tip={part ? "Back to the start of the step" : "Back to the start, where things can be moved"}
+        onClick={() => (part ? scrub(part.at) : stop())}
+      >
+        <Line name="stop" />
+      </button>
+      <FrameButtons go={(t, by) => changeFrom(script.tracks, t, by, script.length)} one="change">
+        <PlayButton />
+      </FrameButtons>
+      <Seek length={script.length} />
+      {script.sounds.length > 0 && <HearButton />}
+      {stood && <Modes thing={stood} />}
+    </div>
   );
 }
 
-type DoesProps = { block: Block; shows: string | null; name: string; left: number; width: number; on: boolean; pick: () => void; go: () => void };
+function Steps({ scene, doc, played, open }: Doing & { open: number | null }) {
+  const steps = stepsOf(doc);
+  const parts = played.script?.parts ?? [];
+  const now = useScene((s) => (s.t === null ? -1 : parts.findLastIndex((part) => part.at <= s.t!)));
+  return (
+    <div role="group" aria-label="Its steps" className="its-steps">
+      <button type="button" className="do" aria-pressed={open === null} onClick={() => toStart()}>
+        <Icon of="scene" size={16} />
+        All of it
+      </button>
+      <div className="chips">
+        {steps.map((step, n) => {
+          const [part, pause] = [parts[n], isPause(step)];
+          const long = part ? clock(part.ends - part.at) : "";
+          return (
+            <button
+              key={n}
+              type="button"
+              className={`chip${now === n ? " now-on" : ""}`}
+              aria-pressed={open === n}
+              aria-label={`Step ${n + 1}${pause ? ", a pause" : ""}${long && `, ${long}`}`}
+              onClick={() => openStep(n)}
+            >
+              <b>
+                {n + 1}
+                {pause && <Line name="wait" size={14} />}
+              </b>
+              <small>{long}</small>
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        className="do raised"
+        data-tip={open === null ? "Add a step at the end" : `Add a step after step ${open + 1}`}
+        onClick={() => addStep(scene, open === null ? steps.length : open + 1)}
+      >
+        <Line name="plus" size={17} />
+        Add step
+      </button>
+    </div>
+  );
+}
 
-function Does({ block, shows, name, left, width, on, pick, go }: DoesProps) {
+// ---------------------------------------------------------------- all of it, by its seconds
+
+const STANDS = ["sprite", "animation", "ui"];
+
+function Lanes({ doing, played, script }: { doing: Doing | null; played: Played; script: Script }) {
+  const game = useCanvas((s) => s.game!);
+  const things = useCanvas((s) => s.things);
+  const { length, tracks, sounds, parts = [] } = script;
+  const of = new Map(game.assets.map((a) => [a.id, a]));
+  const typeOf = (id: string) => of.get(id)?.type ?? "";
+  const objects = played.objects ?? [];
+  const doingIn = (block: Block) => block.state?.replaceAll("-", " ") ?? block.asset.split("/")[1];
+  // A backdrop or the weather is there all the time, and does nothing.
+  const who = objects.filter((o) => STANDS.includes(typeOf(o.shows)));
+  const effects = runsOf(tracks.filter((t) => typeOf(t.asset) === "effect" && of.get(t.asset)?.kind !== "overlay"), length); // prettier-ignore
+  const heard = runsOf(sounds, length);
+  const x = (ms: number) => (ms / 1000) * SECOND;
+  /* The step that it's in, with it picked there. */
+  const go = (found: { step: number; act: Spot | null } | null, t: number) => {
+    if (!doing || !found) return scrub(t);
+    if (found.act) chooseAct(found.step, found.act);
+    else openStep(found.step, t);
+  };
+  const opens = (found: { step: number } | null) => (doing && found ? `. Open step ${found.step + 1}` : "");
+  const broughtBy = ({ asset, at }: Run) => {
+    const { object, name } = of.get(asset) ?? { object: "", name: "" };
+    return doing && whatBrings(doing.doc, parts, `object:${object}#${name}`, at);
+  };
+  const run = { x, go: (r: Run) => go(broughtBy(r), r.at), opens: (r: Run) => opens(broughtBy(r)) };
+  return (
+    <Timeline label="What happens in it" long={() => x(length) + 24} at={(t) => x(t)}>
+      {() => (
+        <>
+          {parts.slice(1).map((part, n) => (
+            <i key={n} aria-hidden="true" className="new-step" style={{ left: NAMES + x(part.at) }} />
+          ))}
+          <Row high={26} first>
+            {Array.from({ length: Math.ceil(length / 1000) }, (_, n) => (
+              <button key={n} type="button" className="mark-at" style={{ left: x(n * 1000) }} onClick={() => scrub(n * 1000)}>
+                {n} s
+              </button>
+            ))}
+          </Row>
+          {who.map((o) => (
+            <Row key={o.key} name={calledIn(game, objects, o.key)} kind="object" of={things.find((e) => e.id === `object:${o.object}`)} high={50}>
+              {blocksOf(tracks, o.key, length, (t) => STANDS.includes(typeOf(t.asset)) && of.get(t.asset)?.kind !== "overlay").map((block) => (
+                <Does
+                  key={block.at}
+                  {...{ block, name: doingIn(block), opens: opens(whatDoes(parts, o.key, block.at)), left: x(block.at), width: x(block.to - block.at) - 3 }}
+                  shows={block.state ? `object:${o.object}#${block.state}` : null}
+                  go={() => go(whatDoes(parts, o.key, block.at), block.at)}
+                />
+              ))}
+            </Row>
+          ))}
+          <Runs name="Effects" kind="effect" runs={effects} {...run} />
+          <Runs name="Sounds" kind="sfx" runs={heard} {...run} />
+        </>
+      )}
+    </Timeline>
+  );
+}
+
+type DoesProps = { block: Block; shows: string | null; name: string; opens: string; left: number; width: number; go: () => void };
+
+function Does({ block, shows, name, opens, left, width, go }: DoesProps) {
   const now = useScene((s) => (s.t ?? 0) >= block.at && (s.t ?? 0) < block.to);
   const thing = useCanvas((s) => s.things.find((e) => e.id === shows) ?? s.entries.find((e) => e.item.file === block.file));
   return (
@@ -171,21 +288,26 @@ function Does({ block, shows, name, left, width, on, pick, go }: DoesProps) {
       type="button"
       className={`does${now ? " now-on" : ""}`}
       style={{ left, width: Math.max(8, width) }}
-      aria-pressed={on}
-      aria-label={`${name}, from ${clock(block.at)}`}
-      data-tip={name}
-      onClick={pick}
-      onDoubleClick={go}
+      aria-label={`${name}, from ${clock(block.at)}${opens}`}
+      data-tip={name + opens}
+      onClick={go}
     >
-      {thing && width > 52 && <Look thing={thing} size={38} live={false} />}
+      {thing && width > 52 && (
+        <span className="pic">
+          <Look thing={thing} size={38} live={false} />
+        </span>
+      )}
       {width > 100 && <span className="name">{name}</span>}
     </button>
   );
 }
 
-function Runs({ name, kind, runs, x }: { name: string; kind: "effect" | "sfx"; runs: Run[]; x: (ms: number) => number }) {
+type RunsProps = { name: string; kind: "effect" | "sfx"; runs: Run[]; x: (ms: number) => number; go: (run: Run) => void; opens: (run: Run) => string };
+
+function Runs({ name, kind, runs, x, go, opens }: RunsProps): ReactNode {
   if (!runs.length) return null;
   const rows = Math.max(...runs.map((r) => r.row)) + 1;
+  const wide = (r: Run) => Math.max(6, x(r.to - r.at) - 2);
   return (
     <Row name={name} kind={kind} high={rows * HIGH + 4}>
       {runs.map((r) => (
@@ -193,11 +315,12 @@ function Runs({ name, kind, runs, x }: { name: string; kind: "effect" | "sfx"; r
           key={`${r.asset} ${r.at}`}
           type="button"
           className={`run ${kind === "sfx" ? "sounds" : "shows"}`}
-          style={{ left: x(r.at), top: r.row * HIGH, width: Math.max(6, x(r.to - r.at) - 2) }}
-          data-tip={`${r.name}, from ${clock(r.at)}`}
-          onClick={() => scrub(r.at)}
+          style={{ left: x(r.at), top: r.row * HIGH, width: wide(r) }}
+          aria-label={`${r.name}, from ${clock(r.at)}${opens(r)}`}
+          data-tip={`${r.name}, from ${clock(r.at)}${opens(r)}`}
+          onClick={() => go(r)}
         >
-          {r.name}
+          {wide(r) > 34 && r.name}
         </button>
       ))}
     </Row>
@@ -220,26 +343,6 @@ function Seek({ length }: { length: number }) {
         value={t}
         onChange={(e) => scrub(Number(e.target.value))}
       />
-    </>
-  );
-}
-
-/* Where the one that's picked in the picture stands when the scene starts. */
-function Stands({ scene, objects, name }: { scene: Ref; objects: Placed[]; name: (object: string) => string }) {
-  const picked = useScene((s) => s.picked);
-  const start = useScene((s) => s.t === null);
-  const one = objects.find((o) => o.key === picked?.key);
-  if (!one || one.sound)
-    return <span className="soft">{start ? "Drag things to where they start, or click a block to open it" : "Click a block to open what it plays"}</span>;
-  const put = (at: [number, number]) => void tryOut(scene, one.key, { at }, true);
-  return (
-    <>
-      <b className="what-is">
-        <Icon of="object" size={17} />
-        {name(one.object)} starts
-      </b>
-      <Num name="X" value={one.at[0]} set={(x) => put([x, one.at[1]])} />
-      <Num name="Y" value={one.at[1]} set={(y) => put([one.at[0], y])} />
     </>
   );
 }

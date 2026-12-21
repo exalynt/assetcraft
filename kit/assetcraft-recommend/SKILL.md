@@ -37,7 +37,7 @@ Asked about a collection or the project rather than one object, run `assetcraft 
 ## The steps
 
 1. **Run `assetcraft show <object>`.** It says what the project, its collections and its own doc say it has to fit, and which of its assets are published, are drafts, or are neither. What's written there still holds. If the user wants to go on with what's written down and not published yet, go to "Making them".
-2. **Look at the sprite** with Read, enlarged if it's small. Get its real size from the file. Note the parts it really has, and which side each is on, so that no movement uses a head or a hand it doesn't have. If it's a sheet, work out the size of a frame from the project's code, and say what each row shows. Choose the frame to start animations from: standing, whole, nothing in front of it, and not in the middle of a movement the user doesn't want. Write it down as `--crop x,y,w,h`. With no sprite yet, drawing one is item 1, and there's no crop. Take its frame size, pixel size and the way it faces from the things most like it in the project, and say which.
+2. **Look at the sprite**: `assetcraft look <object>` has one frame of each of its assets, enlarged, and `assetcraft look <object>/<asset>` every frame. Open a picture that isn't one of them as it is. Get its real size from the file. Note the parts it really has, and which side each is on, so that no movement uses a head or a hand it doesn't have. If it's a sheet, work out the size of a frame from the project's code, and say what each row shows. Choose the frame to start animations from: standing, whole, nothing in front of it, and not in the middle of a movement the user doesn't want. Write it down as `--crop x,y,w,h`. With no sprite yet, drawing one is item 1, and there's no crop. Take its frame size, pixel size and the way it faces from the things most like it in the project, and say which.
 3. **Look at the project**, as far as it helps:
    - its README and design notes, for what the project is, who it's for and what it has to feel like
    - where the code uses this object, and the list of moments that play an animation or a sound
@@ -85,6 +85,13 @@ Write what the skill that makes it needs, so it can go straight into the command
 | A sound | `assetcraft-sound-effects` | what makes it, what it does in order, how it ends, its length, 1 s or more |
 | Spoken lines | `assetcraft-sound-voices` | the voice, and the words |
 | Music | `assetcraft-sound-music` | where it plays, the style, the instruments, the mood, its tempo, its length, and whether it loops |
+
+What's needed around that makes nothing itself:
+
+| For | Run |
+| --- | --- |
+| Seeing an asset, a state, a scene or a whole object yourself | `assetcraft look <what>` |
+| What's left until an object, a scene or all of it is a finished set | `assetcraft left <what>` |
 
 What's in the project already and needs changing, rather than making, is changed from how it was published: see `assetcraft-publish`. When only where or when something comes on is off, the asset is fine: that's in its state, which `assetcraft-organize` tunes.
 

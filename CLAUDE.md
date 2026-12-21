@@ -34,6 +34,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   - `loop.py` joins a sound's end to its start.
   - `level.py` measures how loud a sound is, and sets it. It knows nothing about what a sound is for: how
     loud each one should be is the game's to say, so add no levels for kinds of sound, and no mixing.
+  - `heard.py` says when a sound is first heard and when it's loudest, for `level` and `look`.
 - `game/` settles on a draft in `publish.py`. The finished file goes in `.assetcraft/published/<object>/`, and what it's made from in
   `.assetcraft/sources/<object>/<kind>/<asset>/`, which `sources.py` reads and writes. `made.py` tells what a draft is by
   `prompts.jsonl`, so whatever makes a file there logs it, with `log` or `log_made`. A new kind of asset, or a new
@@ -50,6 +51,9 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   `init.py` sets a game up. `manifest.py` writes the file that a project's code reads, after each command that changes what's published, a state or a cue, which `cli/` calls it for. It says
   only what git has, so that it's the same on every computer, and only through `built` in `show.py`, so that the two never differ. A game's code is written from what `show.py` says with `--json`: files, sheet frames counted from 0, places and ms. So
   whatever changes how something plays has to be in there too.
+  - `look.py` makes one picture for an agent to look at, of whatever it's given: each version of an asset, a state or a scene moment by moment, a whole object. Its numbers and places are those
+    that the other commands take, so a new way to count frames or places goes there too. It draws what `game_of` and `preview.py` say, and works out nothing about how things play.
+  - `left.py` says what's between now and a finished set, and how each thing is done, by asking the code that does it. It only reads, and nothing it says is kept.
 - `scenes/` plays a scene, which is a preview of a part of the game with several objects in it. `script.py` says what its doc can say.
   `timeline.py` works out what's where at each moment, as tracks that the page and `preview.py` only draw, so nothing about timing goes in those
   two. `states.py` says what an object's states can say: the ways its assets are put together, which are in its doc, and which a scene uses as it
@@ -88,10 +92,14 @@ Whatever isn't the setting of a piece that's there, such as a piece, a state, a 
 `/api/edit` writes it, with a number that Undo takes it back by. All that's written goes one after the other, by `inTurn` in `scene.ts`. assetcraft refuses what breaks something, so the page only checks names itself.
 It asks before it does something only when files go. Whatever is deleted goes through `deleteIt` there, from the buttons over what's selected, its card on a branch, or the top of the editor, and never from the details. The panel at the right of the editor has all that can be changed of what's picked, in `PiecePanel.tsx` and `WholePanel.tsx`, `AddPanel.tsx` has what to add,
 and `Making.tsx` the dialogs. What it says never assumes that a project is a game.
-`Guides.tsx` is what's over the picture there: the layers, and a grid with a point on each axis, by `grid.ts`. What of it is shown is in the browser, by `guides.ts`.
+`Guides.tsx` is what's over the picture there: the layers, and a grid with a point on each axis, by `grid.ts`. What of it is shown is in the browser, by `guides.ts`,
+and so is how much of the height the lines have, which `Split.tsx` is dragged for. That's the same in both editors, and never goes by what's in the lines, so that nothing moves when a step or a state is opened.
 How large the picture is there, and what's in the middle of it, is `zoom.ts`, with no React in it, and `Viewer.tsx` zooms and moves it.
 A piece that follows a spot is moved by its `offset`, and any other by `at`, which `placeOf` in `scene.ts` says.
-When something happens in a scene is only looked at there, since its script ties it all together. The page knows the types of assets, and the collections and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
+A scene's own objects and steps are changed there too. `scripting.ts` works out what its doc says then, with no React in it, and `putScene` in `edits.ts` writes it. `step` and `act` in `scene.ts` are the step that's open and what's picked in it,
+by who does it and which of the things that one does there it is, since nothing in a script has an ID. `SceneEditor.tsx` has all of it by its seconds, `StepLines.tsx` the step that's open, `ScenePanel.tsx` and `ActPanel.tsx` what can be changed, and `AddToScene.tsx` what to add.
+Each change there takes assetcraft about a second to write, so many small ones, such as the arrow keys or a number that's typed, are gathered into one, and the panel shows a new value before it's written, by `soon`.
+When things in a step come on is only ever worked out in `scenes/timeline.py`, which sends it as `parts`. The page knows the types of assets, and the collections and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
 so change those together. What's built is committed, since installing assetcraft builds nothing.
 
 `kit/assetcraft-recommend` has no code. It says what to make, and the other skills
@@ -101,9 +109,12 @@ say how, so a new skill or command, or a new limit, goes in its tables too.
 `shared/docs.py` reads it, `project/validate.py`, `scenes/script.py` and `scenes/states.py` check it, and `kit/assetcraft-organize` and `kit/assetcraft-scenes` teach it, so
 change all of them together. As in docqet, a doc is found by its frontmatter and named by `<type>:<id>`, but for the project, which there's one of, and
 where its file is says nothing. People and agents write the docs. assetcraft only writes an asset's entry
-when it's published without one, or takes it out when it's deleted, where things stand in a scene, how a state's pieces are tuned, an ID that's renamed, and what `new`, `change` and `delete` are told to, which is how the canvas edits objects and their states. All of it
+when it's published without one, or takes it out when it's deleted, where things stand in a scene, how a state's pieces are tuned, an ID that's renamed, and what `new`, `change` and `delete` are told to, which is how the canvas edits objects, their states and scenes. All of it
 leaves the rest of the file as it was: `with_field` in `shared/docs.py` writes one setting, and `shared/rewrite.py` whatever is different from what a doc should say. What can be
 worked out from the files isn't a field. A collection is whatever the user divides the game up by, and no code knows what.
+
+The README only introduces assetcraft, so what something does in detail goes in the page of `docs/` that's for it, which `docs/README.md` lists. `docs/images/` has their pictures, all of them from
+`examples/robot-fight`, so make those again when what they show has changed. That example's `web/play.js` is what `docs/in-your-game.md` explains, so change the two together.
 
 ## Rules
 

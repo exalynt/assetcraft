@@ -26,6 +26,7 @@ OWN = {
     "add": "take in a finished picture or sheet that was made somewhere else",
     "loop": "make music or ambience repeat without a gap",
     "level": "say how loud sounds are, or make a copy louder or quieter",
+    "look": "one enlarged picture of an asset, a state, a scene or an object, for an agent to look at",
     "canvas": "see all of the project's assets beside each other, in the browser",
     "publish": "settle on a version of an asset, and clear the others away",
     "export": "copy what's published to where the project loads it",

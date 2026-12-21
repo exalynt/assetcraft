@@ -337,6 +337,33 @@ def test_a_scene_is_deleted_and_that_is_undone(edited, written):
     assert edited.post("/api/undo", {"undo": did["undo"]})["ok"] and written.read(SCENE) == STREET
 
 
+def scene_there(canvas, id):
+    return next(s for s in json.loads(canvas.get("/api/game"))["scenes"] if s["id"] == id)
+
+
+def test_a_scene_is_started_with_nothing_in_it_and_then_gets_an_object_and_a_step(edited, written):
+    says = {"name": "The yard", "description": "Where it slides.", "size": [320, 180], "objects": []}
+    assert edited.post("/api/edit", {"do": "new", "what": "scene:yard", "says": says})["ok"]
+    assert scene_there(edited, "yard")["doc"] == {"size": [320, 180], "objects": []}
+    more = {"objects": [{"shows": "object:robot"}], "script": [{"robot": {"play": "sliding"}}]}
+    assert edited.post("/api/edit", {"do": "change", "what": "scene:yard", "says": more})["ok"]
+    [step] = scene_there(edited, "yard")["newest"]["script"]["parts"]
+    assert step["acts"][0]["who"] == "robot" and scene_there(edited, "yard")["doc"]["script"] == more["script"]
+
+
+def test_a_step_is_changed_and_undone_and_the_rest_of_the_file_stays(edited, written):
+    script = scene_there(edited, "street")["doc"]["script"]
+    did = edited.post("/api/edit", {"do": "change", "what": "scene:street", "says": {"script": [*script, {"wait": 700}]}})
+    lines = set(written.read(SCENE).splitlines()) - set(STREET.splitlines())
+    assert did["ok"] and lines == {"  - wait: 700"} and set(STREET.splitlines()) <= set(written.read(SCENE).splitlines())
+    assert edited.post("/api/undo", {"undo": did["undo"]})["ok"] and written.read(SCENE) == STREET
+
+
+def test_a_scene_that_is_not_right_has_no_doc_to_change(edited, written):
+    written.replace(SCENE, "size: ", "size: 5 # ")
+    assert scene_there(edited, "street")["doc"] is None
+
+
 def test_an_object_that_a_scene_shows_is_not_deleted(edited, written):
     assert edited.post("/api/would-delete", {"what": "object:robot"})["scenes"][0]["start"]
     assert "used by scene:street" in edited.post("/api/delete", {"what": "object:robot"})["said"] and written.read(OBJECT) == ROBOT_MD

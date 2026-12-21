@@ -62,15 +62,16 @@ export type Asking =
   /* A state that these scenes still show. */
   | { what: "used"; state: Scene; scenes: Use[] }
   | { what: "new-object" }
+  | { what: "new-scene" }
   | { what: "new-state"; object: GameObject; lead?: Asset }
   /* An asset that's only described. `then` is what's done with it. */
   | { what: "new-asset"; object: GameObject; then?: (asset: Asset) => Promise<unknown> };
 
 /*
  * What's in the editor: a scene, or an object with one of its states or assets, which `shows` is the ID of. When that was opened from a scene,
- * `scene` has it, with the moment to go back to.
+ * `scene` has it, with the moment and the step to go back to.
  */
-export type Editing = { scene: Ref | null; object: string | null; shows: string | null; from: number | null };
+export type Editing = { scene: Ref | null; object: string | null; shows: string | null; from: number | null; step?: number | null };
 
 type State = {
   game: Game | null;

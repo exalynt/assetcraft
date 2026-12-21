@@ -4,11 +4,12 @@
  */
 import * as api from "./api.ts";
 import { freeId, idFrom, keysOf, pieceOf, refOf, takenIn, withoutPiece, withOther, type Said } from "./changing.ts";
-import { choose, show } from "./editor.ts";
+import { choose, chooseAct, choosePlaced, openStep, show, showAgain, toStart } from "./editor.ts";
 import { isEntry, isState, isWhole } from "./layout.ts";
-import { have, inTurn, useScene } from "./scene.ts";
+import { have, inTurn, playedOf, useScene } from "./scene.ts";
 import { keepEdit, refreshed, set, tookOf, useCanvas, willBe } from "./store.ts";
-import type { Asset, GameObject, Scene, State, Thing } from "./types.ts";
+import { changeIn, withAct, withAdded, without, withoutPlaced, withPlaced, type Spot, type With } from "./scripting.ts";
+import type { Asset, GameObject, SaidAct, SaidAdded, SaidPlaced, Scene, SceneDoc, Script, State, Thing } from "./types.ts";
 
 const now = useCanvas.getState;
 const objectRef = (id: string) => `object:${id}`;
@@ -116,6 +117,103 @@ export async function deleteState(state: State) {
   const found = await api.wouldDeleteWhole(state.ref).catch(() => null);
   if (found?.ok && found.scenes.length) return set({ asking: { what: "used", state, scenes: found.scenes } });
   await changed({ do: "delete", what: state.ref }, objectRef(state.object));
+}
+
+// ---------------------------------------------------------------- a scene
+
+/*
+ * What its doc says once this is done to it. That's worked out once everything before it is written, since that can have changed it. With `soon`, the
+ * panel shows it while it's still being written, which is for what's only another value of something that's there.
+ */
+export async function putScene(ref: string, how: (doc: SceneDoc, script?: Script) => SceneDoc, soon = false): Promise<boolean> {
+  await inTurn(async () => {});
+  const scene = now().game!.scenes.find((s) => s.ref === ref);
+  if (!scene?.doc) return false;
+  const was = scene.doc;
+  const next = how(was, playedOf(ref)?.script);
+  const says: Record<string, unknown> = {};
+  for (const key of ["size", "repeat", "objects", "script"] as const) if (JSON.stringify(next[key]) !== JSON.stringify(was[key])) says[key] = next[key] ?? null;
+  if (next.script && !next.script.length) says.script = null;
+  if (!Object.keys(says).length) return true;
+  const shown = soon ? { ref, doc: next } : null;
+  if (shown) useScene.setState({ soon: shown });
+  const { ok } = await changed({ do: "change", what: ref, says }, ref);
+  if (useScene.getState().soon === shown) useScene.setState({ soon: null });
+  return ok;
+}
+
+export const sayScene = (scene: Scene, says: { name?: string; description?: string }) => changed({ do: "change", what: scene.ref, says }, scene.ref);
+
+/* Change one thing in a step. */
+export const changeAct = (ref: string, step: number, spot: Spot, what: With<SaidAct & SaidAdded>, cues?: string[]) =>
+  putScene(ref, (doc, script) => changeIn(doc, step, spot, what, script?.parts?.[step], cues), true);
+
+/* The same, and then go to when it comes on now. */
+export async function setAct(ref: string, step: number, spot: Spot, what: With<SaidAct & SaidAdded>, cues?: string[]) {
+  if (await changeAct(ref, step, spot, what, cues)) showAgain(step, spot);
+}
+
+export async function removeAct(ref: string, step: number, spot: Spot) {
+  useScene.setState({ picked: null, act: null, panel: null });
+  await putScene(ref, (doc, script) => without(doc, step, spot, script?.parts?.[step]));
+}
+
+export async function takeOut(ref: string, key: string) {
+  useScene.setState({ picked: null, act: null, panel: null });
+  await putScene(ref, (doc, script) => withoutPlaced(doc, key, script?.parts));
+}
+
+/* Whether the editor still has this scene open, since writing it takes a moment. */
+const isAt = (ref: string) => now().editing?.scene === ref && !now().editing?.object;
+
+/* One more in the scene from its start, behind all the others or in front of them. */
+export async function placeIn(ref: string, placed: SaidPlaced, back = false) {
+  let key = "";
+  const put = (doc: SceneDoc) => {
+    const next = withPlaced(doc, placed, back);
+    key = next.key;
+    return next.doc;
+  };
+  if (!(await putScene(ref, put)) || !isAt(ref)) return;
+  const one = playedOf(ref)?.objects?.find((o) => o.key === key);
+  if (one) choosePlaced(one);
+}
+
+/* One more thing in a step: something that `who` does, or without that, something that's added. */
+export async function addToStep(ref: string, step: number, who: string | null, what: SaidAct | SaidAdded) {
+  let spot: Spot = { who, n: 0 };
+  const put = (doc: SceneDoc) => {
+    const next = who === null ? withAdded(doc, step, what as SaidAdded) : withAct(doc, step, who, what as SaidAct);
+    spot = next.spot;
+    return next.doc;
+  };
+  if ((await putScene(ref, put)) && isAt(ref)) chooseAct(step, spot);
+}
+
+/* Change the steps themselves, and then open this one, or all of it again. */
+export async function changeSteps(ref: string, how: (doc: SceneDoc) => SceneDoc, open: number | null) {
+  if (!(await putScene(ref, how)) || !isAt(ref)) return;
+  if (open === null) toStart();
+  else openStep(open);
+}
+
+export async function newScene(
+  name: string,
+  says: Omit<SceneDoc, "script"> & { description: string; script?: SceneDoc["script"] },
+): Promise<api.Said & { ref: Scene["ref"] }> {
+  const id = freeId(
+    idFrom(name),
+    now().game!.scenes.map((s) => s.id),
+  );
+  const ref: Scene["ref"] = `scene:${id}`;
+  return { ...(await changed({ do: "new", what: ref, says: { name: name.trim(), ...says } }, ref)), ref };
+}
+
+/* The name of a copy of this one, such as Rooftop fight 2. */
+export function copyName(name: string, taken: string[]): string {
+  let n = 2;
+  while (taken.includes(`${name} ${n}`)) n++;
+  return `${name} ${n}`;
 }
 
 const deleteScene = (scene: Scene) => changed({ do: "delete", what: scene.ref }, scene.ref);

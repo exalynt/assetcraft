@@ -24,6 +24,54 @@ export function Num({ name, value, set, unit, min, step }: NumProps) {
   );
 }
 
+/* A number that takes assetcraft a moment to write, so it's only written once nothing more is typed, and what was typed stays until then. */
+export function NumLater({
+  name,
+  value,
+  set,
+  unit,
+  min = -Infinity,
+  step,
+  label,
+}: Omit<NumProps, "set"> & { set: (value: number) => Promise<unknown>; label?: string }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const waits = useRef<{ timer: number; said: string | null }>({ timer: 0, said: null });
+  const fine = (said: string) => /^-?\d+$/.test(said) && Number(said) >= min;
+  const write = () => {
+    const { said, timer } = waits.current;
+    clearTimeout(timer);
+    waits.current.said = null;
+    if (said === null) return;
+    void (Number(said) === value ? Promise.resolve() : set(Number(said))).finally(() => setTyped((now) => (now === said ? null : now)));
+  };
+  const last = useRef(write);
+  useEffect(() => {
+    last.current = write;
+  });
+  useEffect(() => () => last.current(), []);
+  return (
+    <label className="num">
+      {name}
+      <input
+        type="number"
+        aria-label={label}
+        value={typed ?? value}
+        min={Number.isFinite(min) ? min : undefined}
+        step={step}
+        onChange={(e) => {
+          const said = e.target.value;
+          setTyped(said);
+          clearTimeout(waits.current.timer);
+          waits.current = { said: fine(said) ? said : null, timer: window.setTimeout(() => last.current(), 700) };
+        }}
+        onKeyDown={(e) => e.key === "Enter" && write()}
+        onBlur={() => (waits.current.said === null ? setTyped((now) => (now !== null && fine(now) ? now : null)) : write())}
+      />
+      {unit}
+    </label>
+  );
+}
+
 type TextProps = {
   name: string;
   value: string;

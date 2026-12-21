@@ -25,7 +25,9 @@ assetcraft list                          # every object with its states and its 
 assetcraft list --collection swamp --status draft     # also --type. --type scene is only the scenes
 assetcraft canvas                        # all of it in the user's browser, grouped by collection. Runs until it's stopped
 assetcraft show toad                     # one object, with all it has to fit from the project and its collections. Also project, collection:swamp, scene:pond-fight, toad/croak, or a state, toad/croaking
-assetcraft scene preview toad/croaking   # a state by itself: a page of its moments, to look at yourself, and all of it as a moving .webp
+assetcraft look toad/croaking            # a state for you to look at: its moments, enlarged, and when each of its sounds is really heard. Also toad or toad/croak
+assetcraft scene preview toad/croaking   # a state by itself as a moving .webp, with a page of its moments
+assetcraft left toad                     # what's left until all of it is published and in place. The whole project without a name
 assetcraft canvas --state toad/croaking  # for the user: it plays in their browser, with its sounds
 assetcraft scene tune toad/croaking croak.after=300 croak.volume=0.5     # where, when and how loud its pieces come on, without touching the rest of the file
 assetcraft show toad/croaking --json --published     # all that code needs to play it: files, frames, places, ms
@@ -106,7 +108,7 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 - **`export` is where the project loads its files from**, for `assetcraft publish` to copy them there, by a path from the project's folder. The project's needs `{object}` and `{asset}` in it, and a collection or an object can have its own. Leave the ending out. Without it, what's published is only in `.assetcraft/published/`.
 - **`manifest` is only the project's**: a `.json` file, such as `src/assets.json`, that assetcraft writes for the code to read. It has each published asset's file, frames, times, cues and spots, and how each state goes. See below.
 - **An asset's `type`** is `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a sequence is an `animation`.
-- **An asset's `cues`** name moments of it by their frame, such as `cues: {hit: 13}`, for scenes to time other things by. The number is the drawing's in an animation's `frames.png`, so look there.
+- **An asset's `cues`** name moments of it by their frame, such as `cues: {hit: 13}`, for scenes to time other things by. The number is the drawing's in an animation's `frames.png`, and over each frame in `assetcraft look toad/croak`, so look there.
 - **There's no `status` to write.** `assetcraft list` says whether an asset is published, a draft, or `not published`: in its doc, with no drafts on this computer.
 - **Quote a value that has `: ` or ` #` in it**, or put it under `>-`.
 - **No other fields.** Whatever more there is to say goes under the frontmatter, in any shape, such as the sprite and the crop that animations start from, or which moment in the code plays it. Don't say anything there that a field says, or that `show` can tell: sizes, how many versions there are, which files the project has.
@@ -133,7 +135,7 @@ states:
 - **In a loop, a piece with an `after` or an `ms` comes in every round**, such as a footstep, and one without goes on and on by itself, such as rain. When the first piece plays once, so do the others.
 - **Its ID can't be one of its object's assets' too.** Say what the object is doing: `walking` for the one that plays `walk`.
 - **Only what's always part of it.** Who gets hurt, or how far a shot flies, is up to a scene.
-- **Offer one when an animation and what goes with it are there**, and write it when the user agrees or asks. Then `validate`, look at `scene preview`, and show them. A state has no status, and nothing in it is published: its assets are.
+- **Offer one when an animation and what goes with it are there**, and write it when the user agrees or asks. Then `validate`, look at it with `assetcraft look toad/croaking`, put its sounds right with the commands that it prints, and show them. A state has no status, and nothing in it is published: its assets are.
 
 ### When it's a little off
 
@@ -143,7 +145,7 @@ Change it with `scene tune`, or in the file, and read the file again first: the 
 | --- | --- |
 | "The splash is too far left" | `assetcraft scene tune toad/hopping splash.at=36,60` |
 | "The flash should be more to the front" | It follows a spot, so `flash.offset=4,0`. When it's off in some frames only, the spot is wrong there: that's the overlay's |
-| "The splat comes too late" | First look whether the cue is on the right drawing. If it isn't, `hop.cues.land=9` moves it, for everything that waits for it, in every state and scene. If it is, `splat-sound.after='hop.land - 40'`: some sounds take a moment to be heard |
+| "The splat comes too late" | First look whether the cue is on the right drawing. If it isn't, `hop.cues.land=9` moves it, for everything that waits for it, in every state and scene. If it is, `splat-sound.after='hop.land - 40'`: some sounds take a moment to be heard, and `assetcraft look toad/hopping` says how long each does |
 | "It's too loud" | `splat-sound.volume=0.4` |
 | "It should be behind him" | `splash.behind=true` |
 

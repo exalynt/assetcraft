@@ -5,12 +5,14 @@
  */
 import { create } from "zustand";
 import * as api from "./api.ts";
+import { changeAct } from "./edits.ts";
 import { canPlay, idAt, isState, laid, type Layout } from "./layout.ts";
 import { aloneOf, cellsAt, covers, onward, type Cell } from "./player.ts";
 import { hush, ready, soundFrom } from "./sounds.ts";
 import { backFrom, differs, forDoc, placesIn, without, withTried, type Over } from "./saving.ts";
 import { goToScene, keep, keepOnce, notKept, putBack, refreshed, stepBack, tryIn, useCanvas, willBe } from "./store.ts";
-import type { Entry, Placed, Played, Ref, Track, Tried } from "./types.ts";
+import { actAt, addedAt, stepsOf, type Spot } from "./scripting.ts";
+import type { Entry, Placed, Played, Ref, SceneDoc, StepPlayed, Track, Tried } from "./types.ts";
 
 /* Someone can be in the scene twice, so they go by their key. Something that only comes on has no key. `piece` is the key of one of a state's pieces. */
 export type Picked = { key: string | null; object: string; asset: string; piece?: string };
@@ -38,12 +40,31 @@ type State = {
   pointed: string | null;
   /* What the panel beside the picture is for in the editor, when it isn't for what's picked: all of the object or the scene, what to add, or another cue. */
   panel: "whole" | "add" | "cue" | null;
+  /* The step of a scene's script that's open in the editor, from 0, and what's picked in it. */
+  step: number | null;
+  act: Spot | null;
+  /* Whether only the step that's open plays, over and over. */
+  only: boolean;
+  /* What a scene's doc says once what's being written of it now is in there, for the panel to show at once. */
+  soon: { ref: string; doc: SceneDoc } | null;
   /* Whether something is still being written in the docs. */
   busy: boolean;
 };
 
-const still = { picked: null, t: null, playing: false, starting: false, again: false, wrong: "", shift: null, pointed: null, panel: null };
-export const useScene = create<State>(() => ({ id: null, path: null, heard: true, tried: {}, busy: false, ...still }));
+const still = {
+  picked: null,
+  t: null,
+  playing: false,
+  starting: false,
+  again: false,
+  wrong: "",
+  shift: null,
+  pointed: null,
+  panel: null,
+  step: null,
+  act: null,
+};
+export const useScene = create<State>(() => ({ id: null, path: null, heard: true, only: true, tried: {}, soon: null, busy: false, ...still }));
 const set = useScene.setState;
 const now = useScene.getState;
 
@@ -65,7 +86,7 @@ export function usePlayed(id: string | null): Played | null {
   const tried = useScene((s) => (id ? s.tried[id] : undefined));
   return tried ?? scene?.[mode] ?? (entry ? aloneOf(entry) : null);
 }
-function playedOf(id: string | null): Played | null {
+export function playedOf(id: string | null): Played | null {
   const canvas = useCanvas.getState();
   const entry = entryOf(canvas, id);
   return (id && now().tried[id]) || (sceneOf(id)?.[modeOf(canvas)] ?? (entry ? aloneOf(entry) : null));
@@ -88,11 +109,30 @@ export function cellsNow(id: string): Cell[] {
   return p ? cellsAt((t === null ? p.still : p.script?.tracks) ?? [], t ?? (calm() ? 0 : performance.now())) : [];
 }
 
+/* The step that's open in the editor, as it's played and as the doc says it, or null. It can have been deleted since. */
+export function stepOpen(): { n: number; doc: SceneDoc; part?: StepPlayed } | null {
+  const { id, step } = now();
+  const doc = step === null ? null : sceneOf(id)?.doc;
+  return doc && stepsOf(doc)[step!] ? { n: step!, doc, part: playedOf(id)?.script?.parts?.[step!] } : null;
+}
+
+/* What was clicked in the editor's picture is what it does in the step that's open, at this moment or else at first. What a step adds is picked in that one. */
+function spotOf(track: Track): { step: number; act: Spot } | null {
+  const { id, path, t } = now();
+  if (path || isStateId(id ?? "")) return null;
+  if (track.part) return { step: track.part[0], act: { who: null, n: track.part[1] } };
+  const open = stepOpen();
+  const mine = open?.part?.acts.filter((a) => a.who === track.owner) ?? [];
+  const one = mine.findLast((a) => a.at <= (t ?? 0)) ?? mine[0];
+  return one ? { step: open!.n, act: { who: one.who, n: one.n } } : null;
+}
+
 /* An asset's object in the scene, or else what only comes on. */
 export function pick(track: Track | Placed | null) {
-  if (!track) return set({ picked: null, panel: null });
-  if ("key" in track) return set({ picked: { key: track.key, object: track.object, asset: track.shows }, panel: null });
-  set({ panel: null, picked: { key: track.owner, object: track.object, asset: track.asset, piece: track.piece } });
+  settle();
+  if (!track) return set({ picked: null, act: null, panel: null });
+  if ("key" in track) return set({ picked: { key: track.key, object: track.object, asset: track.shows }, act: null, panel: null });
+  set({ panel: null, act: null, ...spotOf(track), picked: { key: track.owner, object: track.object, asset: track.asset, piece: track.piece } });
 }
 
 /* One of the assets that a state is put together from. */
@@ -122,14 +162,22 @@ function sound() {
   else hush();
 }
 
+/* What's played: all of it, or in the editor only the step that's open. */
+function range(): [number, number] | null {
+  const part = now().only ? stepOpen()?.part : null;
+  return part ? [part.at, Math.max(part.at + 1, part.ends)] : null;
+}
+
 function tick(at: number) {
   const script = played()?.script;
   const { playing, again, t } = now();
   if (!playing) return;
   if (t === null || !script) return stop();
-  const next = onward(t, Math.max(0, at - last), script.length, again || !!played()!.repeat);
+  const only = range();
+  const [from, to] = only ?? [0, script.length];
+  const next = onward(t - from, Math.max(0, at - last), to - from, !!only || again || !!played()!.repeat);
   last = Math.max(last, at);
-  set({ t: next.t, playing: !next.over });
+  set({ t: from + next.t, playing: !next.over });
   if (next.again) sound();
   if (!next.over) frame = requestAnimationFrame(tick);
 }
@@ -141,7 +189,8 @@ export async function play() {
   set({ starting: true });
   await ready(script.sounds);
   if (now().id !== id || !now().starting) return; // it was stopped before it began
-  set({ t: t === null || t >= script.length - 1 ? 0 : t, playing: true, starting: false });
+  const [from, to] = range() ?? [0, script.length];
+  set({ t: t === null || t < from || t >= to - 1 ? from : t, playing: true, starting: false });
   sound();
   last = performance.now();
   cancelAnimationFrame(frame);
@@ -217,8 +266,11 @@ export function tryOut(id: string, key: string, what: Tried, nudged = false): Pr
 // ---------------------------------------------------------------- moving things
 
 /* The place of a state's piece, or of an object where a scene starts, and what its doc calls that. Null when there's no such place. */
-function placeOf(id: string, key: string): { field: "at" | "offset"; at: [number, number] } | null {
+export function placeOf(id: string, key: string): { field: "at" | "offset" | "to"; at: [number, number]; spot?: Spot } | null {
   const p = playedOf(id);
+  const mine = !isStateId(id) && now().id === id ? placeInStep(key) : null;
+  if (mine) return mine;
+  if (!isStateId(id) && now().t !== null) return null;
   const tried = overOf(useCanvas.getState(), id)[key];
   if (!isStateId(id)) {
     const one = p?.objects?.find((o) => o.key === key && !o.sound);
@@ -231,20 +283,44 @@ function placeOf(id: string, key: string): { field: "at" | "offset"; at: [number
   return at ? { field: "at", at } : null;
 }
 
+/* Where what's picked in a step goes to, or is, while it's shown right there. What follows an object is where that is. */
+function placeInStep(key: string): ReturnType<typeof placeOf> {
+  const { act, t } = now();
+  const open = act && stepOpen();
+  if (!act || !open?.part || t === null) return null;
+  const step = stepsOf(open.doc)[open.n];
+  const near = (at: number) => Math.abs(t - at) <= NEAR;
+  const [does, added] = [actAt(step, act), addedAt(step, act)];
+  const played = act.who === null ? open.part.adds[act.n] : open.part.acts.find((a) => a.who === act.who && a.n === act.n);
+  if (!played) return null;
+  const [starts, ends] = [played.at, played.at + (played.ms ?? 0)];
+  if (does && key === act.who) {
+    if (does.to) return near(ends) ? { field: "to", at: does.to, spot: act } : null;
+    return does.at && t >= starts && t <= ends + NEAR ? { field: "at", at: does.at, spot: act } : null;
+  }
+  if (!added?.at || added.follows || key !== `+${now().picked?.asset}`) return null;
+  if (!added.to) return { field: "at", at: added.at, spot: act };
+  if (near(ends)) return { field: "to", at: added.to, spot: act };
+  return near(starts) ? { field: "at", at: added.at, spot: act } : null;
+}
+const NEAR = 60; // ms, since most effects start from nothing
+
 /*
- * Whether it can be moved now. In a scene that's only where it starts, since that's what its doc says, and what fills it stays where it is. A piece is
- * moved at any moment.
+ * Whether it can be moved now. In a scene that's where it starts, or where a step has it go, since that's what its doc says, and what fills it stays where
+ * it is. A piece is moved at any moment.
  */
 export function canMove(id: string, key: string): boolean {
-  if (!placeOf(id, key)) return false;
-  if (isStateId(id)) return true;
+  const place = placeOf(id, key);
+  if (!place) return false;
+  if (isStateId(id) || place.spot) return true;
   const { size, still } = playedOf(id)!;
   const lead = still?.find((track) => track.owner === key);
   return now().t === null && !!lead && !covers({ track: lead, cell: 0, x: lead.points[0][1], y: lead.points[0][2] }, size!);
 }
 
-function moveBy(id: string, key: string, x: number, y: number, nudged = false): Promise<void> {
+async function moveBy(id: string, key: string, x: number, y: number, nudged = false): Promise<void> {
   const place = placeOf(id, key);
+  if (place?.spot) return void (await changeAct(id, now().step!, place.spot, { [place.field]: [place.at[0] + x, place.at[1] + y] }));
   return place ? tryOut(id, key, { [place.field]: [place.at[0] + x, place.at[1] + y] }, nudged) : Promise.resolve();
 }
 
@@ -258,15 +334,32 @@ export async function drop() {
   if (now().shift === shift) set({ shift: null });
 }
 
+let resting = 0;
+/* What was moved with the arrow keys goes in the doc now, before anything else is picked. */
+export function settle() {
+  if (!resting) return;
+  clearTimeout(resting);
+  resting = 0;
+  void drop();
+}
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 /* Move the one that's picked with an arrow key, by eight pixels with Shift. Says whether it did. */
 export function nudge({ key, shiftKey }: { key: string; shiftKey: boolean }): boolean {
   const { id, picked } = now();
-  const mine = id && (isStateId(id) ? picked?.piece : picked?.key);
+  const mine = id && (isStateId(id) ? picked?.piece : (picked?.key ?? (picked && `+${picked.asset}`)));
   const by = ARROWS[key];
   if (!by || !mine || !canMove(id, mine)) return false;
   const far = shiftKey ? 8 : 1;
+  if (placeOf(id, mine)?.spot) {
+    // Each change of a step takes assetcraft a moment, so many small steps are one.
+    const { shift } = now();
+    const [x, y] = shift?.key === mine ? [shift.x, shift.y] : [0, 0];
+    drag(id, mine, x + by[0] * far, y + by[1] * far);
+    clearTimeout(resting);
+    resting = window.setTimeout(settle, 500);
+    return true;
+  }
   void moveBy(id, mine, by[0] * far, by[1] * far, true);
   return true;
 }

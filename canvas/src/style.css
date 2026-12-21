@@ -1585,16 +1585,18 @@ dialog.editor::backdrop {
   width: 130px;
   accent-color: #de7cb3;
 }
-/* As high for one line as for a few, so that nothing moves when another state is opened. */
+/* As high whatever is in it, so that nothing moves when another step or state is opened. How high is up to Split.tsx. */
+.under {
+  flex: 0 1 40%;
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid var(--edge);
+}
 .timeline {
-  flex: none;
   display: grid;
   grid-template-columns: 100%;
   align-items: start;
-  min-height: min(300px, 40%);
-  max-height: 50%;
-  overflow: auto;
-  border-top: 1px solid var(--edge);
+  scrollbar-gutter: stable;
 }
 .lines {
   position: relative;
@@ -1605,13 +1607,23 @@ dialog.editor::backdrop {
   display: flex;
   margin-top: 6px;
 }
+/* The times or the cues stay at the top, over all the lines. */
+.line-of.first {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  box-sizing: content-box;
+  margin: 0 -14px 0 0;
+  padding-top: 6px;
+  background: #0c1626;
+}
 /* What a line is called stays at the left. As wide as NAMES in Timeline.tsx, with the room around it. */
 .who {
   position: sticky;
   left: 0;
   z-index: 3;
   flex: none;
-  width: 174px;
+  width: 190px;
   margin-left: -14px;
   padding: 0 8px 0 18px;
   display: flex;
@@ -1661,7 +1673,7 @@ dialog.editor::backdrop {
   background: #22406f;
 }
 .mark-at {
-  top: 0;
+  top: 3px;
   color: var(--soft);
   font-size: 12.5px;
   line-height: 20px;
@@ -1736,18 +1748,18 @@ dialog.editor::backdrop {
   border: 2px solid transparent;
   background: #1d3558;
 }
-.does > canvas {
-  flex: none;
+.does > .pic {
+  width: 38px;
 }
 .does.now-on {
   background: #2d57a0;
 }
 .run {
-  height: 19px;
-  padding: 0 6px;
+  height: 22px;
+  padding: 0 7px;
   border-radius: 5px;
-  font-size: 12.5px;
-  line-height: 19px;
+  font-size: 13px;
+  line-height: 21px;
   text-align: left;
   text-overflow: ellipsis;
 }

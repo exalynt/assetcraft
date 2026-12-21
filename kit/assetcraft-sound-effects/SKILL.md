@@ -11,6 +11,7 @@ assetcraft sfx "wooden chest creaks open slowly, then one soft chime" --name che
 assetcraft loop .assetcraft/drafts/swamp/rain-s1.mp3           # for rain, crickets or a motor, which the code repeats
 assetcraft level .assetcraft/drafts/chest/*.mp3                # how loud each one is
 assetcraft level .assetcraft/drafts/chest/open-s2.mp3 --to -30 # a quieter copy, open-s2-level.mp3
+assetcraft look chest/open                                     # for you: the wave of each version, and when it's first heard and loudest
 assetcraft encode some.wav                          # to MP3
 assetcraft status                                   # is ComfyUI up?
 ```
@@ -19,7 +20,7 @@ assetcraft status                                   # is ComfyUI up?
 - Say what makes the sound, what it does in order, and how it ends: "a heavy iron ball smashes into the ground, deep thud with a little rubble".
 - Set `-d` near its real length. An effect is mostly 1 to 2 s, and ComfyUI makes nothing under 1 s. For a shorter one, describe a short sound, and the rest is mostly silence or its tail, which the code can cut.
 - **Ambience that goes on** is made 20 to 60 s long, and then `assetcraft loop` joins its end to its start: rain, wind, crickets, a motor. It also writes `-loop-join.mp3`, the join with 5 s on each side, for the user to hear. Say `continuous, steady` in the words, since one loud frog each time round is soon noticed.
-- For a sound that goes with an animation, `assetcraft animate sheet` prints each frame's duration, so add those before the hit to find when it should play.
+- **For a sound that goes with an animation**, make the two a state of the object, with `assetcraft-organize`, and give the moment of the hit a cue. Most sounds begin with some silence and are loudest later, so one that starts on the hit is heard too late: `assetcraft look <object>/<state>` says when each is loudest beside the cues, and prints the `assetcraft scene tune` command that makes up for it. A sound that swells, such as wind before a blow, may be meant to be off: use your judgment, and let the user hear it.
 
 **Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Its `sound` says what its sounds are made of, and its `never` what to leave out. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
@@ -30,7 +31,7 @@ Every sound effect, spoken line and piece of music comes out equally loud, at -2
 - **When you put one in the code, give it a volume**, such as 0.3 for a footstep and 1 for an explosion. Say it's a guess, for the user to change by ear. How loud things are in the project is theirs to decide.
 - **To let the user hear one in time with what happens**, put it together with its animation as a state of the object, with `assetcraft-organize`, or in a scene, with `assetcraft-scenes`. Both have volumes of their own, to try some out, and the project's stay as they are.
 - **"Too loud" or "too quiet"** is most often about its volume in the project, so change it there. Make the file itself different only when they ask for that, with `--level -30` when making it, or `assetcraft level <file> --to -30` for a copy of one. 6 less is clearly quieter.
-- **You can't hear them, but `assetcraft level <files>` measures any sound**, also one from elsewhere. Without `--to` it changes nothing.
+- **You can't hear them, but `assetcraft level <files>` measures any sound**, also one from elsewhere: how loud it is, from when to when it's heard, and when it's loudest. Without `--to` it changes nothing.
 - **A new version of an old sound:** those made before this, or somewhere else, each have a loudness of their own. Measure the old and the new one, and change the volume in the code by the difference: half for each 6 dB that the new one is louder.
 - **"Its peak would clip"** means that a very short, sharp sound, such as a click, can't be as loud as the rest, and stays a little quieter. Nothing is wrong with it. Tell the user, and give it more volume in the project.
 

@@ -12,7 +12,7 @@ from ..game.export import pattern_of
 from ..game.made import logged
 from ..game.sources import home_of
 from ..project.assets import all_of, versions
-from ..scenes.script import objects_in
+from ..scenes.script import objects_in, wrong_in
 from ..scenes.states import all_states, states_of
 from ..scenes.timeline import MODES, alone, played
 from ..shared.docs import HEX
@@ -36,13 +36,18 @@ def palette_of(root, over):
     return found if len(found) <= 256 else []
 
 
+def finished_moves(root, object):
+    """What each of its published animations needs to be played: what a published overlay was made for, whatever is being tried now."""
+    return {p.parent.name: animation_facts(p.parent) for p in (sources_in(root) / object / "animation").glob("*/settings.json")}
+
+
 def moves_facts(root, object):
-    """What each of its animations needs to be played, as it is now: what an overlay goes along with."""
-    found = {p.parent.name: p.parent for p in (sources_in(root) / object / "animation").glob("*/settings.json")}
+    """The same for each as it is now, which an overlay that's being tried goes along with."""
+    found = {}
     for path in drafts_in(root).glob(f"{object}/*-sheet.webp"):
         if take := take_of(root, f"{object}/{path.name.removesuffix('-sheet.webp')}"):
             found[path.name.removesuffix("-sheet.webp")] = take
-    return {move: animation_facts(folder) for move, folder in found.items()}
+    return finished_moves(root, object) | {move: animation_facts(folder) for move, folder in found.items()}
 
 
 def worn_on(folder, asset, path, moves):
@@ -80,6 +85,7 @@ def drafts_of(root, asset, log_of, moves):
 def published_of(root, asset, moves):
     """The same for the finished files. An overlay can have one for each animation."""
     record, step = asset.published, (asset.published.get("recipe") or [{}])[0]
+    moves = finished_moves(root, asset.object) if asset.kind == "overlay" else moves
     for name in asset.files:
         path, facts, on = root / name, record.get("sheet") or step.get("sheet"), None
         if asset.kind == "animation":
@@ -194,7 +200,8 @@ def state_of(root, object, state, stock, states):
 def scene_of(root, doc, stock, states):
     """A scene with all that's needed to play it: with the newest drafts, and as the game has it."""
     ways = {mode: played(root, doc, stock, states, mode) for mode in MODES}
-    return {"ref": doc.ref, "id": doc.id, "name": doc.name, "description": str(doc.data.get("description") or ""),
+    said = None if any(wrong_in(doc.data)) else {k: doc.data[k] for k in ("size", "repeat", "objects", "script") if k in doc.data}
+    return {"ref": doc.ref, "id": doc.id, "name": doc.name, "description": str(doc.data.get("description") or ""), "doc": said,
             "uses": sorted(objects_in(doc, states)), **ways}
 
 

@@ -19,20 +19,7 @@ ORDER = [k for k in KINDS if k not in BY_NAME] + list(BY_NAME)  # an animation b
 def what_is_ready(root, what):
     """The assets of it that have drafts: those with one, each with how it's published, and those to choose a version of."""
     docs, objects = all_of(root)
-    name = what.removeprefix("object:").replace("#", "/")
-    states = all_states(docs)
-    if what.startswith("scene:"):
-        wanted, left = seen_in(root, the_scene(docs, what), states), []
-    elif "/" in name:
-        if name not in states or states[name].wrong:
-            sys.exit(f"There's no state {name}, or it isn't right in its doc. One asset is published without --ready.")
-        wanted, left = states[name].assets, []
-    else:
-        o = next((o for o in objects if o.id == name), None) or sys.exit(f"There's no object:{name}. There is: {', '.join(o.id for o in objects) or 'none'}.")
-        wanted = {name for s in (states_of(o.doc) if o.doc else []) if not s.wrong for name in s.assets}
-        # What nobody has written down can be only what another was drawn from.
-        wanted |= {x.name for x in o.assets if x.entry}
-        left = [x for x in o.assets if x.drafts and x.name not in wanted]
+    wanted, left = wanted_of(root, docs, objects, what)
     ready, choose = [], []
     for x in sorted((x for o in objects for x in o.assets if x.name in wanted and x.drafts), key=lambda x: ORDER.index(x.kind)):
         found = versions(root, x)
@@ -43,6 +30,23 @@ def what_is_ready(root, what):
         elif found:
             choose.append((x, len(found)))
     return ready, choose, left
+
+
+def wanted_of(root, docs, objects, what):
+    """The names of the assets that an object, a state or a scene needs, and the drafts of an object that its doc doesn't have."""
+    name = what.removeprefix("object:").replace("#", "/")
+    states = all_states(docs)
+    if what.startswith("scene:"):
+        return seen_in(root, the_scene(docs, what), states), []
+    if "/" in name:
+        if name not in states or states[name].wrong:
+            sys.exit(f"There's no state {name}, or it isn't right in its doc. One asset is published without --ready.")
+        return states[name].assets, []
+    o = next((o for o in objects if o.id == name), None) or sys.exit(f"There's no object:{name}. There is: {', '.join(o.id for o in objects) or 'none'}.")
+    wanted = {name for s in (states_of(o.doc) if o.doc else []) if not s.wrong for name in s.assets}
+    # What nobody has written down can be only what another was drawn from.
+    wanted |= {x.name for x in o.assets if x.entry}
+    return wanted, [x for x in o.assets if x.drafts and x.name not in wanted]
 
 
 def seen_in(root, scene, states):

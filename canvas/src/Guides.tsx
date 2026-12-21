@@ -8,7 +8,8 @@ import { choose } from "./editor.ts";
 import { ticksOf } from "./grid.ts";
 import { Icon, Line } from "./kinds.tsx";
 import { cellAt, layersOf, placeAt, type Layer } from "./player.ts";
-import { canMove, drag, drop, nudge, pause, pick, scrub, useScene, type Picked } from "./scene.ts";
+import { canMove, drag, drop, nudge, pause, pick, placeOf, scrub, useScene, type Picked } from "./scene.ts";
+import { calledIn } from "./scripting.ts";
 import { useCanvas } from "./store.ts";
 import type { AssetType, Played } from "./types.ts";
 import "./guides.css";
@@ -68,12 +69,11 @@ function Layers({ id, played, layers }: Of & { layers: Layer[] }) {
   const isHere = ({ key, tracks }: Layer, t: number | null) => (t === null ? start.has(key) : tracks.some((track) => cellAt(track, t) !== null));
   /* As one text, or this would be drawn again at each moment. */
   const seen = useScene((s) => layers.map((l) => Number(isHere(l, s.t))).join(""));
-  const objects = useCanvas((s) => s.game!.objects);
+  const game = useCanvas((s) => s.game!);
   const nameOf = ({ key, tracks: [track] }: Layer) => {
     const asset = track.asset.split("/")[1];
     if (!scene) return key || asset;
-    const [object, n] = key.split(":");
-    return key.startsWith("+") ? asset : `${objects.find((o) => o.id === track.object)?.name ?? object}${n ? ` ${n}` : ""}`;
+    return key.startsWith("+") ? asset : calledIn(game, played.objects ?? [], key);
   };
   /* What isn't in the picture at this moment is gone to, or nothing would be seen of it. */
   const go = ({ key, tracks: [track] }: Layer, here: boolean) => {
@@ -117,11 +117,12 @@ export function Grid({ id, played, zoom, corner, room }: Of & { zoom: number; co
   const t = useScene((s) => (s.playing ? null : (s.t ?? 0)));
   const playing = useScene((s) => s.playing);
   const picked = useScene((s) => s.picked);
+  useScene((s) => s.act);
   const shift = useScene((s) => (s.shift?.id === id ? s.shift : null));
   if (!on || playing) return null;
   const scene = id.startsWith("scene:");
   const key = pickedLayer(picked, scene);
-  const found = scene ? { zero: [0, 0], point: played.objects?.find((o) => o.key === key)?.at ?? null } : placeAt(played, key ?? "", t ?? 0);
+  const found = scene ? { zero: [0, 0], point: (key && placeOf(id, key)?.at) || null } : placeAt(played, key ?? "", t ?? 0);
   const [zx, zy] = [corner[0] + found.zero[0] * zoom, corner[1] + found.zero[1] * zoom];
   const [across, down] = [ticksOf(zx, zoom, room[0]), ticksOf(zy, zoom, room[1])];
   const lines = (named: boolean) =>

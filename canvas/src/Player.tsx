@@ -38,7 +38,7 @@ export function Player() {
           />
         ) : (
           <>
-            <p className="hint">Nothing happens in it yet. Its file can have a `script`.</p>
+            <p className="hint">Nothing happens in it yet. Its steps say what does, which its editor has.</p>
             <Modes thing={stood} />
           </>
         )}

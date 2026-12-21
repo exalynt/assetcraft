@@ -11,6 +11,8 @@ from .scene import is_state, the_scene, the_state, worked_out
 
 FPS = 15
 MOST = 60_000  # ms of it in one picture
+MOMENTS = 24  # on a page
+APART = {True: 120, False: 500}  # ms that nothing is shown of, at most, while there's room: in a state, and in a scene
 BACK = "#101722"
 
 
@@ -58,8 +60,8 @@ class Painter:
             self.cells[key] = pic
         return self.cells[key]
 
-    def at(self, tracks, t):
-        page = Image.new("RGBA", self.size, BACK)
+    def at(self, tracks, t, back=BACK):
+        page = Image.new("RGBA", self.size, back)
         for track in tracks:
             if (cell := cell_at(track, t)) is not None:
                 x, y = point_at(track, t)
@@ -67,6 +69,24 @@ class Painter:
                 layer.paste(self.picture(track, cell), (x, y))
                 page.alpha_composite(layer)
         return page
+
+
+def moments_of(scene):
+    """When to look at it: whenever something starts, at each drawing of what leads a state, and in between when nothing starts for long, since that's
+    where things fly, burn out and fall apart."""
+    script = scene.get("script")
+    if not script:
+        return [0]
+    last, leads = script["length"] - 1, scene.get("pieces", [])[:1]
+    times = sorted({0, last} | {min(t, last) for t, _ in script["says"]} | {t for p in leads for t in p["starts"] if t < last})
+    if len(times) > MOMENTS:
+        return [times[round(i * (len(times) - 1) / (MOMENTS - 1))] for i in range(MOMENTS)]
+    while len(times) < MOMENTS:
+        wide, start = max((b - a, a) for a, b in zip(times, [*times[1:], times[-1]]))
+        if wide <= APART[bool(leads)]:
+            break
+        times = sorted([*times, start + wide // 2])
+    return times
 
 
 def page_of(pictures, times):
@@ -96,10 +116,7 @@ def preview(a):
     painter = Painter(root, scene["size"])
     folder = a.out or HOME / "previews"
     folder.mkdir(parents=True, exist_ok=True)
-    times = a.at or ([0, *sorted({min(t, length - 1) for t, _ in script["says"]} | {length - 1})] if script else [0])
-    times = sorted(set(times))
-    if not a.at and len(times) > 24:
-        times = [times[round(i * (len(times) - 1) / 23)] for i in range(24)]
+    times = sorted(set(a.at or moments_of(scene)))
     page = folder / f"{root.name}-{name}-moments.png"
     page_of([painter.at(tracks, t) for t in times], times).save(page)
     if not a.at:

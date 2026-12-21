@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 import typer
 
-from ..project import change, init, manifest, rename, show, validate
+from ..project import change, init, left, manifest, rename, show, validate
 from ..project.assets import STATUSES
 from ..shared.docs import TYPES
 from . import command
@@ -48,6 +48,14 @@ def show_command(
 @app.command("validate", help="find what's wrong in the docs, and where the files don't agree with them. Exits 1 when something is")
 def validate_command(json: Json = False):
     command.run(validate.validate, locals())
+
+
+@app.command("left", help="what's left to do until it's a finished set, and how: of the project, or an object, a state or a scene. It changes nothing")
+def left_command(
+    what: Annotated[str | None, typer.Argument(help="such as toad, toad/croaking or scene:pond (default: the whole project)", show_default=False)] = None,
+    json: Json = False,
+):
+    command.run(left.left, locals())
 
 
 @app.command("new", help="start a doc, or a state in its object's, or with a type, an asset that's still to be made. Refused if anything in it is wrong")

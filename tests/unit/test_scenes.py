@@ -69,6 +69,23 @@ def test_steps_are_one_after_another_and_what_is_in_one_starts_together():
     assert (found["script"]["steps"], found["script"]["length"]) == ([0, 400, 650], 1050)
 
 
+def test_one_with_nothing_in_it_yet_is_fine():
+    found = scene(None, [])
+    assert not found["wrong"] and (found["objects"], found["still"]) == ([], [])
+    assert not scene([{"wait": 200}], [])["wrong"]
+
+
+def test_it_says_when_each_thing_in_a_step_comes_and_for_how_long():
+    found = scene([{"wait": 100}, {"toad": [{"play": "hop"}, {"flip": True}], "add": [
+        {"shows": "object:toad#splash", "after": "toad.land", "ms": 50}, {"shows": "object:toad#glow", "stay": True}]}])["script"]
+    first, second = found["parts"]
+    assert first == {"at": 0, "ends": 100, "acts": [], "adds": []}
+    assert (second["at"], second["ends"]) == (100, 500) and second["acts"] == [
+        {"who": "toad", "n": 0, "at": 100, "ms": 400, "cues": {"land": 300}}, {"who": "toad", "n": 1, "at": 500, "ms": 0, "cues": {}}]
+    assert second["adds"] == [{"at": 400, "ms": 50}, {"at": 100, "ms": None}]
+    assert {t["asset"].split("/")[1]: t["part"] for t in found["tracks"] if "part" in t} == {"splash": [1, 0], "glow": [1, 1]}
+
+
 def test_a_list_is_a_queue():
     found = scene([{"toad": [{"play": "hop"}, {"play": "hop", "after": 100}], "frog": {"play": "hop"}}])
     assert starts(found, "toad") == [("hop", 0), ("idle", 400), ("hop", 500)] and found["script"]["length"] == 900

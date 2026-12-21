@@ -1,5 +1,5 @@
 /* An object in the editor: its states, the one that's open with its pieces by the frames of the first, and beside it all that can be changed of what's picked. It's written at once. */
-import { useEffect, useMemo, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, type CSSProperties, type KeyboardEvent } from "react";
 import { AddPanel } from "./AddPanel.tsx";
 import { choose, cueOf, endAt, moveCue, moveTo, pickCue, show, shownOf, step } from "./editor.ts";
 import { moveState, removePiece } from "./edits.ts";
@@ -9,14 +9,16 @@ import { Icon, KINDS, Line } from "./kinds.tsx";
 import { compares, isScene, isState, kindOf } from "./layout.ts";
 import { columnAt, columnsFor, fitted, frameAt, frameFrom, inRound, lanesOf, linesOf, startOf, type Bar, type Columns } from "./lanes.ts";
 import { Look } from "./Look.tsx";
+import { Moved } from "./Moved.tsx";
 import { Changed } from "./Name.tsx";
 import { CuePanel, nameOf, NewCue, PiecePanel, typeOf } from "./PiecePanel.tsx";
 import { FrameButtons, HearButton, Modes, PlayButton } from "./Player.tsx";
 import { clock, exactly } from "./player.ts";
 import { pick, scrub, usePlayed, useScene } from "./scene.ts";
 import { set, useCanvas } from "./store.ts";
-import { NAMES, Row, Timeline, useSlide } from "./Timeline.tsx";
-import type { Entry, GameObject, Piece, Played, State, Stood, Thing } from "./types.ts";
+import { Split } from "./Split.tsx";
+import { NAMES, Row, Timeline, useSeen, useSlide } from "./Timeline.tsx";
+import type { Entry, GameObject, Piece, Played, Stood, Thing } from "./types.ts";
 import { Viewer } from "./Viewer.tsx";
 import { AssetPanel, ObjectPanel, StatePanel } from "./WholePanel.tsx";
 
@@ -118,7 +120,6 @@ function Picked({ object, thing, played, lines }: PickedProps) {
 // ---------------------------------------------------------------- what it has
 
 const isIt = (thing: Thing, shows: string | null) => ("item" in thing ? shows?.split("@")[0] === thing.asset.id : thing.id === shows);
-const HIGH = 48; // of a row, in screen pixels. As in style.css
 
 /* They're dragged into another order, since the first is how the object is when nothing else is said. */
 function States({ object, list, shows }: { object: GameObject; list: Stood[]; shows: string | null }) {
@@ -133,41 +134,12 @@ function States({ object, list, shows }: { object: GameObject; list: Stood[]; sh
         </button>
       </div>
       {list.map((one, n) => (
-        <Moved key={one.id} n={n} states={states}>
+        <Moved key={one.id} n={n} count={states.length} name={states[n].short} to={(to) => moveState(states[n], states[to])}>
           <Item one={one} shows={shows} />
         </Moved>
       ))}
       {list.length > 1 && <p className="soft">The first is how it looks when nothing else is said.</p>}
     </>
-  );
-}
-
-function Moved({ n, states, children }: { n: number; states: State[]; children: ReactNode }) {
-  const target = (by: number) => Math.min(states.length - 1, Math.max(0, n + by));
-  const go = (by: number) => target(by) !== n && void moveState(states[n], states[target(by)]);
-  const { by, grab } = useSlide(HIGH, go, () => {}, states.length > 1, true);
-  const key = (e: KeyboardEvent) => {
-    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-    e.preventDefault();
-    e.stopPropagation();
-    go(e.key === "ArrowUp" ? -1 : 1);
-  };
-  return (
-    <div className={`moved${by ? " moving" : ""}`} style={by ? { translate: `0 ${(target(by) - n) * HIGH}px` } : undefined}>
-      {states.length > 1 && (
-        <button
-          type="button"
-          className="grip"
-          aria-label={`Move ${states[n].short} with the arrow keys`}
-          data-tip="Drag it up or down"
-          onKeyDown={key}
-          {...grab}
-        >
-          <Line name="grip" size={18} />
-        </button>
-      )}
-      {children}
-    </div>
   );
 }
 
@@ -225,6 +197,7 @@ function Pieces({ id, object, thing, played, pieces, lines: { columns, track } }
   const during = (t: number) => inRound(columns, lead, t);
   return (
     <>
+      <Split />
       <div className="deck">
         <button type="button" className="tool square" aria-label="Back to the start" data-tip="Back to the start" onClick={() => scrub(0)}>
           <Line name="stop" />
@@ -248,6 +221,7 @@ function Pieces({ id, object, thing, played, pieces, lines: { columns, track } }
               {ends && <i aria-hidden="true" className="ends" style={{ left: NAMES + columns.starts.length * wide }} />}
               <Row
                 high={26}
+                first
                 head={
                   editable &&
                   columns.frames &&
@@ -369,11 +343,13 @@ function Block({ id, object, bar: { piece, from, to }, columns, count, wide, on,
   const pick = () => can && choose(object, piece);
   const { by, grab } = useSlide(wide, (by) => void moveTo(id, piece, columns, target(by)), pick, can);
   const left = (by ? target(by) : from) * wide;
+  const ref = useSeen(on);
   const width = Math.max(28, (to - from) * wide - 2);
   const loud = { "--color": KINDS[typeOf(piece)].color, "--loud": Math.max(0.15, piece.volume ?? 1) } as CSSProperties;
   return (
     <>
       <button
+        ref={ref}
         type="button"
         className={`block ${piece.sound ? "sounds" : "shows"}${can ? "" : " still"}`}
         style={{ left, width, ...loud }}

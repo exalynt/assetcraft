@@ -1,9 +1,11 @@
 /* Opening the editor on something, and what's done in it. What plays and what's tried there is in scene.ts, as on the canvas. */
 import { idAt, isEntry, isScene, isState, isWhole, laid, parentOf, partsOf, thingAt } from "./layout.ts";
 import { columnAt, later, startOf, stepped, type Columns } from "./lanes.ts";
-import { have, haveSelected, scrub, tryOut, useScene } from "./scene.ts";
-import { playWith, set, useCanvas, type Editing } from "./store.ts";
-import type { Entry, Mode, Piece, Ref, Stood, Whole } from "./types.ts";
+import { forDoc } from "./saving.ts";
+import { have, haveSelected, playedOf, scrub, settle, stop, tryOut, useScene } from "./scene.ts";
+import { actAt, addedAt, idOf, stepsOf, type Spot } from "./scripting.ts";
+import { playWith, set, tryIn, useCanvas, type Editing } from "./store.ts";
+import type { Entry, Mode, Piece, Placed, Ref, Stood, Whole } from "./types.ts";
 
 const now = useCanvas.getState;
 
@@ -31,13 +33,80 @@ export function edit(path: string) {
   if (piece > 0) choose(within.scene.object, pieces[piece]);
 }
 
-export function editScene(scene: Ref, t: number | null = null) {
+/* What was only tried in it on the canvas isn't what its doc says, so that's gone here. With a `step`, that's what's open. */
+export function editScene(scene: Ref, t: number | null = null, step: number | null = null) {
+  tryIn(scene, (over) => forDoc(scene, over));
   set({ editing: { scene, object: null, shows: null, from: null } });
   have(scene, t);
+  if (step !== null) openStep(step, t ?? undefined);
+}
+
+// ---------------------------------------------------------------- what's picked in a scene
+
+/* All of it again, from its start, where what's in it can be moved. */
+export function toStart(what: { panel?: "add" | null } = {}) {
+  settle();
+  stop();
+  useScene.setState({ step: null, act: null, picked: null, panel: null, ...what });
+}
+
+/* How this one is when the scene starts. */
+export function choosePlaced(placed: Pick<Placed, "key" | "object" | "shows">) {
+  toStart();
+  useScene.setState({ picked: { key: placed.key, object: placed.object, asset: placed.shows } });
+}
+
+const partAt = (step: number) => playedOf(useScene.getState().id)?.script?.parts?.[step];
+
+export function openStep(step: number, t?: number) {
+  settle();
+  scrub(t ?? partAt(step)?.at ?? 0);
+  useScene.setState({ step, act: null, picked: null, panel: null });
+}
+
+/* Something in a step, at the moment that shows the most of it: once it's there, for what goes somewhere, and else just after it comes on. */
+export function chooseAct(step: number, act: Spot) {
+  settle();
+  const { id } = useScene.getState();
+  const doc = now().game!.scenes.find((s) => s.ref === id)?.doc;
+  const said = doc ? stepsOf(doc)[step] : undefined;
+  const [does, added] = [actAt(said, act), addedAt(said, act)];
+  if (!doc || !(does ?? added)) return openStep(step);
+  const part = partAt(step);
+  const played = act.who === null ? part?.adds[act.n] : part?.acts.find((a) => a.who === act.who && a.n === act.n);
+  const long = played?.ms ?? 240;
+  if (played) scrub(does?.to ? played.at + long : played.at + Math.min(SOON, long / 3));
+  const [object, name = ""] = (added?.shows ?? doc.objects.find((o) => idOf(o) === act.who)?.shows ?? "").replace("object:", "").split("#");
+  const asset = added ? now().game!.assets.find((a) => a.object === object && a.name === name)?.id : "";
+  useScene.setState({ step, act, panel: null, picked: { key: act.who, object, asset: asset ?? "" } });
+}
+const SOON = 60; // ms, since most effects start from nothing
+
+/* What to add to the step that's open, for when what's picked in it comes on, or else for the moment that's shown. */
+export function addHere() {
+  settle();
+  const { step, act } = useScene.getState();
+  const part = step === null ? undefined : partAt(step);
+  const played = act?.who === null ? part?.adds[act.n] : part?.acts.find((a) => a.who === act?.who && a.n === act.n);
+  if (played) scrub(played.at);
+  useScene.setState({ picked: null, act: null, panel: "add" });
+}
+
+/* Whether what's picked was changed, so that when it comes on is another moment now. */
+export function showAgain(step: number, act: Spot) {
+  const now = useScene.getState();
+  if (now.step === step && now.act?.who === act.who && now.act.n === act.n && !now.playing) chooseAct(step, act);
+}
+
+/* From a scene to what's shown in it, with the way back. */
+export function openFrom(scene: Ref, object: string, shows?: string) {
+  settle();
+  const { t, step } = useScene.getState();
+  editObject(object, shows, { scene, from: t, step });
 }
 
 /* `from` is the scene that it's opened from, and the moment there. */
-export function editObject(object: string, shows?: string, from: Pick<Editing, "scene" | "from"> = { scene: null, from: null }) {
+export function editObject(object: string, shows?: string, from: Pick<Editing, "scene" | "from" | "step"> = { scene: null, from: null }) {
   const { states, loose } = shownOf(object);
   const first = shows ?? states[0]?.id ?? loose[0]?.id ?? null;
   set({ editing: { ...from, object, shows: first } });

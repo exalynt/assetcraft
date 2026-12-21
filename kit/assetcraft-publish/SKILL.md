@@ -16,6 +16,8 @@ What's published is in three places, all for git to keep:
 ```bash
 # Run it in the project's repository.
 assetcraft list                                                           # what there is, and whether each is published
+assetcraft left                                                           # what's left until it's all published and in place, and how to do each. Also troll or scene:pond-fight
+assetcraft look troll/club                                                # for you: one picture of its versions and their frames. Also troll/clubbing or scene:pond-fight
 assetcraft canvas                                                         # for the user: everything in their browser, to compare and publish
 assetcraft canvas --scene pond-fight                                      # the same, at one of the project's scenes. --state troll/clubbing is a state
 assetcraft publish troll/club                                             # an animation, an overlay or a sequence, by name. A newer one replaces the one before
@@ -44,7 +46,7 @@ assetcraft clean --comfyui --yes                                          # the 
 | "They're all good" | `assetcraft publish <object> --ready`, `<object>/<state> --ready` for what one state plays, or `scene:<id> --ready` for all that's in a scene |
 | "Not the second one" | `assetcraft clean <its file> --yes`, and the others stay |
 | "Drop the tongue sound" | **Throw it away** |
-| "What's still open?" | `assetcraft list --status draft`, which has those with newer drafts than what's published too, and `--status "not published"` for what there's nothing of here |
+| "What's still open?", "is it finished?" | `assetcraft left`, or `assetcraft left <object>` or `scene:<id>` for a part of it |
 | "Let me see them", "do these fit together?" | **Open the canvas**, as below |
 | "Make it work in the game" | Publish it, and build it from its state, as `assetcraft-organize` says |
 | "How does it look in the game?", "show me the fight" | Open one of its scenes there, or make one with `assetcraft-scenes` |
@@ -58,10 +60,26 @@ Liking one thing publishes that one, and not the rest. If it isn't clear which v
 `assetcraft canvas` opens the project's assets in the user's browser: sprites, animations with their sheets, effects and sounds, to drag beside each other. Suggest it when they want to compare versions, or see whether everything fits together.
 
 - It runs until it's stopped, so start it in the background, or have the user run it in a terminal of their own. It prints its address, and one that's open already is opened again. Start it once: what you make is in its sidebar by itself, with a blue dot after its name and after that of all it's in, and beside the other versions of anything that's on the canvas.
-- It's for the user's eyes. To look at a file yourself, open the file.
+- It's for the user's eyes. **Yours is `assetcraft look`**, as below.
 - **It starts empty, and they click what they want to see** in its sidebar: the scenes and the objects, which open to their states, such as a kick with its sound and its spark, and their assets. Anything on the canvas branches out to what it's made of, and a double-click opens the editor, with an animation's frames and what comes on in them, where they can put states together themselves. `assetcraft-organize` writes states. Only assets are published.
 - **It plays the project's scenes too**: parts of the project with several objects in them, with the newest drafts or only with what's published. Its search finds them by name, ID or who's in them. `assetcraft-scenes` makes them. Dragging things there writes where they stand in the scene's file at once.
 - **Its Review button has all that's changed**, each beside what the project has of it now, to tick, to pick a version of, and to publish. In the editor, it's only for that object or scene. They can throw an asset's drafts away, or delete it, there too. So run `assetcraft list` before you go on from what you remember.
+
+## Looking at it yourself
+
+`assetcraft look <object>/<asset>` makes one picture for you to open and read: the published one and each draft, enlarged, with every frame, its number and its cues. Do it before you show the user anything new, and before you say what's wrong with something. It takes a version's file too, a state or a scene, which it shows moment by moment, a whole object, a collection, or `project`.
+
+- `--frame 13` is one frame as large as it goes, with a grid to read places off. `--mark 96,60` puts a cross there, to check a place before you use it. The numbers are those that `cues`, `--drop`, `--at` and `--pos` take.
+- For a sound it shows the wave, and when it's first heard and loudest. For a state it says that of each sound beside the cues, with the command that puts it right.
+- It only shows still pictures. How it moves and sounds is for the user to judge, on the canvas.
+
+## Until it's a finished set
+
+`assetcraft left` goes through the docs and the files, and says what's between now and all of it being published, in the project and in its manifest: what's wrong, what there's nothing of, which versions the user still has to pick from, which overlays were made for an animation as it was before, what's ready, and which copies are missing or old. Under each is the command that does it.
+
+- Run it for the whole project when the user asks how far it is, and for one object or scene at the end of working on that.
+- Do what needs no choice yourself, such as `assetcraft overlay troll` or `assetcraft export`. Picking and publishing are the user's to say yes to.
+- What there's nothing of here can be a draft on somebody else's computer, so ask before making it.
 
 ## Publishing
 

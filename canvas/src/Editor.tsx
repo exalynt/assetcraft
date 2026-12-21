@@ -1,6 +1,6 @@
 /* The editor, over all of the canvas, for a scene or for an object. What's changed in it is written by itself, and Undo writes what was there before. */
 import { useEffect, useRef, type KeyboardEvent, type SyntheticEvent } from "react";
-import { close, editScene } from "./editor.ts";
+import { close, editScene, toStart } from "./editor.ts";
 import { deleteIt } from "./edits.ts";
 import { Icon, Line } from "./kinds.tsx";
 import { isState } from "./layout.ts";
@@ -11,15 +11,15 @@ import { pause, pick, play, useScene } from "./scene.ts";
 import { SceneEditor } from "./SceneEditor.tsx";
 import { useCanvas, type Editing } from "./store.ts";
 
-/* What there is to say of all of the object, in place of what's picked in it. */
-const toWhole = () => useScene.setState((s) => ({ picked: null, panel: s.panel === "whole" ? null : "whole" }));
+/* What there is to say of all of the object or the scene, in place of what's picked in it. */
+const toWhole = () => useScene.setState((s) => ({ picked: null, act: null, panel: s.panel === "whole" ? null : "whole" }));
 
 export function Editor() {
   const editing = useCanvas((s) => s.editing);
   return editing ? <Open {...editing} /> : null;
 }
 
-function Open({ scene: id, object, shows, from }: Editing) {
+function Open({ scene: id, object, shows, from, step }: Editing) {
   const dialog = useRef<HTMLDialogElement>(null);
   const scene = useCanvas((s) => s.scenes.find((one) => one.id === id)?.scene);
   const whole = useCanvas((s) => s.game!.objects.find((o) => o.id === object));
@@ -42,12 +42,13 @@ function Open({ scene: id, object, shows, from }: Editing) {
     if (useScene.getState().playing) pause();
     else void play();
   };
-  /* Escape lets go of what's picked first, or of what the panel is for. */
+  /* Escape lets go of what's picked first, or of what the panel is for, and then of the step that's open. */
   const cancel = (e: SyntheticEvent) => {
-    const { picked, panel } = useScene.getState();
-    if (!picked && !panel) return;
+    const { picked, panel, act, step } = useScene.getState();
+    if (!picked && !panel && !act && step === null) return;
     e.preventDefault();
-    pick(null);
+    if (picked || panel || act) pick(null);
+    else toStart();
   };
   return (
     <dialog ref={dialog} className="editor" aria-labelledby="editing" onClose={close} onCancel={cancel} onKeyDown={key}>
@@ -55,7 +56,7 @@ function Open({ scene: id, object, shows, from }: Editing) {
         <header>
           {scene && whole && (
             <>
-              <button type="button" className="tool" data-tip={`Back to ${scene.name}`} onClick={() => editScene(scene.ref as `scene:${string}`, from)}>
+              <button type="button" className="tool" data-tip={`Back to ${scene.name}`} onClick={() => editScene(scene.ref, from, step ?? null)}>
                 <Icon of="scene" size={19} />
                 {scene.name}
               </button>
@@ -63,17 +64,10 @@ function Open({ scene: id, object, shows, from }: Editing) {
             </>
           )}
           <h2 id="editing">
-            {whole ? (
-              <button type="button" className="tool" aria-pressed={panel === "whole"} data-tip="Its name, what it is, and more" onClick={toWhole}>
-                <Icon of="object" size={21} />
-                {whole.name}
-              </button>
-            ) : (
-              <>
-                <Icon of="scene" size={21} />
-                {scene!.name}
-              </>
-            )}
+            <button type="button" className="tool" aria-pressed={panel === "whole"} data-tip="Its name, what it is, and more" onClick={toWhole}>
+              <Icon of={whole ? "object" : "scene"} size={21} />
+              {whole ? whole.name : scene!.name}
+            </button>
           </h2>
           <span className="end">
             {thing && (

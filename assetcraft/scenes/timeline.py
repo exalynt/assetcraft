@@ -8,6 +8,7 @@ Everything comes out as tracks, back to front. A track is one picture or sheet, 
   start over after that many ms, as they do for what follows a spot on an animation that goes on and on.
 - `flip`: whether it's mirrored in its own place.
 - `state`: the ID of the state whose first piece it is, and `piece` the key of one of the others.
+- `part`: for what a step adds, which step that is, and which of what it adds. Both are from 0.
 
 It knows nothing about what a scene is for. A thing does what the script says when it says so, and nothing in it reacts to anything.
 """
@@ -363,14 +364,18 @@ class Play:
 
     def script(self):
         """The script from start to end: its tracks, its sounds, when each step starts, and what happens when."""
-        by_id, t, starts, says, adds, end = {a.id: a for a in reversed(self.placed.values())}, 0, [], [], [], 0
+        by_id, t, starts, says, adds, parts, end = {a.id: a for a in reversed(self.placed.values())}, 0, [], [], [], [], 0
         for n, step in enumerate(self.data["script"], 1):
             starts.append(round(t))
             try:
-                lasts, tail = self.step(step, t, by_id, adds, says)
+                lasts, tail, acts, on = self.step(step, t, by_id, adds, says)
             except Wrong as e:
                 self.fail(f"step {n}: {e}")
                 break
+            for i, added in enumerate(on):
+                added["part"] = [n - 1, i]
+            parts.append({"at": round(t), "ends": round(lasts), "acts": acts,
+                          "adds": [{"at": round(a["at"]), "ms": None if a["until"] is None else round(a["ms"])} for a in on]})
             t, end = lasts, max(end, lasts, tail)
         length = max(1, round(end))
         tracks, sounds = {}, [s for a in self.placed.values() if (s := self.ambience(a, length))]
@@ -384,12 +389,13 @@ class Play:
             made = list(self.added(added, by_id, length))
             (around[on][0 if behind else 1] if on else front).extend(made)
         sounds += [s for a in adds if (s := self.heard(a, length))]
-        return {"length": length, "steps": starts, "says": sorted(says, key=lambda s: s[0]), "sounds": sounds,
+        return {"length": length, "steps": starts, "parts": parts, "says": sorted(says, key=lambda s: s[0]), "sounds": sounds,
                 "tracks": [t for key in self.placed for t in (*around[key][0], *tracks[key], *around[key][1])] + front}
 
     def step(self, step, start, by_id, adds, says):
-        """What one step does, which all starts together. Returns when the next one can start, and when the last of what's added is over."""
-        queues = {who: as_list(does) for who, does in step.items() if who not in (ADD, WAIT)}
+        """What one step does, which all starts together. Returns when the next one can start, when the last of what's added is over, and for
+        whoever changes it, when each thing in it comes on."""
+        queues, acts, on = {who: as_list(does) for who, does in step.items() if who not in (ADD, WAIT)}, [], []
         begun, going = {}, set()
 
         def shown_in(who, act):
@@ -447,6 +453,7 @@ class Play:
             for k, act in enumerate(queue):
                 at, ms, shown = begins(who, k), lasts(who, act), shown_in(who, act)
                 self.act(by_id[who], act, at, ms, shown)
+                acts.append({"who": who, "n": k, "at": round(at), "ms": round(ms), "cues": (shown and shown.timed or {}).get("cues", {})})
                 over = max(over, at + ms)
                 says.append([round(at), f"{who} " + ", ".join(self.told(act))])
                 for spec, piece, comes in shown.pieces if shown and not shown.goes_on else ():
@@ -464,11 +471,12 @@ class Play:
                 raise Wrong(f"{spec['shows']} goes to {spec['to']}, so say in how many `ms`")
             ms = spec.get("ms", shown.length)
             ends = None if spec.get("stay") else at + ms
-            adds.append({"spec": spec, "shown": shown, "at": at, "until": ends, "ms": ms})
+            on.append({"spec": spec, "shown": shown, "at": at, "until": ends, "ms": ms})
             tail = max(tail, ends or at)
             says.append([round(at), f"{spec['shows']}" + (f" on {spec['follows']}" if "follows" in spec else "")])
+        adds += on
         # What's added goes on by itself. When there's nothing else, the next step waits for it.
-        return over if queues or WAIT in step else tail, tail
+        return over if queues or WAIT in step else tail, tail, acts, on
 
     @staticmethod
     def told(act):
@@ -600,6 +608,9 @@ class Play:
             return self.note(f"{self.name(asset)} isn't on {shown.asset['name']}, so it isn't shown with that")
         p = item["picture"]
         cells = [c for c, _ in steps]
+        if shown.asset["kind"] == "animation" and len(set(cells)) != len({c for c, _ in p["steps"]}):
+            return self.note(f"{self.name(asset)} was made for {shown.asset['name']} with other drawings, so it isn't shown with that. "
+                             f"Run: assetcraft overlay {actor.object}")
         rows = -(-(max(cells, default=0) + 1) // p["cols"])
         if version * rows > p["rows"]:
             return self.fail(f"{actor.id} wears {what} {version}, and there are {p['rows'] // rows} versions of it")
@@ -636,10 +647,12 @@ class Play:
         if "actor" in added:  # a piece of one of its states
             actor, spot = added["actor"], spec.get("follows")
             time |= {"object": actor.object, "piece": spec["key"]}
-        elif "follows" in spec:
+        elif "part" in added:
+            time["part"] = added["part"]
+        if "follows" in spec and "actor" not in added:
             who, _, spot = spec["follows"].partition(".")
             actor = by_id[who]
-        else:
+        elif "actor" not in added:
             flip, (x, y) = spec.get("flip", False), spec.get("at") or shown.place(self.size)
             cx, cy = mirrored(shown.corner, shown.picture["w"], shown.odd) if flip else shown.corner
             way = [(at, x, y), *(going((x, y), spec["to"], at, added["ms"]) if "to" in spec else [])]

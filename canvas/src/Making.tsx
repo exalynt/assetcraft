@@ -1,12 +1,12 @@
-/* The dialogs that start a state, an asset or an object, and those before a state or an object is deleted. */
+/* The dialogs that start a state, an asset, an object or a scene, and those before a state or an object is deleted. */
 import { useState } from "react";
 import * as api from "./api.ts";
 import { Ask, Lines, useAnswer } from "./Ask.tsx";
 import { AssetList, useShown } from "./AssetList.tsx";
 import { canLead, idFrom, refOf, wrongId, wrongName } from "./changing.ts";
-import { editObject, editScene } from "./editor.ts";
-import { describeAsset, newObject, newState } from "./edits.ts";
-import { Field } from "./Fields.tsx";
+import { editObject, editScene, toStart } from "./editor.ts";
+import { describeAsset, newObject, newScene, newState } from "./edits.ts";
+import { Field, Num } from "./Fields.tsx";
 import { Icon, KINDS, Line } from "./kinds.tsx";
 import { Look } from "./Look.tsx";
 import { inTurn, useScene } from "./scene.ts";
@@ -15,10 +15,11 @@ import type { Asset, AssetType } from "./types.ts";
 
 type Of<What extends Asking["what"]> = Extract<Asking, { what: What }>;
 
-export function Making({ asking }: { asking: Of<"new-state" | "new-asset" | "new-object" | "delete-object" | "used"> }) {
+export function Making({ asking }: { asking: Of<"new-state" | "new-asset" | "new-object" | "new-scene" | "delete-object" | "used"> }) {
   if (asking.what === "new-state") return <NewState {...asking} />;
   if (asking.what === "new-asset") return <NewAsset {...asking} />;
   if (asking.what === "new-object") return <NewObject />;
+  if (asking.what === "new-scene") return <NewScene />;
   if (asking.what === "used") return <Used {...asking} />;
   return <DeleteObject {...asking} />;
 }
@@ -209,6 +210,57 @@ function NewObject() {
   );
 }
 
+/* With nothing in it yet, which the editor is for. */
+function NewScene() {
+  const [like] = useState(() => useCanvas.getState().game!.scenes.find((s) => s.doc)?.doc?.size ?? [480, 270]);
+  const [name, setName] = useState("");
+  const [what, setWhat] = useState("");
+  const [[w, h], setSize] = useState(like);
+  const [asked, setAsked] = useState(false);
+  const wrong = name.trim() ? (idFrom(name) ? "" : "It needs a name, with letters or numbers in it.") : asked ? NAMELESS : "";
+  const wordless = asked && !what.trim() ? "It needs a few words." : "";
+  const make = async () => {
+    const said = await here(newScene(name, { description: what.trim(), size: [w, h], objects: [] }));
+    if (said.ok) {
+      add([said.ref]);
+      editScene(said.ref);
+      toStart({ panel: "add" });
+    }
+    return said;
+  };
+  return (
+    <Ask
+      title={
+        <>
+          <Icon of="scene" size={20} />
+          Add scene
+        </>
+      }
+      yes="Add scene"
+      busy="Adding…"
+      wide
+      ready={!!name.trim() && !!what.trim() && !wrong}
+      unready={() => setAsked(true)}
+      go={make}
+    >
+      <Field name="Name" wrong={wrong}>
+        <input type="text" autoFocus aria-invalid={!!wrong} value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field name="What it shows" wrong={wordless} note="Such as who is in it, and what happens.">
+        <textarea rows={3} aria-invalid={!!wordless} value={what} onChange={(e) => setWhat(e.target.value)} />
+      </Field>
+      <div className="field">
+        <span>Size, in pixels</span>
+        <span className="inline">
+          <Num name="Width" min={1} value={w} set={(w) => setSize([w, h])} />
+          <Num name="Height" min={1} value={h} set={(h) => setSize([w, h])} />
+        </span>
+        <small className="soft">As large as your project shows it, before it's scaled up.</small>
+      </div>
+    </Ask>
+  );
+}
+
 /* A state that a scene shows can't go, so this says where that is. */
 function Used({ state, scenes }: Of<"used">) {
   const all = useCanvas((s) => s.game!.scenes);
@@ -233,7 +285,7 @@ function Used({ state, scenes }: Of<"used">) {
               className="do raised"
               onClick={() => {
                 set({ asking: null });
-                editScene(scene as `scene:${string}`, at);
+                editScene(scene as `scene:${string}`, steps.length ? null : at, steps.length ? steps[0] - 1 : null);
               }}
             >
               Go to it

@@ -89,6 +89,8 @@ export type Track = {
   state?: string;
   piece?: string;
   round?: number;
+  /* For what a step adds: which step, and which of what it adds, from 0. */
+  part?: [number, number];
 };
 export type Heard = { object: string; asset: string; name: string; file: string; stamp: string; at: number; until: number; loop: boolean; volume: number };
 export type Placed = {
@@ -101,7 +103,55 @@ export type Placed = {
   wears: Record<string, number>;
   sound: boolean;
 };
-export type Script = { length: number; steps: number[]; says: [number, string][]; sounds: Heard[]; tracks: Track[] };
+export type Script = { length: number; steps: number[]; parts?: StepPlayed[]; says: [number, string][]; sounds: Heard[]; tracks: Track[] };
+/*
+ * When a step starts, when the next one does, and when everything in it comes on and for how long. `n` is which of the things that this one does in the
+ * step it is, and `cues` when each cue of what it plays comes, from its start. What's added and stays has no `ms`.
+ */
+export type StepPlayed = {
+  at: number;
+  ends: number;
+  acts: { who: string; n: number; at: number; ms: number; cues: Record<string, number> }[];
+  adds: { at: number; ms: number | null }[];
+};
+
+/* What a scene's doc says, as it's written. See docs/format.md. */
+export type SaidPlaced = {
+  shows: string;
+  id?: string;
+  at?: [number, number];
+  flip?: boolean;
+  wears?: Record<string, number>;
+  size?: [number, number];
+  volume?: number;
+};
+/* One thing that an object does in a step. */
+export type SaidAct = {
+  play?: string;
+  to?: [number, number];
+  at?: [number, number];
+  ms?: number;
+  after?: number | string;
+  flip?: boolean;
+  wears?: Record<string, number>;
+  stay?: boolean;
+};
+/* What a step brings on by itself. */
+export type SaidAdded = {
+  shows: string;
+  at?: [number, number];
+  to?: [number, number];
+  follows?: string;
+  behind?: string;
+  after?: number | string;
+  ms?: number;
+  flip?: boolean;
+  stay?: boolean;
+  volume?: number;
+};
+/* `wait` and `add`, and else what each object does, by what the script calls it. */
+export type SaidStep = { wait?: number; add?: SaidAdded | SaidAdded[] } & Record<string, unknown>;
+export type SceneDoc = { size: [number, number]; repeat?: boolean; objects: SaidPlaced[]; script?: SaidStep[] };
 
 /*
  * One of a state's pieces. The first leads, and only it has `starts`, `numbers`, `cues` and `loop`: when each of its frames starts, what its doc calls each, which
@@ -151,8 +201,11 @@ export type Played = {
 export type Mode = "newest" | "published";
 /* What names a scene or a state anywhere, such as scene:pond or object:toad#hopping. Its `id` is only a part of that, and finds nothing. */
 export type Ref = `scene:${string}` | `object:${string}`;
-/* `ref` is its name. `uses` is every object it shows anything of, also those that only come on in its script. */
-export type Scene = { ref: Ref; id: string; name: string; description: string; uses: string[] } & Record<Mode, Played>;
+/*
+ * `ref` is its name. `uses` is every object it shows anything of, also those that only come on in its script. Only a scene has its `doc`, and it's null when
+ * something in it isn't right.
+ */
+export type Scene = { ref: Ref; id: string; name: string; description: string; uses: string[]; doc?: SceneDoc | null } & Record<Mode, Played>;
 /* One of the ways that an object's assets are put together, played by itself just as a scene is. `short` is its name without its object's. */
 export type State = Scene & { object: string; short: string; pieces: ({ shows: string } & Record<string, unknown>)[] };
 /*

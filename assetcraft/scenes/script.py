@@ -123,7 +123,7 @@ def wrong_in(data):
     if "repeat" in data and not KINDS["repeat"][0](data["repeat"]):
         yield f"`repeat` {KINDS['repeat'][1]}"
     objects, ids = data.get("objects"), set()
-    if not isinstance(objects, list) or not objects:
+    if not isinstance(objects, list):  # one that's just started has none yet, and says so
         yield "it needs `objects`: a list of what's in it, from back to front, such as {shows: object:toad#idle, at: [140, 226]}"
         return
     for n, placed in enumerate(objects, 1):
