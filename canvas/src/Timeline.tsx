@@ -3,7 +3,9 @@ import { createContext, useContext, useEffect, useRef, useState, type PointerEve
 import { Icon } from "./kinds.tsx";
 import { sight } from "./lanes.ts";
 import type { Kind } from "./layout.ts";
+import { Changed } from "./Name.tsx";
 import { useScene } from "./scene.ts";
+import type { Asset, Thing } from "./types.ts";
 import { useRoom } from "./Viewer.tsx";
 
 export const NAMES = 132; // screen pixels at the left, for what each line is called. As in style.css
@@ -46,7 +48,8 @@ function Head({ at, room }: { at: (t: number) => number; room: number }) {
   return <i aria-hidden="true" className="now" style={{ left: NAMES + x }} />;
 }
 
-export function Row({ name, kind, high, children }: { name?: string; kind?: Kind; high: number; children: ReactNode }) {
+/* `of` is what it's a line of, which can have drafts. */
+export function Row({ name, kind, of, high, children }: { name?: string; kind?: Kind; of?: Thing | Asset; high: number; children: ReactNode }) {
   return (
     <div className="line-of" style={{ height: high }}>
       <div className="who">
@@ -54,6 +57,7 @@ export function Row({ name, kind, high, children }: { name?: string; kind?: Kind
         <span className="name" data-tip={name}>
           {name}
         </span>
+        <Changed of={of} />
       </div>
       <div className="lane">{children}</div>
     </div>

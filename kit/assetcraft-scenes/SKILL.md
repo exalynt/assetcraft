@@ -122,11 +122,11 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 
 ## What the user can do there
 
-A scene goes on the canvas like everything else, at the same size, so it can be seen beside its assets, and branches out to the objects in it. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Published*, only what's published. They can click anything in it to see all that it's made of, try another of its states or assets, or another stage of damage, in its place, hear its sounds, and go from there to any of it on the canvas.
+A scene goes on the canvas like everything else, at the same size, so it can be seen beside its assets, and branches out to the objects in it. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Published*, which is there when something in it has both, only what's published. They can click anything in it to see all that it's made of, try another of its states or assets, or another stage of damage, in its place, hear its sounds, and go from there to any of it on the canvas.
 
 A double-click opens it in the editor, with what each object does, the effects and the sounds by the seconds. When something happens is only looked at there, so that's still yours to write in the script. From there they can open a state, and change when, where and how loud its effects and sounds come on, for every scene that has it.
 
-While it's stopped, they can drag things in it, and **Save place writes where they stand in the scene's file**. So read that file again before you change it, and leave their places as they are. What they only try isn't written anywhere: when they say "keep that one", you write it.
+While it's stopped, they can drag things in it, and **where they stand is written in the scene's file at once**. So read that file again before you change it, and leave their places as they are. What they only try isn't written anywhere: when they say "keep that one", you write it.
 
 ## What to change when something's off
 
@@ -138,6 +138,7 @@ While it's stopped, they can drag things in it, and **Save place writes where th
 | "He slides on the ice" | `ms` of his walk: a step of the animation has to cover about as much as the ground he makes |
 | "The blast is too quiet" | Its `volume`, in the object's state or here. The project has volumes of its own, which a scene doesn't set |
 | "Now make it work like this in the game" | The project's code, from each object's state: `assetcraft-organize` says how. Who does what, and when, is the game's to decide, and not the script's |
-| "I like that" about an asset | Publish the asset, with `assetcraft-publish`. A scene has nothing to publish |
+| "I like that" about an asset | Publish the asset, with `assetcraft-publish`. A scene has no status of its own |
+| "I like all of it", "publish what's in this fight" | `assetcraft publish scene:<id> --ready`, once they've agreed to what that is: `assetcraft-publish` says how |
 
 It's committed with the project, as the other docs are. Don't commit it unless the user asks.

@@ -1,4 +1,4 @@
-"""Writes where a scene's objects start in its doc, and leaves the rest of the file as it is. It's what the canvas's Save runs."""
+"""Writes where a scene's objects start in its doc, and leaves the rest of the file as it is. It's what the canvas runs when one is moved."""
 import re
 import sys
 

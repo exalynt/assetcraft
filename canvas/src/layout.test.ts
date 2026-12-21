@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { asset, CROAK, game, IMP, MENU, scene, showing, state, thingsOf, TOAD } from "./bog.ts";
 import {
   bounds,
+  changesOf,
+  compares,
   countOf,
   empty,
   followed,
@@ -35,6 +37,7 @@ import {
   type Box,
   type Layout,
 } from "./layout.ts";
+import { toReview } from "./review.ts";
 import { lined } from "./tree.ts";
 import type { Game, Thing } from "./types.ts";
 
@@ -355,5 +358,31 @@ describe("an object as one thing", () => {
     const g = game([TOAD, POND], { states: [state("toad", "sitting", TOAD), state("menu", "still", POND)], scenes: [scene("pond", "Pond", ["toad"])] });
     const under = thingsOf(g).filter((e) => !("item" in e) && isUnder(e));
     expect(under.map((e) => e.id)).toEqual(["object:menu#still", "scene:pond", "object:menu"]);
+  });
+});
+
+describe("what's changed since it was published", () => {
+  const LEAP = asset("imp", "leap", "animation", ["leap.webp"]);
+  const g = game([TOAD, CROAK, IMP, LEAP], {
+    states: [state("toad", "sitting", TOAD), state("toad", "croaking", CROAK), state("imp", "resting", IMP)],
+    scenes: [showing("quiet", TOAD, IMP), showing("loud", TOAD, CROAK)],
+  });
+  const things = thingsOf(g);
+  it("is every scene, object and state that has a draft in it, as the review of each counts", () => {
+    const scenes = things.filter(isScene);
+    const whole = things.filter((e) => !("item" in e));
+    const dots = whole.filter((e) => changesOf(e).hasDrafts).map((e) => e.id);
+    expect(dots).toEqual(["object:toad#croaking", "scene:loud", "object:toad", "object:imp"]);
+    expect(dots).toEqual(whole.map((e) => e.id).filter((id) => toReview({ game: g, scenes }, id).length));
+  });
+  it("is an object too when only another's asset in one of its states is", () => {
+    const borrowed = thingsOf(game([TOAD, IMP, LEAP], { states: [state("toad", "leaping", TOAD, LEAP)] }));
+    expect(changesOf(find(borrowed, "object:toad")).hasDrafts).toBe(true);
+  });
+  it("can be compared only with something published, and can always be left again", () => {
+    const can = (id: string) => [compares(find(things, id), "newest"), compares(find(things, id), "published")];
+    expect(can("object:toad#croaking")).toEqual([true, true]);
+    expect(can(LEAP.items[0].id)).toEqual([false, true]);
+    expect(can("object:toad#sitting")).toEqual([false, false]);
   });
 });

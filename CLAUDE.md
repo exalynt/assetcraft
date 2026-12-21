@@ -42,7 +42,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
     ComfyUI's files by the names `upload_hashed` gives them, and by `JOB`, so change those together.
 - `project/` is what a game has: `assets.py` puts the docs and the files together, for `show.py`, `validate.py` and
   whatever else shows them. `rename.py` changes an ID everywhere, so whatever newly writes one down goes there too, and
-  `delete.py` has to find it, since it takes an asset out only when nothing uses it. `ready.py` publishes what there's one draft of, and
+  `delete.py` has to find it, since it takes an asset out only when nothing uses it. `ready.py` publishes what there's one draft of, for an object with what its states use of others, and for a scene all that's in it, and
   `init.py` sets a game up. A game's code is written from what `show.py` says with `--json`: files, sheet frames counted from 0, places and ms. So
   whatever changes how something plays has to be in there too.
 - `scenes/` plays a scene, which is a preview of a part of the game with several objects in it. `script.py` says what its doc can say.
@@ -51,7 +51,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   would an asset. By itself, one is played as a scene is, by `alone`. A state knows no kinds of objects, has no status and makes no file.
   `pictures.py` makes what a scene needs and the game has no file of. `place.py` writes where things start in a scene's doc, and `tune.py` where
   and when a state's pieces come on, and nothing else does. Both do it with `with_field` in `shared/docs.py`, which leaves the rest of the file as it was. It's for showing what there is: no conditions, hits, input or physics, and nothing that knows what a scene is for.
-- `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `publish`, `clean`, `delete`, `scene place` and `scene tune` as commands of
+- `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `publish`, `export`, `clean`, `delete`, `scene place` and `scene tune` as commands of
   their own. `game.py` puts together what the page gets, and `shown.py` how each file is shown, at its true size. It writes nothing in
   a game itself. `app/` is the page, built from the repository's own `canvas/` folder, so never change it by hand.
 - `install/` copies the skills to each agent's folder in the user's home directory, from `TARGETS` in
@@ -64,6 +64,8 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 The page is in `canvas/`, at the top of the repository: React, TypeScript and React Flow (`@xyflow/react`), which does the panning, dragging and
 selecting. `layout.ts` is where everything goes, and `tree.ts` what the sidebar lists, with no React in either. `store.ts` is all that's known and all that can be done.
 The sidebar's filters, the status too, are only for its list, and never hide what's on the canvas. Whether scenes and states play the newest or what's published is `layout.mode`, for all of them.
+Publishing is only in the review: `review.ts` says what's in it, with no React in it, `Review.tsx` shows it, and `assetcraft/canvas/review.py` publishes what's picked, one by one, so that
+one that can't be doesn't stop the rest. Its button is blue and only opens it, and the one that publishes is green.
 The canvas has only what was put there, so nothing new goes on by itself but another version of an asset that's on. A click in the sidebar adds a thing or goes to it, and never takes it off.
 The sidebar only knows what's there by itself: what's on a branch of something else is added all the same. What's selected is highlighted wherever else it is, by `twinsOf`, on every branch that's open.
 Only a scene and an object have an editor of their own, by `hasEditor`, so only those have the Edit button.
@@ -73,8 +75,12 @@ What's on a branch has no place of its own: it goes by its path, such as `object
 An object, a scene and a state are things on the canvas like the assets, by their references, with the same selection, zoom, details and Undo, so they get no page of their own but the editor.
 They have `scene.ts` for playing them and trying things in a scene, `player.ts` for what's shown at a moment, with no React in it, `pictures.ts` to draw that,
 `Screen.tsx` to have it picked and dragged, and `SceneThing.tsx`, `SceneThumb.tsx`, `Player.tsx`, `SceneDetails.tsx` and `StateDetails.tsx`.
+A picture is only asked for once it's in sight, by `here.ts`, since even a small one needs its whole sheet. `Sign.tsx` shows what's still on its way or couldn't be had, after a moment, so that nothing flickers.
 The editor is over all of the canvas, with one shell in `Editor.tsx` for a scene and for an object, and what's done in it in `editor.ts`. `lanes.ts` works out its lines, with no React in it: a state's by the
-frames of its first piece, each as wide as the others, and a scene's by its seconds. It tries things with `tryOut`, as the canvas does, so Undo has them too, and nothing is written until Save.
+frames of its first piece, each as wide as the others, and a scene's by its seconds. It changes things with `tryOut`, as the canvas does. What `saving.ts` says goes in a doc, which is
+all of a state's pieces and where a scene's objects start, is written at once, and Undo writes the old value back. What else is tried in a scene is never written.
+`Guides.tsx` is what's over the picture there: the layers, and a grid with a point on each axis, by `grid.ts`. What of it is shown is in the browser, by `guides.ts`.
+A piece that follows a spot is moved by its `offset`, and any other by `at`, which `placeOf` in `scene.ts` says.
 When something happens in a scene is only looked at there, since its script ties it all together. The page knows the types of assets, and the collections and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
 so change those together. What's built is committed, since installing assetcraft builds nothing.
 
@@ -121,7 +127,7 @@ worked out from the files isn't a field. A collection is whatever the user divid
   with nothing of it here it's only `not published`: never say that it's still to be made, or being made elsewhere. Nothing
   else is tracked: no versions, no history, no reasons. Git has those.
 - `clean` deletes nothing without `--yes`. `publish` is a yes for the other versions of that asset, and only those, so `--ready` leaves an asset with several to the user.
-  `export` writes over nothing that the user changed, and deletes its old copies only with `--yes`. All of them only delete what assetcraft made.
+  `export` writes over nothing that the user changed, but for one asset with `--replace`, and deletes its old copies only with `--yes`. All of them only delete what assetcraft made.
   Saved voices always stay.
 - A new model needs a license that allows commercial use, and its source and
   license in `docs/comfyui.md`. Ask before a large download.

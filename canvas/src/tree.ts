@@ -111,13 +111,8 @@ export type FoundObject = { object: GameObject; set: boolean; states: State[]; a
 /* When only assets are listed, each object is a section with its own. */
 export type Found = Omit<Section, "objects"> & { objects: FoundObject[]; assets: Asset[] };
 
-/* All that the sidebar lists. `names` has what each type is called. The drafts are there again, first, since new ones don't go on the canvas by themselves. */
-export function foundIn(
-  game: Game,
-  things: Thing[],
-  names: Record<AssetType, string>,
-  { query, collection, level, only, status, by }: Ask,
-): { drafts: Asset[]; sections: Found[] } {
+/* All that the sidebar lists. `names` has what each type is called. */
+export function foundIn(game: Game, things: Thing[], names: Record<AssetType, string>, { query, collection, level, only, status, by }: Ask): Found[] {
   const missing = new Set(game.assets.filter((a) => a.status === "not published").map((a) => `object:${a.object}#${a.name}`));
   const has = (a: Asset) => !status || (status === "drafts" ? a.hasDrafts : a.status === status);
   const seen = new Set(things.filter((e) => !isEntry(e) && (status === "drafts" ? e.hasDrafts : status === "published" && e.published)).map((e) => e.id));
@@ -135,7 +130,6 @@ export function foundIn(
     objects: game.objects.filter(inIt),
     scenes: game.scenes.filter(inIt),
   };
-  const objectsIn = new Set(part.objects.map((o) => o.id));
   const inState = new Set(game.states.flatMap((s) => s.pieces.map((p) => p.shows)));
 
   const within = (object: GameObject): FoundObject[] => {
@@ -162,8 +156,5 @@ export function foundIn(
     object: () => parts.map((s) => ({ ...s, scenes: [], objects: s.objects.filter((o) => !o.set) })),
     asset: byObject,
   };
-  return {
-    drafts: !status && (level === "all" || level === "asset") ? game.assets.filter((a) => a.hasDrafts && objectsIn.has(a.object) && ofType(a) && fits(a)) : [],
-    sections: listed[level]().filter((s) => s.scenes.length + s.objects.length + s.assets.length > 0),
-  };
+  return listed[level]().filter((s) => s.scenes.length + s.objects.length + s.assets.length > 0);
 }

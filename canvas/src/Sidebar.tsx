@@ -5,8 +5,10 @@ import markTwice from "../../docs/logo/assetcraft-mark-64.png";
 import { AddAndRemoveAll, AddOrRemove, useOn } from "./Buttons.tsx";
 import { Thumb } from "./Frames.tsx";
 import { aboutOf, Icon, KindIcon, KINDS, Line, NAMES, NOTHING } from "./kinds.tsx";
-import { idAt, isScene, isState, isWhole, type Kind } from "./layout.ts";
+import { changesOf, idAt, isScene, isState, isWhole, type Kind } from "./layout.ts";
+import { Changed } from "./Name.tsx";
 import { SceneThumb } from "./SceneThumb.tsx";
+import { Blanks } from "./Sign.tsx";
 import { DRAGGED } from "./Stage.tsx";
 import { goTo, groupBy, lookFor, set, useCanvas } from "./store.ts";
 import { foundIn, TYPES, type Found, type FoundObject, type Level, type Status } from "./tree.ts";
@@ -20,7 +22,7 @@ const LEVELS: { level: Level; name: string; icon: ReactNode; none: string }[] = 
 ];
 const STATUSES: { status: Status; name: string }[] = [
   { status: "", name: "Any status" },
-  { status: "drafts", name: "With drafts" },
+  { status: "drafts", name: "Changed" },
   { status: "published", name: "Published" },
   { status: "not published", name: "Not published" },
 ];
@@ -177,17 +179,11 @@ function Library({ focus }: { focus: boolean }) {
         </div>
       </div>
       <div className="list">
-        {found && found.drafts.length > 0 && (
-          <Group id=":drafts" name="Drafts" icon={<Line name="drafts" size={18} />} bases={found.drafts.map((a) => a.id)}>
-            {found.drafts.map((a) => (
-              <AssetRow key={a.id} asset={a} of />
-            ))}
-          </Group>
-        )}
-        {found?.sections.map((section) => (
+        {!found && <Blanks />}
+        {found?.map((section) => (
           <SectionGroup key={section.id} section={section} />
         ))}
-        {found && !found.drafts.length && !found.sections.length && (
+        {found && !found.length && (
           <p className="none">
             {query
               ? `Nothing here matches “${query}”.`
@@ -303,7 +299,7 @@ function ObjectRow({ within, found: { object, set: isSet, states, assets, rest, 
       <Row
         kind={isSet ? "set" : "object"}
         base={`object:${object.id}`}
-        called={`${object.name}, ${isSet ? "assets that belong to no object" : "object"}`}
+        called={`${object.name}, ${isSet ? "assets that belong to no object" : "object"}${whole && changesOf(whole).hasDrafts ? ", changed" : ""}`}
         nothing="There's nothing of it on this computer yet"
         before={
           <button
@@ -321,6 +317,7 @@ function ObjectRow({ within, found: { object, set: isSet, states, assets, rest, 
       >
         {lead && isScene(lead) ? <SceneThumb scene={lead.scene} /> : <span className="thumb">{lead && <Thumb entry={lead} />}</span>}
         <span className="name">{object.name}</span>
+        <Changed of={whole} />
         <span className="count">{count || ""}</span>
       </Row>
       {open && count > 0 && (
@@ -393,8 +390,7 @@ function Row({ kind, base, called, about, nothing, before, children }: RowProps)
   );
 }
 
-/* With `of`, it says whose it is, for where that isn't over it. */
-function AssetRow({ asset, of }: { asset: Asset; of?: boolean }) {
+function AssetRow({ asset }: { asset: Asset }) {
   const all = useCanvas((s) => s.entries);
   const things = all.filter((e) => e.asset.id === asset.id);
   const object = useCanvas((s) => s.game!.objects.find((o) => o.id === asset.object)!.name);
@@ -409,15 +405,13 @@ function AssetRow({ asset, of }: { asset: Asset; of?: boolean }) {
       nothing={asset.points ? "It's only a spot that other things follow, so there's nothing to see" : NOTHING}
     >
       <span className="thumb">{first ? <Thumb entry={first} /> : null}</span>
-      <span className="name">
-        {asset.name}
-        {of && object.toLowerCase() !== asset.name.replaceAll("-", " ") && <small>{object}</small>}
-      </span>
+      <span className="name">{asset.name}</span>
+      <Changed of={asset} />
       {things.some((e) => e.item.off.length) && (
         <span role="img" aria-label="Has colors outside its palette" data-tip="Has colors outside its palette" className="odd" />
       )}
       {!!asset.points && <span className="todo">only a spot</span>}
-      {about && <span className={asset.status === "not published" ? "todo" : "draft"}>{about}</span>}
+      {!asset.hasDrafts && about && <span className="todo">{about}</span>}
     </Row>
   );
 }
@@ -425,15 +419,17 @@ function AssetRow({ asset, of }: { asset: Asset; of?: boolean }) {
 function SceneRow({ scene }: { scene: Scene | State }) {
   const state = isState(scene);
   const wrong = scene.newest.wrong.length > 0;
+  const stood = useCanvas((s) => s.scenes.find((one) => one.id === scene.ref));
   return (
     <Row
       kind={state ? "state" : "scene"}
       base={scene.ref}
-      called={`${scene.name}, ${state ? "state of an object" : "scene"}${wrong ? ", can't play" : ""}`}
+      called={`${scene.name}, ${state ? "state of an object" : "scene"}${stood?.hasDrafts ? ", changed" : ""}${wrong ? ", can't play" : ""}`}
       about={scene.description || scene.id}
     >
       <SceneThumb scene={scene} />
       <span className="name">{state ? scene.short : scene.name}</span>
+      <Changed of={stood} />
       {wrong && <span className="todo">can't play</span>}
     </Row>
   );

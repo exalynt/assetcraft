@@ -1,8 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 import { fileUrl } from "./api.ts";
 import { Crop } from "./Crop.tsx";
+import { useHere } from "./here.ts";
 import { KINDS } from "./kinds.tsx";
 import { trackOf } from "./player.ts";
+import { Sign } from "./Sign.tsx";
 import type { Entry, Picture, Track } from "./types.ts";
 
 const share = (i: number, n: number) => (n > 1 ? (i / (n - 1)) * 100 : 0);
@@ -39,14 +41,20 @@ const backAt = (p: Picture, frame: number): Keyframe => ({
 /* One thing as it moves in the game. It fills whatever it's in. */
 export function Frames({ entry }: { entry: Entry }) {
   const p = entry.item.picture!;
+  const here = useHere(useMemo(() => [entry.item], [entry.item]));
   const ref = usePlay(p, backAt);
   const first = p.steps[0]?.[0] ?? 0;
   const style = {
-    backgroundImage: `url("${fileUrl(entry.item)}")`,
+    backgroundImage: here === "there" ? `url("${fileUrl(entry.item)}")` : undefined,
     backgroundSize: `${p.cols * 100}% ${p.rows * 100}%`,
     ...backAt(p, first),
   } as CSSProperties;
-  return <div ref={ref} className="px fill" style={style} />;
+  return (
+    <>
+      <div ref={ref} className="px fill" style={style} />
+      <Sign here={here} />
+    </>
+  );
 }
 
 /* A sound's waveform, from its middle up and down. */

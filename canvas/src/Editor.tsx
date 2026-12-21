@@ -1,11 +1,11 @@
-/* The editor, over all of the canvas, for a scene or for an object. What's changed in it is only tried until it's saved, and Undo is the same as on the canvas. */
+/* The editor, over all of the canvas, for a scene or for an object. What's changed in it is written by itself, and Undo writes what was there before. */
 import { useEffect, useRef, type KeyboardEvent, type SyntheticEvent } from "react";
-import { close, editScene, unsaved } from "./editor.ts";
+import { close, editScene } from "./editor.ts";
 import { Icon, Line } from "./kinds.tsx";
 import { isState } from "./layout.ts";
 import { ObjectEditor } from "./ObjectEditor.tsx";
-import { Modes } from "./Player.tsx";
-import { forget, overOf, pause, pick, placesOf, play, savePieces, savePlaces, useScene } from "./scene.ts";
+import { ReviewButton } from "./ReviewButton.tsx";
+import { pause, pick, play, useScene } from "./scene.ts";
 import { SceneEditor } from "./SceneEditor.tsx";
 import { useCanvas, type Editing } from "./store.ts";
 
@@ -58,8 +58,7 @@ function Open({ scene: id, object, shows, from }: Editing) {
             {whole?.name ?? scene!.name}
           </h2>
           <span className="end">
-            {whole ? <SaveObject object={whole.id} /> : <SaveScene id={id!} />}
-            <Modes />
+            <ReviewButton object={object} scene={object ? null : id} />
             <button type="button" className="tool square" aria-label="Back to the canvas" data-tip="Back to the canvas" onClick={close}>
               <Line name="close" />
             </button>
@@ -73,49 +72,5 @@ function Open({ scene: id, object, shows, from }: Editing) {
         {whole && shows ? <ObjectEditor object={whole.id} shows={shows} /> : scene && !isState(scene) && <SceneEditor scene={scene} />}
       </section>
     </dialog>
-  );
-}
-
-const PutBack = ({ ids }: { ids: string[] }) => (
-  <button type="button" className="do" data-tip="Everything as its file says" onClick={() => forget(...ids)}>
-    Put back
-  </button>
-);
-
-function SaveObject({ object }: { object: string }) {
-  const scenes = useCanvas((s) => s.scenes);
-  const over = useCanvas((s) => s.over);
-  const ids = unsaved({ scenes, over }, object);
-  if (!ids.length) return null;
-  const save = async () => {
-    for (const id of ids) await savePieces(id);
-  };
-  return (
-    <>
-      <span className="yet">Not saved yet</span>
-      <PutBack ids={ids} />
-      <button type="button" className="do yes" data-tip="Write it in the object's file, for every scene that uses it" onClick={() => void save()}>
-        <Line name="check" size={17} />
-        Save{ids.length > 1 ? ` ${ids.length} states` : ""}
-      </button>
-    </>
-  );
-}
-
-function SaveScene({ id }: { id: string }) {
-  const over = useCanvas((s) => overOf(s, id));
-  if (!Object.keys(over).length) return null;
-  const moved = Object.keys(placesOf(over)).length > 0;
-  return (
-    <>
-      <span className="yet">{moved ? "Not saved yet" : "Only tried"}</span>
-      <PutBack ids={[id]} />
-      {moved && (
-        <button type="button" className="do yes" data-tip="Write where they stand in the scene's file" onClick={() => void savePlaces(id)}>
-          <Line name="check" size={17} />
-          Save
-        </button>
-      )}
-    </>
   );
 }

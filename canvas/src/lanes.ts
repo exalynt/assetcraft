@@ -53,6 +53,12 @@ export function stepped(c: Columns, ms: number, by: 1 | -1): number {
   return startOf(c, by > 0 ? Math.floor(at + 1e-6) + 1 : Math.ceil(at - 1e-6) - 1);
 }
 
+/* The start of the frame that comes before or after the one that's shown. After the last of them comes the first again. */
+export function frameFrom(c: Columns, ms: number, by: 1 | -1, columns: number): number {
+  const n = Math.floor(columnAt(c, ms) + 1e-6) + by;
+  return startOf(c, n < 0 ? columns - 1 : n >= columns ? 0 : n);
+}
+
 /* How many columns there are to show: all the frames, and for what comes on once those are over, as much as that takes. */
 export function columnsFor(c: Columns, pieces: Piece[]): number {
   const late = pieces.filter((p) => p.comes >= c.ends).map((p) => columnAt(c, p.comes + Math.min(p.ms ?? 0, 2 * c.ends)));

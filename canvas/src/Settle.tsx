@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import * as api from "./api.ts";
-import { set, useCanvas, type Asking } from "./store.ts";
-import type { Asset, Entry } from "./types.ts";
+import { list } from "./review.ts";
+import { Review } from "./Review.tsx";
+import { refreshed, set, useCanvas, type Asking } from "./store.ts";
+import type { Asset } from "./types.ts";
 
-/* Publishing deletes the other versions, and the others here only delete, so each says exactly what goes before anything does. */
+/* What's asked before anything is published or deleted. What deletes says exactly what goes. */
 export function Settle() {
   const asking = useCanvas((s) => s.asking);
   if (!asking) return null;
-  if (asking.what === "publish") return <Publish key={asking.entry.id} entry={asking.entry} />;
+  if (asking.what === "review") return <Review key={asking.of} of={asking.of} />;
   if (asking.what === "throw-away") return <ThrowAway key={asking.entry.id} {...asking} />;
-  if (asking.what === "publish-ready") return <PublishReady key={asking.id} {...asking} />;
   return <Delete key={asking.asset.id} asset={asking.asset} />;
 }
 
@@ -27,18 +28,23 @@ function Ask({ title, yes, busy, harm, go, children }: AskProps) {
     setWorking(true);
     setWrong("");
     const r = await go().catch(() => ({ ok: false, said: "assetcraft doesn't answer." }));
-    if (r.ok) set({ asking: null });
-    else setWrong(r.said);
+    if (r.ok) {
+      await refreshed().catch(() => {}); // so that it's gone from the canvas once this closes
+      return set({ asking: null });
+    }
+    setWrong(r.said);
     setWorking(false);
   };
+  /* There's no way to stop it once it's begun, so this stays until it's over, to say so when it goes wrong. */
+  const closed = () => (working ? dialog.current?.showModal() : set({ asking: null }));
   return (
-    <dialog ref={dialog} aria-labelledby="asking" onClose={() => set({ asking: null })}>
+    <dialog ref={dialog} aria-labelledby="asking" onCancel={(e) => working && e.preventDefault()} onClose={closed}>
       <form onSubmit={(e) => void submit(e)}>
         <h2 id="asking">{title}</h2>
         {children}
         {wrong && <pre role="alert">{wrong}</pre>}
         <div className="answers">
-          <button type="button" className="do" onClick={() => dialog.current?.close()}>
+          <button type="button" className="do" disabled={working} onClick={() => dialog.current?.close()}>
             {go ? "Cancel" : "Close"}
           </button>
           {go && (
@@ -54,32 +60,6 @@ function Ask({ title, yes, busy, harm, go, children }: AskProps) {
 
 const draftsOf = (asset: Asset) => asset.items.filter((i) => i.draft);
 const gone = (names: string[]) => `${list(names)} will be deleted, and there's no way back to ${names.length > 1 ? "them" : "it"}.`;
-
-function Publish({ entry: { item, asset } }: { entry: Entry }) {
-  const others = draftsOf(asset)
-    .filter((i) => i.id !== item.id)
-    .map((i) => i.name);
-  return (
-    <Ask title={`Publish ${item.name}?`} yes="Publish" busy="Publishing…" go={() => api.publish(asset.id, item.id)}>
-      <p>
-        {asset.to ? (
-          <>
-            Your project's copy goes to <span className="path">{asset.to}</span>.
-          </>
-        ) : (
-          <>
-            It's only kept in <span className="path">.assetcraft/published/</span>, since no <span className="path">export</span> in{" "}
-            <span className="path">project.md</span> says where your project loads it from.
-          </>
-        )}
-      </p>
-      <p>
-        {asset.status === "published" ? "It takes the place of the one that's published. " : ""}
-        {others.length ? gone(others) : "There are no other versions to delete."} Commit and push it afterwards to share it.
-      </p>
-    </Ask>
-  );
-}
 
 function ThrowAway({ entry: { item, asset }, all }: Extract<Asking, { what: "throw-away" }>) {
   const drafts = draftsOf(asset);
@@ -116,32 +96,6 @@ function useAnswer<T>(ask: () => Promise<T | api.Refused>): T | api.Refused | nu
   return answer;
 }
 
-function PublishReady({ id, name }: Extract<Asking, { what: "publish-ready" }>) {
-  const found = useAnswer(() => api.ready(id));
-  const go = found?.ok && found.ready.length ? () => api.publishReady(id) : null;
-  return (
-    <Ask title={`Publish what's ready of ${name}?`} yes="Publish" busy="Publishing…" go={go}>
-      {!found && <p>Looking…</p>}
-      {found && !found.ok && <pre role="alert">{found.said}</pre>}
-      {found?.ok && (
-        <>
-          <p>
-            {found.ready.length
-              ? `${list(found.ready)} will be published, in place of what's published of ${found.ready.length > 1 ? "them" : "it"} now. Commit and push afterwards to share.`
-              : "There's nothing to publish without choosing first."}
-          </p>
-          {found.choose.length > 0 && (
-            <p>
-              Pick a version of {list(found.choose)} yourself: there's more than one draft of {found.choose.length > 1 ? "each" : "it"}.
-            </p>
-          )}
-          {found.left.length > 0 && <p>{list(found.left)} isn't in its file, so that's left as it is.</p>}
-        </>
-      )}
-    </Ask>
-  );
-}
-
 function Delete({ asset }: { asset: Asset }) {
   const found = useAnswer(() => api.wouldDelete(asset.id));
   const free = found?.ok && !found.uses.length;
@@ -173,6 +127,3 @@ const Lines = ({ lines }: { lines: string[] }) => (
     ))}
   </ul>
 );
-
-const list = (names: string[]) =>
-  names.length > 4 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ").replace(/, ([^,]*)$/, " and $1");

@@ -1,0 +1,126 @@
+/* What isn't here yet. Most of it comes from this computer in no time, so nothing is shown of that for the first moment, or it would only flicker. */
+.spin {
+  display: inline-block;
+  width: 22px;
+  aspect-ratio: 1;
+  border: 3px solid var(--line);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation:
+    appears 0.15s 0.2s both,
+    turns 0.9s linear infinite;
+}
+@keyframes appears {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes turns {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes waits {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* In the middle of a picture, as large at any zoom, but never larger than what it's in. */
+.sign {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(calc(24px / var(--zoom, 1)), 50%);
+  max-height: 100%;
+  aspect-ratio: 1;
+  border-width: calc(3px / var(--zoom, 1));
+}
+.sign.lost {
+  display: grid;
+  place-items: center;
+  border: calc(2px / var(--zoom, 1)) dashed var(--orange);
+  border-radius: 25%;
+}
+.sign.lost::before {
+  content: "!";
+  color: var(--orange);
+  font-size: calc(15px / var(--zoom, 1));
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* What's in a list only get lighter and darker, since a list of spinners says no more than that. */
+:is(.thumb, .pic, .tiles > span):has(> canvas.waiting) {
+  border-radius: 6px;
+  background: var(--edge);
+  animation:
+    appears 0.15s 0.2s both,
+    waits 1.4s 0.35s ease-in-out infinite;
+}
+:is(.thumb, .pic, .tiles > span):has(> canvas.missing) {
+  border-radius: 6px;
+  outline: 1px dashed var(--orange);
+  outline-offset: -2px;
+}
+
+.reading {
+  position: fixed;
+  inset: 42% 24px auto;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--soft);
+  font-size: 16px;
+  pointer-events: none;
+  animation: appears 0.15s 0.2s both;
+}
+.blanks {
+  animation: appears 0.15s 0.2s both;
+}
+.unread .blanks {
+  display: none;
+}
+.blanks div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  animation: waits 1.4s ease-in-out infinite;
+}
+.blanks i {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--edge);
+}
+.blanks i:first-child {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+}
+
+/* A button whose work is about to start: what it says stays, with the ring around it. */
+.tool.starting {
+  position: relative;
+}
+.tool.starting .spin {
+  position: absolute;
+  inset: 3px;
+  width: auto;
+  aspect-ratio: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    border-style: dotted;
+  }
+  .spin,
+  .blanks div,
+  :is(.thumb, .pic, .tiles > span):has(> canvas.waiting) {
+    animation: appears 0.15s 0.2s both;
+  }
+}

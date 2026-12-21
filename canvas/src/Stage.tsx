@@ -6,9 +6,10 @@ import { edit } from "./editor.ts";
 import { HEAD, headsHere, hasEditor, hits, isEntry, isInside, isScene, isState, isUnder, isWhole, laid, thingAt, twinsOf, wayTo, type Laid } from "./layout.ts";
 import { nodeTypes, type CardNode, type HeadingNode, type LinesNode, type ThingNode, type WholeNode } from "./nodes.tsx";
 import { Player } from "./Player.tsx";
-import { forget, isStateId, overOf, placesOf, savePieces, savePlaces, useChosen } from "./scene.ts";
+import { ReviewButton } from "./ReviewButton.tsx";
+import { undo, useChosen } from "./scene.ts";
 import type { SceneNode } from "./SceneThing.tsx";
-import { add, dragEnds, dragStarts, goToScene, moved, remove, set, undo, useCanvas, zoomBy, ZOOMS } from "./store.ts";
+import { add, dragEnds, dragStarts, goToScene, moved, remove, set, useCanvas, zoomBy, ZOOMS } from "./store.ts";
 import { Tools } from "./Tools.tsx";
 
 type Any = ThingNode | SceneNode | WholeNode | CardNode | LinesNode | HeadingNode;
@@ -182,7 +183,10 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
       </ReactFlow>
       {ready && !nodes.length && <p className="nothing">Click anything in the sidebar to add it here, or drag it.</p>}
       <Tools />
-      <Details />
+      <div className="corner">
+        <ReviewButton />
+        <Details />
+      </div>
     </main>
   );
 }
@@ -220,7 +224,6 @@ function Bar() {
   const scene = useChosen();
   const mine = selected.filter((path) => !isInside(path));
   const one = selected.length === 1 ? thingAt(things, selected[0]) : undefined;
-  const draft = one && isEntry(one) && one.item.draft ? one : null;
   return (
     <NodeToolbar nodeId={mine} isVisible={mine.length > 0 && !dragging} position={Position.Top} offset={12} className="bar" aria-label="Selected" role="group">
       {one && hasEditor(one) && (
@@ -229,48 +232,16 @@ function Bar() {
           Edit
         </button>
       )}
-      {draft && (
-        <button type="button" className="do" onClick={() => set({ asking: { what: "publish", entry: draft } })}>
-          <Line name="check" size={17} />
-          Publish
+      {scene && (
+        <button type="button" className="do" data-tip="Have it fill the view" onClick={() => goToScene(scene)}>
+          <Line name="search" size={16} />
+          Zoom to it
         </button>
       )}
-      {scene && <SceneActions id={scene} />}
       <button type="button" className="do" data-tip="Remove from the canvas (Delete)" onClick={() => remove(mine)}>
         <Line name="remove" size={20} />
         Remove
       </button>
     </NodeToolbar>
-  );
-}
-
-function SceneActions({ id }: { id: string }) {
-  const over = useCanvas((s) => overOf(s, id));
-  const state = isStateId(id);
-  const moved = Object.keys(placesOf(over)).length;
-  return (
-    <>
-      {state && Object.keys(over).length > 0 && (
-        <button type="button" className="do yes" data-tip="Write it in its object's file, for every scene that uses it" onClick={() => void savePieces(id)}>
-          <Line name="check" size={17} />
-          Save
-        </button>
-      )}
-      {!state && moved > 0 && (
-        <button type="button" className="do yes" data-tip="Write where they stand in the scene's file" onClick={() => void savePlaces(id)}>
-          <Line name="check" size={17} />
-          Save {moved > 1 ? `${moved} places` : "place"}
-        </button>
-      )}
-      {Object.keys(over).length > 0 && (
-        <button type="button" className="do" data-tip="Everything as its file says" onClick={() => forget(id)}>
-          Put back
-        </button>
-      )}
-      <button type="button" className="do" data-tip="Have it fill the view" onClick={() => goToScene(id)}>
-        <Line name="search" size={16} />
-        Zoom to it
-      </button>
-    </>
   );
 }

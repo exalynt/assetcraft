@@ -86,6 +86,33 @@ def test_not_exported_the_project_keeps_the_one_it_has(troll):
     assert troll.read(GROWL) == "growl 2"
 
 
+def test_a_copy_that_was_changed_is_only_replaced_when_told_to(troll):
+    says(troll, "public/{object}/{asset}")
+    troll.run("export")
+    troll.write(GROWL, "mine")
+    assert "replacing it would lose it" in troll.refuses("export troll/growl") and troll.read(GROWL) == "mine"
+    troll.run("export troll/growl --replace")
+    assert troll.read(GROWL) == "growl 1"
+    growls(troll, 2)
+    troll.run("publish troll/growl")
+    troll.made("troll", "thud.mp3", b"thud", kind="sfx", what="thud", text="a thud")
+    troll.run("publish troll/thud")
+    assert "--replace is for one asset" in troll.refuses("export --replace")
+
+
+def test_what_it_says_to_do_about_a_changed_copy_puts_the_new_version_there(troll):
+    says(troll, "public/{object}/{asset}")
+    troll.run("export")
+    troll.write(GROWL, "mine")
+    growls(troll, 2)
+    said = troll.refuses("publish troll/growl")
+    assert "--no-export" in said and "assetcraft export troll/growl --replace" in said
+    troll.run("publish troll/growl --no-export")
+    assert troll.read(GROWL) == "mine"
+    troll.run("export troll/growl --replace")
+    assert troll.read(GROWL) == "growl 2"
+
+
 def test_when_the_place_changes_the_old_copy_goes_only_with_yes(troll):
     says(troll, "public/{object}/{asset}")
     troll.run("export")

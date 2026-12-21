@@ -113,6 +113,10 @@ export type Piece = {
   ms: number | null;
   after?: number | string;
   follows?: string;
+  /* How far it is from the spot that it follows. */
+  offset?: [number, number];
+  /* From the corner of its picture to the pixel that its place is of. For the first one, it's to where the others' places are counted from. */
+  by?: [number, number];
   volume?: number;
   behind?: boolean;
   place?: [number, number] | null;
@@ -133,6 +137,8 @@ export type Played = {
   objects?: Placed[];
   still?: Track[];
   script?: Script;
+  /* The assets that are only a spot, by their IDs, which something in it follows. */
+  spots?: string[];
   /* Only a state has these. */
   pieces?: Piece[];
 };
@@ -151,6 +157,8 @@ export type Tried = PieceTried & { shows?: string; wears?: Record<string, number
 
 export type PieceTried = {
   at?: [number, number];
+  /* For one that follows a spot, in place of `at`. */
+  offset?: [number, number] | null;
   after?: number | string | null;
   volume?: number | null;
   behind?: boolean | null;

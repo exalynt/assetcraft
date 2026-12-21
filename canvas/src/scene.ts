@@ -1,13 +1,15 @@
 /*
  * What's going on in the scenes and the states on the canvas, and everything that can be done to one. They go by their references. The one that's selected can be played, and has
- * its objects picked and moved. How a scene looks at a moment is in player.ts. What's tried is in store.ts, so that Undo has it too.
+ * its objects picked and moved. How a scene looks at a moment is in player.ts. What's tried is in store.ts, so that Undo has it too,
+ * and saving.ts says what of it goes in a doc.
  */
 import { create } from "zustand";
 import * as api from "./api.ts";
 import { canPlay, idAt, isState, laid, type Layout } from "./layout.ts";
-import { aloneOf, cellsAt, onward, type Cell } from "./player.ts";
+import { aloneOf, cellsAt, covers, onward, type Cell } from "./player.ts";
 import { hush, ready, soundFrom } from "./sounds.ts";
-import { goToScene, keep, keepOnce, refreshed, useCanvas, type Over } from "./store.ts";
+import { backFrom, differs, forDoc, placesIn, without, withTried, type Over } from "./saving.ts";
+import { goToScene, keep, keepOnce, notKept, refreshed, stepBack, tryIn, useCanvas } from "./store.ts";
 import type { Entry, Placed, Played, Ref, Track, Tried } from "./types.ts";
 
 /* Someone can be in the scene twice, so they go by their key. Something that only comes on has no key. `piece` is the key of one of a state's pieces. */
@@ -22,20 +24,26 @@ type State = {
   /* Where its script is, in ms, or null while everything stands where it starts. */
   t: number | null;
   playing: boolean;
+  /* It was asked to play, and its sounds are still on their way. */
+  starting: boolean;
   /* Whether it starts over at its end, also when it wouldn't by itself. */
   again: boolean;
   heard: boolean;
   /* The scenes with something tried in them, as that makes them. */
   tried: Record<string, Played>;
   wrong: string;
+  /* What's being dragged, by its key, and how far from where it was. It goes along with the pointer before it's tried. */
+  shift: { id: string; key: string; x: number; y: number } | null;
+  /* The layer that's pointed at in their list. */
+  pointed: string | null;
 };
 
-const still = { picked: null, t: null, playing: false, again: false, wrong: "" };
+const still = { picked: null, t: null, playing: false, starting: false, again: false, wrong: "", shift: null, pointed: null };
 export const useScene = create<State>(() => ({ id: null, path: null, heard: true, tried: {}, ...still }));
 const set = useScene.setState;
 const now = useScene.getState;
 
-export const isStateId = (id: string) => {
+const isStateId = (id: string) => {
   const scene = sceneOf(id);
   return !!scene && isState(scene);
 };
@@ -124,11 +132,12 @@ function tick(at: number) {
 
 export async function play() {
   const script = played()?.script;
-  if (!script || now().playing) return;
+  if (!script || now().playing || now().starting) return;
   const { id, t } = now();
+  set({ starting: true });
   await ready(script.sounds);
-  if (now().id !== id || now().playing) return;
-  set({ t: t === null || t >= script.length - 1 ? 0 : t, playing: true });
+  if (now().id !== id || !now().starting) return; // it was stopped before it began
+  set({ t: t === null || t >= script.length - 1 ? 0 : t, playing: true, starting: false });
   sound();
   last = performance.now();
   cancelAnimationFrame(frame);
@@ -136,19 +145,19 @@ export async function play() {
 }
 
 export function pause() {
-  if (!now().playing) return;
-  set({ playing: false });
+  if (!now().playing && !now().starting) return;
+  set({ playing: false, starting: false });
   hush();
 }
 
 /* Back to how it starts, where things can be moved. */
 export function stop() {
-  set({ t: null, playing: false });
+  set({ t: null, playing: false, starting: false });
   hush();
 }
 
 export function scrub(t: number) {
-  set({ t, playing: false });
+  set({ t, playing: false, starting: false });
   hush();
 }
 
@@ -162,6 +171,7 @@ export function hear(heard: boolean) {
 const asked: Record<string, number> = {};
 const working: Record<string, Promise<void>> = {};
 const NOTHING: Over = {};
+const NO_ANSWER = { ok: false, said: "assetcraft doesn't answer." };
 
 export const overOf = (s: { over: Record<string, Over> }, id: string): Over => s.over[id] ?? NOTHING;
 
@@ -174,7 +184,7 @@ async function work(id: string) {
   const ask = isStateId(id) ? api.tryingState : api.trying;
   const found = tries ? await ask(id, modeOf(canvas), over).catch(() => null) : null;
   if (mine !== asked[id]) return;
-  if (tries && (!found || !("notes" in found))) return set({ wrong: found && "said" in found ? found.said : "assetcraft doesn't answer." });
+  if (tries && (!found || !("notes" in found))) return set({ wrong: found && "said" in found ? found.said : NO_ANSWER.said });
   set((s) => {
     const tried = { ...s.tried };
     delete tried[id];
@@ -184,55 +194,108 @@ async function work(id: string) {
 }
 const workAgain = (id: string) => (working[id] = work(id));
 
-const change = (id: string, how: (over: Over) => Over) =>
-  useCanvas.setState((s) => {
-    const next = Object.fromEntries(Object.entries(how(overOf(s, id))).filter(([, tried]) => Object.keys(tried).length));
-    const rest = { ...s.over };
-    delete rest[id];
-    return { over: Object.keys(next).length ? { ...rest, [id]: next } : rest };
-  });
-
-/* Try something else of an object, or of a state's piece. What's undefined is as the doc says again. It's over once that's shown. */
+/*
+ * Change something of an object, or of a state's piece. What goes in its doc is written there by itself, and what's undefined is no longer tried. With
+ * `nudged` it's one of many small steps, which are written once they're over. This is over once the change is shown.
+ */
 export function tryOut(id: string, key: string, what: Tried, nudged = false): Promise<void> {
-  (nudged ? keepOnce : keep)();
-  const cues = (before: Tried | undefined) => (what.cues ? { cues: { ...before?.cues, ...what.cues } } : {});
-  change(id, (over) => ({
-    ...over,
-    [key]: Object.fromEntries(Object.entries({ ...over[key], ...what, ...cues(over[key]) }).filter(([, v]) => v !== undefined)),
-  }));
+  const canvas = useCanvas.getState();
+  const scene = sceneOf(id);
+  if (!scene) return Promise.resolve();
+  const back = backFrom(scene, modeOf(canvas), overOf(canvas, id), key, what);
+  if (!differs(what, back)) return Promise.resolve();
+  (nudged ? keepOnce : keep)({ [id]: { [key]: back } });
+  tryIn(id, (over) => withTried(over, { [key]: what }));
+  save(id, nudged ? 600 : 0);
   return working[id] ?? Promise.resolve();
 }
 
-export function forget(...ids: string[]) {
-  keep();
-  for (const id of ids) change(id, () => ({}));
+// ---------------------------------------------------------------- moving things
+
+/* The place of a state's piece, or of an object where a scene starts, and what its doc calls that. Null when there's no such place. */
+function placeOf(id: string, key: string): { field: "at" | "offset"; at: [number, number] } | null {
+  const p = playedOf(id);
+  const tried = overOf(useCanvas.getState(), id)[key];
+  if (!isStateId(id)) {
+    const one = p?.objects?.find((o) => o.key === key && !o.sound);
+    return one ? { field: "at", at: tried?.at ?? one.at } : null;
+  }
+  const piece = p?.pieces?.slice(1).find((one) => one.key === key);
+  // One that follows a spot is only moved away from that, and still goes where it goes.
+  if (piece?.follows) return piece.place ? { field: "offset", at: tried?.offset ?? piece.offset ?? [0, 0] } : null;
+  const at = tried?.at ?? piece?.place;
+  return at ? { field: "at", at } : null;
 }
 
-export const placesOf = (over: Over) =>
-  Object.fromEntries(Object.entries(over).flatMap(([key, o]) => (o.at ? [[key, o.at] as const] : []))) as Record<string, [number, number]>;
-
-/* Write where things stand in the scene's doc. What else is tried stays tried. */
-export async function savePlaces(id: string) {
-  const at = placesOf(overOf(useCanvas.getState(), id));
-  if (!Object.keys(at).length) return;
-  const said = await api.place(id, at).catch(() => ({ ok: false, said: "assetcraft doesn't answer." }));
-  if (!said.ok) return set({ wrong: said.said });
-  await refreshed().catch(() => {});
-  change(id, (over) =>
-    Object.fromEntries(
-      Object.entries(over).map(([key, { at: there, ...rest }]) => [key, there && there.join() !== at[key]?.join() ? { ...rest, at: there } : rest]),
-    ),
-  );
+/*
+ * Whether it can be moved now. In a scene that's only where it starts, since that's what its doc says, and what fills it stays where it is. A piece is
+ * moved at any moment.
+ */
+export function canMove(id: string, key: string): boolean {
+  if (!placeOf(id, key)) return false;
+  if (isStateId(id)) return true;
+  const { size, still } = playedOf(id)!;
+  const lead = still?.find((track) => track.owner === key);
+  return now().t === null && !!lead && !covers({ track: lead, cell: 0, x: lead.points[0][1], y: lead.points[0][2] }, size!);
 }
 
-/* Write all that's tried of a state's pieces in its object's doc, the cues too. What was tried since stays tried. */
-export async function savePieces(id: string) {
-  const over = overOf(useCanvas.getState(), id);
-  if (!Object.keys(over).length) return;
-  const said = await api.tune(id, over).catch(() => ({ ok: false, said: "assetcraft doesn't answer." }));
-  if (!said.ok) return set({ wrong: said.said });
-  await refreshed().catch(() => {});
-  change(id, (now) => Object.fromEntries(Object.entries(now).filter(([key, tried]) => tried !== over[key])));
+function moveBy(id: string, key: string, x: number, y: number, nudged = false): Promise<void> {
+  const place = placeOf(id, key);
+  return place ? tryOut(id, key, { [place.field]: [place.at[0] + x, place.at[1] + y] }, nudged) : Promise.resolve();
+}
+
+export const drag = (id: string, key: string, x: number, y: number) => set({ shift: { id, key, x, y } });
+
+/* It stays where it was let go of until that's what is shown anyway. */
+export async function drop() {
+  const { shift } = now();
+  if (!shift) return;
+  if (shift.x || shift.y) await moveBy(shift.id, shift.key, shift.x, shift.y);
+  if (now().shift === shift) set({ shift: null });
+}
+
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/* Move the one that's picked with an arrow key, by eight pixels with Shift. Says whether it did. */
+export function nudge({ key, shiftKey }: { key: string; shiftKey: boolean }): boolean {
+  const { id, picked } = now();
+  const mine = id && (isStateId(id) ? picked?.piece : picked?.key);
+  const by = ARROWS[key];
+  if (!by || !mine || !canMove(id, mine)) return false;
+  const far = shiftKey ? 8 : 1;
+  void moveBy(id, mine, by[0] * far, by[1] * far, true);
+  return true;
+}
+
+export function undo() {
+  for (const id of stepBack()) save(id);
+}
+
+// ---------------------------------------------------------------- writing it in the docs
+
+const waiting = new Map<string, number>();
+/* One after the other, since two states can be in the same file. */
+let writing = Promise.resolve();
+
+function save(id: string, after = 0) {
+  clearTimeout(waiting.get(id));
+  waiting.delete(id);
+  if (after) waiting.set(id, window.setTimeout(save, after, id));
+  else writing = writing.then(() => write(id));
+}
+const saveNow = () => [...waiting.keys()].forEach((id) => save(id));
+
+/* What can't be written is put back, with why. */
+async function write(id: string) {
+  const what = forDoc(id, overOf(useCanvas.getState(), id));
+  if (!Object.keys(what).length) return;
+  const said = await (id.startsWith("scene:") ? api.place(id, placesIn(what)) : api.tune(id, what)).catch(() => NO_ANSWER);
+  if (said.ok) await refreshed().catch(() => {});
+  else notKept(id);
+  tryIn(id, (over) => without(over, what));
+  if (said.ok) return;
+  await working[id];
+  set({ wrong: said.said });
 }
 
 // ---------------------------------------------------------------- going along with the canvas
@@ -270,7 +333,11 @@ export function keepUp() {
       stop();
   });
   // A page that isn't seen gets no frames, and its sounds would go on alone.
-  const away = () => document.hidden && pause();
+  const away = () => {
+    if (!document.hidden) return;
+    pause();
+    saveNow();
+  };
   document.addEventListener("visibilitychange", away);
   addEventListener("hashchange", followLink);
   const stopAll = () => {

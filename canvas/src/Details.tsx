@@ -107,12 +107,6 @@ function One({ entry }: { entry: Entry }) {
         </p>
       )}
       <div className="settle">
-        {item.draft && (
-          <button type="button" className="do yes" onClick={() => set({ asking: { what: "publish", entry } })}>
-            <Line name="check" size={17} />
-            Publish
-          </button>
-        )}
         {item.draft && drafts > 1 && asset.kind !== "overlay" && (
           <button type="button" className="do" onClick={() => set({ asking: { what: "throw-away", entry, all: false } })}>
             Throw this one away
@@ -120,7 +114,7 @@ function One({ entry }: { entry: Entry }) {
         )}
         {asset.hasDrafts && (
           <button type="button" className="do" onClick={() => set({ asking: { what: "throw-away", entry, all: true } })}>
-            Throw {drafts > 1 ? `all ${drafts} drafts` : "draft"} away
+            Throw {drafts > 1 ? `all ${drafts} drafts` : "the draft"} away
           </button>
         )}
         <button type="button" className="do" onClick={() => set({ asking: { what: "delete", asset } })}>

@@ -93,17 +93,44 @@ def test_another_site_gets_nothing(canvas):
     assert len(canvas.assets()["robot/robot"]["items"]) == 2
 
 
-def test_a_version_is_published_into_the_game(canvas, game):
-    asset = canvas.assets()["robot/robot"]
-    assert asset["to"] == "art/robot/robot"
-    ask = {"asset": asset["id"], "item": asset["items"][1]["id"]}
-    game.write("art/robot/robot.png", "mine")
-    assert not canvas.post("/api/publish", ask)["ok"]
-    (game.root / "art/robot/robot.png").unlink()
-    assert canvas.post("/api/publish", ask)["ok"]
-    assert (game.root / "art/robot/robot.png").is_file() and game.states()["robot/robot"] == "published"
+def picks(canvas, **versions):
+    """What the review sends for these assets of the robot, each with which of its versions."""
     assets = canvas.assets()
-    assert [i["draft"] for i in assets["robot/robot"]["items"]] == [False]
+    return {"picks": [{"asset": assets[f"robot/{name}"]["id"], "item": assets[f"robot/{name}"]["items"][n]["id"]} for name, n in versions.items()]}
+
+
+def test_what_is_picked_is_published_into_the_game(canvas, game):
+    assert canvas.assets()["robot/robot"]["to"] == "art/robot/robot"
+    said = canvas.post("/api/publish", picks(canvas, robot=1, beep=0, slide=0))
+    assert [(d["asset"], d["ok"], d["to"], d["left"], d["said"]) for d in said["done"]] == [
+        ("robot/robot/sprite", True, ["art/robot/robot.png"], {}, ""), ("robot/beep/sfx", True, ["art/robot/beep.mp3"], {}, ""),
+        ("robot/slide/animation", True, ["art/robot/slide.webp"], {}, "")]
+    assert (game.root / "art/robot/robot.png").is_file() and set(game.states().values()) == {"published"}
+    assert [i["draft"] for i in canvas.assets()["robot/robot"]["items"]] == [False]
+
+
+def test_a_copy_that_cannot_be_had_back_stays_until_it_is_replaced(canvas, game):
+    game.write("art/robot/robot.png", "mine")
+    robot, beep = canvas.post("/api/publish", picks(canvas, robot=0, beep=0))["done"]
+    assert (robot["ok"], robot["to"], robot["left"]) == (True, [], {"art/robot/robot.png": "taken"}) and beep["to"] == ["art/robot/beep.mp3"]
+    assert game.read("art/robot/robot.png") == "mine" and game.states()["robot/robot"] == "published"
+    said = canvas.post("/api/replace", {"asset": robot["asset"]})
+    assert (said["ok"], said["to"], said["left"]) == (True, ["art/robot/robot.png"], {})
+    assert (game.root / "art/robot/robot.png").read_bytes() == (game.root / "robot.png").read_bytes()
+
+
+def test_what_cannot_be_published_says_why_and_the_rest_is(canvas, game):
+    game.write(".assetcraft/published/robot/beep.mp3", "mine")
+    robot, beep = canvas.post("/api/publish", picks(canvas, beep=0, robot=0))["done"]
+    assert robot["ok"] and not beep["ok"] and "changed by hand" in beep["said"]
+    assert (game.states()["robot/robot"], game.states()["robot/beep"]) == ("published", "draft")
+
+
+def test_nothing_is_published_when_one_of_them_is_gone(canvas, game):
+    ask = picks(canvas, beep=0, robot=0)
+    ask["picks"][0]["item"] = "robot/beep/sfx@--yes"
+    assert canvas.refuses(canvas.post, "/api/publish", ask) == 404 and "published" not in game.states().values()
+    assert canvas.refuses(canvas.post, "/api/publish", {"picks": []}) == 400
 
 
 def test_drafts_are_thrown_away(canvas, game):
@@ -208,15 +235,10 @@ states:
 """
 
 
-def test_one_version_is_thrown_away_and_what_is_ready_is_published(canvas, game):
-    game.write(".assetcraft/objects/robot.md", SLIDING)
+def test_one_version_is_thrown_away(canvas):
     robot = canvas.assets()["robot/robot"]
     assert canvas.post("/api/throw-away", {"asset": robot["id"], "item": robot["items"][0]["id"]})["ok"]
     assert [i["name"] for i in canvas.assets()["robot/robot"]["items"]] == ["robot-s2"]
-    assert canvas.post("/api/ready", {"what": "object:robot"}) == {"ok": True, "ready": ["robot/beep", "robot/slide"], "choose": [], "left": ["robot/robot"]}
-    assert canvas.post("/api/publish-ready", {"what": "object:robot#sliding"})["ok"]
-    assert game.states() == {"robot/slide": "published", "robot/beep": "published", "robot/robot": "draft"}
-    assert canvas.refuses(canvas.post, "/api/publish-ready", {"what": "--yes"}) == 404
 
 
 def test_an_asset_is_deleted_once_nothing_uses_it(canvas, game):

@@ -12,10 +12,11 @@ from .script import ASSET, KINDS, named, objects_shown, settings
 
 STATE = {"id", "description", "pieces"}
 LEADS = {"shows", "size"}
-PIECE = {"shows", "at", "follows", "behind", "after", "ms", "flip", "volume", "size"}
-TUNED = ("at", "after", "volume", "behind", "cues")  # what can be changed of a piece without rewriting its state. The cues are its asset's
+PIECE = {"shows", "at", "follows", "offset", "behind", "after", "ms", "flip", "volume", "size"}
+TUNED = ("at", "offset", "after", "volume", "behind", "cues")  # what can be changed of a piece without rewriting its state. The cues are its asset's
 OWN = {**KINDS,  # those that say something else here than in a scene
        "follows": (lambda v: isinstance(v, str) and ID.fullmatch(v), "is a spot on the first piece, such as belly"),
+       "offset": (KINDS["at"][0], "is how far to the right of that spot and how far down, such as [4, -2]"),
        "behind": (lambda v: isinstance(v, bool), "is true or false")}
 
 
@@ -39,6 +40,12 @@ class State:
     def uses(self):
         """The objects that its pieces are of."""
         return {self.object} | objects_shown(self.pieces)
+
+    @property
+    def assets(self):
+        """The names of those it needs, when nothing's wrong in it: what its pieces are, and the spots on the first that they follow."""
+        lead = named(self.pieces[0]["shows"]).partition("/")[0]
+        return {named(p["shows"]) for p in self.pieces} | {f"{lead}/{p['follows']}" for p in self.pieces if "follows" in p}
 
 
 def states_of(doc):
@@ -125,6 +132,8 @@ def wrong_state(state):
                 yield f"{where} shows {shows}, and a piece is one asset, such as object:toad#croak"
             if "at" in piece and "follows" in piece:
                 yield f"{where}: `at` is a place on the first piece, and `follows` a spot that moves. Give it one"
+            if "offset" in piece and "follows" not in piece:
+                yield f"{where}: `offset` is how far it is from the spot it `follows`, and it follows none. Give it an `at`"
 
 
 def wrong_states(doc):

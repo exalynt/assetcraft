@@ -259,7 +259,7 @@ def pieces_told(root, docs, objects, out):
         found |= {i["file"]: built(i, copies) for i in a["items"]}
     lead, pieces = None, []
     for p in told:
-        one = {k: v for k, v in p.items() if k not in ("asset", "starts", "numbers", "cues", "draft", "comes", "ms", "loop", "file")}
+        one = {k: v for k, v in p.items() if k not in ("asset", "starts", "numbers", "cues", "draft", "comes", "ms", "loop", "file", "by")}
         one |= {"starts": p["comes"], "lasts": p["ms"], **found.get(p.get("file"), {})}
         if lead is None:
             lead = one

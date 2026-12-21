@@ -1,0 +1,170 @@
+/* What's over the picture in the editor: its layers, and the grid. */
+.guides {
+  position: absolute;
+  right: 12px;
+  top: 32px;
+  bottom: 12px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.guides > * {
+  pointer-events: auto;
+}
+.guide-tools,
+.layers {
+  border: 1px solid #2f4360;
+  border-radius: 10px;
+  background: var(--raised);
+}
+.guide-tools {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+}
+.layers {
+  min-height: 0;
+  width: 172px;
+  padding: 4px;
+  overflow-y: auto;
+}
+.layer {
+  width: 100%;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-weight: 600;
+  text-align: left;
+}
+.layer:hover {
+  background: #1a2a41;
+}
+.layer[aria-pressed="true"] {
+  background: #22406f;
+  color: #fff;
+}
+.layer.away:not([aria-pressed="true"]) {
+  color: var(--dim);
+}
+.layer.away .icon {
+  opacity: 0.55;
+}
+.layer .name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- the grid. Only the points on the axes are for the pointer, and the rest is for what's under it */
+.axes {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.axes svg {
+  position: absolute;
+  inset: 0;
+}
+.axes path {
+  fill: none;
+  stroke: rgb(160 190 235 / 9%);
+}
+.axes path.named {
+  stroke: rgb(160 190 235 / 22%);
+}
+.axes path.zero {
+  stroke: rgb(117 208 192 / 75%);
+}
+.axes path.to-it {
+  stroke: #fff;
+  stroke-dasharray: 4 4;
+}
+.axes circle {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+}
+/* As high and as wide as TOP and LEFT in Guides.tsx. */
+.axis-x,
+.axis-y {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: rgb(12 22 38 / 92%);
+  color: var(--soft);
+  font-size: 11.5px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.axis-x {
+  right: 0;
+  height: 22px;
+}
+.axis-y {
+  bottom: 0;
+  width: 38px;
+}
+.axis-x span,
+.axis-y span {
+  position: absolute;
+}
+.axis-x span {
+  translate: -50%;
+}
+.axis-y span {
+  right: 6px;
+  translate: 0 -50%;
+}
+.axis-x b {
+  position: absolute;
+  left: 46px;
+  color: var(--green);
+}
+.axis-y b {
+  position: absolute;
+  top: 24px;
+  right: 6px;
+  color: var(--green);
+}
+.handle {
+  position: absolute;
+  z-index: 1;
+  min-width: 32px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #fff;
+  color: #10203a;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+  touch-action: none;
+}
+/* Easier to hit than it's large. */
+.handle::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.handle.x {
+  top: 1px;
+  translate: -50%;
+  cursor: ew-resize;
+}
+.handle.y {
+  left: 3px;
+  translate: 0 -50%;
+  cursor: ns-resize;
+}

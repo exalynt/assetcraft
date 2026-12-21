@@ -154,7 +154,6 @@ p {
 .do.no:hover:not(:disabled) {
   background: #bb464e;
 }
-.draft,
 .todo {
   flex: none;
   padding: 0 6px;
@@ -163,10 +162,6 @@ p {
   line-height: 17px;
   font-weight: 600;
   white-space: nowrap;
-}
-.draft {
-  background: #43290f;
-  color: #fdba74;
 }
 .todo {
   color: var(--dim);
@@ -598,6 +593,22 @@ p {
   border-radius: 50%;
   background: var(--orange);
 }
+/* After the name of whatever has drafts. A name that's cut short still has it right after it, with what's at the end of the line there. */
+.changed {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: #6cb2ff;
+  box-shadow: 0 0 7px 2px rgb(76 150 255 / 75%);
+}
+:is(.row, .leaf, .who) .name:has(+ .changed) {
+  flex: 0 1 auto;
+}
+:is(.row, .leaf) .changed {
+  margin-right: auto;
+}
 /* What adds, removes and goes to a thing, the same wherever it is. */
 .mark {
   flex: none;
@@ -643,13 +654,27 @@ p {
 }
 
 /* ---- what's selected. It's over the canvas, so that nothing there moves when it comes and goes. */
-.details {
+.corner {
   position: absolute;
-  right: 12px;
-  top: 12px;
+  right: 16px;
+  top: 16px;
   z-index: 7;
-  width: min(300px, calc(100% - 24px)); /* with the room around it, as DETAILS in store.ts */
-  max-height: calc(100% - 96px);
+  width: min(300px, calc(100% - 32px)); /* with the room around it, as DETAILS in store.ts */
+  max-height: calc(100% - 100px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none; /* the canvas is under what's free of it */
+}
+.corner > * {
+  flex: none;
+  pointer-events: auto;
+}
+.details {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -1188,6 +1213,9 @@ p {
   outline-offset: calc(3px / var(--zoom));
   pointer-events: none;
 }
+.around.hint {
+  outline: calc(1.5px / var(--zoom)) dashed #dbe7ff;
+}
 .player {
   padding: 6px 12px 6px 6px;
   border: 1px solid #2f4360;
@@ -1260,10 +1288,6 @@ p {
   background: #2b1c0e;
   color: #fdd2a4;
   overflow-wrap: anywhere;
-}
-.player .switch {
-  justify-content: center;
-  margin-top: 4px;
 }
 .player .cannot {
   margin: 2px 0 8px;
@@ -1399,9 +1423,6 @@ dialog.editor::backdrop {
   gap: 8px;
   margin-left: auto;
 }
-.yet {
-  color: #f6cf8d;
-}
 .editor .cannot {
   flex: none;
   margin: 8px 18px;
@@ -1474,6 +1495,33 @@ dialog.editor::backdrop {
   padding: 6px 18px;
   border-top: 1px solid var(--edge);
 }
+.deck > .undo {
+  margin-left: auto;
+}
+/* The two beside Play stay where they are, whatever comes after them. */
+.plays {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* What's picked has a line of its own that's always there, with what can be longer or shorter at its end. */
+.tune {
+  flex: none;
+  min-height: 50px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 6px 18px;
+  border-top: 1px solid var(--edge);
+}
+.tune .what-is {
+  min-width: 118px;
+}
+.tune .do[aria-pressed="true"] {
+  background: #22365a;
+}
 .deck > input[type="range"] {
   flex: 1 1 200px;
   min-width: 0;
@@ -1503,7 +1551,7 @@ dialog.editor::backdrop {
   white-space: nowrap;
 }
 .stepper b {
-  min-width: 22px;
+  min-width: 30px;
   color: var(--ink);
   text-align: center;
   font-variant-numeric: tabular-nums;

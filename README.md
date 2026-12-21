@@ -265,14 +265,17 @@ It starts empty, and the sidebar has all there is:
   is at its true size, and zooms in whole steps, so pixels stay pixels. Animations and effects play. *Tidy* lines everything up.
 - **Open an object in the sidebar** for its states and assets, search through all of it, or list only the scenes, the objects or some types of assets. If your project has
   collections, such as its levels, pick one to list only what's in it, or press the button beside that to group everything by them. The status next to it lists only what
-  has drafts, what's published, or what isn't. That changes the list, and never what's on the canvas.
+  has *changed*, what's published, or what isn't. That changes the list, and never what's on the canvas.
 - **Select something** to see its size and colors. Those outside the palette its docs name are ringed.
 - **Play a [scene](#scenes)** right there, beside the art it's made of.
-- **Publish a version**, or throw away that one or all of an asset's drafts, right there. An object or a state publishes all that's ready of it
-  at once, which is what has one draft: where there are more, you pick. *Delete* takes an asset out of the project, and shows you what would go first.
+- **Review what's changed** with the *Review* button at the top right, which counts it. It has each asset as your game has it now beside the
+  new one, playing. Where there are several versions, you pick one. *Publish* publishes what's ticked, and says what's left to do. In the editor, it's
+  only for what that object's states or that scene use.
+- **Throw drafts away**, one version or all of an asset's. *Delete* takes an asset out of the project, and shows you what would go first.
 
-Ctrl+Z undoes a change. Ctrl and the wheel zoom, and Shift and dragging select several. What your
-agent makes is under *Drafts* in the sidebar by itself, and beside the other versions when those are on the canvas. It
+Ctrl+Z undoes a change. Ctrl and the wheel zoom, and Shift and dragging select several. A blue
+dot follows the name of whatever has a draft, and of every object, state and scene with one in it. What your
+agent makes is in the sidebar by itself, and beside the other versions when those are on the canvas. It
 only runs on your computer, until Ctrl+C, and keeps where you put things outside the project.
 
 ### States
@@ -299,12 +302,14 @@ anything in it to see which asset that is. Change it once, and it's changed in e
 When the spark is a little too far left, or the crash comes a moment late, double-click the state on the canvas. The editor has its frames in a row,
 with each effect and sound on a line under them:
 
-- **Drag an effect or a sound** to the frame that it should come on, or use its minus and plus. What waits for a moment of the animation, such as the hit, still does.
+- **Drag an effect or a sound** to the frame that it should come on, or use its arrows. What waits for a moment of the animation, such as the hit, still does.
 - **Drag a moment itself**, such as *hit*, and all that waits for it goes along, in every state and scene.
-- **Drag an effect in the picture** to where it should be, or type the place. One that follows a spot on the body goes where that goes.
+- **Drag an effect in the picture** to where it should be, use the arrow keys, or type its X and Y. One that follows a spot on the body still goes where that goes, as far from it as you put it.
+- **Go from frame to frame** with the buttons beside Play, or with the comma and the period.
+- **Pick any layer** in the list beside the picture, or click the same spot again for what's behind. The grid has numbers for X and Y, and a point on each to drag.
 - **Set how loud a sound is**, and play it all with Space.
 
-It's only tried until you press *Save*, which writes it in the object's file. *Put back* and Ctrl+Z undo it. You can also tell your agent, or write it yourself:
+Each change is written in the object's file at once. The arrow under the picture and Ctrl+Z undo it, one by one, in the file too. You can also tell your agent, or write it yourself:
 
 ```bash
 assetcraft scene tune volt/heavy-attack heavy-hit.at=99,91 heavy-hit.after='heavy.hit - 40'   # 40 ms before the hit
@@ -342,12 +347,12 @@ Open the canvas there with `assetcraft canvas --scene <id>`.
 Select it, and then:
 
 - **Play it** with the bar under it, with its sounds. Stop it anywhere, and drag the bar to look at any
-  moment. It goes on while you select something else, to compare. It shows the newest of everything, or
-  with *Published*, only what the project has. That's for all the scenes and states at once.
+  moment. It goes on while you select something else, to compare. It shows the newest of everything. When
+  there are drafts to compare, *Published* beside the play button shows only what the project has, in all the scenes and states at once.
 - **Click anything in it** to see all it's made of: states, animations, stages of damage, effects and sounds, with
   which go together. Try another in its place, turn it around, put damage on it, or go to it on the canvas.
-- **Drag things in it** while it's stopped. *Save place* writes where they stand in the scene's file, and
-  nothing else of what you try is written. Drag its name to move the scene itself.
+- **Drag things in it** while it's stopped. Where they stand is written in the scene's file at once, and Ctrl+Z puts it back.
+  Nothing else of what you try is written. Drag its name to move the scene itself.
 - **Double-click it for the editor**, which has what each object does, the effects and the sounds on lines by the seconds. Click
   one to go to that moment, and open what an object does there to change it. The way back is to the same moment of the scene.
 
@@ -364,7 +369,8 @@ so, or run:
 ```bash
 assetcraft publish robot/jump
 assetcraft publish .assetcraft/drafts/robot/boing-s2.mp3     # the second version of a sound
-assetcraft publish robot --ready                             # all of the robot's that there's one draft of
+assetcraft publish robot --ready                             # what the robot and its states have one draft of
+assetcraft publish scene:rooftop-fight --ready               # what there's one draft of in that scene
 ```
 
 **The other versions are deleted at once**, so there's only what you picked. Publishing isn't
@@ -412,6 +418,10 @@ assetcraft export robot/jump                                 # or one asset, an 
 assetcraft publish robot/jump --to art/robot-jump.webp       # a place of its own for one asset, which is remembered
 assetcraft publish robot/jump --no-export                    # leave the copy your project has as it is
 ```
+
+If you changed your project's copy by hand and git doesn't have that, it stays as it is, and you're told. The review on the canvas
+has a button to replace it, and so has the command line, once the new version is published:
+`assetcraft publish robot/jump --no-export`, and then `assetcraft export robot/jump --replace`.
 
 Git stores two files that are the same only once, so the copy hardly makes your repository bigger.
 [docs/format.md](docs/format.md#where-the-project-loads-it-from) has the rest.

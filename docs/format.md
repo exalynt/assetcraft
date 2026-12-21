@@ -235,6 +235,7 @@ wherever it goes, and mirrored when it is:
 | `shows` (needed) | The asset |
 | `at` | Where it is in the first piece's own frame, in pixels from its top left: the middle of its bottom, or an effect's origin. Without it, it's where the object stands |
 | `follows` | A spot on the first piece instead, such as `belly`, which `assetcraft overlay toad/belly --point` finds |
+| `offset` | With `follows`, how far it is from that spot, in pixels: `[4, -2]` is 4 to the right and 2 up |
 | `behind` | `true` draws it behind the first piece, and not in front |
 | `after` | When it comes on: so many ms, or a cue of another piece by its asset's ID, such as `kick.hit`. `kick.hit - 40` is 40 ms before that, and `kick.hit + 40` after it, with a space on both sides of the sign. Nothing comes before the state starts |
 | `ms` | For how long. Without it, a loop or a still picture is there for as long as the first piece |
@@ -257,8 +258,8 @@ entry, for all that waits for it, in the scenes too.
 | `cues` | On which frame each comes, and after how many ms |
 | `starts`, `lasts` | In ms, from when the state starts |
 | `on_frame` | The first piece's frame that it starts on |
-| `place` | Where it goes in the first piece's own frame |
-| `points` | With `follows`, the file that says where that spot is in each frame |
+| `place` | Where it goes in the first piece's own frame. For one that follows a spot, it's where that is when it comes on, with its `offset` |
+| `points` | With `follows`, the file that says where that spot is in each frame. Add the `offset` to it, when there is one |
 
 All frames there are counted from 0 in the sheet. The number of a cue in the docs is a drawing's, which is another one.
 
@@ -421,12 +422,12 @@ that a sprite was drawn from, and saved voices.
 | `assetcraft show object:toad` | The toad, with everything from the project and its collections that it has to fit. Also takes `project`, a collection, an asset, a state or a scene, and `toad` or `toad/croak`. `--published` leaves the drafts out |
 | `assetcraft validate` | What's wrong in the docs, such as a reference to nothing, an ID used twice or a field that isn't one. Exits 1 if anything is |
 | `assetcraft canvas` | All of it in the browser, to see beside each other: the assets, the objects in each of their states, and the scenes. Groups the objects and scenes by collection. `--scene pond-fight` opens it at a scene, and `--state toad/croaking` at a state |
-| `assetcraft publish toad --ready` | Publishes all of the toad's that there's one draft of. Also takes a state, `toad/croaking` |
+| `assetcraft publish toad --ready` | Publishes what there's one draft of: the toad's own assets, and those of others that its states use. Also takes a state, `toad/croaking`, or a scene, `scene:pond-fight`, for all that's seen or heard in it |
 | `assetcraft clean <file> --yes` | Throws away one version, by its file in `.assetcraft/drafts/`. With an asset or an object, all its drafts |
 | `assetcraft delete toad/croak` | What would go if it were taken out of the project, and with `--yes`, takes it out |
-| `assetcraft export` | Copies what's published to where the project loads it. Also takes an asset, an object or a collection |
+| `assetcraft export` | Copies what's published to where the project loads it. Also takes an asset, an object or a collection. For one asset, `--replace` also writes over a copy that was changed by hand |
 | `assetcraft scene preview pond-fight` | The scene as a moving `.webp`, and a page of its moments. Also takes a state, `toad/croaking` |
-| `assetcraft scene place pond-fight toad=140,226` | Writes where the toad starts, and leaves the rest of the file as it is. It's what Save does on the canvas |
+| `assetcraft scene place pond-fight toad=140,226` | Writes where the toad starts, and leaves the rest of the file as it is. It's what dragging it on the canvas does |
 | `assetcraft scene tune toad/croaking croak.after=300` | Writes where, when and how loud a piece of a state comes on, and leaves the rest of the file as it is |
 | `assetcraft rename <old> <new>` | Changes an ID everywhere |
 

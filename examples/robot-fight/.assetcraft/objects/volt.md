@@ -150,11 +150,11 @@ states:
     pieces:
       - {shows: object:volt#shoot}
       - {shows: object:volt#shoot-sound, volume: 0.7}
-      - {shows: object:volt#muzzle, follows: barrel, after: shoot.fire}
+      - {shows: object:volt#muzzle, offset: [2, 1], follows: barrel, after: shoot.fire}
   - id: getting-hurt
     pieces:
       - {shows: object:volt#hurt}
-      - {shows: object:volt#hurt-sound, volume: 0.5}
+      - {shows: object:volt#hurt-sound, after: 186, volume: 0.5}
   - id: breaking-apart
     pieces:
       - {shows: object:volt#destroyed}

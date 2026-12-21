@@ -1,9 +1,9 @@
 /* Opening the editor on something, and what's done in it. What plays and what's tried there is in scene.ts, as on the canvas. */
 import { idAt, isEntry, isScene, isState, isWhole, laid, parentOf, partsOf, thingAt } from "./layout.ts";
 import { columnAt, later, startOf, stepped, type Columns } from "./lanes.ts";
-import { have, haveSelected, overOf, scrub, tryOut, useScene } from "./scene.ts";
-import { set, useCanvas, type Editing } from "./store.ts";
-import type { Entry, Piece, Ref, Stood, Whole } from "./types.ts";
+import { have, haveSelected, scrub, tryOut, useScene } from "./scene.ts";
+import { playWith, set, useCanvas, type Editing } from "./store.ts";
+import type { Entry, Mode, Piece, Ref, Stood, Whole } from "./types.ts";
 
 const now = useCanvas.getState;
 
@@ -52,6 +52,15 @@ export function show(shows: string) {
   have(shows, 0, true);
 }
 
+/* The newest or what's published. An asset that's open by itself is another version of it then. */
+export function compare(mode: Mode) {
+  playWith(mode);
+  const { editing, things } = now();
+  const open = things.find((e): e is Entry => isEntry(e) && e.id === editing?.shows);
+  const other = open && editing!.object && shownOf(editing!.object).loose.find((e) => e.asset.id === open.asset.id);
+  if (other && other.id !== open.id) show(other.id);
+}
+
 /* Back to the canvas, with what was seen last selected, when it's on there. */
 export function close() {
   const { editing, things, layout, selected } = now();
@@ -92,7 +101,3 @@ export async function moveCue(id: string, lead: Piece, cue: string, frame: numbe
   await tryOut(id, lead.key, { cues: { [cue]: number } }, nudged);
   scrub(lead.starts![frame]);
 }
-
-/* The states of an object with something tried in them that isn't saved. */
-export const unsaved = (s: { scenes: Stood[]; over: Parameters<typeof overOf>[0]["over"] }, object: string): Ref[] =>
-  s.scenes.filter((one) => isState(one.scene) && one.scene.object === object && Object.keys(overOf(s, one.id)).length > 0).map((one) => one.id);

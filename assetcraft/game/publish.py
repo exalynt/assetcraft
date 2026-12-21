@@ -2,6 +2,7 @@
 import datetime
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -20,7 +21,7 @@ from ..effects.own import is_own
 from ..shared.docs import list_in_doc, read
 from ..shared.files import HOME, digest, drafts_in, portable, size
 from .clean import files_of, remove, show
-from .export import Wrong, copy_out, exports_of, finished_name, plan, replaceable, with_place, write_record
+from .export import Taken, Wrong, copy_out, exports_of, finished_name, plan, replaceable, with_place, write_record
 from .made import SOUNDS, find, items, logged, type_of
 from .sources import Keeper, home_of, originals, records, save_sequence
 
@@ -163,7 +164,10 @@ def publish(root, a):
                 record = with_place(root, docs, record, a.to) if a.to else record
                 to = plan(root, docs, record, others, finished)
             except Wrong as e:
-                sys.exit(f"{e}.\nNothing was published. To publish it without that: --no-export")
+                # Until it's published, exporting it would put the version from before there.
+                there = f" --to {shlex.quote(a.to)}" if a.to else ""
+                then = f". If the user would rather lose that file, then run: assetcraft export {record['name']}{there} --replace"
+                sys.exit(f"{e}.\nNothing was published. To publish it without that: --no-export{then if isinstance(e, Taken) else ''}")
         write_record(here, record)
         for played, folder, _ in also:
             (folder / "source.json").write_text(json.dumps({"name": played, "kind": "animation", "published": today, "finished": {}}, indent=1) + "\n")

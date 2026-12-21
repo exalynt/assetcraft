@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { useViewportStore } from "@xyflow/react";
 import { Line } from "./kinds.tsx";
 import { here, levelsOf, type Level } from "./layout.ts";
-import { expandTo, fit, removeAll, tidy, undo, useCanvas, zoomBy } from "./store.ts";
+import { undo } from "./scene.ts";
+import { expandTo, fit, removeAll, tidy, useCanvas, zoomBy } from "./store.ts";
 
 export function Tools() {
   const layout = useCanvas((s) => s.layout);

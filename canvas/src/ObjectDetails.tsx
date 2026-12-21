@@ -1,5 +1,4 @@
 /* What there is to say of an object as a whole. What it's made of is on its branches, and under it in the sidebar. */
-import { PublishReady } from "./PublishReady.tsx";
 import { SeenIn } from "./SeenIn.tsx";
 import { useCanvas } from "./store.ts";
 import type { Whole } from "./types.ts";
@@ -32,7 +31,6 @@ export function ObjectDetails({ whole: { id, object } }: { whole: Whole }) {
           ))}
         </div>
       )}
-      <PublishReady id={id} name={object.name} />
       <SeenIn title={`Scenes with ${object.name}`} scenes={seen} />
     </>
   );

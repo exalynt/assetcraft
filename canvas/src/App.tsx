@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { watch } from "./api.ts";
+import { askAgain } from "./pictures.ts";
 import { keepUp } from "./scene.ts";
 import { Editor } from "./Editor.tsx";
 import { Settle } from "./Settle.tsx";
 import { Sidebar } from "./Sidebar.tsx";
+import { Reading } from "./Sign.tsx";
 import { Stage } from "./Stage.tsx";
 import { fit, keepSaving, load, refresh, set, useCanvas } from "./store.ts";
 import { Tips } from "./Tips.tsx";
@@ -34,7 +36,10 @@ export function App() {
         setLater(() => saving.later);
         const unwatch = watch(
           (stamp) => void refresh(stamp).catch(() => {}), // it's asked for again at the next change
-          (is) => set({ gone: !is }),
+          (is) => {
+            if (is) askAgain();
+            set({ gone: !is });
+          },
         );
         stop = () => (saving.stop(), unwatch(), scenes.stop());
       })
@@ -50,10 +55,11 @@ export function App() {
 
   return (
     <ReactFlowProvider>
-      <div className="app">
+      <div className={`app${wrong ? " unread" : ""}`}>
         <Sidebar />
         <Stage onMoved={later} />
       </div>
+      {!name && !wrong && <Reading />}
       <Editor />
       <Settle />
       <Tips />

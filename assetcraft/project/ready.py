@@ -1,9 +1,13 @@
-"""Publishes all that's ready of an object or a state at once: what there's one draft of. Where there are more, it's for the user to pick one."""
+"""Publishes all that's ready of an object, a state or a scene at once: what there's one draft of. Where there are more, it's for the user to pick one.
+
+An object's own assets, and those of others that its states use, since it doesn't look as it should in the game without them. A scene's are all that's
+seen or heard in it, whoever's they are, as in the canvas's review of it. Both have the spots that something follows too, since the game places it by those."""
 import sys
 from types import SimpleNamespace
 
 from ..game.publish import publish
-from ..scenes.script import named
+from ..scenes.scene import the_scene, worked_out
+from ..scenes.script import shown_in
 from ..scenes.states import all_states, states_of
 from ..shared.files import KINDS, repo
 from .assets import all_of, versions
@@ -17,16 +21,17 @@ def what_is_ready(root, what):
     docs, objects = all_of(root)
     name = what.removeprefix("object:").replace("#", "/")
     states = all_states(docs)
-    if "/" in name:
+    if what.startswith("scene:"):
+        wanted, left = seen_in(root, the_scene(docs, what), states), []
+    elif "/" in name:
         if name not in states or states[name].wrong:
             sys.exit(f"There's no state {name}, or it isn't right in its doc. One asset is published without --ready.")
-        wanted = {named(p["shows"]) for p in states[name].pieces}
-        left = []
+        wanted, left = states[name].assets, []
     else:
         o = next((o for o in objects if o.id == name), None) or sys.exit(f"There's no object:{name}. There is: {', '.join(o.id for o in objects) or 'none'}.")
-        mine = {named(p["shows"]) for s in (states_of(o.doc) if o.doc else []) if not s.wrong for p in s.pieces}
+        wanted = {name for s in (states_of(o.doc) if o.doc else []) if not s.wrong for name in s.assets}
         # What nobody has written down can be only what another was drawn from.
-        wanted = {x.name for x in o.assets if x.entry or x.name in mine and x.object == o.id}
+        wanted |= {x.name for x in o.assets if x.entry}
         left = [x for x in o.assets if x.drafts and x.name not in wanted]
     ready, choose = [], []
     for x in sorted((x for o in objects for x in o.assets if x.name in wanted and x.drafts), key=lambda x: ORDER.index(x.kind)):
@@ -38,6 +43,20 @@ def what_is_ready(root, what):
         elif found:
             choose.append((x, len(found)))
     return ready, choose, left
+
+
+def seen_in(root, scene, states):
+    """The names of the assets that are seen, heard or followed in a scene, with the newest of each."""
+    found = worked_out(root, scene, draws=False)
+    if found["wrong"]:
+        sys.exit("\n".join([f"{scene.ref} can't be played, so what's in it isn't known:", *(f"  {w}" for w in found["wrong"])]))
+    script = found.get("script", {})
+    shown = [t["asset"] for t in (*found["still"], *script.get("tracks", []), *script.get("sounds", []))]
+    names = {id.rpartition("/")[0] for id in (*shown, *found["spots"])}  # without its type
+    # Without a script nothing is heard, so its doc says which sounds are in it.
+    for name in shown_in(scene):
+        names |= states[name].assets if name in states else {name}
+    return names
 
 
 def publish_ready(a):

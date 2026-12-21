@@ -124,10 +124,61 @@ def test_all_that_is_ready_is_published_and_the_rest_is_left(troll):
     assert "nothing to publish without choosing first" in troll.run("publish troll --ready")
 
 
+def test_what_its_states_use_of_another_object_is_published_with_it(troll):
+    troll.write(".assetcraft/objects/hits.md", "---\nassetcraft: object\nid: hits\nname: Hits\ndescription: For all\nassets:\n"
+                                               "  - {id: clang, type: sfx}\n  - {id: splash, type: sfx}\n---\n")
+    for name in ("clang", "splash"):
+        troll.made("hits", f"{name}.mp3", name.encode(), kind="sfx", what=name)
+    troll.replace(".assetcraft/objects/troll.md", "object:troll#thud}\n---", "object:troll#thud}\n      - {shows: object:hits#clang}\n---")
+    troll.run("publish troll --ready")
+    assert (troll.states()["hits/clang"], troll.states()["hits/splash"]) == ("published", "draft")
+
+
 def test_only_what_a_state_has_is_published_with_it(troll):
     troll.run("publish object:troll#clubbing --ready")
     assert troll.files("published") == ["troll/club.webp", "troll/thud.mp3"]
     assert "There's no state troll/growl" in troll.refuses("publish troll/growl --ready")
+
+
+def test_all_that_is_in_a_scene_is_published_with_it(troll):
+    troll.write(".assetcraft/objects/hits.md", "---\nassetcraft: object\nid: hits\nname: Hits\ndescription: For all\nassets:\n"
+                                               "  - {id: clang, type: sfx}\n  - {id: splash, type: sfx}\n---\n")
+    for name in ("clang", "splash"):
+        troll.made("hits", f"{name}.mp3", name.encode(), kind="sfx", what=name)
+    troll.write(".assetcraft/scenes/fight.md", "---\nassetcraft: scene\nid: fight\nname: Fight\ndescription: It clubs.\nsize: [200, 100]\n"
+                                               "objects: [{shows: object:troll, at: [90, 90]}]\n"
+                                               "script:\n  - troll: {play: clubbing}\n    add:\n"
+                                               "      - {shows: object:hits#clang}\n      - {shows: object:troll#growl}\n---\n")
+    assert "still to choose from: troll/growl, 2 versions" in troll.run("publish scene:fight --ready")
+    assert troll.files("published") == ["hits/clang.mp3", "troll/club.webp", "troll/thud.mp3"]
+    assert "There's no scene:duel" in troll.refuses("publish scene:duel --ready")
+
+
+def test_the_sounds_of_a_scene_without_a_script_are_published_too(troll):
+    troll.write(".assetcraft/scenes/still.md", "---\nassetcraft: scene\nid: still\nname: Still\ndescription: It stands.\nsize: [200, 100]\n"
+                                               "objects: [{shows: object:troll#clubbing, at: [90, 90]}]\n---\n")
+    troll.run("publish scene:still --ready")
+    assert troll.files("published") == ["troll/club.webp", "troll/thud.mp3"]
+
+
+@pytest.mark.parametrize("what", ["troll", "troll/clubbing", "scene:still"])
+def test_a_spot_that_something_follows_is_published_with_it(troll, what):
+    troll.run("overlay troll/hand --point 33,49")
+    troll.made("troll", "spark.png", (troll.root / "sketch.png").read_bytes(), kind="image", what="spark")
+    troll.replace(".assetcraft/objects/troll.md", "object:troll#thud}\n---", "object:troll#thud}\n      - {shows: object:troll#spark, follows: hand}\n---")
+    troll.write(".assetcraft/scenes/still.md", "---\nassetcraft: scene\nid: still\nname: Still\ndescription: It stands.\nsize: [200, 100]\n"
+                                               "objects: [{shows: object:troll#clubbing, at: [90, 90]}]\n---\n")
+    troll.run(f"publish {what} --ready")
+    assert troll.files("published") == ["troll/club.webp", "troll/hand.json", "troll/spark.png", "troll/thud.mp3"]
+
+
+def test_what_is_added_to_a_scene_can_follow_a_spot(troll):
+    troll.run("overlay troll/hand --point 33,49")
+    troll.write(".assetcraft/scenes/fight.md", "---\nassetcraft: scene\nid: fight\nname: Fight\ndescription: It clubs.\nsize: [200, 100]\n"
+                                               "objects: [{shows: object:troll#club, at: [90, 90]}]\n"
+                                               "script:\n  - troll: {play: club}\n    add: {shows: object:troll#sketch, follows: troll.hand, ms: 100}\n---\n")
+    troll.run("publish scene:fight --ready")
+    assert troll.files("published") == ["troll/club.webp", "troll/hand.json", "troll/sketch.png"]
 
 
 def test_an_asset_is_deleted_with_all_there_is_of_it(troll):

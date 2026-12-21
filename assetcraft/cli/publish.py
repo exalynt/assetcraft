@@ -3,7 +3,8 @@
   assetcraft publish <object>/<asset>                      an animation, overlay or sequence, or anything else there's one version of
   assetcraft publish <file in .assetcraft/drafts/>         that version of a picture, effect or sound
   assetcraft publish .. --to art/troll-club.webp           and it's copied there, now and each time it's published
-  assetcraft publish <object> --ready                      all of its assets that there's one draft of. Also a state's, <object>/<state>
+  assetcraft publish <object> --ready                      what it has one draft of, with what its states use. Also a state's, <object>/<state>
+  assetcraft publish scene:<id> --ready                    what there's one draft of in that scene, whichever objects it belongs to
   assetcraft publish                                       what there is, as `assetcraft list` says it
 
 The finished file goes in .assetcraft/published/<object>/, and what it's made from in .assetcraft/sources/<object>/, for git to keep: with
@@ -30,7 +31,7 @@ app = command.app()
 @app.command(help=command.text(__doc__))
 def publish_command(
     what: Annotated[str | None, typer.Argument(help="<object>/<asset>, such as troll/club, or one of the files in .assetcraft/drafts/. "
-                                                    "Without it, lists everything", show_default=False)] = None,
+                                                    "With --ready, an object, a state or a scene. Without it, lists everything", show_default=False)] = None,
     to: Annotated[str | None, typer.Option("--to", help="the file the project loads, if it isn't where `export` in the docs says. For an overlay on "
                                                         "several animations, with {move} in it. It's remembered")] = None,
     no_export: Annotated[bool, typer.Option("--no-export", help="leave the project's copy as it is")] = False,
@@ -40,13 +41,13 @@ def publish_command(
     size: Annotated[int | None, typer.Option("--size", parser=command.one_of(SIZES), metavar="SIZE",
                                              help="an effect's square frame (default: the smallest standard one it fits)")] = None,
     big: Annotated[bool, typer.Option("--big", help=f"even if what it's made from is over {MOST // 1_000_000} MB")] = False,
-    ready: Annotated[bool, typer.Option("--ready", help="everything of an object or a state that there's one draft of. "
+    ready: Annotated[bool, typer.Option("--ready", help="everything of an object, a state or a scene that there's one draft of. "
                                                          "It leaves what has several, to pick from")] = False,
     yes: Annotated[bool, typer.Option("--yes", hidden=True)] = False,  # before 0.3, deleting the other versions needed it
 ):
     if ready:
         if not what:
-            command.wrong("--ready goes with an <object>, or one of its states.")
+            command.wrong("--ready goes with an <object>, one of its states, or scene:<id>.")
         if to or name or kind or size:
             command.wrong("--ready publishes several, so it doesn't go with --to, --as, --kind or --size.")
         return command.run(publish_ready, locals())

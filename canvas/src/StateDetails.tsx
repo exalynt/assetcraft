@@ -1,9 +1,9 @@
 /* What a state of an object is put together from, and the scenes that the object is in. */
 import { GoOrAdd } from "./Buttons.tsx";
 import { Icon, Line, NOTHING } from "./kinds.tsx";
+import { Changed } from "./Name.tsx";
 import { pickAsset, usePlayed, useScene } from "./scene.ts";
 import { Pic } from "./SceneDetails.tsx";
-import { PublishReady } from "./PublishReady.tsx";
 import { SeenIn } from "./SeenIn.tsx";
 import { play, useCanvas } from "./store.ts";
 import type { State } from "./types.ts";
@@ -67,6 +67,7 @@ export function StateDetails({ state }: { state: State }) {
                   {name}
                   {more && <small>{more}</small>}
                 </span>
+                <Changed of={asset} />
                 {sound && <Line name={playing === entry.id ? "pause" : "play"} size={17} />}
               </button>
               {asset && <GoOrAdd base={asset.id} name={name} />}
@@ -74,7 +75,6 @@ export function StateDetails({ state }: { state: State }) {
           );
         })}
       </div>
-      <PublishReady id={state.ref} name={state.name} />
       <SeenIn title={`Scenes with ${object.name}`} scenes={seen} />
       {played && played.notes.length > 0 && (
         <ul className="notes">

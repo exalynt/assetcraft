@@ -105,6 +105,7 @@ def test_a_states_pieces_are_moved_and_the_rest_of_the_file_stays(stated):
 @pytest.mark.parametrize("line, says", [
     ("robot/sliding boop.volume=1", "has no piece boop. It has slide, beep"), ("robot/sliding beep.volume=5", "`volume` is from 0 to 1"),
     ("robot/sliding beep.after=slide.gone", "slide has no cue `gone`"), ("robot/sliding slide.at=1,2", "the first piece is what the others go by"),
+    ("robot/sliding beep.offset=4,-2", "it follows none"), ("robot/sliding beep.offset=4", "`offset` is how far"),
     ("robot/sliding beep=1", "isn't <piece>.<setting>=<value>"), ("robot/flying beep.volume=1", "There's no state robot/flying"),
 ])
 def test_what_would_break_a_state_is_not_written(stated, line, says):

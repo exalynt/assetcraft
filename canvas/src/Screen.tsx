@@ -1,15 +1,12 @@
 /* The picture of a scene, a state or an asset at a moment, on the canvas and in the editor. What's in it can be picked, and what its doc says the place of can be moved. */
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { areaOf, draw, imageOf, solidOf } from "./pictures.ts";
-import { covers, pointed, type Area, type Cell } from "./player.ts";
-import { cellsNow, overOf, pause, pick, play, tryOut, useScene, type Picked } from "./scene.ts";
-import { useCanvas } from "./store.ts";
-import type { Played } from "./types.ts";
+import { areaOf, draw, hereOf, imageOf, solidOf, type Here } from "./pictures.ts";
+import { layerOf, nextOf, pointed, type Area, type Cell } from "./player.ts";
+import { canMove, cellsNow, drag, drop, nudge, pause, pick, play, useScene, type Picked } from "./scene.ts";
+import { Sign } from "./Sign.tsx";
 
-/* What's dragged goes along with the pointer before it's tried. It's an object by its key, or one of a state's pieces. */
-type Shift = { key: string; x: number; y: number };
-/* What's drawn over the pictures: a box with its name for each thing that there's nothing of here, and one around what's picked. */
-type Boxes = { unmade: (Area & { name: string })[]; mark: Area | null };
+/* What's drawn over the pictures: a box with its name for each thing that there's nothing of here, one around what's picked, and one around what's pointed at in the list of layers. */
+type Boxes = { unmade: (Area & { name: string })[]; mark: Area | null; hint: Area | null };
 
 /* All of a state is one object, so what's picked in it is one of its pieces, or else one of its assets. */
 const isPicked = ({ track }: Cell, p: Picked, scene: boolean) => {
@@ -17,9 +14,10 @@ const isPicked = ({ track }: Cell, p: Picked, scene: boolean) => {
   return p.key ? track.owner === p.key : track.owner === null && track.asset === p.asset;
 };
 
-function boxesOf(cells: Cell[], picked: Picked | null, scene: boolean): Boxes {
+function boxesOf(cells: Cell[], picked: Picked | null, key: string | null, scene: boolean): Boxes {
   const unmade = cells.filter((c) => c.track.todo).map(({ track, x, y }) => ({ name: track.todo!, x, y, w: track.w, h: track.h }));
-  return { unmade, mark: picked && areaOf(cells.filter((c) => isPicked(c, picked, scene))) };
+  const hint = key === null ? null : areaOf(cells.filter((c) => layerOf(c.track, scene) === key));
+  return { unmade, hint, mark: picked && areaOf(cells.filter((c) => isPicked(c, picked, scene))) };
 }
 
 /*
@@ -29,7 +27,6 @@ function boxesOf(cells: Cell[], picked: Picked | null, scene: boolean): Boxes {
 type Shows = {
   id: string;
   name: string;
-  played: Played;
   size: [number, number];
   active: boolean;
   moves?: "objects" | "pieces";
@@ -39,13 +36,14 @@ type Shows = {
 
 const HERE: [number, number] = [0, 0];
 
-export function Screen({ id, name, played, size, active, moves, view = size, origin = HERE }: Shows) {
+export function Screen({ id, name, size, active, moves, view = size, origin = HERE }: Shows) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const shift = useRef<Shift | null>(null);
-  const grabbed = useRef<{ key: string; x: number; y: number } | null>(null);
+  /* `cell` is what's picked when it's let go of without having been moved. */
+  const grabbed = useRef<{ key: string; x: number; y: number; cell: Cell | null } | null>(null);
   /* Whether a click is for what's in it. The first one only selects it. */
   const inside = useRef(false);
-  const [boxes, setBoxes] = useState<Boxes>({ unmade: [], mark: null });
+  const [boxes, setBoxes] = useState<Boxes>({ unmade: [], mark: null, hint: null });
+  const [here, setHere] = useState<Here>("there");
   const [w, h] = view;
   const [left, top] = origin;
   const scene = id.startsWith("scene:");
@@ -55,18 +53,20 @@ export function Screen({ id, name, played, size, active, moves, view = size, ori
     let frame = 0;
     let drawn = "";
     let boxed = "";
+    let was: Here = "waiting";
     const next = () => {
-      const by = shift.current;
+      const { playing, picked, pointed: key, shift: by } = useScene.getState();
       const cells = cellsNow(id).map((c) => {
-        const mine = by && (scene ? c.track.owner : c.track.piece) === by.key;
+        const mine = by?.id === id && (scene ? c.track.owner : c.track.piece) === by.key;
         return { ...c, x: c.x + left + (mine ? by.x : 0), y: c.y + top + (mine ? by.y : 0) };
       });
       // There can be many scenes, and most of them are the same as a moment ago.
       const looks = cells.map(({ track: r, cell, x, y }) => (r.file ? `${r.file} ${r.stamp} ${!!imageOf(r)} ${r.flip} ${cell} ${x} ${y}` : "")).join();
       if (looks !== drawn) draw(ctx, cells);
+      // One that couldn't be had looks the same as one that's on its way.
+      if (looks !== drawn || was === "waiting") setHere((was = hereOf(cells.map((c) => c.track))));
       drawn = looks;
-      const { playing, picked } = useScene.getState();
-      const found = boxesOf(cells, active && !playing ? picked : null, scene);
+      const found = boxesOf(cells, active && !playing ? picked : null, active ? key : null, scene);
       const said = JSON.stringify(found);
       if (said !== boxed) setBoxes(found);
       boxed = said;
@@ -80,72 +80,58 @@ export function Screen({ id, name, played, size, active, moves, view = size, ori
     const box = canvas.current!.getBoundingClientRect();
     return { x: Math.floor(((e.clientX - box.left) * w) / box.width) - left, y: Math.floor(((e.clientY - box.top) * h) / box.height) - top };
   };
+  const keyOf = ({ track }: Cell) => layerOf(track, scene);
+  /* What's under the pointer, the front one first, and each only once. `mine` is the one that's picked, when it's one of them, and `next` is for another click. */
   const under = (e: PointerEvent | MouseEvent) => {
     const { x, y } = at(e);
-    return pointed(cellsNow(id), size, x, y, solidOf);
+    const cells = pointed(cellsNow(id), size, x, y, solidOf);
+    const { picked } = useScene.getState();
+    const mine = cells.find((c) => picked && isPicked(c, picked, scene)) ?? null;
+    const next = nextOf([...new Set(cells.map(keyOf))], mine && keyOf(mine));
+    return { mine, first: cells[0] ?? null, next: cells.find((c) => keyOf(c) === next) ?? null };
   };
-  const placeOf = (key: string) => {
-    const tried = overOf(useCanvas.getState(), id)[key]?.at;
-    if (moves !== "pieces") return tried ?? played.objects!.find((o) => o.key === key)!.at;
-    const piece = played.pieces?.find((p) => p.key === key);
-    return piece?.follows ? null : (tried ?? piece?.place);
-  };
-  /*
-   * Things are moved where the scene starts, since that's what its doc says. What fills the scene stays where it is. A piece is moved at any moment,
-   * unless it follows something.
-   */
-  const canMove = (c: Cell | null) => {
-    if (!c || !moves) return false;
-    if (moves === "pieces") return !!c.track.piece && !!placeOf(c.track.piece);
-    return !!c.track.owner && useScene.getState().t === null && !covers(c, size);
-  };
+  const goes = (c: Cell | null): c is Cell => !!c && !!moves && canMove(id, keyOf(c));
 
+  /* The one that's picked is dragged also where something is in front of it. */
   const down = (e: PointerEvent) => {
     inside.current = active && !e.button && !e.shiftKey && !e.ctrlKey && !e.metaKey;
-    const c = inside.current ? under(e) : null;
+    const { mine, first, next } = inside.current ? under(e) : { mine: null, first: null, next: null };
+    const c = goes(mine) ? mine : first;
     // Whatever isn't in the way of this moves the scene itself, which React Flow does.
-    canvas.current!.classList.toggle("nodrag", canMove(c));
-    if (!canMove(c)) return;
-    pick(c!.track);
-    inside.current = false; // or the click at the end would pick what's behind it
+    canvas.current!.classList.toggle("nodrag", goes(c));
+    if (!goes(c)) return;
+    if (c !== mine) pick(c.track);
+    inside.current = false; // or the click at the end would pick another
     pause();
-    grabbed.current = { key: moves === "pieces" ? c!.track.piece! : c!.track.owner!, ...at(e) };
+    grabbed.current = { key: keyOf(c), cell: c === mine ? next : null, ...at(e) };
     canvas.current!.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
     const g = grabbed.current;
     if (!g) {
-      const c = active && !e.buttons ? under(e) : null;
-      canvas.current!.style.cursor = canMove(c) ? "move" : "";
+      const { mine, first } = active && !e.buttons ? under(e) : { mine: null, first: null };
+      canvas.current!.style.cursor = goes(mine) || goes(first) ? "move" : "";
       return;
     }
     const { x, y } = at(e);
-    if (shift.current || x !== g.x || y !== g.y) shift.current = { key: g.key, x: x - g.x, y: y - g.y };
+    if (useScene.getState().shift || x !== g.x || y !== g.y) drag(id, g.key, x - g.x, y - g.y);
   };
-  const up = async () => {
-    const [g, by] = [grabbed.current, shift.current];
+  const up = () => {
+    const g = grabbed.current;
     grabbed.current = null;
-    if (!g || !by) return;
-    if (by.x || by.y) await nudge(g.key, by.x, by.y);
-    if (shift.current === by) shift.current = null;
+    if (!g) return;
+    if (useScene.getState().shift) void drop();
+    else if (g.cell) pick(g.cell.track);
   };
   const click = (e: MouseEvent) => {
-    if (inside.current) pick(under(e)?.track ?? null);
-  };
-  const nudge = (key: string, x: number, y: number, keys = false) => {
-    const from = placeOf(key)!;
-    return tryOut(id, key, { at: [from[0] + x, from[1] + y] }, keys);
+    if (inside.current) pick(under(e).next?.track ?? null);
   };
   const key = (e: KeyboardEvent) => {
     if (!active) return;
-    const { picked, t, playing } = useScene.getState();
-    const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    const far = e.shiftKey ? 8 : 1;
-    const mine = moves === "pieces" ? picked?.piece : moves && t === null ? picked?.key : null;
+    const { picked, playing } = useScene.getState();
     if (e.key === " ") void (playing ? pause() : play());
     else if (e.key === "Escape" && picked) pick(null);
-    else if (by && mine && placeOf(mine)) void nudge(mine, by[0] * far, by[1] * far, true);
-    else return; // React Flow moves the scene, or lets go of it
+    else if (!moves || !nudge(e)) return; // React Flow moves the scene, or lets go of it, and the editor goes to another frame
     e.preventDefault();
     e.stopPropagation();
   };
@@ -167,16 +153,18 @@ export function Screen({ id, name, played, size, active, moves, view = size, ori
         className="px fill"
         onPointerDown={down}
         onPointerMove={move}
-        onPointerUp={() => void up()}
-        onPointerCancel={() => void up()}
+        onPointerUp={up}
+        onPointerCancel={up}
         onClick={click}
         onKeyDown={key}
       />
+      <Sign here={here} />
       {boxes.unmade.map(({ name, x, y, w, h }, n) => (
         <div key={n} className="unmade" style={{ left: x, top: y, width: w, height: h }}>
           <span>{name}</span>
         </div>
       ))}
+      {boxes.hint && <div className="around hint" style={{ left: boxes.hint.x, top: boxes.hint.y, width: boxes.hint.w, height: boxes.hint.h }} />}
       {boxes.mark && <div className="around" style={{ left: boxes.mark.x, top: boxes.mark.y, width: boxes.mark.w, height: boxes.mark.h }} />}
     </div>
   );

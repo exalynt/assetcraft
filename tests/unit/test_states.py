@@ -44,6 +44,8 @@ def comes(played, name):
     ({"id": "sitting", "pieces": [IDLE, {"shows": "object:toad"}]}, "a piece is one asset"),
     ({"id": "sitting", "pieces": [IDLE, {**GLOW, "to": [1, 2]}]}, "piece 2 has to, which isn't one of"),
     ({"id": "sitting", "pieces": [IDLE, {**GLOW, "at": [1, 2], "follows": "belly"}]}, "Give it one"),
+    ({"id": "sitting", "pieces": [IDLE, {**GLOW, "offset": [1, 2]}]}, "it follows none"),
+    ({"id": "sitting", "pieces": [IDLE, {**GLOW, "follows": "belly", "offset": 3}]}, "`offset` is how far to the right"),
     ({"id": "sitting", "pieces": [IDLE, {**GLOW, "follows": "toad.belly"}]}, "is a spot on the first piece"),
 ])
 def test_what_is_not_right_is_told(state, says):
@@ -123,6 +125,19 @@ def test_one_can_follow_a_spot_also_while_it_only_stands_there():
     found = scene(objects=[{"shows": "object:toad", "at": [50, 100]}], states=states(hopping=[HOP, {**GLOW, "follows": "belly"}]))
     [glow] = tracks({"script": {"tracks": found["still"]}}, "glow")
     assert glow["round"] == 400 + REST and [point_at(glow, t)[0] for t in (0, 100, 400 + REST + 100)] == [50 - 32 + 10 - 32 + n for n in (0, 1, 1)]
+
+
+def test_it_can_be_somewhat_off_that_spot_and_is_mirrored_with_it():
+    pieces = HOP, {**GLOW, "follows": "belly", "after": 100}
+    plain, moved = by_itself(*pieces), tried({"glow": {"offset": [4, -2]}}, *pieces)
+    assert (plain["pieces"][1]["place"], moved["pieces"][1]["place"]) == ([11, 20], [15, 18])
+
+    def at(offset, **toad):
+        its = states(hopping=[HOP, {**GLOW, "follows": "belly", "offset": offset}])
+        found = scene([{"toad": {"play": "hopping"}}], objects=[{**TOAD, **toad}], states=its)
+        return point_at(tracks(found, "glow")[0], 0)
+    for flip, by in ((False, 4), (True, -4)):
+        assert at([4, -2], flip=flip) == [at([0, 0], flip=flip)[0] + by, at([0, 0], flip=flip)[1] - 2]
 
 
 def test_one_that_goes_behind_is_drawn_first():
@@ -208,6 +223,16 @@ def test_moving_a_cue_moves_all_that_waits_for_it():
 ])
 def test_what_cannot_be_tried_is_told(over, says):
     assert says in tried(over, HOP, CROAK)["wrong"][0]
+
+
+def test_a_pieces_place_can_be_found_in_the_picture():
+    found = by_itself(HOP, {**SPLASH, "at": [40, 20]}, {**GLOW, "follows": "belly", "offset": [3, 1]})
+
+    def pixel(name, piece):
+        return [a + b for a, b in zip(point_at(tracks(found, name)[0], 0), piece["by"])]
+    hop, *rest = found["pieces"]
+    for name, piece in zip(("splash", "glow"), rest):
+        assert pixel(name, piece) == [a + b for a, b in zip(pixel("hop", hop), piece["place"])]
 
 
 def test_a_piece_says_where_it_is_in_the_first_ones_frame():

@@ -43,7 +43,7 @@ def played(root, doc, stock, states, mode="newest", over=None, draws=True):
     out["still"] = play.still()
     if doc.data.get("script") and len(play.placed) == len(doc.data["objects"]):  # or it would name what isn't there
         out["script"] = play.script()
-    out["notes"] = list(dict.fromkeys(play.notes))
+    out["notes"], out["spots"] = list(dict.fromkeys(play.notes)), sorted(play.followed)
     return out
 
 
@@ -69,7 +69,7 @@ def alone(root, state, stock, states, mode="newest", draws=True, over=None):
             del data["script"][1]
         out |= {"objects": play.about(), "still": play.still(), "script": play.script(), "pieces": play.told_of(state, shown)}
         framed(out)
-    out["notes"] = list(dict.fromkeys(play.notes))
+    out["notes"], out["spots"] = list(dict.fromkeys(play.notes)), sorted(play.followed)
     return out
 
 
@@ -193,6 +193,12 @@ class Shown:
         return {**{k: self.asset[k] for k in ("object", "name")}, "asset": self.asset["id"], **{k: self.item[k] for k in ("file", "stamp")}}
 
 
+def off(spots, spec):
+    """Those places, as far off as a state's piece says it is from the spot it follows."""
+    dx, dy = spec.get("offset", (0, 0))
+    return [(t, x + dx, y + dy) for t, x, y in spots]
+
+
 def mirrored(corner, width, odd):
     """Where something is when what it belongs to is mirrored: as far on the other side."""
     return -corner[0] - width + odd, corner[1]
@@ -224,6 +230,7 @@ class Play:
     def __init__(self, root, data, stock, states, mode, over, draws):
         self.root, self.data, self.mode, self.draws = root, data, mode, draws
         self.size, self.wrong, self.notes, self.seen, self.worn_on = data["size"], [], [], {}, {}
+        self.followed = set()  # the spots that something goes along with, by their assets' IDs
         self.states = states
         self.stock = {}
         for asset in stock:  # two of a name can only be told apart by their doc, so what's seen comes first
@@ -317,11 +324,12 @@ class Play:
         def told(key, spec, shown, comes):
             return {"key": key, "shows": spec["shows"], "asset": shown.asset["id"], "sound": shown.sound, "comes": round(comes),
                     "ms": spec.get("ms", None if shown.goes_on else shown.length),
-                    **{k: spec[k] for k in ("after", "follows", "volume", "behind") if k in spec},
+                    **{k: spec[k] for k in ("after", "follows", "offset", "volume", "behind") if k in spec},
                     **({"file": shown.item["file"], "draft": shown.item["draft"]} if shown.item else {})}
         starts = [sum(ms for _, ms in lead.steps[:n]) for n in range(len(lead.steps))]
         timed = lead.timed or {}
-        first = told(keys_of_pieces(state.pieces)[0], state.pieces[0], lead, 0)
+        # `by` is from the corner of its picture to the pixel that its place is of, and for the first, to where the others' places are counted from.
+        first = told(keys_of_pieces(state.pieces)[0], state.pieces[0], lead, 0) | {"by": list(lead.own[:2])}
         out = [first | {"starts": starts, "numbers": timed.get("numbers", []), "cues": timed.get("cues", {}), "loop": lead.goes_on}]
         for spec, shown, comes in lead.pieces:
             piece = told(spec["key"], spec, shown, comes)
@@ -329,7 +337,8 @@ class Play:
                 (x, y), (left, top) = self.on_body(lead, spec.get("at")), lead.own[:2]
                 if spot := spec.get("follows"):
                     actor = self.placed[state.object]
-                    [(_, x, y), *_] = self.spots(actor, lead, spot, 0, comes, comes + 1, "once") or [(0, None, None)]
+                    [(_, x, y), *_] = off(self.spots(actor, lead, spot, 0, comes, comes + 1, "once"), spec) or [(0, None, None)]
+                piece["by"] = [-shown.corner[0], -shown.corner[1]]
                 piece["place"] = [x - left, y - top] if x is not None else None
             out.append(piece)
         return out
@@ -645,6 +654,7 @@ class Play:
                 spots = self.spots(actor, body, spot, 0, 0, around.get("round", 1), how)
             else:
                 spots = self.spots(actor, body, spot, begun, start, end, how) if spot else [(start, *self.on_body(body, spec.get("at")))]
+            spots = off(spots, spec)
             if not spots:
                 continue
             points = []
@@ -671,6 +681,7 @@ class Play:
         if not points:
             self.fail(f"nothing can follow {actor.id}.{spot}: that isn't a spot. `assetcraft overlay {actor.object}/{spot} --point x,y` makes one")
             return []
+        self.followed.add(asset["id"])
         found = ((points.get("draft") if self.mode == "newest" else None) or points.get("published") or {}).get(body.asset["name"])
         if not found or not body.steps:
             self.note(f"where {actor.id}.{spot} is during {body.asset['name']} isn't known, so nothing is shown there then")

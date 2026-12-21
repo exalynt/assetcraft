@@ -9,8 +9,15 @@ const images = new Map<string, HTMLImageElement>();
 const solids = new Map<string, Solid>();
 const EMPTY: Solid = { area: null, at: () => false };
 
-function askedFor(track: Track): HTMLImageElement {
-  const url = fileUrl({ file: track.file!, stamp: track.stamp! });
+/* A file as it is now. */
+export type Sheet = Pick<Track, "file" | "stamp">;
+/* Whether pictures are here: they're still on their way, all of them are, or one of them couldn't be had. */
+export type Here = "waiting" | "there" | "missing";
+
+const urlOf = (sheet: Sheet) => fileUrl({ file: sheet.file!, stamp: sheet.stamp! });
+
+function askedFor(sheet: Sheet): HTMLImageElement {
+  const url = urlOf(sheet);
   let image = images.get(url);
   if (!image) {
     image = new Image();
@@ -26,7 +33,19 @@ export function imageOf(track: Track): HTMLImageElement | null {
   return image.complete && image.naturalWidth ? image : null;
 }
 
-export const allThere = (tracks: Track[]) => Promise.allSettled(tracks.filter((t) => t.file).map((t) => askedFor(t).decode()));
+export const allThere = (sheets: Sheet[]) => Promise.allSettled(sheets.filter((s) => s.file).map((s) => askedFor(s).decode()));
+
+/* How it is with these now. It asks for none of them. */
+export function hereOf(sheets: Sheet[]): Here {
+  const mine = sheets.filter((s) => s.file).map((s) => images.get(urlOf(s)));
+  if (mine.some((image) => image?.complete && !image.naturalWidth)) return "missing";
+  return mine.every((image) => image?.complete) ? "there" : "waiting";
+}
+
+/* What couldn't be had is asked for again the next time it's needed, since assetcraft can be back. */
+export function askAgain() {
+  for (const [url, image] of images) if (image.complete && !image.naturalWidth) images.delete(url);
+}
 
 function drawCell(ctx: Context, image: HTMLImageElement, { track, cell }: Cell, x: number, y: number) {
   const { w, h, cols, flip } = track;

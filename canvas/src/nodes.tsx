@@ -4,9 +4,9 @@ import type { Node, NodeProps } from "@xyflow/react";
 import { edit } from "./editor.ts";
 import { Frames, Thumb, Wave } from "./Frames.tsx";
 import { Icon, KINDS } from "./kinds.tsx";
-import { hasEditor, inBox, isEntry, isScene, picOf, sizeOf, TILE, type Heading, type Laid, type Tree, type Way } from "./layout.ts";
+import { hasEditor, inBox, isScene, picOf, sizeOf, TILE, type Heading, type Laid, type Tree, type Way } from "./layout.ts";
 import { Look } from "./Look.tsx";
-import { Name, Title } from "./Name.tsx";
+import { Changed, Name, Title } from "./Name.tsx";
 import { SceneThing, StillScene } from "./SceneThing.tsx";
 import { play, set, useCanvas } from "./store.ts";
 import { Turn } from "./Turn.tsx";
@@ -33,11 +33,7 @@ const Thing = memo(function Thing({ data, selected }: NodeProps<ThingNode>) {
   return (
     <div className={`thing${kind}${selected ? " picked" : twin ? " twin" : ""}${hover ? " hover" : ""}`} {...points(entry.id)}>
       {item.picture ? <Frames entry={entry} /> : <SoundCard entry={entry} />}
-      {(strong || named) && (
-        <Name thing={entry} strong={strong}>
-          {item.draft && <span className="draft">draft</span>}
-        </Name>
-      )}
+      {(strong || named) && <Name thing={entry} strong={strong} />}
     </div>
   );
 });
@@ -75,7 +71,6 @@ const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) {
   const { one, lit, twin } = data;
   const { path, thing, kind, name, count, open } = one;
   const hover = useCanvas((s) => !!thing && s.hover === thing.id);
-  const draft = thing && isEntry(thing) && thing.item.draft;
   return (
     <div className={`leaf${selected ? " picked" : twin ? " twin" : lit ? " lit" : ""}${hover ? " hover" : ""}`} {...points(thing?.id ?? null)}>
       <span className="pic" style={{ width: picOf(kind) + 4 }}>
@@ -85,7 +80,7 @@ const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) {
       <span className="name" data-tip={name}>
         {name}
       </span>
-      {draft && !selected && <i className="odd" role="img" aria-label="a draft" data-tip="A draft" />}
+      <Changed of={thing} />
       {selected && thing && hasEditor(thing) && (
         <button type="button" className="edit nodrag nopan" aria-label={`Edit ${name}`} onClick={() => edit(path)}>
           Edit

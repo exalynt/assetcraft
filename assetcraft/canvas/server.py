@@ -16,7 +16,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from ..project.delete import plan, told
-from ..project.ready import what_is_ready
 from ..scenes.pictures import FILE, place_of
 from ..scenes.scene import the_scene, the_state
 from ..scenes.states import all_states
@@ -24,6 +23,7 @@ from ..scenes.timeline import MODES, alone, played
 from ..shared.docs import read
 from ..shared.files import HOME, repo
 from .game import game_of, stamp_of
+from .review import copies, picked, publish
 
 APP = Path(__file__).resolve().with_name("app")
 PORT = 4747  # or the next that's free
@@ -139,17 +139,15 @@ def handler(canvas, hosts):
                 return self.scene(body)
             if self.path in ("/api/state", "/api/tune"):
                 return self.state(body)
-            if self.path in ("/api/ready", "/api/publish-ready"):
-                return self.ready(body)
+            if self.path == "/api/publish":
+                return self.publish(body)
             game, _ = canvas.now()
             asset = next((a for a in game["assets"] if a["id"] == body.get("asset")), None)
             if not asset:
                 return self.refuse(404, "That asset isn't there anymore.")
-            if self.path == "/api/publish":
-                item = next((i for i in asset["items"] if i["id"] == body.get("item") and i["draft"]), None)
-                if not item:
-                    return self.refuse(404, "That version isn't there anymore.")
-                return self.answer(canvas.run("publish", item["pick"], "--kind", asset["kind"]))
+            if self.path == "/api/replace" and asset["status"] == "published":
+                said = canvas.run("export", f"{asset['object']}/{asset['name']}", "--kind", asset["kind"], "--replace")
+                return self.answer({**said, **copies(canvas.root, asset)} if said["ok"] else said)
             if self.path == "/api/throw-away" and asset["hasDrafts"] and body.get("item"):
                 item = next((i for i in asset["items"] if i["id"] == body["item"] and i["draft"]), None)
                 if not item or item["pick"] == f"{asset['object']}/{asset['name']}":
@@ -168,18 +166,14 @@ def handler(canvas, hosts):
                 return self.answer({"ok": True, "uses": found["uses"], "goes": list(told(canvas.root, found))})
             self.refuse(404, "There's nothing like that to do.")
 
-        def ready(self, body):
-            """What an object or a state has that can be published without choosing, or all of that published."""
-            what, game = str(body.get("what")), canvas.now()[0]
-            if what not in [f"object:{o['id']}" for o in game["objects"]] + [s["ref"] for s in game["states"]]:
-                return self.refuse(404, "That isn't there anymore.")
-            if self.path == "/api/publish-ready":
-                return self.answer(canvas.run("publish", what, "--ready"))
-            try:
-                ready, choose, left = what_is_ready(canvas.root, what)
-            except SystemExit as e:
-                return self.answer({"ok": False, "said": str(e.code)})
-            self.answer({"ok": True, "ready": [x.name for x, _ in ready], "choose": [x.name for x, _ in choose], "left": [x.name for x in left]})
+        def publish(self, body):
+            """Publishes each version that was picked, by its asset, and says what came of it."""
+            picks, game = body.get("picks"), canvas.now()[0]
+            if not isinstance(picks, list) or not picks or not all(isinstance(p, dict) for p in picks):
+                return self.refuse(400, "It needs what's picked.")
+            if picked(game, picks) is None:
+                return self.refuse(404, "One of those isn't there anymore, so nothing was published.")
+            self.answer({"ok": True, "done": list(publish(canvas.run, canvas.root, game, picks))})
 
         def state(self, body):
             """Plays a state with what's being tried in it, or writes that in its object's doc."""
@@ -283,9 +277,12 @@ def canvas(a):
         sys.exit("The canvas isn't built. In assetcraft's repository, run: npm ci && npm run build, in canvas/")
     root = repo()
     at = f"/#{the_scene(read(root), a.scene).ref}" if a.scene else f"/#{the_state(read(root), a.state).ref}" if a.state else ""
-    server, port = served(Canvas(root), a.port)
+    game = Canvas(root)
+    server, port = served(game, a.port)
     url = f"http://127.0.0.1:{port}{at}"
     print(f"{root.name}'s canvas: {url}" + ("" if server else ", which is open already"), flush=True)
+    if server:  # the first time takes the longest, so it's begun before the page asks
+        threading.Thread(target=game.now, daemon=True).start()
     if not a.no_open:
         browse(url)
     if not server:

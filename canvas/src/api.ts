@@ -19,13 +19,18 @@ async function post<T = Said>(path: string, body: unknown): Promise<T> {
 export const getGame = () => get<Game>("/api/game");
 export const getSaved = () => get<Saved>("/api/layout");
 export const save = (saved: Saved) => post("/api/layout", saved);
-export const publish = (asset: string, item: string) => post("/api/publish", { asset, item });
+/* A version to publish. One without anything to look at has no `item`. */
+export type Version = { asset: string; item: string | null };
+/*
+ * What came of publishing one: where the project's copies are, and those that were left as they are, `changed` since they were put there or `taken`
+ * by another file. `said` is what else is wrong.
+ */
+export type Done = { asset: string; ok: boolean; to: string[]; left: Record<string, "changed" | "taken">; said: string };
+export const publish = (picks: Version[]) => post<{ ok: true; done: Done[] } | Refused>("/api/publish", { picks });
+/* Put the project's copy in the place of what's there, which is lost. */
+export const replace = (asset: string) => post<({ ok: true } & Omit<Done, "asset" | "ok">) | Refused>("/api/replace", { asset });
 /* Only this version, or all of an asset's drafts. */
 export const throwAway = (asset: string, item?: string) => post("/api/throw-away", { asset, item });
-/* What an object or a state has that can be published at once, what there are more versions of to choose from, and what's in no doc. */
-export type Ready = { ok: true; ready: string[]; choose: string[]; left: string[] };
-export const ready = (what: string) => post<Ready | Refused>("/api/ready", { what });
-export const publishReady = (what: string) => post("/api/publish-ready", { what });
 /* What still uses an asset, and in words, what would go with it. */
 export type Goes = { ok: true; uses: string[]; goes: string[] };
 export const wouldDelete = (asset: string) => post<Goes | Refused>("/api/would-delete", { asset });

@@ -6,7 +6,7 @@
  * it: a scene its objects, an object its states and assets, and a state its pieces. What's on a branch is a card, which
  * can be opened too, as far as someone wants to go. It has no place of its own, so the same thing can be on several.
  */
-import type { AssetType, Entry, Game, GameObject, Mode, Lead, Ref, Scene, State, Stood, Thing, Whole } from "./types.ts";
+import type { Asset, AssetType, Entry, Game, GameObject, Mode, Lead, Ref, Scene, State, Stood, Thing, Whole } from "./types.ts";
 import type { Lined } from "./tree.ts";
 
 export type Pos = { x: number; y: number };
@@ -98,6 +98,19 @@ export function scenesOf(game: Game): Stood[] {
   });
 }
 
+/* Whether something has drafts, or has anything that does, and whether any of it is published. A version is only that one. */
+export type Changes = { hasDrafts: boolean; published: boolean };
+export function changesOf(one: Thing | Asset): Changes {
+  if ("status" in one) return { hasDrafts: one.hasDrafts, published: one.status === "published" };
+  return isEntry(one) ? { hasDrafts: one.item.draft, published: one.asset.status === "published" } : one;
+}
+
+/* Whether the newest of it can be compared with what's published. While only that's shown, it's also how to get back to the newest. */
+export function compares(thing: Thing, mode: Mode): boolean {
+  const { hasDrafts, published } = changesOf(isEntry(thing) ? thing.asset : thing);
+  return hasDrafts && (published || mode === "published");
+}
+
 /* The objects that there's anything of here. Each looks like its first state, or else its sprite, or else a few of its assets. */
 export function wholesOf(game: Game, entries: Entry[], scenes: Stood[]): Whole[] {
   return game.objects.flatMap((object) => {
@@ -107,7 +120,9 @@ export function wholesOf(game: Game, entries: Entry[], scenes: Stood[]): Whole[]
     if (!mine.length && !states.length) return [];
     const lead = { newest: leadOf(mine, states, "newest", set), published: leadOf(mine, states, "published", set) };
     const [a, b] = [sizeOf(lead.newest), sizeOf(lead.published)];
-    const about = { hasDrafts: mine.some((e) => e.item.draft), published: mine.some((e) => !e.item.draft) };
+    // A state can have another object's assets in it.
+    const all = [...game.assets.filter((a) => a.object === object.id), ...states];
+    const about = { hasDrafts: all.some((one) => one.hasDrafts), published: mine.some((e) => !e.item.draft) };
     return [{ id: `object:${object.id}`, object, set, lead, ...boxed({ w: Math.max(a.w, b.w), h: Math.max(a.h, b.h) }, object.name), ...about }];
   });
 }
@@ -384,7 +399,7 @@ export function bounds(things: Thing[], l: Layout, paths?: string[], alone = fal
 // ---------------------------------------------------------------- in rows
 
 /* About how wide its name is under it at 1x. */
-const nameWidth = (e: Entry) => 32 + nameOf(e).length * 7.2 + (e.item.draft ? 42 : 0);
+const nameWidth = (e: Entry) => 32 + nameOf(e).length * 7.2 + (e.item.draft ? 16 : 0);
 /* `tree` is the room it takes when it's open. */
 type Packed = { thing: Thing; tree: Size | null };
 /* An asset has room for its name from 2x, which is the farthest away that it's shown. What's in a box has it in there, and the button beside it. */

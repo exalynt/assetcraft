@@ -125,7 +125,7 @@ states:
 ```
 
 - **The first piece leads.** It's one that's seen, the state lasts as long as it does, and it takes only `shows` (and `size`, for UI that stretches). The others go along with it, wherever it goes and whichever way it faces.
-- **`at`** is a place in the first piece's own frame, from its top left. **`follows: belly`** is a spot on it, from `assetcraft overlay toad/belly --point`. Without either, it's where the object stands. `behind: true` puts it behind.
+- **`at`** is a place in the first piece's own frame, from its top left. **`follows: belly`** is a spot on it, from `assetcraft overlay toad/belly --point`, and `offset: [4, -2]` with it is 4 to the right of that and 2 up. Without either, it's where the object stands. `behind: true` puts it behind.
 - **`after`** is so many ms, or a cue of another piece, by its asset's ID: `hop.land`. Add the cue to that asset's entry, from its frames. Don't guess it. `hop.land - 40` is 40 ms before it, and `hop.land + 40` after, with the spaces.
 - **In a loop, a piece with an `after` or an `ms` comes in every round**, such as a footstep, and one without goes on and on by itself, such as rain. When the first piece plays once, so do the others.
 - **Its ID can't be one of its object's assets' too.** Say what the object is doing: `walking` for the one that plays `walk`.
@@ -134,11 +134,12 @@ states:
 
 ### When it's a little off
 
-Change it with `scene tune`, or in the file, and read the file again first: the user can have changed it too. They can do all of this themselves on the canvas, which is quicker for a small move than telling you: `assetcraft canvas --state toad/hopping`, and a double-click on it opens the editor. There they drag each effect and sound to its frame, a cue to another one, and an effect in the picture to its place, and *Save* writes it in the object's file, just as `scene tune` does.
+Change it with `scene tune`, or in the file, and read the file again first: the user can have changed it too. They can do all of this themselves on the canvas, which is quicker for a small move than telling you: `assetcraft canvas --state toad/hopping`, and a double-click on it opens the editor. There they drag each effect and sound to its frame, a cue to another one, and an effect in the picture to its place, or away from the spot that it follows, and each change is written in the object's file at once, just as `scene tune` does.
 
 | They say | Do |
 | --- | --- |
 | "The splash is too far left" | `assetcraft scene tune toad/hopping splash.at=36,60` |
+| "The flash should be more to the front" | It follows a spot, so `flash.offset=4,0`. When it's off in some frames only, the spot is wrong there: that's the overlay's |
 | "The splat comes too late" | First look whether the cue is on the right drawing. If it isn't, `hop.cues.land=9` moves it, for everything that waits for it, in every state and scene. If it is, `splat-sound.after='hop.land - 40'`: some sounds take a moment to be heard |
 | "It's too loud" | `splat-sound.volume=0.4` |
 | "It should be behind him" | `splash.behind=true` |
@@ -155,7 +156,7 @@ Once the user is happy with a state and wants it in the project, build it from t
 - **`sheet`** has the size of a frame, how many are in a row, whether it loops, and `frames`: each step of it, as its frame and its ms. Use those times, and not one frame rate for all.
 - **`on_frame`** is the frame of the first piece that this one starts on. Start it when that frame is shown, rather than by a timer, so that it stays right when the game slows down. When `starts` is between two frames, wait for the rest of it. `cues` has the frame of each cue, for what the state doesn't have, such as when a hit counts.
 - **`place`** is in the first piece's own frame, from its top left. An effect's `origin`, in its `sheet`, goes there, and otherwise the middle of its bottom. Without a `place`, it's where the object stands. Mirror it with the object.
-- **`points`** is the file with a spot's place in every frame, for a piece that `follows` one.
+- **`points`** is the file with a spot's place in every frame, for a piece that `follows` one. When the piece has an `offset`, add it, and mirror that too.
 - **`volume`** is what sounded right beside the others here. Start from it, under the project's own volume settings.
 
 Frames are counted from 0 in the sheet there. **Never use a cue's number from the doc in code**: it's the drawing's in `frames.png`, and mostly another one. Name the state in a comment there, and nothing more. The project doesn't read it, so when a state changes later, change the code too.

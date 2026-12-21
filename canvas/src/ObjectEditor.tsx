@@ -1,16 +1,17 @@
-/* An object in the editor: its states, and the one that's open with its pieces by the frames of the first. When, where and how loud each comes on is tried here. */
+/* An object in the editor: its states, and the one that's open with its pieces by the frames of the first. When, where and how loud each comes on is changed here, and written at once. */
 import { useEffect, useMemo, type CSSProperties, type KeyboardEvent } from "react";
 import { choose, moveCue, moveTo, show, shownOf, step } from "./editor.ts";
 import { Num, Share } from "./Fields.tsx";
 import { Frame, useUsed } from "./Frame.tsx";
 import { Wave } from "./Frames.tsx";
 import { Icon, KINDS, Line } from "./kinds.tsx";
-import { isState, kindOf } from "./layout.ts";
-import { columnAt, columnsFor, columnsOf, fitted, frameAt, lanesOf, startOf, tieOf, waitingFor, type Bar, type Columns } from "./lanes.ts";
+import { compares, isState, kindOf } from "./layout.ts";
+import { columnAt, columnsFor, columnsOf, fitted, frameAt, frameFrom, lanesOf, startOf, tieOf, waitingFor, type Bar, type Columns } from "./lanes.ts";
 import { Look } from "./Look.tsx";
-import { HearButton, PlayButton } from "./Player.tsx";
+import { Changed } from "./Name.tsx";
+import { FrameButtons, HearButton, Modes, PlayButton, UndoButton } from "./Player.tsx";
 import { clock } from "./player.ts";
-import { overOf, scrub, tryOut, usePlayed, useScene } from "./scene.ts";
+import { scrub, tryOut, usePlayed, useScene } from "./scene.ts";
 import { useCanvas } from "./store.ts";
 import { Row, Timeline, useSlide } from "./Timeline.tsx";
 import type { AssetType, Entry, Piece, Played, Stood, Thing } from "./types.ts";
@@ -18,7 +19,7 @@ import { Viewer } from "./Viewer.tsx";
 
 export function ObjectEditor({ object, shows }: { object: string; shows: string }) {
   useCanvas((s) => s.things);
-  useCanvas((s) => s.layout.mode);
+  const mode = useCanvas((s) => s.layout.mode);
   const { states, loose } = shownOf(object);
   const thing = useCanvas((s) => s.things.find((e) => e.id === shows));
   const played = usePlayed(shows);
@@ -41,7 +42,15 @@ export function ObjectEditor({ object, shows }: { object: string; shows: string 
           <>
             <Viewer id={shows} name={thing && "scene" in thing ? thing.scene.name : (thing as Entry).item.name} played={played} />
             {played.wrong.length > 0 && <p className="cannot">{played.wrong.join(". ")}</p>}
-            {played.pieces?.[0] && played.script && <Pieces key={shows} id={shows} object={object} played={played} pieces={played.pieces} />}
+            {played.pieces?.[0] && played.script ? (
+              <Pieces key={shows} id={shows} object={object} thing={thing} played={played} pieces={played.pieces} />
+            ) : (
+              compares(thing, mode) && (
+                <div className="deck">
+                  <Modes thing={thing} />
+                </div>
+              )
+            )}
           </>
         )}
       </div>
@@ -52,7 +61,6 @@ export function ObjectEditor({ object, shows }: { object: string; shows: string 
 const isIt = (thing: Thing, shows: string) => ("item" in thing ? shows.split("@")[0] === thing.asset.id : thing.id === shows);
 
 function List({ title, list, shows }: { title: string; list: (Stood | Entry)[]; shows: string }) {
-  const over = useCanvas((s) => s.over);
   if (!list.length) return null;
   return (
     <>
@@ -67,7 +75,7 @@ function List({ title, list, shows }: { title: string; list: (Stood | Entry)[]; 
               <Look thing={one} size={42} live={on} />
             </span>
             <span className="name">{state?.short ?? ("item" in one ? one.asset.name : one.scene.name)}</span>
-            {Object.keys(overOf({ over }, one.id)).length > 0 && <i className="odd" role="img" aria-label="not saved yet" data-tip="Not saved yet" />}
+            <Changed of={"item" in one ? one.asset : one} />
             {sounds.includes(false) && <Icon of="effect" size={14} />}
             {sounds.includes(true) && <Icon of="sfx" size={14} />}
             {!state && <Icon of={kindOf(one)} size={14} />}
@@ -81,9 +89,13 @@ function List({ title, list, shows }: { title: string; list: (Stood | Entry)[]; 
 const typeOf = (piece: Piece) => piece.asset.split("/")[2] as AssetType;
 const nameOf = (piece: Piece) => piece.asset.split("/")[1];
 
-function Pieces({ id, object, played, pieces }: { id: string; object: string; played: Played; pieces: Piece[] }) {
+type PiecesProps = { id: string; object: string; thing: Thing; played: Played; pieces: Piece[] };
+
+function Pieces({ id, object, thing, played, pieces }: PiecesProps) {
   const [lead, ...rest] = pieces;
   const script = played.script!;
+  const assets = useCanvas((s) => s.game!.assets);
+  const assetOf = (asset: string) => assets.find((a) => a.id === asset);
   const editable = id.startsWith("object:");
   const track = script.tracks.find((t) => t.asset === lead.asset && !t.piece);
   const steps = track?.steps;
@@ -101,17 +113,25 @@ function Pieces({ id, object, played, pieces }: { id: string; object: string; pl
   return (
     <>
       <div className="deck">
-        <PlayButton />
-        {script.sounds.length > 0 && <HearButton />}
+        <FrameButtons go={(t, by) => frameFrom(columns, during(t), by, count)} one={columns.frames ? "frame" : "moment"}>
+          <PlayButton />
+        </FrameButtons>
         <Now columns={columns} during={during} />
-        {!editable ? null : piece ? (
-          <Tune id={id} piece={piece} columns={columns} />
-        ) : cue && cue in lead.cues! ? (
-          <Cue id={id} object={object} lead={lead} rest={rest} cue={cue} columns={columns} />
-        ) : (
-          rest.length > 0 && <span className="soft">Click an effect or a sound to change when and where it comes on, or drag it</span>
-        )}
+        {script.sounds.length > 0 && <HearButton />}
+        <Modes thing={thing} />
+        <UndoButton />
       </div>
+      {editable && (rest.length > 0 || cue) && (
+        <div className="tune" role="group" aria-label="What's picked">
+          {piece ? (
+            <Tune id={id} piece={piece} columns={columns} />
+          ) : cue && cue in lead.cues! ? (
+            <Cue id={id} object={object} lead={lead} rest={rest} cue={cue} columns={columns} />
+          ) : (
+            <span className="soft">Click an effect or a sound to change when and where it comes on, or drag it</span>
+          )}
+        </div>
+      )}
       <Timeline
         label="Its frames, and what comes on in them"
         long={(room) => count * width(room).wide}
@@ -129,7 +149,7 @@ function Pieces({ id, object, played, pieces }: { id: string; object: string; pl
                   : columns.starts.map((ms, n) => n % Math.ceil(64 / wide) === 0 && <Mark key={ms} x={n * wide} ms={ms} />)}
               </Row>
               {columns.frames && track && (
-                <Row name={nameOf(lead)} kind={typeOf(lead)} high={98}>
+                <Row name={nameOf(lead)} kind={typeOf(lead)} of={assetOf(lead.asset)} high={98}>
                   <Lit columns={columns} wide={wide} during={during} />
                   {columns.starts.map(
                     (_, n) =>
@@ -153,7 +173,7 @@ function Pieces({ id, object, played, pieces }: { id: string; object: string; pl
                 </Row>
               )}
               {lanes.map((lane) => (
-                <Row key={lane.asset} name={lane.name} kind={typeOf(lane.bars[0].piece)} high={42}>
+                <Row key={lane.asset} name={lane.name} kind={typeOf(lane.bars[0].piece)} of={assetOf(lane.asset)} high={42}>
                   {lane.bars.map((bar) => (
                     <Block
                       key={bar.piece.key}
@@ -278,7 +298,7 @@ function Cue({ id, lead, rest, cue, columns }: { id: string; object: string; lea
         <Line name="flag" size={17} />
         {cue}
       </b>
-      <Stepper says="on frame" value={`${frame + 1}`} go={go} />
+      <Stepper says="On frame" what={cue} value={`${frame + 1}`} go={go} />
       <span className="soft">
         {here ? `Moves ${some(here, "piece")} here` : "Nothing here waits for it"}
         {others.length > 0 && `, and in ${others.map((s) => s.name).join(", ")}`}, and whatever waits for it in a scene.
@@ -290,16 +310,16 @@ function Cue({ id, lead, rest, cue, columns }: { id: string; object: string; lea
 
 // ---------------------------------------------------------------- the piece that's picked
 
-function Stepper({ says, value, go }: { says: string; value: string; go: (by: 1 | -1) => void }) {
+function Stepper({ says, what, value, go }: { says: string; what: string; value: string; go: (by: 1 | -1) => void }) {
   return (
     <span className="stepper">
       {says}
-      <button type="button" className="do" aria-label="Earlier" onClick={() => go(-1)}>
-        <Line name="minus" size={16} />
+      <button type="button" className="do" aria-label="Earlier" data-tip={`Have ${what} come earlier`} onClick={() => go(-1)}>
+        <Line name="earlier" size={17} />
       </button>
       <b>{value}</b>
-      <button type="button" className="do" aria-label="Later" onClick={() => go(1)}>
-        <Line name="plus" size={16} />
+      <button type="button" className="do" aria-label="Later" data-tip={`Have ${what} come later`} onClick={() => go(1)}>
+        <Line name="later" size={17} />
       </button>
     </span>
   );
@@ -313,36 +333,44 @@ function Tune({ id, piece, columns }: { id: string; piece: Piece; columns: Colum
       ? `${clock(piece.comes)}, after the last`
       : `${frameAt(columns, piece.comes) + 1}`
     : clock(piece.comes);
-  const waits = tie ? `waits for ${tie.to.split(".").at(-1)}${tie.off ? ` ${tie.off > 0 ? "+" : "-"} ${Math.abs(tie.off)} ms` : ""}, ` : "";
-  const place = piece.place;
-  const put = (at: [number, number]) => void tryOut(id, piece.key, { at }, true);
+  const { follows } = piece;
+  const place = follows ? (piece.offset ?? [0, 0]) : piece.place;
+  const put = (to: [number, number]) => void tryOut(id, piece.key, follows ? { offset: to } : { at: to }, true);
+  /* What it goes by. It's as long as it is, so it's last. */
+  const by = [
+    tie ? `Waits for ${tie.to.split(".").at(-1)}${tie.off ? ` ${tie.off > 0 ? "+" : "-"} ${Math.abs(tie.off)} ms` : ""}` : "",
+    follows ? `${tie ? "goes" : "Goes"} along with ${follows}, and X and Y are from there` : "",
+  ].filter(Boolean);
   return (
     <>
       <b className="what-is">
         <Icon of={typeOf(piece)} size={18} />
         {nameOf(piece)}
       </b>
-      <Stepper says={`${waits}${columns.frames ? "from frame" : "from"}`} value={on} go={(by) => void step(id, piece, columns, by)} />
+      <Stepper says={columns.frames ? "From frame" : "From"} what="it" value={on} go={(by) => void step(id, piece, columns, by)} />
       {piece.sound ? (
         <Share name="volume" value={piece.volume ?? 1} set={(volume) => void tryOut(id, piece.key, { volume })} />
       ) : (
         <>
-          {piece.follows ? (
-            <span className="soft">Its place follows {piece.follows}</span>
-          ) : (
-            place && (
-              <>
-                <Num name="across" value={place[0]} set={(x) => put([x, place[1]])} />
-                <Num name="down" value={place[1]} set={(y) => put([place[0], y])} />
-              </>
-            )
+          {place && (
+            <>
+              <Num name="X" value={place[0]} set={(x) => put([x, place[1]])} />
+              <Num name="Y" value={place[1]} set={(y) => put([place[0], y])} />
+            </>
           )}
-          <button type="button" className="do" aria-pressed={!!piece.behind} onClick={() => void tryOut(id, piece.key, { behind: piece.behind ? null : true })}>
+          <button
+            type="button"
+            className="do"
+            aria-pressed={!!piece.behind}
+            data-tip={piece.behind ? "Draw it in front" : "Draw it behind the animation, not in front"}
+            onClick={() => void tryOut(id, piece.key, { behind: piece.behind ? null : true })}
+          >
             <Line name="behind" size={16} />
-            Behind it
+            Behind
           </button>
         </>
       )}
+      {by.length > 0 && <span className="soft">{by.join(", ")}</span>}
     </>
   );
 }

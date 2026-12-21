@@ -26,7 +26,7 @@ export const SceneThing = memo(function SceneThing({ id, data, selected }: NodeP
     >
       <div className="look" style={{ left: x, top: y, width: w, height: h }}>
         {played?.size ? (
-          <Screen id={scene.ref} name={scene.name} played={played} size={played.size} active={active} moves={isState(scene) ? undefined : "objects"} />
+          <Screen id={scene.ref} name={scene.name} size={played.size} active={active} moves={isState(scene) ? undefined : "objects"} />
         ) : (
           <div className="fill unsized" />
         )}
@@ -42,5 +42,5 @@ export function StillScene({ stood }: { stood: Stood }) {
   const { scene } = stood;
   const played = usePlayed(scene.ref);
   if (!played?.size) return <div className="fill unsized" />;
-  return <Screen id={scene.ref} name={scene.name} played={played} size={played.size} active={false} />;
+  return <Screen id={scene.ref} name={scene.name} size={played.size} active={false} />;
 }

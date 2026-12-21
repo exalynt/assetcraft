@@ -34,23 +34,23 @@ import {
   type Level as Depth,
   type Pos,
 } from "./layout.ts";
+import { bothBack, withTried, type Over } from "./saving.ts";
 import { lined, type Level, type Status } from "./tree.ts";
-import type { Asset, AssetType, Entry, Game, Mode, Ref, Stood, Thing, Tried } from "./types.ts";
+import type { Asset, AssetType, Entry, Game, Mode, Ref, Stood, Thing } from "./types.ts";
 
 /* Only whole steps, so that a pixel of the art is always as large as the one beside it. */
 export const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 6, 8];
 const BAR = 64; // screen pixels at the bottom, where the tools are
-const DETAILS = 324; // screen pixels at the right, where the details are. As in style.css
+const DETAILS = 332; // screen pixels at the right, where the details are. As in style.css
 const PAST = 60;
 
-/* What's tried of each object in a scene, or of each piece of a state. */
-export type Over = Record<string, Tried>;
+/* One Undo: how the canvas was, and what to put back of what was changed or tried in a scene or a state, by its ID. */
+export type Step = { layout: Layout; back?: Record<string, Over> };
 export type Asking =
-  | { what: "publish"; entry: Entry }
+  /* What to publish, of a scene, an object or a state by its reference, or of the whole project. */
+  | { what: "review"; of: string | null }
   /* With `all`, every draft of its asset, and not only this version. */
   | { what: "throw-away"; entry: Entry; all: boolean }
-  /* All that's ready of an object or a state, by its reference. */
-  | { what: "publish-ready"; id: string; name: string }
   | { what: "delete"; asset: Asset };
 
 /*
@@ -66,8 +66,9 @@ type State = {
   /* Those, these and the objects, which is all that can be on the canvas. */
   things: Thing[];
   layout: Layout;
+  /* What's shown of a scene or a state in place of what its doc says: what's only tried, and what's being written in there. */
   over: Record<string, Over>;
-  past: { layout: Layout; over: Record<string, Over> }[];
+  past: Step[];
   /* By their paths, since something can be on the canvas and on a branch there too. */
   selected: string[];
   /* The ID of what's pointed at, wherever it's shown. */
@@ -235,11 +236,20 @@ function revealOpen(path: string) {
 // ---------------------------------------------------------------- what's on it
 
 /* Before every change, so that Undo has something to go back to. */
-export const keep = () => set((s) => ({ past: [...s.past.slice(1 - PAST), { layout: s.layout, over: s.over }] }));
 let keptAt = 0;
+export function keep(back?: Step["back"]) {
+  keptAt = 0;
+  set((s) => ({ past: [...s.past.slice(1 - PAST), { layout: s.layout, back }] }));
+}
 /* Moving something with the arrow keys is many changes, and one Undo. */
-export function keepOnce() {
-  if (Date.now() - keptAt > 800) keep();
+export function keepOnce(back?: Step["back"]) {
+  if (Date.now() - keptAt > 800) keep(back);
+  else if (back)
+    set((s) => {
+      const last = s.past.at(-1)!;
+      const all = Object.fromEntries(Object.entries(back).map(([id, over]) => [id, bothBack(last.back?.[id] ?? {}, over)]));
+      return { past: [...s.past.slice(0, -1), { ...last, back: { ...last.back, ...all } }] };
+    });
   keptAt = Date.now();
 }
 const wide = () => Math.max(220, Math.floor((size().w - 48) / 2));
@@ -251,12 +261,40 @@ const change = (how: (s: State) => Layout) =>
     return { layout, hover: null, selected: s.selected.filter((path) => seen.has(path)) };
   });
 
-export function undo() {
-  const { past } = now();
-  if (!past.length || (now().editing && past.at(-1)!.over === now().over)) return; // in the editor, only what was tried is seen
-  set({ past: past.slice(0, -1), over: past.at(-1)!.over });
-  change(() => past.at(-1)!.layout);
+/* What Undo takes back, by its place in `past`, or -1. In the editor that's only what was changed in what's open there, since the canvas isn't seen. */
+export function nextUndo({ past, editing }: Pick<State, "past" | "editing">): number {
+  if (!editing) return past.length - 1;
+  const inIt = (id: string) => (editing.object ? id.startsWith(`object:${editing.object}#`) : id === editing.scene);
+  return past.findLastIndex((step) => Object.keys(step.back ?? {}).some(inIt));
 }
+
+/* The last change to this couldn't be written, so there's nothing to undo of it. */
+export const notKept = (id: string) =>
+  set((s) => {
+    const n = s.past.findLastIndex((step) => step.back?.[id]);
+    return { past: s.past.filter((_, i) => i !== n) };
+  });
+
+/* Returns the scenes and the states that something was put back of. `undo` in scene.ts writes that in their docs. */
+export function stepBack(): string[] {
+  const { past, editing } = now();
+  const n = nextUndo(now());
+  if (n < 0) return [];
+  const { layout, back = {} } = past[n];
+  keptAt = 0;
+  set((s) => ({ past: s.past.filter((_, i) => i !== n) }));
+  for (const [id, over] of Object.entries(back)) tryIn(id, (before) => withTried(before, over));
+  if (!editing) change(() => layout);
+  return Object.keys(back);
+}
+
+/* Show something else of a scene or a state in place of what its doc says. */
+export const tryIn = (id: string, how: (over: Over) => Over) =>
+  set((s) => {
+    const over = { ...s.over, [id]: how(s.over[id] ?? {}) };
+    if (!Object.keys(over[id]).length) delete over[id];
+    return { over };
+  });
 
 /* Put these on by themselves, there or where there's room, and select them. */
 export function add(ids: string[], at?: Pos) {

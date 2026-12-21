@@ -24,6 +24,10 @@ class Wrong(ValueError):
     """A place that can't be, in words."""
 
 
+class Taken(Wrong):
+    """A file is there that can't be had back. Only the user can say that it may go."""
+
+
 def finished_name(root, object, name):
     """How a finished file is written down."""
     return (published_in(root) / object / name).relative_to(root).as_posix()
@@ -101,8 +105,9 @@ def exports_of(root, docs, record):
     return {"to": says, "left": [p for p in had if p not in to and (root / p).is_file()], "wrong": None}
 
 
-def plan(root, docs, record, others, made=None):
-    """Where its files go, checked, with nothing written yet. `made` has the finished files that aren't in their place yet."""
+def plan(root, docs, record, others, made=None, replace=False):
+    """Where its files go, checked, with nothing written yet. `made` has the finished files that aren't in their place yet. With `replace`, it can be
+    over a file that can't be had back."""
     pattern, _ = pattern_of(docs, record)
     if not pattern:
         return {}
@@ -111,8 +116,8 @@ def plan(root, docs, record, others, made=None):
         if taken := set(to) & set(other.get("exported", {})):
             raise Wrong(f"{taken.pop()} is {other['kind']} {other['name']}'s place already")
     for name, finished in to.items():
-        if not replaceable(root, name, (made or {}).get(finished) or root / finished, record.get("exported", {}).get(name)):
-            raise Wrong(f"{name} is in the project already, and git doesn't have it as it is now, so replacing it would lose it. "
+        if not replace and not replaceable(root, name, (made or {}).get(finished) or root / finished, record.get("exported", {}).get(name)):
+            raise Taken(f"{name} is in the project already, and git doesn't have it as it is now, so replacing it would lose it. "
                         "Commit it first, or give another place with --to")
     return to
 
@@ -175,6 +180,8 @@ def export(a):
     docs, found = read(root), wanted(root, read(root), a.what, a.kind)
     if a.to and len(found) != 1:
         sys.exit(f"--to is for one asset, and that's {len(found)}. Say which, with --kind if two have one name.")
+    if a.replace and len(found) != 1:
+        sys.exit(f"--replace is for one asset, and that's {len(found)}. Say which, with --kind if two have one name.")
     others = [r for f, r in records(root) if f not in {f for f, _ in found}]
     plans, wrong, nowhere, taken = [], [], [], {}
     for folder, record in found:
@@ -183,14 +190,15 @@ def export(a):
                 raise Wrong(f"{', '.join(gone)} isn't there, so there's nothing to copy. Git has it, or publish it again")
             if a.to:
                 record = with_place(root, docs, record, a.to)
-            to = plan(root, docs, record, others)
+            to = plan(root, docs, record, others, replace=a.replace)
             for name in to:
                 if name in taken:
                     raise Wrong(f"{name} is where {taken[name]} goes too")
                 taken[name] = record["name"]
             (plans if to else nowhere).append((folder, record, to))
         except Wrong as e:
-            wrong.append(f"{record['kind']} {record['name']}: {e}.")
+            wrong.append(f"{record['kind']} {record['name']}: {e}." +
+                         (f" If the user would rather lose it: assetcraft export {record['name']} --replace" if isinstance(e, Taken) else ""))
     if wrong:
         sys.exit("\n".join(wrong) + "\nNothing was exported.")
     if not plans:

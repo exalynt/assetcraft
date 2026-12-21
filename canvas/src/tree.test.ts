@@ -60,10 +60,9 @@ describe("the order for Tidy", () => {
 describe("what the sidebar lists", () => {
   const g = game([TOAD, CROAK, IMP, MENU], { states: [state("toad", "croaking", CROAK)], scenes: [scene("pond", "Pond", ["toad"])] });
   const find = (ask: Partial<Ask>) => {
-    const { drafts, sections } = foundIn(g, thingsOf(g), NAMES, { query: "", collection: "", level: "all", only: [], status: "", by: "", ...ask });
+    const sections = foundIn(g, thingsOf(g), NAMES, { query: "", collection: "", level: "all", only: [], status: "", by: "", ...ask });
     const objects = sections.flatMap((s) => s.objects);
     return {
-      drafts: drafts.map((a) => a.name),
       scenes: sections.flatMap((s) => s.scenes.map((one) => one.id)),
       objects: Object.fromEntries(objects.map((o) => [o.object.id, [...o.states.map((s) => s.short), ...[...o.assets, ...o.rest].map((a) => a.name)]])),
       sets: objects.filter((o) => o.set).map((o) => o.object.id),
@@ -71,9 +70,8 @@ describe("what the sidebar lists", () => {
       open: objects.filter((o) => o.opens).map((o) => o.object.id),
     };
   };
-  it("is all there is, with the objects folded and the drafts once more by themselves", () => {
+  it("is all there is, with the objects folded", () => {
     expect(find({})).toEqual({
-      drafts: ["croak", "button"],
       scenes: ["pond"],
       objects: { toad: ["croaking", "croak", "toad"], imp: ["imp"], menu: ["button"] },
       sets: ["menu"],
@@ -86,17 +84,17 @@ describe("what the sidebar lists", () => {
     expect(find({ query: "toad croak" })).toMatchObject({ objects: { toad: ["croaking", "croak"] }, open: ["toad"] });
   });
   it("has only assets when it's narrowed down to a type", () => {
-    expect(find({ only: ["animation"] })).toMatchObject({ drafts: ["croak"], scenes: [], objects: { toad: ["croak"] }, open: ["toad"] });
+    expect(find({ only: ["animation"] })).toMatchObject({ scenes: [], objects: { toad: ["croak"] }, open: ["toad"] });
   });
   it("has only the scenes, only the objects or only the assets when that's asked for", () => {
-    expect(find({ level: "scene" })).toMatchObject({ drafts: [], scenes: ["pond"], objects: {}, assets: {} });
+    expect(find({ level: "scene" })).toMatchObject({ scenes: ["pond"], objects: {}, assets: {} });
     expect(Object.keys(find({ level: "object" }).objects)).toEqual(["toad", "imp"]);
-    expect(find({ level: "asset" })).toMatchObject({ drafts: ["croak", "button"], scenes: [], objects: {} });
+    expect(find({ level: "asset" })).toMatchObject({ scenes: [], objects: {} });
     expect(find({ level: "asset" }).assets).toEqual({ toad: ["croak", "toad"], imp: ["imp"], menu: ["button"] });
     expect(find({ level: "asset", only: ["ui"] }).assets).toEqual({ menu: ["button"] });
   });
   it("says which assets are in no state, but not of an object that has none", () => {
-    const { sections } = foundIn(g, thingsOf(g), NAMES, { query: "", collection: "", level: "all", only: [], status: "", by: "" });
+    const sections = foundIn(g, thingsOf(g), NAMES, { query: "", collection: "", level: "all", only: [], status: "", by: "" });
     const rest = sections.flatMap((s) => s.objects.map((o) => [o.object.id, o.rest.map((a) => a.name)]));
     expect(rest).toEqual([
       ["toad", ["toad"]],
@@ -104,20 +102,20 @@ describe("what the sidebar lists", () => {
       ["menu", []],
     ]);
   });
-  it("has no drafts apart when only those are shown, or none", () => {
-    expect(find({ status: "drafts" })).toMatchObject({ drafts: [], objects: { toad: ["croaking", "croak"], menu: ["button"] } });
-    expect(find({ status: "published" })).toMatchObject({ drafts: [], objects: { toad: ["croaking", "croak", "toad"], imp: ["imp"] } });
+  it("has only what's changed, or what's published, when that's asked for", () => {
+    expect(find({ status: "drafts" })).toMatchObject({ objects: { toad: ["croaking", "croak"], menu: ["button"] } });
+    expect(find({ status: "published" })).toMatchObject({ objects: { toad: ["croaking", "croak", "toad"], imp: ["imp"] } });
   });
   it("has only what there's nothing of here when that's asked for, and the states that miss it", () => {
     const LEAP = asset("toad", "leap", "animation", []);
     const missing = game([TOAD, LEAP, IMP], { states: [state("toad", "leaping", LEAP), state("toad", "sitting", TOAD)] });
-    const { sections } = foundIn(missing, thingsOf(missing), NAMES, { query: "", collection: "", level: "all", only: [], status: "not published", by: "" });
+    const sections = foundIn(missing, thingsOf(missing), NAMES, { query: "", collection: "", level: "all", only: [], status: "not published", by: "" });
     const objects = sections.flatMap((s) => s.objects);
     expect(objects.map((o) => [o.object.id, o.states.map((s) => s.short), o.assets.map((a) => a.name)])).toEqual([["toad", ["leaping"], ["leap"]]]);
   });
   it("has an object that there's nothing of yet", () => {
     const bare = game([TOAD]);
-    const { sections } = foundIn(bare, thingsOf(bare), NAMES, { query: "", collection: "", level: "all", only: [], status: "", by: "" });
+    const sections = foundIn(bare, thingsOf(bare), NAMES, { query: "", collection: "", level: "all", only: [], status: "", by: "" });
     expect(sections.flatMap((s) => s.objects.map((o) => o.object.id))).toEqual(["toad", "imp", "menu"]);
   });
 });
@@ -125,23 +123,29 @@ describe("what the sidebar lists", () => {
 describe("listing one collection", () => {
   const g = game([TOAD, CROAK, IMP, MENU], { scenes: [showing("croaking", CROAK), showing("meeting", TOAD, IMP), showing("shop", TOAD, MENU)] });
   const find = (ask: Partial<Ask>) => {
-    const { drafts, sections } = foundIn(g, thingsOf(g), NAMES, { query: "", collection: "", level: "all", only: [], status: "", by: "", ...ask });
-    return [
-      drafts.map((a) => a.name),
-      ...sections.map((s) => [s.name, ...s.scenes.map((one) => one.id), ...s.objects.map((o) => o.object.id), ...s.assets.map((a) => a.name)]),
-    ];
+    const sections = foundIn(g, thingsOf(g), NAMES, { query: "", collection: "", level: "all", only: [], status: "", by: "", ...ask });
+    return [...sections.map((s) => [s.name, ...s.scenes.map((one) => one.id), ...s.objects.map((o) => o.object.id), ...s.assets.map((a) => a.name)])];
   };
-  it("has only its drafts, its objects, and the scenes that are about those", () => {
-    expect(find({ collection: "swamp" })).toEqual([["croak"], ["Scenes", "croaking"], ["Objects", "toad"]]);
-    expect(find({ collection: "mine" })).toEqual([["croak"], ["Scenes", "croaking", "meeting"], ["Objects", "toad", "imp"]]);
+  it("has only its objects, and the scenes that are about those", () => {
+    expect(find({ collection: "swamp" })).toEqual([
+      ["Scenes", "croaking"],
+      ["Objects", "toad"],
+    ]);
+    expect(find({ collection: "mine" })).toEqual([
+      ["Scenes", "croaking", "meeting"],
+      ["Objects", "toad", "imp"],
+    ]);
   });
   it("goes with the search, the levels and the types", () => {
-    expect(find({ collection: "mine", query: "imp" })).toEqual([[], ["Scenes", "meeting"], ["Objects", "imp"]]);
-    expect(find({ collection: "swamp", level: "asset" })).toEqual([["croak"], ["toad", "toad", "croak"]]);
-    expect(find({ collection: "mine", only: ["ui"] })).toEqual([[]]);
+    expect(find({ collection: "mine", query: "imp" })).toEqual([
+      ["Scenes", "meeting"],
+      ["Objects", "imp"],
+    ]);
+    expect(find({ collection: "swamp", level: "asset" })).toEqual([["toad", "toad", "croak"]]);
+    expect(find({ collection: "mine", only: ["ui"] })).toEqual([]);
   });
   it("is only under its own name when it's grouped, whatever else its objects are in", () => {
-    expect(find({ collection: "swamp", by: "collection" })).toEqual([["croak"], ["The swamp", "croaking", "toad"]]);
+    expect(find({ collection: "swamp", by: "collection" })).toEqual([["The swamp", "croaking", "toad"]]);
   });
 });
 

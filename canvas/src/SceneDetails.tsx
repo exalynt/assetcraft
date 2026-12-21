@@ -3,6 +3,7 @@ import { GoOrAdd } from "./Buttons.tsx";
 import { Thumb } from "./Frames.tsx";
 import { aboutOf, Icon, Line, NOTHING } from "./kinds.tsx";
 import { isSet } from "./layout.ts";
+import { Changed } from "./Name.tsx";
 import { TYPES } from "./tree.ts";
 import { versionsOf } from "./player.ts";
 import { overOf, pick, tryOut, usePlayed, useScene } from "./scene.ts";
@@ -222,7 +223,7 @@ function Part({ id, asset, clicked, placed, tried }: { id: string; asset: Asset;
           {near.length > 0 && <small>{near.join(", ")}</small>}
         </span>
         {here && <span className="here">here</span>}
-        {about && <span className={asset.status === "not published" ? "todo" : "draft"}>{about}</span>}
+        {asset.hasDrafts ? <Changed of={asset} /> : about && <span className="todo">{about}</span>}
         {sound && <Line name={playing ? "pause" : "play"} size={17} />}
       </button>
       <GoOrAdd base={asset.id} name={asset.name} />

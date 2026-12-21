@@ -1,10 +1,12 @@
 /* The large picture in the editor. It's as large as it fits by whole steps, so that a pixel of the art is as large as the one beside it. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { Wave } from "./Frames.tsx";
+import { Grid, GuideTools } from "./Guides.tsx";
 import { KINDS } from "./kinds.tsx";
 import { allThere, usedIn } from "./pictures.ts";
 import { pointAt, type Area } from "./player.ts";
 import { Screen } from "./Screen.tsx";
+import { Sign } from "./Sign.tsx";
 import { useCanvas } from "./store.ts";
 import type { Played } from "./types.ts";
 
@@ -67,7 +69,9 @@ export function Viewer({ id, name, played }: { id: string; name: string; played:
         <div className="heard" style={{ "--color": KINDS[entry.asset.type].color } as CSSProperties}>
           <Wave entry={entry} />
         </div>
-      ) : null}
+      ) : (
+        played.size && <Sign here="waiting" />
+      )}
     </div>
   );
 }
@@ -95,15 +99,19 @@ function Large({ id, name, played, size, drawn, room }: Shows) {
     height: view[1],
     transform: `scale(${zoom})`,
     "--zoom": zoom,
-  } as CSSProperties;
+  } as CSSProperties & { left: number; top: number };
   return (
-    <div className="large" style={style}>
-      <Screen
-        {...{ id, name, played, size, view }}
-        active
-        moves={scene ? "objects" : id.startsWith("object:") ? "pieces" : undefined}
-        origin={scene ? undefined : [corner[0], corner[1]]}
-      />
-    </div>
+    <>
+      <div className="large" style={style}>
+        <Screen
+          {...{ id, name, size, view }}
+          active
+          moves={scene ? "objects" : id.startsWith("object:") ? "pieces" : undefined}
+          origin={scene ? undefined : [corner[0], corner[1]]}
+        />
+      </div>
+      <Grid id={id} played={played} zoom={zoom} room={room} corner={scene ? [style.left, style.top] : [corner[0] * zoom, corner[1] * zoom]} />
+      <GuideTools id={id} played={played} />
+    </>
   );
 }

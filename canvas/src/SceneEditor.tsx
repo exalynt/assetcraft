@@ -5,8 +5,9 @@ import { Num } from "./Fields.tsx";
 import { Icon, Line } from "./kinds.tsx";
 import { blocksOf, runsOf, type Block, type Run } from "./lanes.ts";
 import { Look } from "./Look.tsx";
-import { HearButton, PlayButton } from "./Player.tsx";
-import { clock } from "./player.ts";
+import { Changed } from "./Name.tsx";
+import { FrameButtons, HearButton, Modes, PlayButton, UndoButton } from "./Player.tsx";
+import { changeFrom, clock } from "./player.ts";
 import { scrub, stop, tryOut, usePlayed, useScene } from "./scene.ts";
 import { useCanvas } from "./store.ts";
 import { Row, Timeline } from "./Timeline.tsx";
@@ -66,6 +67,7 @@ function Cast({ scene, played }: { scene: Ref; played: Played }) {
               {names.find((one) => one.id === o.object)?.name ?? o.object}
               <small>{o.state?.replaceAll("-", " ") ?? o.shows.split("/")[1]}</small>
             </span>
+            <Changed of={thing} />
             <Line name="turn" size={16} />
           </button>
         );
@@ -80,6 +82,8 @@ function Lanes({ scene, played, script }: { scene: Ref; played: Played; script: 
   const assets = useCanvas((s) => s.game!.assets);
   const names = useCanvas((s) => s.game!.objects);
   const states = useCanvas((s) => s.game!.states);
+  const things = useCanvas((s) => s.things);
+  const stood = things.find((e) => e.id === scene);
   const [chosen, setChosen] = useState<Block | null>(null);
   const open = useOpen(scene);
   const { length, tracks, sounds } = script;
@@ -100,9 +104,15 @@ function Lanes({ scene, played, script }: { scene: Ref; played: Played; script: 
         <button type="button" className="tool square" aria-label="Back to the start" data-tip="Back to the start, where things can be moved" onClick={stop}>
           <Line name="stop" />
         </button>
-        <PlayButton />
-        {sounds.length > 0 && <HearButton />}
+        <FrameButtons go={(t, by) => changeFrom(tracks, t, by, length)} one="change">
+          <PlayButton />
+        </FrameButtons>
         <Seek length={length} />
+        {sounds.length > 0 && <HearButton />}
+        {stood && <Modes thing={stood} />}
+        <UndoButton />
+      </div>
+      <div className="tune" role="group" aria-label="What's picked">
         {chosen ? (
           <button type="button" className="do yes" onClick={() => go(chosen)}>
             Open {doing(chosen)} in {nameOf(nameless(chosen))}
@@ -122,7 +132,12 @@ function Lanes({ scene, played, script }: { scene: Ref; played: Played; script: 
               ))}
             </Row>
             {who.map((o) => (
-              <Row key={o.key} name={`${nameOf(o.object)}${o.key.includes(":") ? ` ${o.key.split(":")[1]}` : ""}`} high={50}>
+              <Row
+                key={o.key}
+                name={`${nameOf(o.object)}${o.key.includes(":") ? ` ${o.key.split(":")[1]}` : ""}`}
+                of={things.find((e) => e.id === `object:${o.object}`)}
+                high={50}
+              >
                 {blocksOf(tracks, o.key, length, (t) => STANDS.includes(typeOf(t.asset)) && of.get(t.asset)?.kind !== "overlay").map((block) => (
                   <Does
                     key={block.at}
@@ -224,8 +239,8 @@ function Stands({ scene, objects, name }: { scene: Ref; objects: Placed[]; name:
         <Icon of="object" size={17} />
         {name(one.object)} starts
       </b>
-      <Num name="across" value={one.at[0]} set={(x) => put([x, one.at[1]])} />
-      <Num name="down" value={one.at[1]} set={(y) => put([one.at[0], y])} />
+      <Num name="X" value={one.at[0]} set={(x) => put([x, one.at[1]])} />
+      <Num name="Y" value={one.at[1]} set={(y) => put([one.at[0], y])} />
     </>
   );
 }

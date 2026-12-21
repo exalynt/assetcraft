@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { blocksOf, columnAt, columnsFor, columnsOf, fitted, frameAt, lanesOf, later, runsOf, sight, startOf, stepped, tieOf, waitingFor } from "./lanes.ts";
+import {
+  blocksOf,
+  columnAt,
+  columnsFor,
+  columnsOf,
+  fitted,
+  frameAt,
+  frameFrom,
+  lanesOf,
+  later,
+  runsOf,
+  sight,
+  startOf,
+  stepped,
+  tieOf,
+  waitingFor,
+} from "./lanes.ts";
 import type { Piece, Track } from "./types.ts";
 
 const piece = (key: string, comes: number, ms: number | null, more: Partial<Piece> = {}): Piece => ({
@@ -49,6 +65,12 @@ describe("a state by its frames", () => {
     ]);
     expect(glow.bars.map(({ from, to }) => [from, to])).toEqual([[0, 4]]);
   });
+});
+
+it("goes to the frame before or after, and round at the ends", () => {
+  const columns = { starts: [0, 100, 300], ends: 400, frames: true };
+  expect([0, 150, 300, 399].map((t) => frameFrom(columns, t, 1, 3))).toEqual([100, 300, 0, 0]);
+  expect([0, 100, 350].map((t) => frameFrom(columns, t, -1, 3))).toEqual([300, 0, 100]);
 });
 
 describe("when a piece comes on", () => {

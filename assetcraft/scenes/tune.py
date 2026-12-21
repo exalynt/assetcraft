@@ -1,4 +1,4 @@
-"""Writes where and when the pieces of an object's state come on in its doc, and leaves the rest of the file as it is. It's what the canvas's Save runs."""
+"""Writes where and when the pieces of an object's state come on in its doc, and leaves the rest of the file as it is. The canvas runs it for each change."""
 import re
 import sys
 
@@ -14,7 +14,8 @@ from .states import TUNED, all_states, piece_of
 from .timeline import alone
 
 SETTING = re.compile(r"([a-z0-9-]+(?::\d+)?)\.([a-z]+)(?:\.([a-z0-9-]+))?=(.*)")
-READS = {"at": lambda v: [int(n) for n in v.split(",")], "volume": float, "behind": lambda v: {"true": True, "false": None}[v],
+PLACE = lambda v: [int(n) for n in v.split(",")]  # noqa: E731
+READS = {"at": PLACE, "offset": PLACE, "volume": float, "behind": lambda v: {"true": True, "false": None}[v],
          "after": lambda v: int(v) if v.isdigit() else v}
 
 

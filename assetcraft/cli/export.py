@@ -8,7 +8,8 @@ Where that is, `export` in .assetcraft/project.md says for everything, such as p
 collection or an object can have another in its own doc. It can be anywhere in the repository. `assetcraft publish` does this by itself, so
 it's for when that place has changed, or for what was published before there was one.
 
-It never writes over a file that was changed there, unless git has it. What's still where it went before is only listed, until it's run with --yes.
+It never writes over a file that was changed there, unless git has it, or one asset is exported with --replace. What's still where it went before is
+only listed, until it's run with --yes.
 """
 from typing import Annotated, Literal
 
@@ -30,6 +31,8 @@ def export_command(
                                                         "with {move} in it")] = None,
     kind: Annotated[Literal[KINDS] | None, typer.Option("--kind", help="when two have the same name, such as an animation and its sound")] = None,
     yes: Annotated[bool, typer.Option("--yes", help="delete the copies that are still where they went before")] = False,
+    replace: Annotated[bool, typer.Option("--replace", help="for one asset, also over a copy that was changed by hand, and there's no way back to that. "
+                                                             "Only once the user has said yes to it")] = False,
 ):
     command.run(export, locals())
 
