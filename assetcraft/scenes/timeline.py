@@ -264,6 +264,10 @@ class Play:
                 shown = shown_in(who, act)
                 if shown and name in (shown.timed or {}).get("cues", {}):
                     return max(before, begins(who, k) + shown.timed["cues"][name])
+            for k, act in enumerate(queues[who]):  # nobody knows yet which frame it will be, so it's halfway
+                shown = shown_in(who, act)
+                if shown and not shown.timed:
+                    return max(before, begins(who, k) + lasts(who, act) / 2)
             names = " and ".join(act["play"] for act in queues[who] if "play" in act) or "nothing"
             raise Wrong(f"`after: {after}`: {who} plays {names} here, with no cue `{name}`, "
                         f"or one past its last frame. Its object's doc has them, such as `cues: {{{name}: 13}}`")
@@ -283,9 +287,9 @@ class Play:
                 raise Wrong(f"{spec['shows']} {'goes on and on' if shown.loop else 'is a still picture'}, so say for how many `ms`, or `stay: true`")
             if "to" in spec and "ms" not in spec and (shown.length is None or shown.loop):
                 raise Wrong(f"{spec['shows']} goes to {spec['to']}, so say in how many `ms`")
-            lasts = spec.get("ms", shown.length)
-            ends = None if spec.get("stay") else at + lasts
-            adds.append({"spec": spec, "shown": shown, "at": at, "until": ends, "ms": lasts})
+            ms = spec.get("ms", shown.length)
+            ends = None if spec.get("stay") else at + ms
+            adds.append({"spec": spec, "shown": shown, "at": at, "until": ends, "ms": ms})
             tail = max(tail, ends or at)
             says.append([round(at), f"{spec['shows']}" + (f" on {spec['follows']}" if "follows" in spec else "")])
         # What's added goes on by itself. When there's nothing else, the next step waits for it.
@@ -438,7 +442,11 @@ class Play:
 
     def spots(self, actor, body, spot, begun, start, end, how):
         """Where a spot on the body is from each moment on, or nothing when that isn't known for what it's doing."""
-        points = self.stock.get(f"{actor.object}/{spot}", {}).get("points") or {}
+        asset = self.stock.get(f"{actor.object}/{spot}", {})
+        points = asset.get("points") or {}
+        if asset and not asset["items"] and not points:
+            self.note(f"{self.name(asset)} isn't made yet, so nothing is shown there")
+            return []
         if not points:
             self.fail(f"nothing can follow {actor.id}.{spot}: that isn't a spot. `assetcraft overlay {actor.object}/{spot} --point x,y` makes one")
             return []

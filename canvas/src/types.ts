@@ -102,3 +102,7 @@ export type Tried = { at?: [number, number]; shows?: string; wears?: Record<stri
 
 /* An item with what it belongs to, and the room it takes in the game's own pixels. */
 export type Entry = { id: string; item: Item; asset: Asset; object: GameObject; w: number; h: number };
+/* A scene on the canvas, and whether anything in it is being worked on, or accepted. */
+export type Stood = { id: string; scene: Scene; w: number; h: number; working: boolean; settled: boolean };
+/* Everything that can be put on the canvas. */
+export type Thing = Entry | Stood;

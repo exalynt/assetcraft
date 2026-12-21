@@ -2,11 +2,10 @@
   <img src="docs/logo/assetcraft-logo.svg" alt="assetcraft" width="560">
 </h1>
 
-Pixel art, animations, effects and sounds for games, made on your own GPU by
-asking your coding agent for them: Claude Code, Codex, Cursor, or another that
-loads skills. There are no
-credits to buy: the models run locally in
-[ComfyUI](https://github.com/comfyanonymous/ComfyUI).
+Pixel art, animations, effects and sounds, for games and anything else that needs
+them, made on your own GPU by asking your coding agent for them: Claude Code, Codex,
+Cursor, or another that loads skills. There are no credits to buy: the models run
+locally in [ComfyUI](https://github.com/comfyanonymous/ComfyUI).
 
 ```text
 "Make a robot bad guy with a walk, an attack and sounds"
@@ -14,7 +13,7 @@ credits to buy: the models run locally in
 .assetcraft/assets/robot/
   robot.png           the sprite, 128x128 on transparency
   walk.webp           the animation, to watch
-  walk-sheet.webp     its sprite sheet, as a game loads it
+  walk-sheet.webp     its sprite sheet, for your code to load
   smash.webp
   smash-sheet.webp
   smash-sound-s1.mp3  two versions of a sound, to choose from
@@ -22,15 +21,15 @@ credits to buy: the models run locally in
 ```
 
 Try as many versions as you like. Those are drafts, and git ignores them. Say which
-one is good, and it goes into the game while the rest are deleted. You can go on
+one is good, and it goes into the project while the rest are deleted. You can go on
 changing it whenever you want.
 
 ## What you get
 
 | Skill                         | What it makes                                                             | With                                      |
 | ----------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
-| `assetcraft-recommend`        | A list of what something could have, described and ready to make          | Your agent, from your words, its sprite and the game |
-| `assetcraft-organize`         | Nothing: it writes down your game's look and sound, and what's in it     | no GPU                                    |
+| `assetcraft-recommend`        | A list of what something could have, described and ready to make          | Your agent, from your words, its sprite and the project |
+| `assetcraft-organize`         | Nothing: it writes down your project's look and sound, and what's in it     | no GPU                                    |
 | `assetcraft-pixel-generation` | Characters, items, icons and backgrounds, also in layers that scroll, as true pixels at standard sizes | FLUX.2 klein and a pixel-art LoRA         |
 | `assetcraft-pixel-animation`  | Attacks, walks, jumps and turns from one sprite, in 30 to 60 seconds      | Wan 2.2 and a pixel-animation LoRA        |
 | `assetcraft-pixel-ui`         | Buttons with all their states, panels that stretch, and a shine for a title | FLUX.2 klein for the drawing, and code for the rest |
@@ -38,8 +37,8 @@ changing it whenever you want.
 | `assetcraft-sound-effects`    | Hits, doors, coins, machines and ambience                                 | Stable Audio 3                            |
 | `assetcraft-sound-voices`     | Characters who keep the same voice in every line                          | Qwen3-TTS                                 |
 | `assetcraft-sound-music`      | Themes, background music that loops, and jingles                          | ACE-Step 1.5                              |
-| `assetcraft-scenes`           | A preview of part of your game, such as a fight, that plays in your browser | your assets, no GPU                      |
-| `assetcraft-accept`           | Nothing: it puts what you like in the game, and clears the rest away      | no GPU                                    |
+| `assetcraft-scenes`           | A preview of part of your project, such as a fight, that plays in your browser | your assets, no GPU                      |
+| `assetcraft-accept`           | Nothing: it puts what you like in the project, and clears the rest away      | no GPU                                    |
 
 The skills say when and how to make each thing, and run one command,
 `assetcraft`, which you can also run yourself.
@@ -83,14 +82,14 @@ agent fixes them in a PNG. [docs/aseprite.md](docs/aseprite.md) has how to set i
 ### From a version where a sequence was a scene
 
 `assetcraft scene <file>.yaml` is `assetcraft sequence <file>.yaml` now, and the files are the same.
-Run `assetcraft init` in each game, and it moves what's kept of those you accepted. A draft of one
+Run `assetcraft init` in each project, and it moves what's kept of those you accepted. A draft of one
 has to be made again before it's accepted. What's called a [scene](#scenes) now is something else: a
-preview of part of the game.
+preview of part of the project.
 
 ### From a version before 0.3.0
 
 Drafts used to be in `.assets/`, and what accepted assets are made from in
-`.assetcraft/sources/`. Run `assetcraft init` in each game, and it moves both. It also
+`.assetcraft/sources/`. Run `assetcraft init` in each project, and it moves both. It also
 names the collection files and plans it found, for your agent to write as docs.
 `assetcraft reopen` is gone: work on an accepted asset again, and it's a draft.
 
@@ -116,7 +115,7 @@ reminds you of until you do.
 
 ## Use
 
-Ask your agent for what you want, in the game's repository:
+Ask your agent for what you want, in the project's repository:
 
 - "What should the wrecker have? He walks, never flies, and needs two more attacks."
 - "Draw a troll shopkeeper, 96 pixels tall."
@@ -140,7 +139,7 @@ assetcraft animate make .assetcraft/assets/robot/robot.png --name robot/jump --k
 assetcraft animate fx robot/jump impacts/blunt-hit --at 18 --pos 64,120
 assetcraft overlay robot/hat --attach hat.png --at 64,30
 assetcraft effect preview status/frozen --on .assetcraft/assets/robot/robot.png --name robot/frozen
-assetcraft effect new robot/sparks                                  # one of the game's own, when none of the 244 fits
+assetcraft effect new robot/sparks                                  # one of the project's own, when none of the 244 fits
 assetcraft parts cut robot.yaml --only arm
 assetcraft sequence robot-drops-arm.yaml
 assetcraft backdrop repeat .assetcraft/assets/swamp/hills-s1.png
@@ -155,7 +154,7 @@ assetcraft sfx "springy boing, then a light metal landing" --name robot/jump-sou
 
 Type `/assetcraft-recommend` with a sprite's name or a description, or in an agent
 without slash commands, say "use assetcraft-recommend" with it. Your agent looks at
-the sprite and the game, and gives you a numbered list: animations, effects, damage,
+the sprite and the project, and gives you a numbered list: animations, effects, damage,
 sounds and so on, each described in full. Nothing is made until you pick.
 
 ```text
@@ -165,23 +164,23 @@ sounds and so on, each described in full. Nothing is made until you pick.
 /assetcraft-recommend troll, fresh
 ```
 
-What you say comes first. What the game does now is only a source of ideas, so a game
+What you say comes first. What the project does now is only a source of ideas, so one
 that isn't finished doesn't hold it back, and `fresh` leaves that out altogether. It
 always matches the size and style of the art you have. Your picks are written in the
 object's doc, as below, so a later session can go on from there.
 
-## What your game has
+## What your project has
 
-Short Markdown files in `.assetcraft/` say what your game's art and sound are, and your
+Short Markdown files in `.assetcraft/` say what your project's art and sound are, and your
 agent reads them before it makes anything:
 
-- **A collection** is the whole game: its theme, look, colors, movement, sound and music,
+- **A collection** is most often the whole project: its theme, look, colors, movement, sound and music,
   and what to stay away from.
 - **A group** is any part of it you think in: a level, a chapter, enemies, power-ups. It can
   add to what the collection says.
 - **An object** is one character, place or screen, with its **assets**: what each is, and
   whether it's still to be made, a draft, or accepted.
-- **A scene** is a preview of some part of the game, with any number of objects in it.
+- **A scene** is a preview of some part of the project, with any number of objects in it.
 
 ```markdown
 ---
@@ -216,7 +215,7 @@ them** with your art.
 
 ## Overlays
 
-An overlay is your own art on a character, as a layer the game draws on top of
+An overlay is your own art on a character, as a layer your code draws on top of
 its animations. Draw it once, on the starting sprite, and `assetcraft overlay`
 makes it move with the body in every animation. It uses no GPU, and the
 animations don't change. What it is doesn't matter: clothes, gear, dirt, damage,
@@ -240,7 +239,7 @@ What it can't do:
 - **Bend or swing what's attached.** It moves and turns as one stiff, flat piece.
 - **Pass an arm in front of it.** What's attached is in front of the whole body, or
   with `--behind`, behind all of it.
-- **Use half-clear pixels.** Add a glow or a fade in the game.
+- **Use half-clear pixels.** Add a glow or a fade in your code.
 - **Follow other sprite sheets.** It works on what `assetcraft animate make` made.
 - **Keep up by itself.** There's one sheet for each animation, for that version of
   it. After a change, run `assetcraft overlay robot` again.
@@ -251,28 +250,28 @@ What it can't do:
 assetcraft canvas
 ```
 
-It opens everything your game has on a canvas in your browser, so you can see whether it all
+It opens everything your project has on a canvas in your browser, so you can see whether it all
 looks and sounds like one thing:
 
 - **Drag things beside each other**, such as an enemy onto the backdrop it walks in. Everything
   is at its true size, and zooms in whole steps, so pixels stay pixels. Animations and effects play.
 - **Search the sidebar, and click an asset** to put it on the canvas or take it off. The buttons
   under the search show only some types, or only the scenes.
-- **Sort it** by collection, object or type, or by any kind of group your game has, such as
+- **Sort it** by collection, object or type, or by any kind of group your project has, such as
   its levels. *Tidy* lines everything up again.
 - **Show sprite sheets** under their animations, with the frame that's playing lit.
 - **Select something** to see its size and colors. Those outside the palette its docs name are ringed.
-- **Play a [scene](#scenes)**, and click anything in it to see what it's made of.
+- **Play a [scene](#scenes)** right there, beside the art it's made of.
 - **See only what you're working on**, or only what's settled. Accept a version, or throw its
   drafts away, right there.
 
 Ctrl+Z undoes a move. Ctrl and the wheel zoom, and Shift and dragging select several. What your
 agent makes appears by itself. It only runs on your computer, until Ctrl+C, and keeps where you
-put things outside the game.
+put things outside the project.
 
 ### Scenes
 
-A scene puts objects together the way a player sees them, at the game's own size, and plays a short
+A scene puts objects together the way people will see them, at the project's own size, and plays a short
 script of what they do. Ask your agent for one: "show me Volt and Wrecker fighting, with the
 damage building up until Wrecker falls apart." It's a small file in `.assetcraft/scenes/`:
 
@@ -293,35 +292,38 @@ script:
       - {shows: object:volt#heavy-sound}
 ```
 
-Every scene has an `id`, which is what commands and your agent call it, and a `name` for people. On the
-canvas, the *Scenes* button shows only those, and the search finds one by its name, its ID, what's said
-of it, or anyone who's in it. Or open it with `assetcraft canvas --scene <id>`. Then:
+Every scene has an `id`, which is what commands and your agent call it, and a `name` for people. It's on
+the canvas with everything else, under the heading of whoever stands in it. When those are under several,
+it's under *Scenes*. The search finds one by its name, its ID, what's said of it, or anyone who's in it.
+Double-click it to have it fill the view, or open the canvas there with `assetcraft canvas --scene <id>`.
+Select it, and then:
 
-- **Play it**, with its sounds, stop it anywhere, and drag the bar to look at any moment. It shows
-  the newest of everything, or only what's accepted, as the game has it.
-- **Click anything** to see all it's made of: animations, stages of damage, effects and sounds, with
+- **Play it** with the bar under it, with its sounds. Stop it anywhere, and drag the bar to look at any
+  moment. It goes on while you select something else, to compare. It shows the newest of everything, or
+  with *Settled*, only what's accepted.
+- **Click anything in it** to see all it's made of: animations, stages of damage, effects and sounds, with
   which go together. Try another in its place, turn it around, put damage on it, or go to it on the canvas.
-- **Drag things** while it's stopped. Save writes where they stand in the scene's file, and nothing else
-  of what you try is written.
+- **Drag things in it** while it's stopped. *Save place* writes where they stand in the scene's file, and
+  nothing else of what you try is written. Drag its name to move the scene itself.
 
-A scene is only for looking at. The game doesn't load it, and nothing in it reacts to anything: the
+A scene is only for looking at. The project doesn't load it, and nothing in it reacts to anything: the
 script says what happens and when. What isn't made yet is an outline with its name.
 [docs/format.md](docs/format.md#scenes) has every field, and [examples/robot-fight](examples/robot-fight/.assetcraft/scenes/fight.md)
 has a whole round.
 
 ## Accept it, and change it later
 
-Try as many versions as you like: the game doesn't change. When one is good enough, say
+Try as many versions as you like: the project doesn't change. When one is good enough, say
 so, or run:
 
 ```bash
-assetcraft accept robot/jump --to art/robot-jump.webp                           # into the game
+assetcraft accept robot/jump --to art/robot-jump.webp                           # into the project
 assetcraft accept .assetcraft/assets/robot/boing-s2.mp3 --to art/boing.mp3      # the second version of a sound
 ```
 
 **The other versions are deleted at once**, so there's only what you settled on. To change
 it later, just ask, or run any command on it again: the new one starts from the accepted
-one and is a draft, and the game keeps what it has until you accept another. Don't like
+one and is a draft, and the project keeps what it has until you accept another. Don't like
 where it's going? Throw the draft away, and you have the accepted one back:
 
 ```bash
@@ -334,14 +336,14 @@ assetcraft clean robot/jump --yes                   # or not
 version, commit it before you accept another: your art and `.assetcraft/`.
 
 What an accepted asset is made from stays in `.assetcraft/assets/`, in a folder that git
-keeps. The game doesn't load it. With it, the asset can be changed on any computer.
+keeps. The project doesn't load it. With it, the asset can be changed on any computer.
 
 | Accepted               | What's kept                                          | Size                     |
 | ---------------------- | ---------------------------------------------------- | ------------------------ |
 | An animation           | Every drawing, also those it doesn't use, its sprite and settings | about 50 KB at 128x128 |
 | An overlay or a sequence | Its settings and its art                             | a few KB                 |
 | A picture, an effect or a sound | How it was made: the words, the seed and the options | about 1 KB      |
-| An effect of the game's own | Its code too                                    | about 10 KB              |
+| An effect of the project's own | Its code too                                    | about 10 KB              |
 
 It asks before keeping more than 1 MB. The large picture that a sprite was made from stays
 on your computer, in `~/.local/share/assetcraft/originals/`. Without it, its prompt and
@@ -363,7 +365,7 @@ first. What's accepted, saved voices, the models and what you made in ComfyUI yo
 ## Sequences
 
 A sequence puts several things on one timeline, and makes one animation and one sheet
-of them, for the game to load: sprites, animations, effects, a game's own sheets, and loose parts that
+of them, for your code to load: sprites, animations, effects, sheets you have already, and loose parts that
 are thrown, bounce and lie still. It's a short file that says what's in it, from
 back to front, and from which frame to which. It uses no GPU, and takes a second or
 two. What it shows doesn't matter: coins from a chest, a dropped hat, a crate that
@@ -397,11 +399,11 @@ Three commands finish what the models start. None of them makes anything up.
 
 Every sound effect, spoken line and piece of music comes out equally loud, at -23 LUFS, the
 level that European television uses. A model's own sounds can be over 30 dB apart, so
-without this, the same volume in your game would mean something else for each file.
+without this, the same volume in your project would mean something else for each file.
 
-**It doesn't balance your game. You do, once, in its code:** a footstep at 0.3 and an
-explosion at 1, say. Your agent can suggest the first numbers, and you change them by ear. Your
-players' sliders then work on top of that, and they get a game that already sounds right.
+**It doesn't balance your sounds. You do, once, in your code:** a footstep at 0.3 and an
+explosion at 1, say. Your agent can suggest the first numbers, and you change them by ear. Any
+volume sliders you offer then work on top of that, and everything already sounds right.
 
 ```bash
 assetcraft level art/*.mp3                           # how loud each one is, also sounds from elsewhere
@@ -432,7 +434,7 @@ assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `of
 
 | What                                      | Where                                          |
 | ----------------------------------------- | ---------------------------------------------- |
-| What your game has, and how it should look | Markdown in `.assetcraft/`, which you commit  |
+| What your project has, and how it should look | Markdown in `.assetcraft/`, which you commit  |
 | Drafts                                    | `.assetcraft/assets/<object>/`, which git ignores |
 | What accepted assets are made from        | `.assetcraft/assets/<object>/<kind>/<asset>/`, which you commit |
 | Saved voices                              | `~/.local/share/assetcraft/voices/`            |
@@ -445,7 +447,7 @@ assetcraft sfx "..." --name robot/jump --level -30   # or make it like that. `of
 | What was installed where                  | `~/.local/share/assetcraft/install.json`       |
 | Where ComfyUI is, if not on this computer | `~/.local/share/assetcraft/settings.json`      |
 
-Back up `voices/` if a game uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL`,
+Back up `voices/` if a project uses one. `ASSETCRAFT_HOME`, `COMFYUI_URL`,
 `PIXELFX_DIR` and `ASEPRITE_PATH` change where it keeps its files, and finds ComfyUI,
 pixelfx and Aseprite.
 
@@ -459,5 +461,5 @@ pixelfx and Aseprite.
   license of each.
 - **pixelfx:** MIT, copyright 2026 Patch and Hugo Duprez.
   `assetcraft/install/pixelfx-transparent-glow.patch` is a change to its code, from its
-  [pull request 17](https://github.com/patch-gg/pixelfx/pull/17). A game that
+  [pull request 17](https://github.com/patch-gg/pixelfx/pull/17). A project that
   uses its effects needs its `LICENSE` and `NOTICE.md`.

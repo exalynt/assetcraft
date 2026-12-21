@@ -1,9 +1,10 @@
-/* What React Flow draws on the canvas: things and headings. Sizes are in the game's own pixels, and --zoom undoes the zoom for text. */
+/* What React Flow draws on the canvas: things, scenes and headings. Sizes are in the game's own pixels, and --zoom undoes the zoom for text. */
 import { memo, type CSSProperties } from "react";
 import type { Node, NodeProps } from "@xyflow/react";
 import { Frames, SpriteSheet, Wave } from "./Frames.tsx";
-import { KindIcon, KINDS } from "./kinds.tsx";
+import { KindIcon, KINDS, Line } from "./kinds.tsx";
 import type { Heading, Sheet } from "./layout.ts";
+import { SceneThing } from "./SceneThing.tsx";
 import { play, set, useCanvas } from "./store.ts";
 import type { Entry } from "./types.ts";
 
@@ -60,10 +61,10 @@ const Head = memo(function Head({ data }: NodeProps<HeadingNode>) {
   const { name, type } = data.heading;
   return (
     <div className="heading" title="Drag to move all of it">
-      {type && <KindIcon type={type} size={21} />}
+      {type === "scene" ? <Line name="scene" size={21} /> : type && <KindIcon type={type} size={21} />}
       {name}
     </div>
   );
 });
 
-export const nodeTypes = { thing: Thing, heading: Head };
+export const nodeTypes = { thing: Thing, scene: SceneThing, heading: Head };

@@ -61,12 +61,6 @@ export function onward(t: number, ms: number, length: number, repeat: boolean): 
   return repeat ? { t: to % length, again: true, over: false } : { t: length - 1, again: false, over: true };
 }
 
-/* As large as it goes in this room, by whole steps, so that all of its pixels are as large as each other. */
-export function scaleFor([w, h]: [number, number], room: { w: number; h: number }): number {
-  const most = Math.min(room.w / w, room.h / h);
-  return most >= 1 ? Math.floor(most) : most > 0 ? 1 / Math.ceil(1 / most) : 1;
-}
-
 /* How many versions an overlay has: they're one under the other in its sheets. */
 export function versionsOf(asset: Asset): number {
   const p = asset.items.find((i) => i.on && i.picture)?.picture;

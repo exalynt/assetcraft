@@ -1,22 +1,22 @@
 # The format: collections, groups, objects, assets and scenes
 
-What a game's assets are is written down in its repository, in `.assetcraft/`, as
+What a project's assets are is written down in its repository, in `.assetcraft/`, as
 Markdown files with a few fields at the top. You and your agent write them, and
 assetcraft reads them.
 
 | | Is | Such as |
 | --- | --- | --- |
-| **Collection** | All that should look, feel and sound like one thing: most often the whole game | Bog and Ember |
+| **Collection** | All that should look, feel and sound like one thing: most often the whole project | Bog and Ember |
 | **Group** | Any way you want to divide it up | The swamp, level 2, enemies, power-ups |
 | **Object** | One character, place, thing or screen | The toad, the swamp's scenery, the main menu |
-| **Asset** | One piece of an object, which the game loads | The toad's croak |
-| **Scene** | A preview of some part of the game, with any number of objects in it | The fight at the pond |
+| **Asset** | One piece of an object, which the project loads | The toad's croak |
+| **Scene** | A preview of some part of the project, with any number of objects in it | The fight at the pond |
 
 An asset is a **draft** while you're trying versions of it, and **accepted** once you
 say one is good. Those are the only two states. An asset that's written down and
 has neither is still to be made.
 
-## A small game
+## A small example
 
 ```text
 .assetcraft/
@@ -34,7 +34,7 @@ has neither is still to be made.
       prompts.jsonl          how each was made
       animation/idle/        what the accepted one is made from, which git keeps
 art/
-  toad-idle.webp             the accepted one, which the game loads
+  toad-idle.webp             the accepted one, which the project loads
 ```
 
 `collections/bog-and-ember.md`:
@@ -102,10 +102,10 @@ assets:
 Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 ```
 
-## Several games in one repository
+## Several projects in one repository
 
-The game is the nearest folder with a `.assetcraft/` in it, from where you run `assetcraft`
-up to the top of the git repository. With none, it's the whole repository. So for a game in
+The project is the nearest folder with a `.assetcraft/` in it, from where you run `assetcraft`
+up to the top of the git repository. With none, it's the whole repository. So for a project in
 a folder of its own, make one there first, `mkdir .assetcraft`, and run everything in that
 folder. "The top of the repository" then means the top of that folder.
 
@@ -183,13 +183,13 @@ Each **asset** has:
 | `cues` | Moments of it that a scene can time other things by, each with the number of its frame: `{hit: 13}`. For an animation that's the number in its `frames.png`, for a sequence its own, and for anything else it counts the sheet's frames from 0 |
 
 What can be worked out isn't written down: an asset's size, its frames, its length, how
-many versions there are, and where the game loads it from.
+many versions there are, and where the project loads it from.
 
 ## Scenes
 
-A scene puts objects together as a player would see them, at the game's own size, and can play a
+A scene puts objects together as people will see them, at the project's own size, and can play a
 short script of what they do: a fight, an arrival, damage that builds up until something breaks.
-The [canvas](../README.md#scenes) plays it. It's only for looking at. The game never loads it,
+The [canvas](../README.md#scenes) plays it. It's only for looking at. The project never loads it,
 it has no status, and it always shows the newest version of everything in it, or only what's
 accepted, if you ask for that.
 
@@ -222,7 +222,7 @@ script:
 | Field | Is |
 | --- | --- |
 | `id`, `name`, `description` (needed) | As in every doc. The canvas finds a scene by them, and by the objects in it |
-| `size` (needed) | How wide and high it is, in the game's own pixels |
+| `size` (needed) | How wide and high it is, in the project's own pixels |
 | `objects` (needed) | What's in it from the start, from back to front |
 | `script` | What happens: steps, one after the other. Without one, everything stands there and plays by itself |
 | `repeat` | `true` starts the script over at its end. Otherwise it stops on its last moment |
@@ -266,18 +266,18 @@ step up, unless it's alone in its own:
 | `after`, `ms`, `flip`, `stay`, `volume` | As above. `stay` keeps it to the end |
 
 Nothing in a scene reacts to anything: there are no hits that count, no input and no physics. What
-isn't made yet is an outline with its name.
+isn't made yet is an outline with its name, and a cue of it comes halfway through.
 
 ## Drafts and accepted ones
 
 1. **Every version you try is a draft**, in `.assetcraft/assets/<object>/`. Its number is in
    its name: `croak-s1.mp3`, `croak-s2.mp3`. An animation's earlier takes are kept on your
    computer. None of that is in the doc, which only says `status: draft`.
-2. **`assetcraft accept` puts the one you like in the game**, and deletes the other versions
+2. **`assetcraft accept` puts the one you like in the project**, and deletes the other versions
    of that asset at once, with its clips. The doc says `status: accepted`. A version that
    another draft is made from stays until that one is done.
 3. **To change it later, work on it again.** The next thing you make of it starts from the
-   accepted one, and it's a draft again. The game keeps the one it has until you accept
+   accepted one, and it's a draft again. The project keeps the one it has until you accept
    another. `assetcraft clean toad/croak --yes` throws the draft away, and you have the
    accepted one back.
 
@@ -286,14 +286,14 @@ its prompt, seed and settings, and an animation's drawings. It's small, and each
 accept another it's replaced.
 
 **assetcraft doesn't keep old versions. Git does.** If you may want to go back to an accepted
-version, commit it before you accept another: the game's file, and `.assetcraft/`. Drafts
+version, commit it before you accept another: the project's file, and `.assetcraft/`. Drafts
 are never in git, so a version you didn't accept is gone for good.
 
 ## Commands
 
 | Command | Does |
 | --- | --- |
-| `assetcraft init [name]` | Starts a game's collection for you to fill in, and moves what an older assetcraft left in `.assets/` |
+| `assetcraft init [name]` | Starts a project's collection for you to fill in, and moves what an older assetcraft left in `.assets/` |
 | `assetcraft list` | Every object and its assets, and the scenes. `--collection`, `--group`, `--type` and `--status` narrow it down, and `--type scene` is only the scenes |
 | `assetcraft show object:toad` | The toad, with everything from its collection and groups that it has to fit. Also takes a collection, a group, an asset or a scene, and `toad` or `toad/croak` |
 | `assetcraft validate` | What's wrong in the docs, such as a reference to nothing, an ID used twice or a field that isn't one. Exits 1 if anything is |
@@ -305,5 +305,5 @@ are never in git, so a version you didn't accept is gone for good.
 `list`, `show` and `validate` take `--json`. Nothing here needs a GPU. There's no command to
 write a doc: open it, or ask your agent, which has the `assetcraft-organize` skill for it.
 
-A game doesn't need any docs to begin with. What has none is still made, listed and
+A project doesn't need any docs to begin with. What has none is still made, listed and
 accepted, and accepting the first asset of an object starts its doc.

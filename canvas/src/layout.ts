@@ -2,11 +2,11 @@
  * Where things are on the canvas. It's all in the game's own pixels, and none of
  * it knows about React or the page, so it can be tested by itself.
  */
-import type { Asset, AssetType, Entry, Game, Scene, Wanted } from "./types.ts";
+import type { Asset, AssetType, Entry, Game, GameObject, Scene, Stood, Thing, Wanted } from "./types.ts";
 
 export type Pos = { x: number; y: number };
 export type Box = Pos & { w: number; h: number };
-export type Heading = Pos & { id: string; name: string; type?: AssetType; ids: string[] };
+export type Heading = Pos & { id: string; name: string; type?: Wanted; ids: string[] };
 /* An open sprite sheet: how far under its sprite it is, and how much what's below moved to make room. */
 export type Sheet = { dy: number; room: number };
 /* What's sorted by: "collection", "object", "type", or "kind:level" for the groups whose kind is level. */
@@ -28,6 +28,7 @@ export type Layout = {
 export const LABEL = 14; // the room for a name under each thing
 export const HEAD: { w: number; h: number } = { w: 70, h: 14 };
 export const SOUND = { w: 96, h: 22 };
+const UNSIZED: [number, number] = [160, 90]; // a scene that doesn't say how big it is
 const BIG = 400; // a picture larger than this isn't at its true size yet, so it's shown smaller
 const ROWS: AssetType[] = ["sprite", "animation", "effect", "ui", "sfx", "music", "voice", "backdrop"];
 export const TYPES: AssetType[] = ["sprite", "animation", "effect", "backdrop", "ui", "sfx", "music", "voice"];
@@ -47,12 +48,36 @@ export function entriesOf(game: Game): Entry[] {
   );
 }
 
-export const moves = (e: Entry) => !!e.item.picture && e.item.picture.steps.length > 0;
+export const SCENE = "scene:";
+
+export function scenesOf(game: Game): Stood[] {
+  const assets = new Map(game.assets.map((a) => [a.id, a]));
+  return game.scenes.map((scene) => {
+    const [w, h] = scene.newest.size ?? UNSIZED;
+    const all = [...(scene.newest.still ?? []), ...(scene.newest.script?.tracks ?? []), ...(scene.newest.script?.sounds ?? [])];
+    const uses = [...new Set(all.map((t) => t.asset))].flatMap((id) => assets.get(id) ?? []);
+    return { id: SCENE + scene.id, scene, w, h, working: uses.some((a) => a.working), settled: uses.some((a) => a.items.some((i) => !i.draft)) };
+  });
+}
+
+export const isScene = (e: Thing): e is Stood => "scene" in e;
+export const isEntry = (e: Thing): e is Entry => !isScene(e);
+export const nameOf = (e: Thing) => (isScene(e) ? e.scene.name : e.item.name);
+/* What a thing is a version of. A scene has none, so it's only itself. */
+export const baseOf = (e: Thing) => (isScene(e) ? e.id : e.asset.id);
+
+export const moves = (e: Thing): e is Entry => !isScene(e) && !!e.item.picture && e.item.picture.steps.length > 0;
+/* What other things are put on, to see them there. */
+export const isUnder = (e: Thing) => isScene(e) || e.asset.type === "backdrop";
 
 /* With "working", an asset that's being worked on has its accepted one beside its versions, to compare. */
-export const isShown = (e: Entry, show: Show) => show === "all" || (show === "working" ? e.asset.working : !e.item.draft);
+export function isShown(e: Thing, show: Show): boolean {
+  if (show === "all") return true;
+  if (isScene(e)) return show === "working" ? e.working : e.settled;
+  return show === "working" ? e.asset.working : !e.item.draft;
+}
 
-export const here = (entries: Entry[], l: Layout) => entries.filter((e) => !l.off[e.id] && l.pos[e.id] && isShown(e, l.show));
+export const here = <T extends Thing>(entries: T[], l: Layout): T[] => entries.filter((e) => !l.off[e.id] && l.pos[e.id] && isShown(e, l.show));
 
 /* Every way there is to sort this game, with the one that says the most about it first. */
 export function waysToSort(game: Game): { by: By; name: string }[] {
@@ -83,25 +108,48 @@ export function scenesFor(game: Game, query: string, only: Wanted[]): Scene[] {
   return game.scenes.filter((s) => said(query, [s.id, s.name, s.description, "scenes", within(s), ...s.uses.flatMap((o) => [o, names.get(o)])]));
 }
 
-export type Section = { id: string; name: string; type?: AssetType; assets: Asset[] };
+/* A sound is only heard, and a backdrop or the weather is only where it is. */
+const STANDS: AssetType[] = ["sprite", "animation", "ui"];
 
-/* The assets under their headings. One in two levels is under both, and what has none comes last. */
+/* The objects that a scene is about: those that stand in it, or else all of them. */
+export function aboutOf(game: Game, scene: Scene): string[] {
+  const type = new Map(game.assets.map((a) => [a.id, a.type]));
+  const all = scene.newest.objects ?? [];
+  const stands = all.filter((o) => STANDS.includes(type.get(o.shows)!));
+  const found = [...new Set((stands.length ? stands : all).map((o) => o.object))];
+  return found.length ? found : scene.uses;
+}
+
+export type Section = { id: string; name: string; type?: Wanted; assets: Asset[]; scenes: Scene[] };
+
+/*
+ * The assets under their headings. One in two levels is under both, and what has none comes last. A scene is under the heading
+ * that all it's about is under. When there's none, it's with the others like it, before everything else.
+ */
 export function sections(game: Game, by: By, names: Record<AssetType, string>): Section[] {
   const objects = new Map(game.objects.map((o) => [o.id, o]));
-  const rest = (name: string, inside: Set<Asset>) => ({ id: "", name, assets: game.assets.filter((a) => !inside.has(a)) });
+  const about = new Map(game.scenes.map((s) => [s, aboutOf(game, s)]));
+  const of = (id: string, name: string, has: (object: GameObject) => boolean): Section => ({
+    ...{ id, name, assets: game.assets.filter((a) => has(objects.get(a.object)!)) },
+    scenes: game.scenes.filter((s) => about.get(s)!.length > 0 && about.get(s)!.every((o) => objects.has(o) && has(objects.get(o)!))),
+  });
   let found: Section[];
-  if (by === "type") found = TYPES.map((t) => ({ id: t, name: names[t], type: t, assets: game.assets.filter((a) => a.type === t) }));
-  else if (by === "object") found = game.objects.map((o) => ({ id: o.id, name: o.name, assets: game.assets.filter((a) => a.object === o.id) }));
+  if (by === "type") found = TYPES.map((t) => ({ id: t, name: names[t], type: t, assets: game.assets.filter((a) => a.type === t), scenes: [] }));
+  else if (by === "object") found = game.objects.map((o) => of(o.id, o.name, (one) => one === o));
   else {
     const kind = by.startsWith("kind:") ? by.slice(5) : null;
-    found = kind
-      ? game.groups
-          .filter((g) => g.kind === kind)
-          .map((g) => ({ id: g.id, name: g.name, assets: game.assets.filter((a) => objects.get(a.object)!.groups.includes(g.id)) }))
-      : game.collections.map((c) => ({ id: c.id, name: c.name, assets: game.assets.filter((a) => objects.get(a.object)!.collection === c.id) }));
-    found.push(rest(kind ? `No ${kind}` : "No collection", new Set(found.flatMap((s) => s.assets))));
+    if (kind) found = game.groups.filter((g) => g.kind === kind).map((g) => of(g.id, g.name, (o) => o.groups.includes(g.id)));
+    else {
+      const mine = (id: string) => game.scenes.filter((s) => s.collection === id);
+      found = game.collections.map((c) => ({ ...of(c.id, c.name, (o) => o.collection === c.id), scenes: mine(c.id) }));
+    }
+    const inside = new Set(found.flatMap((s) => s.assets));
+    found.push({ id: "", name: kind ? `No ${kind}` : "No collection", assets: game.assets.filter((a) => !inside.has(a)), scenes: [] });
   }
-  return found.filter((s) => s.assets.length).map((s) => ({ ...s, assets: inRows(s.assets) }));
+  const placed = new Set(found.flatMap((s) => s.scenes));
+  // No ID can have a colon, so this is never an object's.
+  found.unshift({ id: ":scenes", name: "Scenes", type: "scene", assets: [], scenes: game.scenes.filter((s) => !placed.has(s)) });
+  return found.filter((s) => s.assets.length || s.scenes.length).map((s) => ({ ...s, assets: inRows(s.assets) }));
 }
 
 const inRows = (assets: Asset[]) => ROWS.flatMap((t) => assets.filter((a) => a.type === t));
@@ -112,25 +160,25 @@ export const hits = (a: Box, b: Box, gap = 0) => a.x < b.x + b.w + gap && b.x < 
 
 const sheetSize = (e: Entry) => ({ w: e.item.picture!.cols * e.w, h: e.item.picture!.rows * e.h });
 
-export function stripOf(l: Layout, e: Entry): Box | null {
+export function stripOf(l: Layout, e: Thing): Box | null {
   const open = l.sheet[e.id];
   const at = l.pos[e.id];
   return open && at && moves(e) ? { x: at.x, y: at.y + e.h + open.dy, ...sheetSize(e) } : null;
 }
 
-export function boxOf(l: Layout, e: Entry): Box {
+export function boxOf(l: Layout, e: Thing): Box {
   const at = l.pos[e.id];
   const strip = stripOf(l, e);
   return { ...at, w: strip ? Math.max(e.w, strip.w) : e.w, h: strip ? strip.y + strip.h - at.y : e.h + LABEL };
 }
 
-const headsHere = (entries: Entry[], l: Layout) => {
+const headsHere = (entries: Thing[], l: Layout) => {
   const ids = new Set(here(entries, l).map((e) => e.id));
   return l.heads.filter((h) => h.ids.some((id) => ids.has(id)));
 };
 export { headsHere };
 
-export function bounds(entries: Entry[], l: Layout, ids?: string[]): Box | null {
+export function bounds(entries: Thing[], l: Layout, ids?: string[]): Box | null {
   const boxes = here(entries, l)
     .filter((e) => !ids || ids.includes(e.id))
     .map((e) => boxOf(l, e));
@@ -144,18 +192,18 @@ export function bounds(entries: Entry[], l: Layout, ids?: string[]): Box | null 
 // ---------------------------------------------------------------- tidy
 
 /* About how wide its name is under it at 2x, the closest that names are shown at. */
-const nameWidth = (e: Entry) => Math.ceil((30 + e.item.name.length * 7 + (e.item.draft ? 42 : 0)) / 2);
+const nameWidth = (e: Thing) => Math.ceil((30 + nameOf(e).length * 7 + (!isScene(e) && e.item.draft ? 42 : 0)) / 2);
 
-/* Rows of things that stand on one line. Sounds start a row of their own, and so do backdrops. */
-function pack(l: Layout, list: Entry[], x0: number, y0: number, wide: number) {
+/* Rows of things that stand on one line. Sounds start a row of their own, and so do backdrops and scenes. */
+function pack(l: Layout, list: Thing[], x0: number, y0: number, wide: number) {
   const pos: Record<string, Pos> = {};
   let y = y0;
   let x = 0;
   let last = "";
-  let row: { e: Entry; x: number }[] = [];
+  let row: { e: Thing; x: number }[] = [];
   const flush = () => {
     const up = Math.max(...row.map((r) => r.e.h));
-    const down = Math.max(...row.map((r) => (l.sheet[r.e.id] ? sheetSize(r.e).h + LABEL : 0)));
+    const down = Math.max(...row.map((r) => (l.sheet[r.e.id] && moves(r.e) ? sheetSize(r.e).h + LABEL : 0)));
     for (const r of row) pos[r.e.id] = { x: x0 + r.x, y: y + up - r.e.h };
     y += up + down + LABEL + 6;
     row = [];
@@ -163,9 +211,9 @@ function pack(l: Layout, list: Entry[], x0: number, y0: number, wide: number) {
   };
   for (const e of list) {
     const open = !!l.sheet[e.id];
-    const w = open ? Math.max(e.w, sheetSize(e).w) : e.w;
+    const w = open && moves(e) ? Math.max(e.w, sheetSize(e).w) : e.w;
     const cell = Math.max(w, nameWidth(e));
-    const kind = e.item.sound ? "sound" : e.asset.type === "backdrop" ? "backdrop" : "picture";
+    const kind = isScene(e) ? "scene" : e.item.sound ? "sound" : e.asset.type === "backdrop" ? "backdrop" : "picture";
     if (row.length && (x + cell > wide || kind !== last)) flush();
     last = kind;
     row.push({ e, x: x + (open ? 0 : Math.floor((cell - e.w) / 2)) });
@@ -176,16 +224,17 @@ function pack(l: Layout, list: Entry[], x0: number, y0: number, wide: number) {
 }
 
 /* Everything that's on, under the headings it's sorted by. Something under two of them goes under the first. */
-export function tidied(entries: Entry[], l: Layout, parts: Section[], wide: number): Layout {
+export function tidied(entries: Thing[], l: Layout, parts: Section[], wide: number): Layout {
   const on = entries.filter((e) => !l.off[e.id] && isShown(e, l.show));
-  const byAsset = Map.groupBy(on, (e) => e.asset);
+  const byBase = Map.groupBy(on, baseOf);
   const sheet = Object.fromEntries(Object.keys(l.sheet).map((id) => [id, { dy: LABEL, room: 0 }]));
   const next: Layout = { ...l, sheet, pos: { ...l.pos }, heads: [], tidy: true };
-  const done = new Set<Asset>();
+  const done = new Set<string>();
   let y = 0;
   for (const part of parts) {
-    const list = part.assets.filter((a) => !done.has(a)).flatMap((a) => byAsset.get(a) ?? []);
-    part.assets.forEach((a) => done.add(a));
+    const mine = [...part.assets.map((a) => a.id), ...part.scenes.map((s) => SCENE + s.id)].filter((id) => !done.has(id));
+    const list = mine.flatMap((id) => byBase.get(id) ?? []);
+    mine.forEach((id) => done.add(id));
     if (!list.length) continue;
     next.heads.push({ id: `heading:${part.id}`, name: part.name, type: part.type, x: 0, y, ids: list.map((e) => e.id) });
     const out = pack(next, list, 0, y + 18, wide);
@@ -198,7 +247,7 @@ export function tidied(entries: Entry[], l: Layout, parts: Section[], wide: numb
 // ---------------------------------------------------------------- putting one more on
 
 /* The empty place nearest to where it's wanted, inside the view, or else below everything. */
-export function freePlace(entries: Entry[], l: Layout, e: Entry, view: Box, near: Pos): Pos {
+export function freePlace(entries: Thing[], l: Layout, e: Thing, view: Box, near: Pos): Pos {
   const taken: Box[] = here(entries, l)
     .filter((o) => o.id !== e.id)
     .map((o) => boxOf(l, o));
@@ -224,21 +273,21 @@ export function freePlace(entries: Entry[], l: Layout, e: Entry, view: Box, near
  * the version it was, a new version goes beside the others, and what's gone is
  * forgotten.
  */
-export function followed(entries: Entry[], l: Layout, view: Box): Layout {
+export function followed(entries: Thing[], l: Layout, view: Box): Layout {
   const have = new Set(entries.map((e) => e.id));
   const left: Record<string, Pos[]> = {};
   for (const [id, at] of Object.entries(l.pos)) if (!have.has(id) && !l.off[id]) (left[id.split("@")[0]] ??= []).push(at);
   const keep = <T>(all: Record<string, T>) => Object.fromEntries(Object.entries(all).filter(([id]) => have.has(id)));
   const swap = (ids: string[]) => [
-    ...new Set(ids.flatMap((id) => (have.has(id) ? [id] : entries.filter((e) => e.asset.id === id.split("@")[0]).map((e) => e.id)))),
+    ...new Set(ids.flatMap((id) => (have.has(id) ? [id] : entries.filter((e) => baseOf(e) === id.split("@")[0]).map((e) => e.id)))),
   ];
   const next: Layout = { ...l, pos: keep(l.pos), off: keep(l.off), sheet: keep(l.sheet), heads: l.heads.map((h) => ({ ...h, ids: swap(h.ids) })) };
   for (const e of entries) {
     if (next.pos[e.id] || next.off[e.id]) continue;
-    const beside = entries.find((o) => o.asset === e.asset && next.pos[o.id] && !next.off[o.id]);
+    const beside = entries.find((o) => baseOf(o) === baseOf(e) && next.pos[o.id] && !next.off[o.id]);
     const middle = { x: view.x + (view.w - e.w) / 2, y: view.y + (view.h - e.h) / 2 };
     const near = beside ? { x: next.pos[beside.id].x + beside.w + 10, y: next.pos[beside.id].y + beside.h - e.h } : middle;
-    next.pos[e.id] = left[e.asset.id]?.shift() ?? freePlace(entries, next, e, beside ? around(near, view) : view, near);
+    next.pos[e.id] = left[baseOf(e)]?.shift() ?? freePlace(entries, next, e, beside ? around(near, view) : view, near);
   }
   return next;
 }
@@ -248,8 +297,8 @@ const around = (at: Pos, view: Box): Box => ({ x: at.x - view.w / 2, y: at.y - v
 
 // ---------------------------------------------------------------- sprite sheets
 
-/* Open its sheet under it. What's below makes room, but what stands on a backdrop stays on it. */
-export function openSheet(entries: Entry[], l: Layout, e: Entry): Layout {
+/* Open its sheet under it. What's below makes room, but what stands on a backdrop or a scene stays on it. */
+export function openSheet(entries: Thing[], l: Layout, e: Entry): Layout {
   const at = l.pos[e.id];
   const under = at.y + e.h;
   const others = here(entries, l).filter((o) => o.id !== e.id);
@@ -260,9 +309,9 @@ export function openSheet(entries: Entry[], l: Layout, e: Entry): Layout {
     if (!hit) break;
     sheet = { ...sheet, y: hit.y + hit.h + 6 };
   }
-  const bare = (o: Entry): Box => ({ ...l.pos[o.id], w: o.w, h: o.h });
-  const drops = others.filter((o) => o.asset.type === "backdrop");
-  const stays = (o: Entry) => l.pos[o.id].y < under || drops.some((d) => d !== o && l.pos[d.id].y < under && hits(bare(o), bare(d)));
+  const bare = (o: Thing): Box => ({ ...l.pos[o.id], w: o.w, h: o.h });
+  const drops = others.filter(isUnder);
+  const stays = (o: Thing) => l.pos[o.id].y < under || drops.some((d) => d !== o && l.pos[d.id].y < under && hits(bare(o), bare(d)));
   const below = others.filter((o) => !stays(o));
   const heads = headsHere(entries, l).filter((h) => h.y >= under);
   const tops = [
@@ -281,7 +330,7 @@ export function openSheet(entries: Entry[], l: Layout, e: Entry): Layout {
   };
 }
 
-export function shutSheet(entries: Entry[], l: Layout, e: Entry): Layout {
+export function shutSheet(entries: Thing[], l: Layout, e: Entry): Layout {
   const { room } = l.sheet[e.id];
   const from = l.pos[e.id].y + e.h + room;
   const sheet = { ...l.sheet };

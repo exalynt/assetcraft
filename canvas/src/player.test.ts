@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellAt, cellsAt, onward, pointAt, pointed, scaleFor, versionsOf, type Cell, type Solid } from "./player.ts";
+import { cellAt, cellsAt, onward, pointAt, pointed, versionsOf, type Cell, type Solid } from "./player.ts";
 import type { Asset, Track } from "./types.ts";
 
 const track = (more: Partial<Track> = {}): Track => ({
@@ -60,11 +60,6 @@ describe("going on", () => {
     expect(onward(90, 20, 100, true)).toEqual({ t: 10, again: true, over: false });
     expect(onward(90, 20, 100, false)).toEqual({ t: 99, again: false, over: true });
   });
-});
-
-it("is shown by whole steps", () => {
-  const at = (w: number, h: number) => scaleFor([427, 240], { w, h });
-  expect([at(1300, 900), at(1280, 800), at(430, 900), at(400, 900)]).toEqual([3, 2, 1, 0.5]);
 });
 
 it("counts an overlay's versions by the rows that one takes", () => {

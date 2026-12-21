@@ -1,0 +1,82 @@
+/* Draws what a scene shows at a moment, in the game's own pixels. The page makes them larger, as it does with everything else on the canvas. */
+import { fileUrl } from "./api.ts";
+import type { Area, Cell, Solid } from "./player.ts";
+import type { Track } from "./types.ts";
+
+type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+const images = new Map<string, HTMLImageElement>();
+const solids = new Map<string, Solid>();
+const EMPTY: Solid = { area: null, at: () => false };
+
+function askedFor(track: Track): HTMLImageElement {
+  const url = fileUrl({ file: track.file!, stamp: track.stamp! });
+  let image = images.get(url);
+  if (!image) {
+    image = new Image();
+    image.src = url;
+    images.set(url, image);
+  }
+  return image;
+}
+
+/* Its sheet, or null until it's there. */
+export function imageOf(track: Track): HTMLImageElement | null {
+  const image = askedFor(track);
+  return image.complete && image.naturalWidth ? image : null;
+}
+
+export const allThere = (tracks: Track[]) => Promise.allSettled(tracks.filter((t) => t.file).map((t) => askedFor(t).decode()));
+
+function drawCell(ctx: Context, image: HTMLImageElement, { track, cell }: Cell, x: number, y: number) {
+  const { w, h, cols, flip } = track;
+  ctx.save();
+  ctx.translate(flip ? x + w : x, y);
+  ctx.scale(flip ? -1 : 1, 1);
+  ctx.drawImage(image, (cell % cols) * w, Math.floor(cell / cols) * h, w, h, 0, 0, w, h);
+  ctx.restore();
+}
+
+/* All of it at one moment, but for what isn't made yet. */
+export function draw(ctx: CanvasRenderingContext2D, cells: Cell[]) {
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  for (const c of cells) {
+    const image = c.track.file && imageOf(c.track);
+    if (image) drawCell(ctx, image, c, c.x, c.y);
+  }
+}
+
+/* Which of a frame's pixels have something on them, so that a click goes to what's seen there. */
+export function solidOf(c: Cell): Solid {
+  const { w, h } = c.track;
+  if (!c.track.file) return { area: { x: 0, y: 0, w, h }, at: (x, y) => x >= 0 && y >= 0 && x < w && y < h };
+  const image = imageOf(c.track);
+  if (!image) return EMPTY;
+  const key = `${image.src} ${w} ${c.cell} ${c.track.flip}`;
+  let found = solids.get(key);
+  if (!found) {
+    const ctx = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true })!;
+    drawCell(ctx, image, c, 0, 0);
+    const { data } = ctx.getImageData(0, 0, w, h);
+    const at = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 40;
+    let [left, top, right, bottom] = [w, h, -1, -1];
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) if (at(x, y)) [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
+    found = right < 0 ? EMPTY : { area: { x: left, y: top, w: right - left + 1, h: bottom - top + 1 }, at };
+    if (solids.size > 600) solids.clear();
+    solids.set(key, found);
+  }
+  return found;
+}
+
+/* The room that all of these take together, by the pixels that have something on them. */
+export function areaOf(cells: Cell[]): Area | null {
+  const areas = cells.flatMap((c) => {
+    const { area } = solidOf(c);
+    return area ? [{ ...area, x: c.x + area.x, y: c.y + area.y }] : [];
+  });
+  if (!areas.length) return null;
+  const [x, y] = [Math.min(...areas.map((a) => a.x)), Math.min(...areas.map((a) => a.y))];
+  return { x, y, w: Math.max(...areas.map((a) => a.x + a.w)) - x, h: Math.max(...areas.map((a) => a.y + a.h)) - y };
+}

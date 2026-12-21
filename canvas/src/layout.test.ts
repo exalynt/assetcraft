@@ -10,13 +10,14 @@ import {
   hits,
   openSheet,
   scenesFor,
+  scenesOf,
   sections,
   shutSheet,
   tidied,
   waysToSort,
   type Layout,
 } from "./layout.ts";
-import type { Asset, AssetType, Game, Item, Scene } from "./types.ts";
+import type { Asset, AssetType, Game, Item, Scene, Track } from "./types.ts";
 
 const NAMES = { sprite: "Sprites", animation: "Animations", effect: "Effects", backdrop: "Backdrops", ui: "UI", sfx: "SFX", music: "Music", voice: "Voice" };
 const VIEW = { x: 0, y: 0, w: 600, h: 400 };
@@ -137,11 +138,48 @@ describe("a free place", () => {
   });
 });
 
-describe("looking for scenes", () => {
-  const scene = (id: string, name: string, uses: string[]): Scene => {
-    const nothing = { wrong: [], notes: [] };
-    return { id, name, description: "Mud everywhere.", collection: "bog", uses, newest: nothing, accepted: nothing };
+const nothing = { wrong: [], notes: [] };
+const scene = (id: string, name: string, uses: string[], more: Partial<Scene> = {}): Scene => ({
+  ...{ id, name, description: "Mud everywhere.", collection: "bog", uses, newest: nothing, accepted: nothing },
+  ...more,
+});
+
+describe("scenes on the canvas", () => {
+  const POND = asset("menu", "pond", "backdrop", ["accepted"], 200);
+  const showing = (id: string, ...shows: Asset[]) => {
+    const objects = shows.map((a) => ({ key: a.object, object: a.object, shows: a.id, at: [0, 0] as [number, number], flip: false, wears: {}, sound: false }));
+    const still = shows.map((a) => ({ asset: a.id }) as Track);
+    return scene(id, id, [...new Set(shows.map((a) => a.object))], { newest: { ...nothing, size: [320, 180], objects, still } });
   };
+  const g: Game = { ...game(TOAD, CROAK, IMP, POND), scenes: [showing("croaking", POND, CROAK), showing("meeting", TOAD, IMP)] };
+  const under = (by: string) => Object.fromEntries(sections(g, by, NAMES).flatMap((s) => (s.scenes.length ? [[s.name, s.scenes.map((one) => one.id)]] : [])));
+
+  it("are under the heading of whoever stands in them, or else by themselves", () => {
+    expect(under("object")).toEqual({ toad: ["croaking"], Scenes: ["meeting"] });
+    expect(under("kind:level")).toEqual({ "The swamp": ["croaking"], "The mine": ["croaking", "meeting"] });
+    expect([under("type"), under("collection")]).toEqual([{ Scenes: ["croaking", "meeting"] }, { Bog: ["croaking", "meeting"] }]);
+  });
+  it("have rows of their own, over nothing else", () => {
+    const things = [...entriesOf(g), ...scenesOf(g)];
+    const l = tidied(things, empty("object"), sections(g, "object", NAMES), 500);
+    const boxes = here(things, l).map((e) => boxOf(l, e));
+    expect(boxes).toHaveLength(7);
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(hits(a, b)).toBe(false);
+    expect(l.heads.find((h) => h.name === "toad")!.ids).toContain("scene:croaking");
+  });
+  it("are shown when something in them is being worked on, or accepted", () => {
+    const things = scenesOf(g);
+    const l = tidied(things, empty("object"), sections(g, "object", NAMES), 500);
+    const shown = (show: Layout["show"]) => here(things, { ...l, show }).map((e) => e.scene.id);
+    expect([shown("all"), shown("working"), shown("settled")]).toEqual([["croaking", "meeting"], ["croaking"], ["croaking", "meeting"]]);
+  });
+  it("stay where they are as the game changes", () => {
+    const before = { ...empty("object"), tidy: false, pos: { "scene:meeting": { x: 900, y: 40 } } };
+    expect(followed([...entriesOf(g), ...scenesOf(g)], before, VIEW).pos["scene:meeting"]).toEqual({ x: 900, y: 40 });
+  });
+});
+
+describe("looking for scenes", () => {
   const g: Game = { ...game(TOAD, IMP), scenes: [scene("pond-fight", "Trouble at the pond", ["toad", "menu"]), scene("mine-start", "Into the dark", ["imp"])] };
   const ids = (query: string, ...only: ("scene" | AssetType)[]) => scenesFor(g, query, only).map((s) => s.id);
   it("finds them by ID, name, description, collection, and who's in them", () => {

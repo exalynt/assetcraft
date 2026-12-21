@@ -1,16 +1,16 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Details } from "./Details.tsx";
 import { Frames, Wave } from "./Frames.tsx";
 import { KindIcon, KINDS, Line, NAMES } from "./kinds.tsx";
-import { isShown, said, scenesFor, sections, TYPES, waysToSort, type Section } from "./layout.ts";
-import { add, remove, set, sortBy, useCanvas } from "./store.ts";
-import { openScene, toBoard, useScene } from "./scene.ts";
+import { baseOf, isEntry, isShown, said, SCENE, scenesFor, sections, TYPES, waysToSort, type Section } from "./layout.ts";
+import { allThere, draw } from "./pictures.ts";
+import { cellsAt } from "./player.ts";
+import { add, goToScene, remove, set, sortBy, useCanvas } from "./store.ts";
 import { DRAGGED } from "./Stage.tsx";
 import type { Asset, Entry, Scene, Wanted } from "./types.ts";
 
 const pickType = (type: Wanted) => set((s) => ({ only: s.only.includes(type) ? s.only.filter((t) => t !== type) : [...s.only, type] }));
 
-const SCENES = "scenes";
 const foldOrNot = (key: string) =>
   set((s) => {
     const next = { ...s.folded };
@@ -72,12 +72,13 @@ function Rail({ seek }: { seek: () => void }) {
 }
 
 /* What's asked for, under the headings it's sorted by. */
-function useFound(): { section: Section; assets: Asset[] }[] {
+function useFound(): Section[] {
   const game = useCanvas((s) => s.game);
   const query = useCanvas((s) => s.query);
   const only = useCanvas((s) => s.only);
   const by = useCanvas((s) => s.layout.by);
   const show = useCanvas((s) => s.layout.show);
+  const stood = useCanvas((s) => s.scenes);
   return useMemo(() => {
     if (!game) return [];
     const objects = new Map(game.objects.map((o) => [o.id, o]));
@@ -100,10 +101,12 @@ function useFound(): { section: Section; assets: Asset[] }[] {
       ];
       return said(query, about);
     };
+    const shown = new Set(stood.filter((s) => isShown(s, show)).map((s) => s.scene));
+    const scenes = new Set(scenesFor(game, query, only).filter((s) => shown.has(s)));
     return sections(game, by, NAMES)
-      .map((section) => ({ section, assets: section.assets.filter(fits) }))
-      .filter((s) => s.assets.length);
-  }, [game, query, only, by, show]);
+      .map((section) => ({ ...section, assets: section.assets.filter(fits), scenes: section.scenes.filter((s) => scenes.has(s)) }))
+      .filter((s) => s.assets.length + s.scenes.length);
+  }, [game, query, only, by, show, stood]);
 }
 
 function Library({ focus }: { focus: boolean }) {
@@ -112,8 +115,6 @@ function Library({ focus }: { focus: boolean }) {
   const only = useCanvas((s) => s.only);
   const by = useCanvas((s) => s.layout.by);
   const found = useFound();
-  const scenes = useMemo(() => (game ? scenesFor(game, query, only) : []), [game, query, only]);
-  const scene = useScene((s) => !!s.id);
   const input = useRef<HTMLInputElement>(null);
   return (
     <aside aria-label="Assets" className="side">
@@ -175,29 +176,29 @@ function Library({ focus }: { focus: boolean }) {
         )}
       </div>
       <div className="list">
-        {scenes.length > 0 && <Scenes scenes={scenes} />}
-        {found.map(({ section, assets }) => (
-          <Group key={section.id} section={section} assets={assets} />
+        {found.map((section) => (
+          <Group key={section.id} section={section} />
         ))}
-        {game && !found.length && !scenes.length && (
+        {game && !found.length && (
           <p className="none">
             {query
               ? `Nothing matches “${query}”.`
               : only.join() === "scene"
-                ? "There are no scenes yet. Ask your agent to show some of the game's objects together."
+                ? "There are no scenes yet. Ask your agent to show some of the project's objects together."
                 : "There's nothing like that yet."}
           </p>
         )}
       </div>
-      {!scene && <Details />}
+      <Details />
     </aside>
   );
 }
 
-function Group({ section, assets }: { section: Section; assets: Asset[] }) {
+function Group({ section }: { section: Section }) {
+  const { assets, scenes } = section;
   const key = useCanvas((s) => `${s.layout.by}/${section.id}`);
   const folded = useCanvas((s) => !s.query && !!s.folded[key]);
-  const { mine, on } = useOn(assets);
+  const { mine, on } = useOn([...assets.map((a) => a.id), ...scenes.map((s) => SCENE + s.id)]);
   const full = on.length === mine.length;
   const all = () => (full ? remove(on) : add(mine.filter((id) => !on.includes(id))));
   return (
@@ -206,7 +207,7 @@ function Group({ section, assets }: { section: Section; assets: Asset[] }) {
         <button type="button" className="fold" aria-expanded={!folded} onClick={() => foldOrNot(key)}>
           <Line name="turn" size={16} />
           <span className="name">{section.name}</span>
-          <span className="count">{assets.length}</span>
+          <span className="count">{assets.length + scenes.length}</span>
         </button>
         {mine.length > 0 && (
           <button type="button" className="tool all" aria-label={`${full ? "Remove" : "Add"} all of ${section.name}`} onClick={all}>
@@ -215,65 +216,29 @@ function Group({ section, assets }: { section: Section; assets: Asset[] }) {
         )}
       </div>
       {!folded && assets.map((a) => <Row key={a.id} asset={a} />)}
+      {!folded && scenes.map((s) => <SceneRow key={s.id} scene={s} />)}
     </section>
   );
 }
 
-/* The game's scenes, before its assets. */
-function Scenes({ scenes }: { scenes: Scene[] }) {
-  const folded = useCanvas((s) => !s.query && !!s.folded[SCENES]);
-  const open = useScene((s) => s.id);
-  return (
-    <section aria-label="Scenes" className="scenes">
-      <div className="group">
-        <button type="button" className="fold" aria-expanded={!folded} onClick={() => foldOrNot(SCENES)}>
-          <Line name="turn" size={16} />
-          <span className="name">Scenes</span>
-          <span className="count">{scenes.length}</span>
-        </button>
-      </div>
-      {!folded &&
-        scenes.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={`row on${s.id === open ? " picked" : ""}`}
-            aria-current={s.id === open}
-            title={s.description}
-            onClick={() => openScene(s.id)}
-          >
-            <span className="thumb">
-              <Line name="scene" />
-            </span>
-            <span className="name">
-              {s.name}
-              <small>{s.id}</small>
-            </span>
-            {s.newest.wrong.length > 0 && <span className="todo">can't play</span>}
-          </button>
-        ))}
-    </section>
-  );
-}
-
-/* The things of these assets that are shown now, and those of them that are on the canvas. */
-function useOn(assets: Asset[]) {
-  const entries = useCanvas((s) => s.entries);
+/* What there is of these assets and scenes that's shown now, and which of it is on the canvas. */
+function useOn(ids: string[]) {
+  const all = useCanvas((s) => s.things);
   const show = useCanvas((s) => s.layout.show);
   const off = useCanvas((s) => s.layout.off);
-  const mine = entries.filter((e) => assets.includes(e.asset) && isShown(e, show));
+  const mine = all.filter((e) => ids.includes(baseOf(e)) && isShown(e, show));
   return { things: mine, mine: mine.map((e) => e.id), on: mine.filter((e) => !off[e.id]).map((e) => e.id) };
 }
 
 function Row({ asset }: { asset: Asset }) {
-  const { things, mine, on } = useOn([asset]);
+  const { things: all, mine, on } = useOn([asset.id]);
+  const things = all.filter(isEntry);
   const selected = useCanvas((s) => on.some((id) => s.selected.includes(id)));
   const hover = useCanvas((s) => !!s.hover && mine.includes(s.hover));
   const object = useCanvas((s) => s.layout.by !== "object" && s.game!.objects.find((o) => o.id === asset.object)!.name);
   const drafts = things.filter((e) => e.item.draft).length;
   const odd = things.some((e) => e.item.off.length);
   const first = things.find((e) => e.item.draft) ?? things[0];
-  const scene = useScene((s) => !!s.id);
   const about = asset.status === "to make" ? "to make" : drafts > 1 ? `${drafts} drafts` : drafts ? "draft" : "";
   const what = `${asset.name}, ${KINDS[asset.type].one.toLowerCase()}${object ? ` of ${object}` : ""}${about ? `, ${about}` : ""}`;
   return (
@@ -283,15 +248,7 @@ function Row({ asset }: { asset: Asset }) {
       aria-label={what}
       aria-pressed={on.length > 0}
       disabled={!mine.length}
-      title={
-        !mine.length
-          ? asset.description || "Still to be made"
-          : scene
-            ? "Show it on the canvas"
-            : on.length
-              ? "Click to take it off"
-              : "Click to add it, or drag it"
-      }
+      title={!mine.length ? asset.description || "Still to be made" : on.length ? "Click to take it off" : "Click to add it, or drag it"}
       draggable={mine.length > 0}
       onDragStart={(e) => {
         e.dataTransfer.setData(DRAGGED, JSON.stringify(mine));
@@ -299,7 +256,7 @@ function Row({ asset }: { asset: Asset }) {
       }}
       onPointerEnter={() => on.length && set({ hover: on[0] })}
       onPointerLeave={() => set({ hover: null })}
-      onClick={() => (scene ? toBoard(asset) : on.length ? remove(on) : add(mine))}
+      onClick={() => (on.length ? remove(on) : add(mine))}
     >
       <span className="thumb">{first ? <Thumb entry={first} /> : null}</span>
       <span className="name">
@@ -315,6 +272,74 @@ function Row({ asset }: { asset: Asset }) {
         </span>
       )}
     </button>
+  );
+}
+
+/* A scene, which is put on and taken off as an asset is. It's large, so there's a button to go to it too. */
+function SceneRow({ scene }: { scene: Scene }) {
+  const id = SCENE + scene.id;
+  const { mine, on } = useOn([id]);
+  const isOn = on.length > 0;
+  const selected = useCanvas((s) => s.selected.includes(id));
+  const hover = useCanvas((s) => s.hover === id);
+  const wrong = scene.newest.wrong.length > 0;
+  return (
+    <div
+      className={`part${selected ? " picked" : ""}${hover ? " hover" : ""}`}
+      onPointerEnter={() => isOn && set({ hover: id })}
+      onPointerLeave={() => set({ hover: null })}
+    >
+      <button
+        type="button"
+        className={`row${isOn ? " on" : ""}`}
+        aria-label={`${scene.name}, scene${wrong ? ", can't play" : ""}`}
+        aria-pressed={isOn}
+        title={`${scene.description || scene.id}\n${isOn ? "Click to take it off" : "Click to add it, or drag it"}`}
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData(DRAGGED, JSON.stringify(mine));
+          e.dataTransfer.effectAllowed = "copy";
+        }}
+        onClick={() => (isOn ? remove(on) : add(mine))}
+      >
+        <SceneThumb scene={scene} />
+        <span className="name">{scene.name}</span>
+        {wrong && <span className="todo">can't play</span>}
+        <span className="scenic">
+          <Line name="scene" size={17} />
+        </span>
+        <span className="mark">
+          <Line name={isOn ? "on" : "add"} />
+        </span>
+      </button>
+      <button type="button" className="tool round" aria-label={`Go to ${scene.name}`} title="Go to it on the canvas" onClick={() => goToScene(id)}>
+        <Line name="goto" size={18} />
+      </button>
+    </div>
+  );
+}
+
+/* How it starts, or its icon while nothing of that is made. */
+function SceneThumb({ scene }: { scene: Scene }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { size, still } = scene.newest;
+  const drawn = !!size && !!still?.some((t) => t.file);
+  useEffect(() => {
+    let left = false;
+    if (drawn) void allThere(still!).then(() => !left && draw(canvas.current!.getContext("2d")!, cellsAt(still!, 0)));
+    return () => void (left = true);
+  }, [drawn, still]);
+  if (!drawn)
+    return (
+      <span className="thumb scenic">
+        <Line name="scene" />
+      </span>
+    );
+  const k = 32 / Math.max(...size);
+  return (
+    <span className="thumb">
+      <canvas ref={canvas} aria-hidden="true" width={size[0]} height={size[1]} style={{ width: size[0] * k, height: size[1] * k }} />
+    </span>
   );
 }
 

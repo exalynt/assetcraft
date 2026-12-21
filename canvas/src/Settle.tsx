@@ -40,7 +40,7 @@ function Ask({ asking }: { asking: Asking }) {
         {accepting ? (
           <>
             <label>
-              The file the game loads
+              The file the project loads
               <input value={to} onChange={(e) => setTo(e.target.value)} readOnly={asset.inGame} required spellCheck={false} />
             </label>
             <p>

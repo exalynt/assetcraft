@@ -1,16 +1,16 @@
 ---
 name: assetcraft-scenes
-description: Lay out and play a scene, a preview of some part of a game with any number of its objects in it at their true size - two robots trading blows on a rooftop, a shop with its keeper and its music, a title screen, damage building up until something breaks. Use when the user wants to see how assets look, move and sound together as they would in the game, wants to try a mock fight, a walk-in, a hit with its effect and sound, or where things stand, wants something in a scene moved, timed, mirrored or repeated, or asks for a scene, a mock-up, a staging or a preview of a level, a moment or a screen. It makes no art and no game code. To make one animation and its sheet out of several things, such as a character falling apart, use the sequence in assetcraft-pixel-animation.
+description: Lay out and play a scene, a preview of some part of a game or any other project with any number of its objects in it at their true size - two robots trading blows on a rooftop, a shop with its keeper and its music, a title screen, damage building up until something breaks. Use when the user wants to see how assets look, move and sound together as they would in the project, wants to try a mock fight, a walk-in, a hit with its effect and sound, or where things stand, wants something in a scene moved, timed, mirrored or repeated, or asks for a scene, a mock-up, a staging or a preview of a level, a moment or a screen. It makes no art and no code. To make one animation and its sheet out of several things, such as a character falling apart, use the sequence in assetcraft-pixel-animation.
 ---
 
-# Scenes: part of the game, with its objects in it
+# Scenes: part of the project, with its objects in it
 
-A scene shows some of the game's objects together, at the game's own size, and can play a short script of what they do. It's only for looking at. Nothing is made from it, the game never loads it, and nothing in it is accepted. It always shows the newest drafts, so a new version of a walk is in every scene at once.
+A scene shows some of the project's objects together, at the project's own size, and can play a short script of what they do. It's only for looking at. Nothing is made from it, the project never loads it, and nothing in it is accepted. It always shows the newest drafts, so a new version of a walk is in every scene at once.
 
 It's like a very simple game loop: several things act at once, each can have a queue, and it can repeat. But nothing reacts to anything. There are no hits that count, no input and no physics, and the script says what happens and when.
 
 ```bash
-# Run it in the game's repository. None of it uses the GPU.
+# Run it in the project's repository. None of it uses the GPU.
 assetcraft list --type scene              # the scenes there are, by ID and name
 assetcraft show toad                      # what an object has to show: its animations, overlays, effects and sounds
 assetcraft validate                       # what's wrong in a scene. Run it after every change to one
@@ -23,7 +23,7 @@ assetcraft canvas --scene pond-fight      # for the user: it plays in their brow
 
 ## Writing one
 
-It's a doc like the game's others: Markdown in `.assetcraft/scenes/`, named after its ID. There's no command to start one. Write the file, then run `validate`.
+It's a doc like the project's others: Markdown in `.assetcraft/scenes/`, named after its ID. There's no command to start one. Write the file, then run `validate`.
 
 ```markdown
 ---
@@ -53,8 +53,8 @@ script:
 ---
 ```
 
-- **`id`, `name` and `description` are needed.** The ID is lowercase words joined by hyphens, and the game has only one scene with it: it's what every command takes, and `scene:pond-fight` names it anywhere. The name is what the user calls it, and the description says what's seen. Make all three say which moment of the game it is, not `test` or `scene-2`: the user finds it on the canvas by them, and by who's in it.
-- **`size`** is the game's screen, or the part of it that's shown, in the game's own pixels. Take it from the game's code or its backdrop.
+- **`id`, `name` and `description` are needed.** The ID is lowercase words joined by hyphens, and the project has only one scene with it: it's what every command takes, and `scene:pond-fight` names it anywhere. The name is what the user calls it, and the description says what's seen. Make all three say which moment of the project it is, not `test` or `scene-2`: the user finds it on the canvas by them, and by who's in it.
+- **`size`** is the project's screen, or the part of it that's shown, in the project's own pixels. Take it from the project's code or its backdrop.
 - **`objects`** is what's in it from the start, **from back to front**, so the backdrop comes first. Each `shows` an asset, which is what it goes back to whenever it isn't doing something else.
 - **`at`** is where it stands: the middle of the bottom of its own frame. An effect is put by its origin, and without `at` it fills the scene, as rain does. A backdrop needs none.
 - **`flip: true`** mirrors it. Art that faces right walks left that way. It stays mirrored until it's told otherwise: walking left doesn't turn it around.
@@ -112,19 +112,19 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 
 ## The steps
 
-1. **Look for one that's there already**, with `assetcraft list --type scene`, and change that when it's the same moment of the game. Then **`assetcraft show`** for each object that's to be in it. Use only what's there, and never make art for a scene without being asked. What isn't made yet can be in it all the same: it's an outline with its name, which shows what's still missing.
+1. **Look for one that's there already**, with `assetcraft list --type scene`, and change that when it's the same moment of the project. Then **`assetcraft show`** for each object that's to be in it. Use only what's there, and never make art for a scene without being asked. What isn't made yet can be in it all the same: it's an outline with its name, which shows what's still missing.
 2. **Set the stage first**: the backdrop, and who stands where. Put feet on the floor that's drawn, and look at how far an attack reaches to see how close two fighters have to be.
 3. **Then the script, a step at a time**: who comes in, what they do, what answers it. Keep it under about 20 s. Two short scenes say more than one long one.
 4. **`validate`, then look at it yourself**: read the page that `assetcraft scene preview` prints. Check that feet stay on the floor, that each hit touches what it hits, that nobody slides while standing, and that whoever goes left faces left. Fix that before the user sees it.
-5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself, and has all scenes under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
+5. **Show the user**, with `assetcraft canvas --scene <id>`, in the background: it runs until it's stopped. One that's open already shows every change by itself, and has every scene on it, which the *Scenes* button in its sidebar finds. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
 
-`note:` lines say what isn't shown as it will be, such as an asset that isn't made. They aren't mistakes.
+`note:` lines say what isn't shown as it will be, such as an asset that isn't made. They aren't mistakes. A cue of something that isn't made comes halfway through its outline, until there's a frame to give it.
 
 ## What the user can do there
 
-Play it, stop it at any moment, and turn its sounds off. See it with the newest drafts, or only with what's accepted, as the game has it. Click anything to see all that it's made of, try another of its assets or another stage of damage in its place, hear its sounds, and go from there to any of it on the canvas.
+A scene is on the canvas with everything else, at the same size, so it can be seen beside its assets. They select it, and then play it, stop it at any moment, and turn its sounds off. It has the newest drafts, or with *Settled*, only what's accepted. They can click anything in it to see all that it's made of, try another of its assets or another stage of damage in its place, hear its sounds, and go from there to any of it on the canvas.
 
-While it's stopped, they can drag things, and **Save writes where they stand in the scene's file**. So read that file again before you change it, and leave their places as they are. What they only try isn't written anywhere: when they say "keep that one", you write it.
+While it's stopped, they can drag things in it, and **Save place writes where they stand in the scene's file**. So read that file again before you change it, and leave their places as they are. What they only try isn't written anywhere: when they say "keep that one", you write it.
 
 ## What to change when something's off
 
@@ -132,9 +132,9 @@ While it's stopped, they can drag things, and **Save writes where they stand in 
 | --- | --- |
 | "He stands too high", "move him left" | `assetcraft scene place`, for where he starts. The `to` of the steps after that, in the file |
 | "The hit comes too late" | Its cue, if that's the wrong frame. Otherwise `after` |
-| "His punch is too slow" | The animation, for every scene and the game: `assetcraft animate retime` |
+| "His punch is too slow" | The animation, for every scene and the project: `assetcraft animate retime` |
 | "He slides on the ice" | `ms` of his walk: a step of the animation has to cover about as much as the ground he makes |
-| "The blast is too quiet" | Its `volume` here. The game has volumes of its own, which a scene doesn't set |
+| "The blast is too quiet" | Its `volume` here. The project has volumes of its own, which a scene doesn't set |
 | "I like that" about an asset | Accept the asset, with `assetcraft-accept`. A scene has nothing to accept |
 
-It's committed with the game, as the other docs are. Don't commit it unless the user asks.
+It's committed with the project, as the other docs are. Don't commit it unless the user asks.

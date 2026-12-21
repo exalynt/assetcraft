@@ -1,42 +1,48 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Background, NodeToolbar, Position, ReactFlow, useViewportStore, type NodeChangeset, type OnNodeDrag } from "@xyflow/react";
 import { Line } from "./kinds.tsx";
-import { HEAD, headsHere, here, hits, moves } from "./layout.ts";
+import { HEAD, headsHere, here, hits, isScene, isUnder, moves, SCENE } from "./layout.ts";
 import { nodeTypes, type HeadingNode, type ThingNode } from "./nodes.tsx";
-import { add, dragEnds, dragStarts, moved, remove, set, sheets, undo, useCanvas, zoomBy, ZOOMS } from "./store.ts";
+import { Player } from "./Player.tsx";
+import { forget, overOf, placesOf, savePlaces, useChosen } from "./scene.ts";
+import type { SceneNode } from "./SceneThing.tsx";
+import { add, dragEnds, dragStarts, goToScene, moved, remove, set, sheets, undo, useCanvas, zoomBy, ZOOMS } from "./store.ts";
 import { Tools } from "./Tools.tsx";
 
-type Any = ThingNode | HeadingNode;
+type Any = ThingNode | SceneNode | HeadingNode;
 export const DRAGGED = "application/x-assetcraft";
 
 /* Everything that's on, as React Flow's nodes. Where they are is the store's to say. */
 function useNodes(): Any[] {
-  const entries = useCanvas((s) => s.entries);
+  const all = useCanvas((s) => s.things);
   const layout = useCanvas((s) => s.layout);
   const selected = useCanvas((s) => s.selected);
   return useMemo(() => {
-    const on = here(entries, layout);
+    const on = here(all, layout);
     const bare = (e: (typeof on)[number]) => ({ ...layout.pos[e.id], w: e.w, h: e.h });
-    const drops = on.filter((e) => e.asset.type === "backdrop").map(bare);
+    const drops = on.filter(isUnder).map(bare);
     const picked = new Set(selected);
-    const heads = headsHere(entries, layout).map((heading): HeadingNode => {
+    const heads = headsHere(all, layout).map((heading): HeadingNode => {
       const measured = { width: HEAD.w, height: HEAD.h };
       return { id: heading.id, type: "heading", position: { x: heading.x, y: heading.y }, ...measured, measured, zIndex: 500, data: { heading } };
     });
-    const things = on.map((entry): ThingNode => {
-      const back = entry.asset.type === "backdrop";
+    const things = on.map((entry): ThingNode | SceneNode => {
+      const back = isUnder(entry);
       const measured = { width: entry.w, height: entry.h };
-      // A name over a backdrop would be over the art too, so it's only there when it's pointed at.
+      const same = { id: entry.id, position: layout.pos[entry.id], ...measured, measured, selected: picked.has(entry.id) };
+      if (isScene(entry)) return { ...same, type: "scene", zIndex: 1, data: { stood: entry }, ariaLabel: `${entry.scene.name}, a scene` };
+      // A name over a backdrop or a scene would be over the art too, so it's only there when it's pointed at.
       const named = back || !drops.some((d) => hits(bare(entry), d));
       return {
-        ...{ id: entry.id, type: "thing", position: layout.pos[entry.id], ...measured, measured, selected: picked.has(entry.id) },
+        ...same,
+        type: "thing",
         zIndex: back ? 0 : picked.has(entry.id) ? 2000 : 1000,
         data: { entry, sheet: layout.sheet[entry.id], named },
         ariaLabel: `${entry.item.name}, ${entry.asset.type} of ${entry.object.name}${entry.item.draft ? ", a draft" : ""}`,
       };
     });
     return [...heads, ...things];
-  }, [entries, layout, selected]);
+  }, [all, layout, selected]);
 }
 
 function changed(changes: NodeChangeset<Any>) {
@@ -58,7 +64,7 @@ function changed(changes: NodeChangeset<Any>) {
   if (gone.length) remove(gone.filter((id) => !id.startsWith("heading:")));
 }
 
-export function Stage({ onMoved, away }: { onMoved: () => void; away: boolean }) {
+export function Stage({ onMoved }: { onMoved: () => void }) {
   const nodes = useNodes();
   const stage = useRef<HTMLElement>(null);
   const ready = useCanvas((s) => !!s.game);
@@ -96,14 +102,7 @@ export function Stage({ onMoved, away }: { onMoved: () => void; away: boolean })
     dragStarts();
   };
   return (
-    <main
-      ref={stage}
-      aria-label="Canvas"
-      className={`stage${away ? " away" : ""}`}
-      inert={away}
-      onDragOver={(e) => e.dataTransfer.types.includes(DRAGGED) && e.preventDefault()}
-      onDrop={drop}
-    >
+    <main ref={stage} aria-label="Canvas" className="stage" onDragOver={(e) => e.dataTransfer.types.includes(DRAGGED) && e.preventDefault()} onDrop={drop}>
       <ReactFlow<Any>
         nodes={nodes}
         edges={[]}
@@ -113,6 +112,7 @@ export function Stage({ onMoved, away }: { onMoved: () => void; away: boolean })
         onNodeClick={(_, node) => {
           if (node.type === "heading") set({ selected: node.data.heading.ids.filter((id) => nodes.some((n) => n.id === id)) });
         }}
+        onNodeDoubleClick={(_, node) => node.type === "scene" && goToScene(node.id)}
         onNodeDragStart={pick}
         onNodeDragStop={dragEnds}
         onSelectionDragStart={dragStarts}
@@ -136,6 +136,7 @@ export function Stage({ onMoved, away }: { onMoved: () => void; away: boolean })
         <Dots />
         <Zoom />
         <Bar />
+        <Player />
       </ReactFlow>
       {ready && !nodes.length && <p className="nothing">Click an asset in the sidebar, or drag it here.</p>}
       <Tools />
@@ -177,6 +178,7 @@ function Bar() {
   const picked = entries.filter((e) => selected.includes(e.id));
   const moving = picked.filter(moves).map((e) => e.id);
   const open = moving.length > 0 && moving.every((id) => sheet[id]);
+  const scene = useChosen();
   const draft = picked.length === 1 && picked[0].item.draft ? picked[0] : null;
   return (
     <NodeToolbar
@@ -194,6 +196,7 @@ function Bar() {
           Accept
         </button>
       )}
+      {scene && <SceneActions id={scene} />}
       {moving.length > 0 && (
         <button type="button" className="do" aria-pressed={open} onClick={() => sheets(moving, !open)}>
           <Line name="sheet" size={18} />
@@ -204,5 +207,29 @@ function Bar() {
         Take off
       </button>
     </NodeToolbar>
+  );
+}
+
+function SceneActions({ id }: { id: string }) {
+  const over = useCanvas((s) => overOf(s, id));
+  const moved = Object.keys(placesOf(over)).length;
+  return (
+    <>
+      {moved > 0 && (
+        <button type="button" className="do yes" title="Write where they stand in the scene's file" onClick={() => void savePlaces(id)}>
+          <Line name="check" size={17} />
+          Save {moved > 1 ? `${moved} places` : "place"}
+        </button>
+      )}
+      {Object.keys(over).length > 0 && (
+        <button type="button" className="do" title="Everything as the scene's file says" onClick={() => forget(id)}>
+          Put back
+        </button>
+      )}
+      <button type="button" className="do" title="Have it fill the view (double-click it)" onClick={() => goToScene(SCENE + id)}>
+        <Line name="search" size={16} />
+        Zoom to it
+      </button>
+    </>
   );
 }

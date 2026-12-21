@@ -57,8 +57,9 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 
 The page is in `canvas/`, at the top of the repository: React, TypeScript and React Flow (`@xyflow/react`), which does the panning, dragging and
 selecting. `layout.ts` is where everything goes, with no React in it, and `store.ts` is all that's known and all that can be done.
-A scene has `scene.ts` for that, `player.ts` for what's shown at a moment, with no React in it, and `SceneView.tsx` and `ScenePanel.tsx`. The page knows the
-types of assets, and the collections, groups and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
+A scene is a thing on the canvas like the others, with the same selection, zoom, details and Undo, so it gets no page or panel of its own.
+It has `scene.ts` for playing and trying things in it, `player.ts` for what's shown at a moment, with no React in it, `pictures.ts` to draw that,
+and `SceneThing.tsx`, `Player.tsx` and `SceneDetails.tsx`. The page knows the types of assets, and the collections, groups and objects a game has, and nothing about what any of them is. What `game.py` sends is in `types.ts`,
 so change those together. What's built is committed, since installing assetcraft builds nothing.
 
 `kit/assetcraft-recommend` has no code. It says what to make, and the other skills
@@ -125,6 +126,9 @@ npm run lint && npm run format:check && npm test
 npm run build                    # into assetcraft/canvas/app/, to commit with the change. CI checks that it's up to date
 npm run dev                      # while working on it, with `assetcraft canvas --no-open` running in a game
 ```
+
+Never open the page in a browser on your own, with Playwright or anything else, unless the user asks for it. They look at it
+themselves, and send a screenshot when something's off. Say what to look at, and what you haven't seen working.
 
 A change comes with a test, in the smallest of these that can show it:
 

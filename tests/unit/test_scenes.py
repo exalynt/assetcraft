@@ -51,8 +51,8 @@ STOCK = [
 
 def scene(script=None, objects=(TOAD, FROG), **more):
     data = {"assetcraft": "scene", "id": "pond", "size": [200, 100], "objects": list(objects), **({"script": script} if script else {})}
-    mode, over = more.pop("mode", "newest"), more.pop("over", None)
-    return played(Path("/not/here"), Doc(Path("pond.md"), "scene", data | more), STOCK, mode, over)
+    mode, over, stock = more.pop("mode", "newest"), more.pop("over", None), more.pop("stock", STOCK)
+    return played(Path("/not/here"), Doc(Path("pond.md"), "scene", data | more), stock, mode, over)
 
 
 def starts(played, who=None):
@@ -214,6 +214,15 @@ def test_what_is_not_accepted_is_an_outline_that_takes_as_long():
     [hop] = tracks(found, "hop")
     assert hop["todo"] == "hop" and "file" not in hop and found["script"]["length"] == 400
     assert "object:toad#hop isn't accepted yet" in found["notes"]
+
+
+def test_what_is_not_made_yet_is_no_mistake_and_its_cues_come_halfway():
+    unmade = [{**asset("toad", name), "items": []} for name in ("punch", "nose")]
+    script = [{"toad": {"play": "punch"}, "frog": {"play": "hop", "after": "toad.hit"},
+               "add": {"shows": "object:toad#splash", "follows": "toad.nose", "after": "toad.hit"}}, {"wait": 100}]
+    found = scene(script, stock=STOCK + unmade)
+    assert not found["wrong"] and starts(found, "frog") == [("idle", 0), ("hop", 300), ("idle", 700)] and found["script"]["steps"] == [0, 700]
+    assert any("toad#punch isn't made yet" in note for note in found["notes"]) and any("toad#nose isn't made yet" in note for note in found["notes"])
 
 
 def test_something_can_be_tried_in_place_of_what_is_written():

@@ -1,7 +1,10 @@
 import { KINDS, Line } from "./kinds.tsx";
+import { isEntry, isScene, nameOf } from "./layout.ts";
+import { useChosen } from "./scene.ts";
+import { SceneDetails } from "./SceneDetails.tsx";
 import { set, useCanvas } from "./store.ts";
 import { Thumb } from "./Sidebar.tsx";
-import type { Entry } from "./types.ts";
+import type { Entry, Thing } from "./types.ts";
 
 const time = (s: number) => (s >= 10 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : `${s} s`);
 
@@ -11,18 +14,20 @@ function sizeOf({ item }: Entry) {
   return `${p.w}×${p.h}${p.steps.length ? `, ${p.steps.length} frames` : ""}`;
 }
 
-/* What's selected: one thing in full, or the colors that a few of them have. */
+/* What's selected: one thing in full, what a scene is made of, or the colors that a few of them have. */
 export function Details() {
   const selected = useCanvas((s) => s.selected);
-  const entries = useCanvas((s) => s.entries);
-  const picked = entries.filter((e) => selected.includes(e.id));
+  const all = useCanvas((s) => s.things);
+  const scene = useChosen();
+  const picked = all.filter((e) => selected.includes(e.id));
+  const [one] = picked;
   if (!picked.length) return null;
   return (
-    <section aria-label="Selected" className="details">
+    <section aria-label="Selected" className={`details${scene ? " inside" : ""}`}>
       <button type="button" className="tool round shut" aria-label="Clear the selection" onClick={() => set({ selected: [] })}>
         <Line name="close" size={18} />
       </button>
-      {picked.length === 1 ? <One entry={picked[0]} /> : <Few picked={picked} />}
+      {picked.length > 1 ? <Few picked={picked} /> : isScene(one) ? <SceneDetails key={one.id} scene={one.scene} /> : <One entry={one} />}
     </section>
   );
 }
@@ -81,13 +86,13 @@ function One({ entry }: { entry: Entry }) {
   );
 }
 
-function Few({ picked }: { picked: Entry[] }) {
-  const drawn = picked.filter((e) => e.item.colors.length);
+function Few({ picked }: { picked: Thing[] }) {
+  const drawn = picked.filter(isEntry).filter((e) => e.item.colors.length);
   const shared = drawn.length > 1 ? drawn[0].item.colors.filter((c) => drawn.every((e) => e.item.colors.includes(c))).length : 0;
   return (
     <>
       <h2>{picked.length} selected</h2>
-      <p className="facts">{[...new Set(picked.map((e) => e.object.name))].join(", ")}</p>
+      <p className="facts">{[...new Set(picked.map((e) => (isScene(e) ? nameOf(e) : e.object.name)))].join(", ")}</p>
       {drawn.length <= 6 && drawn.map((e) => <Colors key={e.id} entry={e} name={e.item.name} />)}
       {drawn.length > 1 && <p>{shared ? `They share ${shared} color${shared > 1 ? "s" : ""}.` : "They share no colors."}</p>}
     </>
