@@ -58,6 +58,8 @@ def alone(root, state, stock, states, mode="newest", draws=True, over=None):
         states = states | {state.name: state}
     if state.wrong:
         return {"wrong": state.wrong, "notes": []}
+    if any((a["object"], a["name"]) == (state.object, state.id) for a in stock):
+        return {"wrong": [f"{state.ref} has the ID of one of its object's assets, so a scene couldn't tell them apart"], "notes": []}
     act = {"play": state.id, "stay": True}
     data = {"size": [1, 1], "objects": [{"shows": state.ref, "at": [0, 0]}], "script": [{state.object: act}, {"wait": PAUSE}]}
     play = Play(root, data, stock, states, mode, {}, draws)
@@ -324,7 +326,8 @@ class Play:
         def told(key, spec, shown, comes):
             return {"key": key, "shows": spec["shows"], "asset": shown.asset["id"], "sound": shown.sound, "comes": round(comes),
                     "ms": spec.get("ms", None if shown.goes_on else shown.length),
-                    **{k: spec[k] for k in ("after", "follows", "offset", "volume", "behind") if k in spec},
+                    **{k: spec[k] for k in ("after", "follows", "offset", "volume", "behind", "flip") if k in spec},
+                    **({"cut": True} if "ms" in spec else {}),
                     **({"file": shown.item["file"], "draft": shown.item["draft"]} if shown.item else {})}
         starts = [sum(ms for _, ms in lead.steps[:n]) for n in range(len(lead.steps))]
         timed = lead.timed or {}
@@ -581,7 +584,7 @@ class Play:
         return [[round(t), px + x, py + y] for t, px, py in [(start, *first[1:]), *later]]
 
     def worn(self, actor, shown, what, version, steps):
-        """An overlay's sheet for the animation that's shown, or None when it has none for it."""
+        """An overlay's sheet for the animation or the still picture that's shown, or None when it has none for it."""
         asset = self.stock.get(f"{actor.object}/{what}")
         if not asset:
             return self.fail(f"{actor.id} wears {what}, and there's no object:{actor.object}#{what}")
@@ -589,14 +592,12 @@ class Play:
             return self.fail(f"{actor.id} can't wear {what}, which isn't an overlay. `assetcraft overlay` makes one")
         if asset.get("points"):
             return self.fail(f"{actor.id} can't wear {what}, which is a spot without art. Something that's added can follow it: `follows: {actor.id}.{what}`")
-        if shown.asset["type"] != "animation" or shown.asset["kind"] == "overlay":
-            return self.note(f"{actor.id} wears {what}, which isn't on {shown.asset['name']}: an overlay is only for its animations")
         mine = shown.asset["object"] == actor.object  # a state can start with another object's animation
         items = [i for i in asset["items"] if mine and i.get("on") == shown.asset["name"] and "picture" in i]
         drafts = [i for i in items if i["draft"]]
         item = next((i for i in (drafts if self.mode == "newest" and drafts else items) if self.mode == "newest" or not i["draft"]), None)
         if not item or not shown.item:
-            return self.note(f"{self.name(asset)} isn't on {shown.asset['name']}, so it isn't shown while that plays")
+            return self.note(f"{self.name(asset)} isn't on {shown.asset['name']}, so it isn't shown with that")
         p = item["picture"]
         cells = [c for c, _ in steps]
         rows = -(-(max(cells, default=0) + 1) // p["cols"])
@@ -604,7 +605,7 @@ class Play:
             return self.fail(f"{actor.id} wears {what} {version}, and there are {p['rows'] // rows} versions of it")
         first = (version - 1) * rows * p["cols"]
         return {"object": actor.object, "asset": asset["id"], "file": item["file"], "stamp": item["stamp"], "w": p["w"], "h": p["h"], "cols": p["cols"],
-                "steps": [[c + first, ms] for c, ms in steps]}
+                "steps": [[c + first, ms] for c, ms in steps or [[0, 1000]]]}
 
     def effects(self, shown):
         """Those that are on the animation itself."""
@@ -683,6 +684,8 @@ class Play:
             return []
         self.followed.add(asset["id"])
         found = ((points.get("draft") if self.mode == "newest" else None) or points.get("published") or {}).get(body.asset["name"])
+        if found and body.item and not body.steps:  # a still picture
+            return [(start, found[0]["x"], found[0]["y"])]
         if not found or not body.steps:
             self.note(f"where {actor.id}.{spot} is during {body.asset['name']} isn't known, so nothing is shown there then")
             return []

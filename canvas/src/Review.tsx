@@ -79,7 +79,7 @@ export function Review({ of }: { of: Of }) {
         <form onSubmit={(e) => void publish(e)}>
           <header>
             <h2 id="reviewing">Review {name}</h2>
-            <span className="soft">Compare what your game has now with what it will get</span>
+            <span className="soft">Compare what your project has now with what it will get</span>
             <button type="button" className="tool square" aria-label="Close" data-tip="Close" disabled={!!busy} onClick={close}>
               <Line name="close" />
             </button>
@@ -181,7 +181,7 @@ function Change({ row, chosen, choose, step }: { row: Row; step?: Steps[string] 
           <small className={open ? "warn" : ""}>{about}</small>
         </span>
       </label>
-      {had ? <Side entry={had} beside={versions[0]} title="Published" /> : <div className="pane fresh">Not in your game yet</div>}
+      {had ? <Side entry={had} beside={versions[0]} title="Published" /> : <div className="pane fresh">Not in your project yet</div>}
       {versions.length > 1 ? (
         <div role="radiogroup" aria-label={`Version of ${asset.name}`} className="pane new versions-of">
           {versions.map((e) => (
@@ -293,7 +293,7 @@ function Published({ went: { rows, ticked, done }, more, again, close, change }:
   const later = rows.filter((r) => !ticked.includes(r)).map((r) => r.asset.name);
   const goes = (r: Row) => {
     const { to } = said.get(r.asset.id)!;
-    return to.length ? to.join(", ") : r.had ? "Your game doesn't have this one yet" : "Your game doesn't have it yet";
+    return to.length ? to.join(", ") : r.had ? "Your project doesn't have this one yet" : "Your project doesn't have it yet";
   };
   return (
     <div className="after">

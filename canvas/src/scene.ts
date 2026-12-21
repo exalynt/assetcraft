@@ -9,7 +9,7 @@ import { canPlay, idAt, isState, laid, type Layout } from "./layout.ts";
 import { aloneOf, cellsAt, covers, onward, type Cell } from "./player.ts";
 import { hush, ready, soundFrom } from "./sounds.ts";
 import { backFrom, differs, forDoc, placesIn, without, withTried, type Over } from "./saving.ts";
-import { goToScene, keep, keepOnce, notKept, refreshed, stepBack, tryIn, useCanvas } from "./store.ts";
+import { goToScene, keep, keepOnce, notKept, putBack, refreshed, stepBack, tryIn, useCanvas, willBe } from "./store.ts";
 import type { Entry, Placed, Played, Ref, Track, Tried } from "./types.ts";
 
 /* Someone can be in the scene twice, so they go by their key. Something that only comes on has no key. `piece` is the key of one of a state's pieces. */
@@ -36,10 +36,14 @@ type State = {
   shift: { id: string; key: string; x: number; y: number } | null;
   /* The layer that's pointed at in their list. */
   pointed: string | null;
+  /* What the panel beside the picture is for in the editor, when it isn't for what's picked: all of the object or the scene, what to add, or another cue. */
+  panel: "whole" | "add" | "cue" | null;
+  /* Whether something is still being written in the docs. */
+  busy: boolean;
 };
 
-const still = { picked: null, t: null, playing: false, starting: false, again: false, wrong: "", shift: null, pointed: null };
-export const useScene = create<State>(() => ({ id: null, path: null, heard: true, tried: {}, ...still }));
+const still = { picked: null, t: null, playing: false, starting: false, again: false, wrong: "", shift: null, pointed: null, panel: null };
+export const useScene = create<State>(() => ({ id: null, path: null, heard: true, tried: {}, busy: false, ...still }));
 const set = useScene.setState;
 const now = useScene.getState;
 
@@ -86,16 +90,16 @@ export function cellsNow(id: string): Cell[] {
 
 /* An asset's object in the scene, or else what only comes on. */
 export function pick(track: Track | Placed | null) {
-  if (!track) return set({ picked: null });
-  if ("key" in track) return set({ picked: { key: track.key, object: track.object, asset: track.shows } });
-  set({ picked: { key: track.owner, object: track.object, asset: track.asset, piece: track.piece } });
+  if (!track) return set({ picked: null, panel: null });
+  if ("key" in track) return set({ picked: { key: track.key, object: track.object, asset: track.shows }, panel: null });
+  set({ panel: null, picked: { key: track.owner, object: track.object, asset: track.asset, piece: track.piece } });
 }
 
 /* One of the assets that a state is put together from. */
 export const pickAsset = (object: string, asset: string) => set({ picked: { key: object, object, asset } });
 
-/* Have this one in the editor, at this moment. */
-export function have(id: string, t: number | null, again = false) {
+/* Have this one in the editor, at this moment. There's none when the object that's open has nothing yet. */
+export function have(id: string | null, t: number | null, again = false) {
   hush();
   set({ ...still, id, path: null, t, again });
 }
@@ -268,20 +272,45 @@ export function nudge({ key, shiftKey }: { key: string; shiftKey: boolean }): bo
 }
 
 export function undo() {
-  for (const id of stepBack()) save(id);
+  const { put, edit } = stepBack();
+  for (const id of put) save(id);
+  if (!edit) return;
+  if (edit.renamed) willBe(edit.renamed[1], edit.renamed[0]);
+  void inTurn(async () => {
+    const said = await api.undo(edit.undo).catch(() => NO_ANSWER);
+    if (!said.ok) return set({ wrong: said.said });
+    await refreshed().catch(() => {});
+    if (edit.took) putBack(edit.took);
+    const { editing, things } = useCanvas.getState();
+    if (!editing?.object || (editing.shows === edit.shows && now().id === edit.shows)) return;
+    useCanvas.setState({ editing: { ...editing, shows: edit.shows } });
+    if (things.some((e) => e.id === edit.shows)) have(edit.shows!, 0, true);
+  });
 }
 
 // ---------------------------------------------------------------- writing it in the docs
 
 const waiting = new Map<string, number>();
 /* One after the other, since two states can be in the same file. */
-let writing = Promise.resolve();
+let writing: Promise<unknown> = Promise.resolve();
+let left = 0;
+
+/* Do this once all that was changed before it is written. */
+export function inTurn<T>(does: () => Promise<T>): Promise<T> {
+  saveNow();
+  left++;
+  set({ busy: true });
+  const mine = writing.then(does).finally(() => set({ busy: --left > 0 || waiting.size > 0 }));
+  writing = mine.catch(() => {});
+  return mine;
+}
 
 function save(id: string, after = 0) {
   clearTimeout(waiting.get(id));
   waiting.delete(id);
+  set({ busy: true });
   if (after) waiting.set(id, window.setTimeout(save, after, id));
-  else writing = writing.then(() => write(id));
+  else void inTurn(() => write(id));
 }
 const saveNow = () => [...waiting.keys()].forEach((id) => save(id));
 

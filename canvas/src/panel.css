@@ -1,0 +1,438 @@
+/* What's at the right of the editor, for all that can be changed of what's picked, and the fields that it shares with the dialogs. */
+textarea {
+  font: inherit;
+  color: inherit;
+}
+textarea:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 1px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field > span:first-child {
+  color: var(--soft);
+  font-weight: 600;
+}
+.field small[role="alert"] {
+  color: #ffc48a;
+}
+.field > :is(input, textarea),
+.assets > input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #2f4360;
+  border-radius: 7px;
+  background: #0c1626;
+}
+.field > :is(input, textarea)[aria-invalid="true"] {
+  border-color: #ffc48a;
+}
+.field > textarea {
+  height: 78px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+.do.link {
+  padding: 0 8px;
+  color: var(--link);
+}
+.do.raised {
+  background: #1a2b45;
+}
+.do.raised:hover:not(:disabled) {
+  background: #22365a;
+}
+.do.harms,
+.do.harms .icon {
+  color: #ffb3b9;
+}
+.leaf .tool.harms {
+  width: 28px;
+  height: 28px;
+  color: #ffb3b9;
+}
+.leaf .tool.harms:hover {
+  background: #1a2b45;
+}
+.do:disabled {
+  opacity: 0.5;
+}
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+/* A few ways that something can be, one beside the other, or in a list. */
+.ways-of {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ways-of.down {
+  flex-direction: column;
+}
+.ways-of .do[aria-pressed="true"] {
+  background: #22406f;
+}
+
+.panel {
+  flex: none;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  border-left: 1px solid var(--edge);
+  background: var(--raised);
+}
+.editor .panel header {
+  height: auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3px 8px;
+  padding: 14px 18px;
+}
+.editor .panel h2 {
+  min-width: 0;
+  padding: 0;
+  font-size: 17px;
+}
+.panel header > :is(p, .where) {
+  grid-column: 1 / -1;
+}
+.where {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border: 2px solid var(--blue);
+  border-radius: 9px;
+  background: #0c1626;
+}
+.panel small,
+dialog small {
+  font-size: 13px;
+}
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 14px 18px;
+}
+.parts section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.parts section > :is(.ways-of, .assets, .swap, .inline) {
+  width: 100%;
+}
+.panel > form {
+  gap: 0;
+}
+.panel :is(.where, .use) small,
+.use small {
+  margin: 0;
+}
+.panel h3 {
+  margin: 0;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.parts > .harms {
+  align-self: flex-start;
+}
+.parts > .harms,
+.parts section > .link,
+.acts {
+  margin-left: -11px;
+}
+.acts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.inline > .link {
+  margin-left: auto;
+}
+.panel .num:has([type="range"]) {
+  width: 100%;
+}
+.panel .num [type="range"] {
+  flex: 1;
+}
+.swap {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border: 1px solid #34486a;
+  border-radius: 8px;
+  background: #0c1626;
+  font-weight: 600;
+  text-align: left;
+}
+.swap .name {
+  flex: 1;
+}
+.swap:hover {
+  background: #14233a;
+}
+
+/* ---- assets to pick from */
+.assets h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 8px 4px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.assets .row {
+  width: 100%;
+  height: 50px;
+}
+.assets .row[aria-pressed="true"] {
+  background: #22406f;
+}
+.assets .row > .icon {
+  color: var(--link);
+}
+.assets .pic {
+  flex: none;
+  width: 42px;
+}
+.assets .row small {
+  display: block;
+  margin: 0;
+  font-weight: 400;
+}
+/* Only the list goes by, so what to look for stays over it. */
+.assets {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.assets > input {
+  flex: none;
+}
+.assets > .found {
+  min-height: 0;
+  margin-top: 6px;
+  overflow-y: auto;
+}
+.panel:has(> .assets) {
+  overflow: hidden;
+}
+.panel > .assets {
+  flex: 1;
+  padding: 12px 10px 0;
+}
+.parts .assets > .found {
+  max-height: 270px;
+}
+/* As high with little in it, so that the dialog stays as it is while looking for something. */
+dialog form .assets > .found {
+  height: 270px;
+}
+:is(.parts, dialog form) .assets {
+  padding: 6px;
+  border: 1px solid #34486a;
+  border-radius: 9px;
+  background: #0c1626;
+}
+.panel footer {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border-top: 1px solid var(--edge);
+  background: var(--raised);
+}
+
+/* ---- what an object has, and nothing yet */
+.over-list {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.shelf > .soft {
+  margin: 8px 10px 0;
+  font-size: 13px;
+}
+.moved {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.moved .row {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+}
+.moved.moving {
+  z-index: 1;
+  background: #1a2a41;
+  border-radius: 8px;
+}
+.grip {
+  flex: none;
+  width: 20px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+  cursor: grab;
+  touch-action: none;
+}
+.grip .icon {
+  stroke-width: 2.6;
+}
+.empty {
+  margin: auto;
+  max-width: 440px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.empty > p:first-child {
+  font-size: 17px;
+  font-weight: 700;
+}
+.empty > div {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---- on the lines */
+.ends {
+  position: absolute;
+  top: 6px;
+  bottom: 10px;
+  z-index: 1;
+  margin-left: 14px;
+  border-left: 2px dashed var(--blue);
+  pointer-events: none;
+}
+.ends-at {
+  top: 3px;
+  color: #a9c6fb;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.who > .do.link {
+  height: 26px;
+  margin-left: -8px;
+  font-size: 13px;
+}
+.flag {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.end-of {
+  top: 3px;
+  z-index: 1;
+  width: 10px;
+  height: 32px;
+  border-radius: 3px;
+  background: var(--link);
+  cursor: col-resize;
+  touch-action: none;
+}
+.add-to {
+  position: sticky;
+  left: 4px;
+  margin: 10px 0 0 4px;
+}
+
+/* ---- the dialogs that start something */
+dialog.wide {
+  width: min(540px, calc(100vw - 32px));
+}
+dialog form > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.leads {
+  max-height: 320px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+}
+.leads button {
+  min-width: 0;
+  padding: 6px 4px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  background: var(--back);
+}
+.leads button:hover {
+  background: #14233a;
+}
+.leads button[aria-pressed="true"] {
+  border-color: var(--blue);
+}
+.leads .pic {
+  width: 76px;
+  height: 76px;
+}
+.leads .kind {
+  max-width: 100%;
+}
+.use {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #0c1626;
+}
+.use > span:nth-child(2) {
+  flex: 1;
+}
+
+/* ---- the project's name in the sidebar, with what starts something */
+.project {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 12px;
+}
+.project h1 {
+  flex: 1 1 0;
+  min-width: 0;
+}

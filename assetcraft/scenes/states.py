@@ -13,7 +13,8 @@ from .script import ASSET, KINDS, named, objects_shown, settings
 STATE = {"id", "description", "pieces"}
 LEADS = {"shows", "size"}
 PIECE = {"shows", "at", "follows", "offset", "behind", "after", "ms", "flip", "volume", "size"}
-TUNED = ("at", "offset", "after", "volume", "behind", "cues")  # what can be changed of a piece without rewriting its state. The cues are its asset's
+# What can be changed of a piece without rewriting its state. The cues are its asset's.
+TUNED = ("at", "follows", "offset", "after", "ms", "volume", "flip", "behind", "cues")
 OWN = {**KINDS,  # those that say something else here than in a scene
        "follows": (lambda v: isinstance(v, str) and ID.fullmatch(v), "is a spot on the first piece, such as belly"),
        "offset": (KINDS["at"][0], "is how far to the right of that spot and how far down, such as [4, -2]"),

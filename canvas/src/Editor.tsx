@@ -1,13 +1,18 @@
 /* The editor, over all of the canvas, for a scene or for an object. What's changed in it is written by itself, and Undo writes what was there before. */
 import { useEffect, useRef, type KeyboardEvent, type SyntheticEvent } from "react";
 import { close, editScene } from "./editor.ts";
+import { deleteIt } from "./edits.ts";
 import { Icon, Line } from "./kinds.tsx";
 import { isState } from "./layout.ts";
 import { ObjectEditor } from "./ObjectEditor.tsx";
 import { ReviewButton } from "./ReviewButton.tsx";
+import { UndoButton } from "./Player.tsx";
 import { pause, pick, play, useScene } from "./scene.ts";
 import { SceneEditor } from "./SceneEditor.tsx";
 import { useCanvas, type Editing } from "./store.ts";
+
+/* What there is to say of all of the object, in place of what's picked in it. */
+const toWhole = () => useScene.setState((s) => ({ picked: null, panel: s.panel === "whole" ? null : "whole" }));
 
 export function Editor() {
   const editing = useCanvas((s) => s.editing);
@@ -18,7 +23,10 @@ function Open({ scene: id, object, shows, from }: Editing) {
   const dialog = useRef<HTMLDialogElement>(null);
   const scene = useCanvas((s) => s.scenes.find((one) => one.id === id)?.scene);
   const whole = useCanvas((s) => s.game!.objects.find((o) => o.id === object));
+  const thing = useCanvas((s) => s.things.find((one) => one.id === (object ? `object:${object}` : id)));
   const wrong = useScene((s) => s.wrong);
+  const panel = useScene((s) => s.panel);
+  const busy = useScene((s) => s.busy);
   useEffect(() => dialog.current?.showModal(), []);
   // It was deleted since, or it has another ID now.
   const gone = object ? !whole : !scene;
@@ -28,15 +36,16 @@ function Open({ scene: id, object, shows, from }: Editing) {
   if (gone) return null;
 
   const key = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || (e.target as HTMLElement).closest("button, input, select")) return;
+    if (e.defaultPrevented || (e.target as HTMLElement).closest("button, input, select, textarea")) return;
     if (e.key !== " ") return;
     e.preventDefault();
     if (useScene.getState().playing) pause();
     else void play();
   };
-  /* Escape lets go of what's picked first. */
+  /* Escape lets go of what's picked first, or of what the panel is for. */
   const cancel = (e: SyntheticEvent) => {
-    if (!useScene.getState().picked) return;
+    const { picked, panel } = useScene.getState();
+    if (!picked && !panel) return;
     e.preventDefault();
     pick(null);
   };
@@ -54,10 +63,32 @@ function Open({ scene: id, object, shows, from }: Editing) {
             </>
           )}
           <h2 id="editing">
-            <Icon of={whole ? "object" : "scene"} size={21} />
-            {whole?.name ?? scene!.name}
+            {whole ? (
+              <button type="button" className="tool" aria-pressed={panel === "whole"} data-tip="Its name, what it is, and more" onClick={toWhole}>
+                <Icon of="object" size={21} />
+                {whole.name}
+              </button>
+            ) : (
+              <>
+                <Icon of="scene" size={21} />
+                {scene!.name}
+              </>
+            )}
           </h2>
           <span className="end">
+            {thing && (
+              <button
+                type="button"
+                className="do harms"
+                data-tip={`Delete ${whole ? whole.name : scene!.name} from the project`}
+                onClick={() => deleteIt(thing)}
+              >
+                <Line name="trash" size={17} />
+                Delete {whole ? "object" : "scene"}
+              </button>
+            )}
+            <UndoButton />
+            <span className="soft">{busy ? "Saving…" : "Saved"}</span>
             <ReviewButton object={object} scene={object ? null : id} />
             <button type="button" className="tool square" aria-label="Back to the canvas" data-tip="Back to the canvas" onClick={close}>
               <Line name="close" />
@@ -69,7 +100,7 @@ function Open({ scene: id, object, shows, from }: Editing) {
             {wrong}
           </p>
         )}
-        {whole && shows ? <ObjectEditor object={whole.id} shows={shows} /> : scene && !isState(scene) && <SceneEditor scene={scene} />}
+        {whole ? <ObjectEditor object={whole} shows={shows} /> : scene && !isState(scene) && <SceneEditor scene={scene} />}
       </section>
     </dialog>
   );

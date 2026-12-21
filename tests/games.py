@@ -118,6 +118,12 @@ class Game:
         """What `list` says of each asset."""
         return {a["name"]: a["status"] for o in json.loads(self.run("list --json"))["objects"] for a in o["assets"]}
 
+    def moment(self, scene, at=0):
+        """The colors of a scene at one moment, as its preview draws it."""
+        folder = self.root / "look"
+        self.run(f"scene preview {scene} --at {at} -o {folder}")
+        return pixels(folder / f"{self.root.name}-{scene}-moments.png")[14:]  # under the time
+
     # ---- what a GPU would have made
 
     def made(self, object, name, data, **entry):

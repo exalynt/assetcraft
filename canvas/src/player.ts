@@ -166,3 +166,5 @@ export function aloneOf(entry: Entry): Played {
 }
 
 export const clock = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+/* The same in the editor, where a frame can be shorter than a tenth of a second. */
+export const exactly = (ms: number) => `${(ms / 1000).toFixed(2)} s`;

@@ -12,7 +12,7 @@ from pathlib import Path
 import yaml
 from PIL import Image
 
-from ..animation import overlay, sequence
+from ..animation import overlays, sequence
 from ..animation import takes as clips
 from ..animation.export import game_sheet
 from ..animation.takes import same_take, save_animation, sprite_of
@@ -44,17 +44,16 @@ def stage(root, item, name, a, here, large, made, before):
     if item.kind == "overlay":
         work = kept_here("overlays", root) / item.object / item.what
         o = json.loads((work / "settings.json").read_text())
-        moves = overlay.moves_of(item.object)
-        if not (work / "made.json").is_file() or json.loads((work / "made.json").read_text()) != overlay.looks(moves):
-            sys.exit(f"{item} was made before its animations last changed. Run `assetcraft overlay {item.object}`, and look at it again.")
+        on = overlays.made_for(item.object, o)
+        if not (work / "made.json").is_file() or json.loads((work / "made.json").read_text()) != on:
+            sys.exit(f"{item} was made before {o.get('on') or 'its animations'} last changed. Run `assetcraft overlay {item.object}`, and look at it again.")
         here.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(work / "made.json", here / "made.json")
         for n, _ in enumerate(o["art"]):
             shutil.copyfile(work / f"art-{n}.png", here / f"art-{n}.png")
         (here / "settings.json").write_text(json.dumps({**o, "art": [f"art-{n}.png" for n, _ in enumerate(o["art"])]}, indent=1) + "\n")
-        moves = [move.split("/")[1] for move, *_ in moves]
         out = ({f"{name}.json": folder / f"{item.object}-{name}.json"} if o["kind"] == "point" else
-               {f"{m}-{name}.webp": folder / f"{m}-{name}-sheet.webp" for m in moves})
+               {f"{m}-{name}.webp": folder / f"{m}-{name}-sheet.webp" for m in on})
         for path in out.values():
             if not path.exists():
                 sys.exit(f"{path.name} isn't there. Run `assetcraft overlay {item.object}`, and look at it again.")
@@ -101,7 +100,7 @@ def stage(root, item, name, a, here, large, made, before):
     if item.kind in SOUNDS:
         if any(s.get("profile") for s in steps):
             print("note: its saved voice is only on this computer, in", HOME / "voices")
-    elif (suffix := picture_suffix(a.to, before, suffix)) != item.path.suffix:
+    elif (suffix := picture_suffix(a.to, before, item.path.name)) != item.path.suffix:
         finished = made / f"{name}{suffix}"
         Image.open(item.path).save(finished, **({"lossless": True, "method": 6, "exact": True} if suffix == ".webp" else {}))
     return {"file": item.path.name, "recipe": steps, "files": keeper.files}, {f"{name}{suffix}": finished}
@@ -203,6 +202,8 @@ def publish(root, a):
     going = [p for p in going if p.suffix != ".js" or any(digest(p) == digest(q) for q in place.rglob("*.js"))]
     gone, stay, room = remove(root, going)
     list_in_doc(root, item.object, name, kind)
+    if item.kind == "picture" and (old := overlays.on_another(item.object, name)):
+        print(f"for {name} as it was before: {', '.join(old)}. Run `assetcraft overlay {item.object}`, and publish what it makes")
     print(f"cleared away: {show(root, gone)}, {room}")
     print("to share it: commit .assetcraft/" + (", with what's in the project," if to else "") + " and push")
     if stay:

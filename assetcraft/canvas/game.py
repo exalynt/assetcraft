@@ -16,7 +16,7 @@ from ..scenes.script import objects_in
 from ..scenes.states import all_states, states_of
 from ..scenes.timeline import MODES, alone, played
 from ..shared.docs import HEX
-from ..shared.files import drafts_in, sources_in
+from ..shared.files import drafts_in, kept_here, sources_in
 from .shown import animation_facts, cues_of, guessed, numbers_of, shown, take_of, worn_facts
 
 BY_NAME = ("animation", "overlay", "sequence")  # these are published by their name, and the others by the version's file
@@ -45,6 +45,20 @@ def moves_facts(root, object):
     return {move: animation_facts(folder) for move, folder in found.items()}
 
 
+def worn_on(folder, asset, path, moves):
+    """What an overlay's file is on, and what plays it: the animation, or its own sheet when it's on a still picture. `folder` has its settings."""
+    on, said = path.stem.removesuffix(f"-{asset.id}"), still_under(folder)
+    move = moves.get(on)
+    return on, said.get("sheet") if said else move and (lambda w, h: worn_facts(move, w))
+
+
+def still_under(folder):
+    """The settings of an overlay that's on a still picture."""
+    path = folder / "settings.json"
+    said = json.loads(path.read_text()) if path.is_file() else {}
+    return said if said.get("on") else None
+
+
 def drafts_of(root, asset, log_of, moves):
     """Each version there is to choose from: its name, the file that's shown, what plays it, and the animation that an overlay's is for."""
     for path in versions(root, asset):
@@ -54,8 +68,7 @@ def drafts_of(root, asset, log_of, moves):
             take = take_of(root, asset.name)
             facts = take and animation_facts(take)
         elif asset.kind == "overlay":
-            move = moves.get(on := path.stem.removesuffix(f"-{asset.id}"))
-            facts = move and (lambda w, h, move=move: worn_facts(move, w))
+            on, facts = worn_on(kept_here("overlays", root) / asset.object / asset.id, asset, path, moves)
         else:
             facts = entry.get("sheet")
         if asset.kind in (*BY_NAME, "effect") and sheet.is_file():
@@ -72,17 +85,18 @@ def published_of(root, asset, moves):
         if asset.kind == "animation":
             facts = animation_facts(home_of(root, asset.object, asset.kind, asset.id))
         elif asset.kind == "overlay":
-            move = moves.get(on := path.stem.removesuffix(f"-{asset.id}"))
-            facts = move and (lambda w, h, move=move: worn_facts(move, w))
+            on, facts = worn_on(home_of(root, asset.object, asset.kind, asset.id), asset, path, moves)
         elif asset.kind == "effect" and not facts:
             facts = lambda w, h: guessed(w, h, step.get("fps"))  # noqa: E731
         yield path, facts, on
 
 
-def place_for(docs, asset):
+def place_for(root, docs, asset):
     """Where the project's copy of it goes once it's published, but for its ending. None when nothing says where."""
     pattern, _ = pattern_of(docs, {"name": asset.name, **(asset.published or {})})
-    move = "<animation>"  # an overlay has a file for each that it's on
+    folders = (kept_here("overlays", root) / asset.object / asset.id, home_of(root, asset.object, "overlay", asset.id))
+    still = next((s for f in folders if (s := still_under(f))), None) if asset.kind == "overlay" else None
+    move = still["on"] if still else "<animation>"  # an overlay has a file for each of those
     return pattern and pattern.replace("{object}", asset.object).replace("{asset}", f"{move}-{asset.id}" if asset.kind == "overlay" else asset.id) \
         .replace("{move}", move)
 
@@ -118,8 +132,9 @@ def asset_of(root, docs, asset, log_of, moves, palette):
     cues = (asset.entry or {}).get("cues")
     return {"id": key, "object": asset.object, "name": asset.id, "type": asset.type, "kind": asset.kind, "status": asset.status, "listed": bool(asset.entry),
             "hasDrafts": bool(asset.drafts), "cues": sorted(map(str, cues)) if isinstance(cues, dict) else [],
+            "moments": cues if isinstance(cues, dict) else {},
             "description": str((asset.entry or {}).get("description") or ""), "items": items,
-            **related(root, asset, log_of), "to": place_for(docs, asset)}
+            **related(root, asset, log_of), "to": place_for(root, docs, asset)}
 
 
 def related(root, asset, log_of):
@@ -190,6 +205,7 @@ def game_of(root):
            "objects": [], "assets": [], "wrong": len(docs.wrong)}
     for o in objects:
         out["objects"].append({"id": o.id, "name": o.doc.name if o.doc else o.id.replace("-", " ").capitalize(),
+                               "description": str(o.doc.data.get("description") or "") if o.doc else "", "doc": bool(o.doc),
                                "collections": [c.id for c in docs.collections_of(o.doc)], "palette": palette_of(root, docs.over(o.doc))})
     out["assets"] = assets_in(root, objects, docs)
     states, said = all_states(docs), {o["id"]: o for o in out["objects"]}

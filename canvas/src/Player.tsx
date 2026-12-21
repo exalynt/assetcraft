@@ -132,7 +132,7 @@ export function FrameButtons({ go, one, children }: { go: (t: number, by: 1 | -1
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const { asking } = useCanvas.getState();
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || asking || (e.target as Element).closest("input, select")) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || asking || (e.target as Element).closest("input, select, textarea")) return;
       const by = { ",": -1, ".": 1, ArrowLeft: -1, ArrowRight: 1 }[e.key] as 1 | -1 | undefined;
       if (!nudge(e)) {
         if (!by) return;
@@ -177,13 +177,13 @@ export function HearButton() {
   );
 }
 
-/* At the end of what's under the picture in the editor, once something was changed there. */
+/* At the top of the editor, for what was changed in what's open there. */
 export function UndoButton() {
   const can = useCanvas((s) => nextUndo(s) >= 0);
-  if (!can) return null;
   return (
-    <button type="button" className="tool square undo" aria-label="Undo the last change" data-tip="Undo the last change (Ctrl+Z)" onClick={undo}>
-      <Line name="undo" size={19} />
+    <button type="button" className="tool" data-tip="Undo the last change (Ctrl+Z)" disabled={!can} onClick={undo}>
+      <Line name="undo" size={18} />
+      Undo
     </button>
   );
 }

@@ -22,13 +22,15 @@ OWN = {
     "scene": "look at a part of the project with its objects in it, and say where they stand",
     "backdrop": "make a background repeat sideways, and watch its layers go by",
     "ui": "a button's states, panels that stretch, and a shine, from one drawing",
+    "damage": "damage a still sprite in stages, and say where it broke",
+    "add": "take in a finished picture or sheet that was made somewhere else",
     "loop": "make music or ambience repeat without a gap",
     "level": "say how loud sounds are, or make a copy louder or quieter",
     "canvas": "see all of the project's assets beside each other, in the browser",
     "publish": "settle on a version of an asset, and clear the others away",
     "export": "copy what's published to where the project loads it",
     "clean": "throw drafts away, and clear what ComfyUI keeps",
-    "delete": "take an asset out of the project for good",
+    "delete": "take an asset, a state, a scene or a whole object out of the project for good",
 }
 
 

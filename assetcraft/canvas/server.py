@@ -16,7 +16,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from ..project.delete import plan, told
+from ..project.delete import plan, plan_whole, seen_in, told, told_whole
 from ..scenes.pictures import FILE, place_of
 from ..scenes.scene import the_scene, the_state
 from ..scenes.states import all_states
@@ -25,12 +25,14 @@ from ..shared.docs import read
 from ..shared.files import HOME, name_here, repo
 from .game import game_of, stamp_of
 from .review import copies, picked, publish
+from .undo import Undo
 
 APP = Path(__file__).resolve().with_name("app")
 PORT = 4747  # or the next that's free
 TRIES = 20
 LOOK = 1.0  # seconds between two looks at whether something changed
 MOST = 10_000_000  # bytes that the page can send
+REF = re.compile(r"scene:[a-z0-9-]+|object:[a-z0-9-]+(#[a-z0-9-]+)?")
 DRAWN = re.compile(re.escape(FILE) + r"[0-9a-f]{20}\.webp")  # what only a scene shows
 
 
@@ -39,6 +41,7 @@ class Canvas:
 
     def __init__(self, root):
         self.root, self.lock, self.stamp, self.game, self.files = root, threading.Lock(), None, None, set()
+        self.undo = Undo(root)
         self.layout = HOME / "canvas" / f"{name_here(root)}.json"
         if not self.layout.exists() and (before := self.layout.with_name(f"{root.name}.json")).is_file():  # from before 0.4.0
             shutil.copyfile(before, self.layout)
@@ -159,6 +162,12 @@ def handler(canvas, hosts):
                 return self.state(body)
             if self.path == "/api/publish":
                 return self.publish(body)
+            if self.path == "/api/edit":
+                return self.edit(body)
+            if self.path == "/api/undo":
+                return self.answer(canvas.undo.back(body.get("undo")))
+            if self.path in ("/api/would-delete", "/api/delete") and "what" in body:
+                return self.delete(body["what"])
             game, _ = canvas.now()
             asset = next((a for a in game["assets"] if a["id"] == body.get("asset")), None)
             if not asset:
@@ -192,6 +201,39 @@ def handler(canvas, hosts):
             if picked(game, picks) is None:
                 return self.refuse(404, "One of those isn't there anymore, so nothing was published.")
             self.tell(publish(canvas.run, canvas.root, game, picks))
+
+        def edit(self, body):
+            """Starts, changes, renames or takes out what's only written in the docs, which can all be undone."""
+            what, says, at = body.get("what"), body.get("says"), body.get("at")
+            if not isinstance(what, str) or not REF.fullmatch(what):
+                return self.refuse(400, "It needs what's changed.")
+            if body.get("do") in ("new", "change") and isinstance(says, dict) and (at is None or type(at) is int):
+                args = [body["do"], *(["--at", str(at)] if at else []), "--", what, json.dumps(says)]
+            elif body.get("do") == "rename" and isinstance(body.get("to"), str):
+                args = ["rename", "--", what, body["to"]]
+            elif body.get("do") == "delete" and (what.startswith("scene:") or "#" in what):  # an object has files, so that's asked first
+                args = ["delete", "--yes", "--", what]
+            else:
+                return self.refuse(400, "It needs what's changed in it.")
+            self.answer(canvas.undo.of(lambda: canvas.run(*args)))
+
+        def delete(self, what):
+            """Says what would go with an object, a state or a scene and what uses it, or deletes an object with all of its assets."""
+            docs, whole = read(canvas.root), isinstance(what, str) and REF.fullmatch(what)
+            if not whole:
+                return self.refuse(400, "It needs what's deleted.")
+            object, _, state = what.removeprefix("object:").partition("#")
+            scenes = list(seen_in(docs, object, state or None)) if what.startswith("object:") else []
+            if state:
+                return self.answer({"ok": True, "scenes": scenes, "uses": [], "goes": []}) if self.path == "/api/would-delete" else self.refuse(400, "")
+            if self.path == "/api/delete":
+                return self.answer(canvas.run("delete", "--yes", "--", what))
+            try:
+                found = plan_whole(canvas.root, what)
+            except SystemExit as e:
+                return self.answer({"ok": False, "said": str(e.code)})
+            self.answer({"ok": True, "scenes": scenes, "uses": [u for u in found["uses"] if not u.startswith("scene:")],
+                         "goes": list(told_whole(canvas.root, found)), "lost": found["lost"]})
 
         def state(self, body):
             """Plays a state with what's being tried in it, or writes that in its object's doc."""

@@ -32,7 +32,7 @@ assetcraft unload                                   # free the GPU now
 
 - Sprites: a square of 16, 24, 32, 48, 64, 96, 128, 192, 256, 384 or 512. `--size` puts the sprite in one, pixel for pixel, standing in the middle a sixteenth above the bottom, where every frame of its animations will stand.
 - Scenes: 320x180, 427x240 or 640x360, which `-w` makes from a picture of about 16:9, such as 1920x1088.
-- Buttons and panels are the exception. They stretch to any size: see `assetcraft-pixel-ui`.
+- Buttons and panels are the exception. They stretch to any size: see `assetcraft-pixel-ui`. A sheet of damage has frames of the size its sprite is.
 - One pixel size in a whole project: every sprite, background and effect is shown enlarged by the same whole number. Choose `--tall` from how tall the character is beside the others in the project, and then the frame that leaves room for its movements. Look at the sizes the project already uses first.
 - Never scale or turn a finished sprite, and never leave pixels half clear. For another size, run `pixelate` again on the big picture.
 
@@ -70,6 +70,24 @@ For a game or a page that scrolls, or a title screen that drifts: 3 or 4 layers,
 
 - Farther layers are paler, bluer and have less in them, so that what the player has to see stands out.
 - For movement in it, such as rain, fog or fireflies, there's `assetcraft effect list weather`.
+
+## Damage for something that stands still
+
+`assetcraft damage` breaks a finished sprite in nine stages, from whole to nearly gone. It's for a crate, a wall, a vehicle: whatever has no animations, or is only moved as a whole. It's drawn by code from the sprite's own pixels, so never ask the model for a broken version, which comes out as something else.
+
+```bash
+assetcraft damage .assetcraft/drafts/crate/crate.png --name crate/damaged                                       # damaged-s1-sheet.webp, and damaged-s1-stages.png
+assetcraft damage .assetcraft/drafts/crate/crate.png --name crate/damaged --seed 2                              # broken in other places
+assetcraft damage .assetcraft/drafts/iceberg/iceberg.png --name iceberg/damaged --glow "#ffffff,#7fd8ff" --cracks "#ffffff,#2f7fd0"
+assetcraft damage .assetcraft/drafts/pear/pear.png --name pear/damaged --marks --glow "#c89a5a,#7a4a22"         # it bruises, and keeps its shape
+```
+
+- **Choose how it breaks by what it's made of.** `--glow` is the two colors around each hole, the brighter first: orange, as of hot metal, unless you say so. `--cracks` is for what's hard and brittle, such as rock, ice or glass, with its two colors. `--marks` is for what's soft: dark marks with a dotted edge in the second glow color, and no holes.
+- **Look at `-stages.png` yourself**, with all the stages enlarged, and show the user that one. If a hole hides what makes it recognizable, such as a face, try another `--seed`.
+- **Publish the sheet**: `assetcraft publish .assetcraft/drafts/crate/damaged-s1-sheet.webp`. The sprite it's made from is kept with it. After changing the sprite, run it again with the same settings, which breaks it alike as long as its outline stays the same.
+- **In code**, `assetcraft show crate/damaged --json --published` has `sheet`, and `damage` with the rest. Frame n is for damage from `stages[n]` on, where 0 is whole and 1 is destroyed, so the `ms` in `sheet` only matter for watching it. Each of the `spots` breaks at `at`, and is at `x`,`y` in the frame, for the code to put something there, such as smoke, sparks or a leak. What that is, the project decides. `radius` is how big the holes are.
+- **Where the code puts something on it**, such as a wheel, a light or a flag, `assetcraft overlay crate/lamp --on damaged --point 40,12` says for every stage, and `--attach` puts art there: see `assetcraft-pixel-animation`.
+- A character with animations gets damage as an overlay instead: see `assetcraft-pixel-animation`.
 
 ## A character that will be animated
 

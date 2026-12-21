@@ -59,10 +59,15 @@ def versions(root, asset):
 def all_of(root):
     """The docs, and every object there is, with or without one."""
     docs = read(root)
+    return docs, objects_of(root, docs)
+
+
+def objects_of(root, docs):
+    """Every object that these docs or the files say there is."""
     folders = [d for place in (drafts_in(root), sources_in(root), kept_here("takes", root)) if place.is_dir() for d in place.iterdir() if d.is_dir()]
     ids = {d.id for d in docs.of("object")} | {d.name for d in folders}
     found = [Object(id, docs.object(id), assets_of(root, docs, id)) for id in sorted(ids)]
-    return docs, [o for o in found if o.doc or o.assets]
+    return [o for o in found if o.doc or o.assets]
 
 
 def assets_of(root, docs, id):
@@ -76,7 +81,7 @@ def assets_of(root, docs, id):
             continue
         kind, what = record["kind"], folder.name
         steps = record.get("recipe") or [{}]
-        type = {"ui": "ui", "repeat": "backdrop"}.get(steps[0].get("kind")) if kind == "picture" else None
+        type = steps[0].get("type") or {"ui": "ui", "repeat": "backdrop"}.get(steps[0].get("kind")) if kind == "picture" else None
         made.setdefault((kind, what), Asset(id, what, type or TYPES_OF[kind][0], kind)).published = record
     found = []
     for entry in doc.assets if doc else []:

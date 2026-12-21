@@ -241,3 +241,8 @@ def test_a_scene_is_renamed_too(duel):
 def test_one_that_is_not_there_is_told_with_those_that_are(duel):
     for line in ("show scene:feud", "scene preview feud", "scene place feud robot=1,2", "canvas --no-open --scene feud"):
         assert "There's no scene:feud. There is: scene:duel" in duel.refuses(line)
+
+
+def test_a_state_with_the_id_of_an_asset_is_told_and_nothing_breaks(stated):
+    stated.replace(".assetcraft/objects/robot.md", "id: sliding", "id: slide")
+    assert stated.refuses("validate").count("has the ID of one of its assets") == 1

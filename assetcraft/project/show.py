@@ -136,7 +136,7 @@ def show(a):
     if asset:
         x = [x for x in (o.assets if o else []) if x.id == asset] or sys.exit(f"There's no object:{id}#{asset}. `assetcraft list` has what there is.")
         files = files_of(root, docs, objects, {x[0].name})
-        found = [files.get(f"{y.object}/{y.id}/{y.type}", []) for y in x]
+        found = [with_damage(y, files.get(f"{y.object}/{y.id}/{y.type}", [])) for y in x]
         if a.json:
             return print(json.dumps([details(root, docs, y) | {"files": f} for y, f in zip(x, found)], indent=1, default=str))
         return [show_asset(root, docs, y, f) for y, f in zip(x, found)]
@@ -179,6 +179,8 @@ def show_shared(docs, objects, doc, as_json):
     show_style([doc])
     if doc.data.get("export"):
         print(f"exported to {doc.data['export']}")
+    if doc.data.get("manifest"):
+        print(f"its manifest, for the project's code: {doc.data['manifest']}")
     for o in inside:
         count = {s: n for s in STATUSES if (n := sum(x.status == s for x in o.assets))}
         print(f"  object:{o.id:<18} {', '.join(f'{n} {s}' for s, n in count.items())}".rstrip())
@@ -243,6 +245,12 @@ def built(item, copies):
                             **({"origin": item["origin"]} if "origin" in item else {})}, "cues": cues}
 
 
+def with_damage(asset, files):
+    """For a sheet of damage, how damaged each frame is, and the spots that code can put smoke or sparks on."""
+    facts = asset.published and (asset.published.get("recipe") or [{}])[0].get("damage")
+    return [f if f["draft"] or not facts else f | {"damage": facts} for f in files]
+
+
 def frame_at(frames, starts, at):
     """Which frame of the sheet is shown then, counted from 0, as code counts them."""
     return next((cell for (cell, _), start in reversed(list(zip(frames, starts))) if start <= at), 0)
@@ -255,7 +263,22 @@ def files_of(root, docs, objects, names):
     return {a["id"]: [built(i, copies) for i in a["items"]] for a in assets_in(root, objects, docs, ids) if f"{a['object']}/{a['name']}" in names}
 
 
-def pieces_told(root, docs, objects, out):
+def how_it_goes(state, n, told, frames):
+    """How one of a state's pieces goes with the first, for `show --json` and the manifest. `frames` are the first one's, as code has them, and `told`
+    is what's worked out of each."""
+    p, spec = told[n], state.pieces[n]
+    out = {k: spec[k] for k in ("size", "follows", "offset", "volume", "behind", "flip") if k in spec} | ({"place": p["place"]} if "place" in p else {})
+    if n == 0:
+        return out
+    out |= {"starts": p["comes"], "lasts": p["ms"]}
+    if frames:
+        out["on_frame"] = frame_at(frames, [sum(ms for _, ms in frames[:i]) for i in range(len(frames))], p["comes"])
+        if told[0]["loop"] and ("after" in spec or "ms" in spec):  # any other goes on and on by itself
+            out["each_round"] = True
+    return out
+
+
+def pieces_told(root, docs, objects, state, out):
     """A state's pieces, each with what code needs for it. All frames are counted from 0 in the sheet, and places are in the first piece's own frame."""
     told = out.get("pieces", [])
     names = {p["shows"].removeprefix("object:").replace("#", "/") for p in told}
@@ -263,14 +286,12 @@ def pieces_told(root, docs, objects, out):
     copies, found = copies_of(root, docs, assets), {}
     for a in assets_in(root, objects, docs, {n.split("/")[0] for n in names}):
         found |= {i["file"]: built(i, copies) for i in a["items"]}
-    lead, pieces = None, []
-    for p in told:
+    frames, pieces = None, []
+    for n, p in enumerate(told):
         one = {k: v for k, v in p.items() if k not in ("asset", "starts", "numbers", "cues", "draft", "comes", "ms", "loop", "file", "by")}
         one |= {"starts": p["comes"], "lasts": p["ms"], **found.get(p.get("file"), {})}
-        if lead is None:
-            lead = one
-        elif frames := lead.get("sheet", {}).get("frames"):
-            one["on_frame"] = frame_at(frames, [sum(ms for _, ms in frames[:n]) for n in range(len(frames))], p["comes"])
+        frames = one.get("sheet", {}).get("frames") if n == 0 else frames
+        one |= how_it_goes(state, n, told, frames)
         if spot := p.get("follows"):
             object = told[0]["shows"].removeprefix("object:").split("#")[0]
             asset = next((x for o in objects for x in o.assets if x.name == f"{object}/{spot}" and x.published), None)
@@ -290,7 +311,7 @@ def show_state(root, docs, objects, o, state, a):
     if as_json:
         loop = bool(out.get("pieces") and out["pieces"][0]["loop"])
         return print(json.dumps({"ref": state.ref, "id": state.id, "description": state.description, "shown": mode, "loop": loop,
-                                 "pieces": pieces_told(root, docs, objects, out) or state.pieces, "ms": script.get("length"),
+                                 "pieces": pieces_told(root, docs, objects, state, out) or state.pieces, "ms": script.get("length"),
                                  "happens": script.get("says", []), "scenes": scenes, "wrong": out["wrong"], "notes": out["notes"]}, indent=1, default=str))
     print(f"{state.ref}, a state of {o.doc.name}" + (f": {text(state.description)}" if state.description else ""))
     for p in state.pieces if isinstance(state.pieces, list) else []:

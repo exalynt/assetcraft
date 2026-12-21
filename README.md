@@ -145,6 +145,7 @@ assetcraft parts cut robot.yaml --only arm
 assetcraft sequence robot-drops-arm.yaml
 assetcraft backdrop repeat .assetcraft/drafts/swamp/hills-s1.png
 assetcraft ui button .assetcraft/drafts/menu/button-drawing.png --name menu/button
+assetcraft damage .assetcraft/drafts/crate/crate.png --name crate/damaged
 assetcraft loop .assetcraft/drafts/swamp/theme-s1.mp3
 assetcraft level .assetcraft/drafts/swamp/*.mp3
 assetcraft scene preview rooftop-fight
@@ -207,6 +208,7 @@ assetcraft list                     # every object with its assets and states. -
 assetcraft show toad                # the toad, with all it has to fit
 assetcraft validate                 # what's wrong in the files, such as a name that nothing has
 assetcraft rename object:toad object:bog-toad
+assetcraft change object:toad '{look: Fatter.}'     # some fields, and the rest of the file stays as it is. `new` starts one
 ```
 
 Tell your agent "the swamp should all be murky", and it writes that down where it belongs.
@@ -227,7 +229,10 @@ assetcraft overlay robot                                  # where its start.png 
 assetcraft overlay robot/vest --paint vest.png            # flat on the body
 assetcraft overlay robot/hat --attach hat.png --at 64,30  # sits on one spot, and can stick out
 assetcraft overlay robot/spark --point 78,50              # no art: where that spot is in each frame, as JSON
+assetcraft overlay ship/flag --on hull --attach flag.png --at 40,12  # on a still picture instead, of any size
 ```
+
+With `--on`, all three work on a still picture too, and on each stage of a damaged one.
 
 What it can't do:
 
@@ -241,7 +246,8 @@ What it can't do:
 - **Pass an arm in front of it.** What's attached is in front of the whole body, or
   with `--behind`, behind all of it.
 - **Use half-clear pixels.** Add a glow or a fade in your code.
-- **Follow other sprite sheets.** It works on what `assetcraft animate make` made.
+- **Follow other sprite sheets.** It follows what `assetcraft animate make` made. On one that
+  you brought in, `--on` keeps it at the same place in every frame.
 - **Keep up by itself.** There's one sheet for each animation, for that version of
   it. After a change, run `assetcraft overlay robot` again.
 
@@ -259,8 +265,9 @@ It starts empty, and the sidebar has all there is:
 - **Open something to see what it's made of**, with the round button beside it. A scene branches out to its objects, an object to its
   [states](#states) and other assets, and a state to its animation, effects and sounds. Go as far as you want, close any branch again, or
   have *Open to* do it for everything at once. What you select is highlighted everywhere it is on the canvas, with the lines to it. Drag anything off its branch to have it by itself.
-- **Edit a scene or an object** with its *Edit* button, or a double-click, to change [when, where and how loud](#states) its effects and sounds come on. A double-click on a
+- **Edit a scene or an object** with its *Edit* button, or a double-click. An object gets its [states](#states) there, with whatever effects and sounds they need. A double-click on a
   state or an asset opens its object there, at that one.
+- **Add an object** with *Add object*, over the list: its name, what it is, and the collections that it's in.
 - **Drag things beside each other**, such as an enemy onto the backdrop it walks in. Everything
   is at its true size, and zooms in whole steps, so pixels stay pixels. Animations and effects play. *Tidy* lines everything up.
 - **Open an object in the sidebar** for its states and assets, search through all of it, or list only the scenes, the objects or some types of assets. If your project has
@@ -268,10 +275,10 @@ It starts empty, and the sidebar has all there is:
   has *changed*, what's published, or what isn't. That changes the list, and never what's on the canvas.
 - **Select something** to see its size and colors. Those outside the palette its docs name are ringed.
 - **Play a [scene](#scenes)** right there, beside the art it's made of.
-- **Review what's changed** with the *Review* button at the top right, which counts it. It has each asset as your game has it now beside the
+- **Review what's changed** with the *Review* button at the top right, which counts it. It has each asset as your project has it now beside the
   new one, playing. Where there are several versions, you pick one. *Publish* publishes what's ticked, and says what's left to do. In the editor, it's
   only for what that object's states or that scene use.
-- **Throw drafts away**, one version or all of an asset's. *Delete* takes an asset out of the project, and shows you what would go first.
+- **Throw drafts away**, one version or all of an asset's. *Delete*, beside *Remove* on whatever you select and at the top of the editor, takes it out of the project: an asset, a state, a scene, or an object with all of its assets. When files go, it shows you which first, and Undo has the rest back.
 
 Ctrl+Z undoes a change. Ctrl and the wheel zoom, and Shift and dragging select several. A blue
 dot follows the name of whatever has a draft, and of every object, state and scene with one in it. What your
@@ -302,15 +309,20 @@ anything in it to see which asset that is. Change it once, and it's changed in e
 When the spark is a little too far left, or the crash comes a moment late, double-click the state on the canvas. The editor has its frames in a row,
 with each effect and sound on a line under them:
 
+- **Add anything** with *Add to* under the lines: any effect, sound or picture of the project. It comes on at the frame that's shown. What isn't made yet, you can describe there, for your agent to make.
+- **Pick a piece** to change all that there is to say of it, at the right: what comes on, when it starts and ends, its place or what it goes along with, how loud it is, and whether it's mirrored or behind. *Remove* takes it out of the state, and the asset itself stays.
 - **Drag an effect or a sound** to the frame that it should come on, or use its arrows. What waits for a moment of the animation, such as the hit, still does.
-- **Drag a moment itself**, such as *hit*, and all that waits for it goes along, in every state and scene.
+- **Name a moment** with *Add cue*, such as *hit*, for effects and sounds to wait for. Drag it, and all that waits for it goes along, in every state and scene.
 - **Drag an effect in the picture** to where it should be, use the arrow keys, or type its X and Y. One that follows a spot on the body still goes where that goes, as far from it as you put it.
 - **Go from frame to frame** with the buttons beside Play, or with the comma and the period.
 - **Zoom in** with the buttons at the top right or with Ctrl and the wheel, to see where each pixel goes. Drag the picture to move it, and *Fit* shows all of it again.
 - **Pick any layer** in the list beside the picture, or click the same spot again for what's behind. The grid has numbers for X and Y, and a point on each to drag.
-- **Set how loud a sound is**, and play it all with Space.
+- **Play it all** with Space.
 
-Each change is written in the object's file at once. The arrow under the picture and Ctrl+Z undo it, one by one, in the file too. You can also tell your agent, or write it yourself:
+*Add state*, over the list of states, adds another one: give it a name, and pick the animation or the picture that leads it. At the right, a state gets another name, a copy, or something else to lead it, or is
+deleted, unless a scene still shows it. Drag the states into order, since the first is how the object looks when nothing else is said. A click on the object's name changes that, what it is, and its collections.
+
+Each change is written in the object's file at once, with the rest of it as it was. *Undo* and Ctrl+Z take it back, one by one, in the file too. What would break a scene isn't written, and it says why. You can also tell your agent, or write it yourself:
 
 ```bash
 assetcraft scene tune volt/heavy-attack heavy-hit.at=99,91 heavy-hit.after='heavy.hit - 40'   # 40 ms before the hit
@@ -319,7 +331,7 @@ assetcraft scene tune volt/heavy-attack heavy.cues.hit=9     # the hit itself is
 ```
 
 **It's also what your agent builds the real thing from.** Once a state looks and sounds right, ask for it in your code: "make Volt's
-heavy attack work in the game, as its state has it". `assetcraft show volt/heavy-attack --json --published` tells it which files to load, on which
+heavy attack work, as its state has it". `assetcraft show volt/heavy-attack --json --published` tells it which files to load, on which
 frame of the sheet each effect and sound starts, and where. Your project doesn't read the states itself, so after you change one, ask again.
 
 ### Scenes
@@ -457,6 +469,7 @@ first. What's published, saved voices, the models and what you made in ComfyUI y
 ```bash
 assetcraft delete robot/boing         # what would go
 assetcraft delete robot/boing --yes   # delete it
+assetcraft delete object:robot        # the same for all of the robot: its doc, its states and every asset
 ```
 
 That's all of it: what's published, what it's made from, its drafts, your project's copy and its line in the docs. It won't
@@ -481,6 +494,34 @@ things:
 
 It places, throws and plays, and nothing else. For a body that moves, make an
 animation first and put that in. The skill has every setting.
+
+## Damage on something that stands still
+
+`assetcraft damage` takes a finished sprite and draws nine stages of it, from whole to nearly
+gone: soot, holes that open one by one and grow, and pieces missing from its edge. You choose
+the color of the glow around the holes, whether it cracks, and whether it breaks open at all
+or only gets marked. It also says where each hole is, so your code can put something there,
+such as smoke. Another `--seed` breaks it in other places. It's all code, so it takes a second.
+
+A character with animations gets its damage as an overlay, which you draw.
+
+## Art from somewhere else
+
+`assetcraft add` takes in a finished picture or sheet that you bought, drew or already had, exactly
+as it is. You say how big a frame is and how long it's shown, and from then on it's like the
+rest: on the canvas, in scenes, published, and in the same file for your code.
+
+```bash
+assetcraft add sign.png --name shop/sign
+assetcraft add boom.webp --name effects/boom --type effect --frame 114x114 --ms 67 --origin 57,80
+```
+
+## No more frame sizes in your code
+
+With `manifest: src/assets.json` in `.assetcraft/project.md`, assetcraft keeps one file for your
+code to read: where each published asset is, how its sheet is cut, how long each frame is shown,
+and on which frame the hit comes. Publish a slower jump, and your code plays it right.
+[docs/format.md](docs/format.md#what-the-projects-code-needs-to-know) has what's in it.
 
 ## Backgrounds, menus and music
 

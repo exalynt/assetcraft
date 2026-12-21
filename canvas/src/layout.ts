@@ -64,6 +64,18 @@ export const isWithin = (path: string, other: string) => path === other || path.
 /* What an object has that's in none of its states is on one branch together, which goes by this. */
 export const REST = ":rest";
 
+/* The same layout once something has another ID, wherever it is on it. */
+export function called(l: Layout, from: string, to: string): Layout {
+  const name = (path: string) =>
+    path
+      .split(IN)
+      .map((id) => (id === from ? to : id))
+      .join(IN);
+  const names = <T>(all: Record<string, T>) => Object.fromEntries(Object.entries(all).map(([path, one]) => [name(path), one]));
+  const opened = Object.fromEntries(Object.entries(names(l.opened)).map(([path, one]) => [path, { ...one, moved: names(one.moved) }]));
+  return { ...l, pos: names(l.pos), opened, heads: l.heads.map((h) => ({ ...h, ids: h.ids.map(name) })) };
+}
+
 // ---------------------------------------------------------------- what there is
 
 export function entriesOf(game: Game): Entry[] {
@@ -111,13 +123,14 @@ export function compares(thing: Thing, mode: Mode): boolean {
   return hasDrafts && (published || mode === "published");
 }
 
-/* The objects that there's anything of here. Each looks like its first state, or else its sprite, or else a few of its assets. */
+/* The objects. Each looks like its first state, or else its sprite, or else a few of its assets. */
 export function wholesOf(game: Game, entries: Entry[], scenes: Stood[]): Whole[] {
   return game.objects.flatMap((object) => {
     const mine = entries.filter((e) => e.object === object);
     const set = isSet(game, object);
     const states = scenes.filter((s) => isState(s.scene) && s.scene.object === object.id);
-    if (!mine.length && !states.length) return [];
+    // One without a doc has only files that nothing can be shown of.
+    if (!mine.length && !states.length && !object.doc) return [];
     const lead = { newest: leadOf(mine, states, "newest", set), published: leadOf(mine, states, "published", set) };
     const [a, b] = [sizeOf(lead.newest), sizeOf(lead.published)];
     // A state can have another object's assets in it.
@@ -267,8 +280,11 @@ export type Tree = Box & { path: string; ways: Way[] };
 /* Places are from the corner of what's open. */
 type Grown = Size & { cards: Laid[]; ways: Way[] };
 
-/* As wide as its name needs, with room for what edits it. */
-const cardWidth = ({ kind, name }: Node) => Math.min(WIDE, Math.max(NARROW, Math.ceil(100 + cardOf(kind).pic + name.length * 7.6)));
+/* As wide as its name needs, with room for what edits and deletes it. */
+const cardWidth = ({ kind, name }: Node) => {
+  const { pic } = cardOf(kind);
+  return Math.min(WIDE, Math.max(NARROW, Math.ceil((levelOf(kind) === "object" ? 136 : 100) + pic + name.length * 7.6)));
+};
 
 function grown(things: Thing[], l: Layout, e: Thing): Grown | null {
   if (!l.opened[e.id]) return null;

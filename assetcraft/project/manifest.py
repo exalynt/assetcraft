@@ -1,0 +1,187 @@
+"""One file with all that a project's code needs to load what's published: where each file is, how its sheet is cut, and when each frame is shown.
+
+`manifest` in project.md says where it goes. It has only the project's own copies, and only what git has, so it's the same on every computer.
+"""
+import json
+import os
+from dataclasses import replace
+from pathlib import Path
+
+from ..canvas.game import asset_of
+from ..canvas.shown import animation_facts
+from ..game.export import exports_of, may_go, pattern_of, places
+from ..game.made import AUDIO
+from ..scenes.scene import all_worked_out
+from ..scenes.script import named
+from ..scenes.states import all_states
+from ..shared.files import repo, sources_in
+from .assets import all_of
+from .show import built, how_it_goes, with_damage
+
+EXAMPLE = "src/assets.json"
+MOST = 5  # states that it says something of, after a command that was for something else
+FIRST = '{\n "assetcraft": "manifest"'  # what tells one from a file of the project's own, also with a conflict of git's further on
+
+
+def wrong_place(root, text):
+    """What's wrong with a `manifest`."""
+    if not isinstance(text, str) or not text.strip():
+        return f"is a file for the project's code to read, such as {EXAMPLE}"
+    path = root / text
+    if path.suffix != ".json":
+        return f"is {text}, and it has to be a .json file"
+    if path.is_dir() or not may_go(root, path):
+        return f"is {text}, which isn't a place in the project's repository, or it's in assetcraft's or git's own folder there"
+    if path.is_file() and not path.read_text(encoding="utf-8", errors="replace").startswith(FIRST):
+        return f"is {text}, and there's a file there that isn't assetcraft's. Give it another place"
+    return None
+
+
+def told(root, docs, objects, path):
+    """What it should say, and of each state that isn't in it as its doc has it now, why."""
+    try:
+        before = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        before = {}
+    before = {key: before.get(key) or {} for key in ("assets", "states")}
+    assets, newest = assets_told(root, docs, objects, path.parent, before["assets"])
+    states, late = states_told(root, docs, objects, assets, newest, before)
+    return {"assets": dict(sorted(assets.items())), "states": dict(sorted(states.items()))}, late
+
+
+def assets_told(root, docs, objects, folder, before):
+    """Each asset that the project has a copy of, by its name, and the names of those whose copy is the version that's published."""
+    out, newest = {}, set()
+    for o in objects:
+        moves = {p.parent.name: animation_facts(p.parent) for p in sorted((sources_in(root) / o.id / "animation").glob("*/settings.json"))}
+        for x in sorted((x for x in o.assets if x.published), key=lambda x: not x.entry):  # when two have one name, it's the one in the doc
+            copies = exports_of(root, docs, x.published)["to"]
+            if x.name in out or not copies:
+                continue
+            if all(how == "same" for how in copies.values()):
+                out[x.name] = facts_of(root, docs, x, moves, folder)
+                newest.add(x.name)
+            elif x.name in before:  # the project still has the one from before
+                out[x.name] = before[x.name]
+    return out, newest
+
+
+def states_told(root, docs, objects, assets, newest, before):
+    """Each state, by its name, with what `show --json --published` says of how its pieces go together. It's all of one or nothing of it: when a piece
+    isn't there as it's published, the state is as it was before, as long as the project still has all of that."""
+    states, late, ready = {s.name: s for s in all_states(docs).values()}, {}, []
+    published = {x.name for o in objects for x in o.assets if x.published}
+    for name, state in states.items():
+        if state.wrong:
+            late[name] = "it isn't right in its doc"
+        elif gone := sorted(state.assets - published):
+            late[name] = f"{' and '.join(gone)} {'is' if len(gone) == 1 else 'are'}n't published"
+        elif old := sorted(state.assets - newest):
+            late[name] = f"the project doesn't have {' and '.join(old)} as published. Run: assetcraft export"
+        else:
+            ready.append(state)
+    # Without the drafts, which are only on this computer.
+    finished = [replace(o, assets=[replace(x, drafts=[]) for x in o.assets if x.published]) for o in objects]
+    found = {}
+    for state, out in zip(ready, all_worked_out(root, docs, finished, ready, "published") if ready else []):
+        lost = [p["follows"] for p in out.get("pieces", []) if "follows" in p and not p.get("place") and not p["sound"]]
+        if out["wrong"] or lost:
+            late[state.name] = out["wrong"][0] if out["wrong"] else f"where {lost[0]} is on its first piece isn't known"
+        else:
+            found[state.name] = state_facts(state, out["pieces"], assets)
+    for name in late:
+        if (old := before["states"].get(name)) and all(a in assets and assets[a] == before["assets"].get(a) for a in assets_of_state(old)):
+            found[name] = old
+    return found, late
+
+
+def state_facts(state, told, assets):
+    """Its pieces by the names of their assets, whose files and frames are in `assets`."""
+    names = [named(p["shows"]) for p in state.pieces]
+    frames = assets[names[0]].get("sheet", {}).get("frames")
+    pieces = [{"asset": name} | {k: v for k, v in how_it_goes(state, n, told, frames).items() if v is not None} for n, name in enumerate(names)]
+    for p in pieces:
+        if "follows" in p:  # its `points` have where it is all the time, and not only when it comes on
+            p["follows"] = f"{names[0].partition('/')[0]}/{p['follows']}"
+            p.pop("place", None)
+    return {"loop": told[0]["loop"], **({"ms": sum(ms for _, ms in frames)} if frames else {}), "pieces": pieces}
+
+
+def assets_of_state(said):
+    return {p[k] for p in said["pieces"] for k in ("asset", "follows") if k in p}
+
+
+def facts_of(root, docs, x, moves, folder):
+    """All that code needs of one asset, as `show --json` says it, with its files by their path from the manifest's folder."""
+    copies = places(root, x.published, pattern_of(docs, x.published)[0])
+    to = {finished: os.path.relpath(root / name, folder).replace(os.sep, "/") for name, finished in copies.items()}
+    out, step = {"type": x.type}, (x.published.get("recipe") or [{}])[0]
+    if all(Path(f).suffix.lower() in AUDIO for f in to):
+        return out | {"file": next(iter(to.values()))}
+    if all(f.endswith(".json") for f in to):  # where a spot is in each frame, and no picture
+        return out | {"points": next(iter(to.values()))}
+    items = asset_of(root, docs, replace(x, drafts=[]), {}, moves, [])["items"]
+    found = {item["file"]: said for item, said in zip(items, with_damage(x, [built(item, to) for item in items]))}
+    files = {f: {"file": name} | {k: v for k, v in found.get(f, {}).items() if k in ("sheet", "cues", "damage") and v} for f, name in to.items()}
+    if x.kind == "overlay":
+        on = {item["file"]: item.get("on") for item in items}
+        for item in items:
+            if starts := versions_in(item):
+                files[item["file"]]["versions"] = starts
+        return out | {"on": {on.get(f) or Path(f).stem.removesuffix(f"-{x.id}"): said for f, said in files.items()}}
+    return out | next(iter(files.values())) | ({"slices": step["slices"]} if step.get("slices") else {})
+
+
+def versions_in(item):
+    """The first frame of each version of an overlay, which are one under the other in its sheet."""
+    if not (p := item.get("picture")) or not p["steps"]:
+        return None
+    rows = -(-(max(cell for cell, _ in p["steps"]) + 1) // p["cols"])
+    return [n * rows * p["cols"] for n in range(p["rows"] // rows)] if p["rows"] > rows else None
+
+
+def text_of(said):
+    """A line for each asset and each state, so that git shows which ones changed."""
+    parts = []
+    for key, each in said.items():
+        lines = ",\n".join(f"  {json.dumps(name)}: {json.dumps(one, ensure_ascii=False)}" for name, one in each.items())
+        parts.append(f' "{key}": {{\n{lines}\n }}' if lines else f' "{key}": {{}}')
+    return ",\n".join([FIRST, *parts]) + "\n}\n"
+
+
+def checked(root, docs, objects):
+    """Its path and what it should say, or None when it says that already, and why each state isn't in it as its doc has it. Without a manifest, nothing."""
+    if not docs.project or not (text := docs.project.data.get("manifest")) or wrong_place(root, text):
+        return None, {}
+    path = root / text
+    said, late = told(root, docs, objects, path)
+    now = text_of(said)
+    stale = path.read_text(encoding="utf-8") != now if path.is_file() else any(said.values())
+    return (path, now) if stale else None, {name: (why, name in said["states"]) for name, why in late.items()}
+
+
+def without(late):
+    """What to say of those states."""
+    return [f"{name} is as it was before in the manifest: {why}" if there else f"{name} isn't in the manifest: {why}" for name, (why, there) in late.items()]
+
+
+def write_manifest(asked=False):
+    """After anything that changes what it says. A project that has none is left alone. When it's `asked` for, it also says which states are
+    missing when there's nothing to write."""
+    root = repo()
+    docs, objects = all_of(root)
+    if not docs.project or not (text := docs.project.data.get("manifest")):
+        return
+    if said := wrong_place(root, text):
+        return print(f"the manifest isn't written: `manifest` in {docs.project.path.relative_to(root)} {said}")
+    new, late = checked(root, docs, objects)
+    if new:
+        path, now = new
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(now, encoding="utf-8")
+        print("the manifest:", text)
+    if new or asked:
+        for said in without(late)[:MOST]:
+            print("  " + said)
+        if len(late) > MOST:
+            print(f"  and {len(late) - MOST} more, which `assetcraft validate` says")

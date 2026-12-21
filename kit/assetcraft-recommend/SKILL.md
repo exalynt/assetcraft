@@ -77,7 +77,8 @@ Write what the skill that makes it needs, so it can go straight into the command
 | An effect | `assetcraft-pixel-effects` | what it looks like, on which moment, where, in front or behind, how it ends, and the closest one in `assetcraft effect list <word>`, or that it's a new one, written in code, when none comes near |
 | A background in layers | `assetcraft-pixel-generation`, with `assetcraft backdrop` | each layer from far to near: what's in it, how high it reaches, how fast it goes by |
 | A button, a panel, a title's shine | `assetcraft-pixel-ui` | what it's made of, its outline, where the light comes from, how tall it is. Its states come by themselves |
-| Something worn, dirt, damage | `assetcraft overlay` | what it looks like, where it sits, how many stages |
+| Something worn, dirt, damage, on a character with animations | `assetcraft overlay` | what it looks like, where it sits, how many stages |
+| Damage on something that stands still, or that the code moves as a whole | `assetcraft damage`, in `assetcraft-pixel-generation` | the color that its holes glow in, whether it cracks, whether it breaks open or is only marked, and which effects go on its holes |
 | Several things at once, falling apart | `assetcraft sequence`, with `assetcraft parts cut` | what happens in order, which parts come off, how it ends, how long |
 | An animation with its own sound and effects, as one thing | `assetcraft-organize` | which piece leads, when each of the others comes on, and where. It's a state of the object, for the canvas and the scenes, and makes nothing for the project |
 | Several of the project's things together, to look at: a mock fight, a screen, a level's start | `assetcraft-scenes` | who's in it and where, what they do in order, how long, and which assets it uses. It makes nothing for the project |

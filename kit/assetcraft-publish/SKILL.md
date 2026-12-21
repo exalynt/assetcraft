@@ -1,6 +1,6 @@
 ---
 name: assetcraft-publish
-description: Publish finished art and sounds made with assetcraft, copy them to where the project loads them, clear the other versions away, keep what they're made from so they can be changed later, and throw away drafts that aren't wanted. Use when the user likes, picks, approves, accepts or publishes a version of an asset ("I like this one", "use the second", "good enough for now"), wants one dropped or removed ("no tongue sound after all"), wants to clean up, asks what's published or still open, wants the published files somewhere else in the project, or wants to change or go on with an asset that's already in the project ("make the troll's club swing faster"). To make a new version of something, go on with the skill that makes it.
+description: Publish finished art and sounds made with assetcraft, copy them to where the project loads them, clear the other versions away, keep what they're made from so they can be changed later, and throw away drafts that aren't wanted. Also takes in finished art that was made somewhere else. Use when the user likes, picks, approves, accepts or publishes a version of an asset ("I like this one", "use the second", "good enough for now"), wants one dropped or removed ("no tongue sound after all"), wants to clean up, asks what's published or still open, wants the published files somewhere else in the project, or wants to change or go on with an asset that's already in the project ("make the troll's club swing faster"). To make a new version of something, go on with the skill that makes it.
 ---
 
 # Publishing, changing and throwing away assets
@@ -28,7 +28,7 @@ assetcraft export                                                         # copy
 assetcraft show troll/club                                                # how the published one was made, and how to change it
 assetcraft clean troll/tongue --yes                                       # throw its drafts away. If it was published, it's that one again
 assetcraft clean .assetcraft/drafts/troll/roar-s2.mp3 --yes               # only this version
-assetcraft delete troll/tongue                                            # what would go if it left the project for good. --yes does it
+assetcraft delete troll/tongue                                            # what would go if it left the project for good. --yes does it. object:troll is all of it
 assetcraft clean --comfyui --yes                                          # the copies ComfyUI keeps
 ```
 
@@ -59,14 +59,14 @@ Liking one thing publishes that one, and not the rest. If it isn't clear which v
 
 - It runs until it's stopped, so start it in the background, or have the user run it in a terminal of their own. It prints its address, and one that's open already is opened again. Start it once: what you make is in its sidebar by itself, with a blue dot after its name and after that of all it's in, and beside the other versions of anything that's on the canvas.
 - It's for the user's eyes. To look at a file yourself, open the file.
-- **It starts empty, and they click what they want to see** in its sidebar: the scenes and the objects, which open to their states, such as a kick with its sound and its spark, and their assets. Anything on the canvas branches out to what it's made of, and a double-click opens the editor, with an animation's frames and what comes on in them. `assetcraft-organize` writes states. Only assets are published.
+- **It starts empty, and they click what they want to see** in its sidebar: the scenes and the objects, which open to their states, such as a kick with its sound and its spark, and their assets. Anything on the canvas branches out to what it's made of, and a double-click opens the editor, with an animation's frames and what comes on in them, where they can put states together themselves. `assetcraft-organize` writes states. Only assets are published.
 - **It plays the project's scenes too**: parts of the project with several objects in them, with the newest drafts or only with what's published. Its search finds them by name, ID or who's in them. `assetcraft-scenes` makes them. Dragging things there writes where they stand in the scene's file at once.
 - **Its Review button has all that's changed**, each beside what the project has of it now, to tick, to pick a version of, and to publish. In the editor, it's only for that object or scene. They can throw an asset's drafts away, or delete it, there too. So run `assetcraft list` before you go on from what you remember.
 
 ## Publishing
 
 1. **See that there's a place for the project's copy.** If no `export` is in the docs, and the project has code that will load it, ask the user where such files should go, and write that as `export` in `.assetcraft/project.md`: what the project does already, or else `public/assets/{object}/{asset}`. With no code yet, leave it out.
-2. **Run `publish`.** It says where the files went, and prints what the code needs: frames, durations, origins. An effect is put in its sheet here, so `effect sheet` isn't needed first, and `--size` gives it a bigger frame.
+2. **Run `publish`.** It says where the files went, and prints what the code needs: frames, durations, origins. With a `manifest` in `project.md`, all of that is in the file it names, for the code to read, with the states whose pieces are all published. An effect is put in its sheet here, so `effect sheet` isn't needed first, and `--size` gives it a bigger frame.
 3. **Say what it cleared away**, in a few words. It deletes the other versions at once, with an animation's clips, and there's no way back to those. So if they seem torn between two, ask before publishing one.
 4. **Tell the user that it's shared once it's committed and pushed**, `.assetcraft/` with the project's copy.
 5. If it started a doc for the object, write its description, as `assetcraft-organize` says.
@@ -80,9 +80,25 @@ Liking one thing publishes that one, and not the rest. If it isn't clear which v
 - `assetcraft list` and `validate` say when a copy is missing or isn't the published version. `assetcraft export` puts that right.
 - When `export` or `--to` changes, the copies at the old place stay, and `assetcraft export` lists them. Once the code loads the new ones, `--yes` deletes them. Ask first.
 - If what it's made from is over 1 MB, it stops, since git keeps that for good. Tell the user the size, and add `--big` only if they agree.
-- Publish an animation before the overlays and sequences that use it.
+- Publish an animation or a still picture before the overlays on it, and before the sequences that use it.
 - An effect's code in `.assetcraft/` is JavaScript. If the project's linter complains about it, have it skip that folder.
 - Don't commit unless the user asks. `.assetcraft/` goes in the same commit as the project's copies, so say so.
+
+## Art that was made somewhere else
+
+When the user has a finished picture or sheet that assetcraft didn't make, such as one they bought or drew, or art from before the project used assetcraft, `assetcraft add` takes it in exactly as it is. It's a draft then, and everything here goes for it too.
+
+```bash
+assetcraft add art/sign.png --name shop/sign
+assetcraft add art/walk.webp --name cat/walk --frame 48x32 --ms 90 --loop
+assetcraft add art/boom.webp --name effects/boom --type effect --frame 114x114 --frames 20 --ms 67 --origin 57,80
+```
+
+- **Get the size of a frame, how many there are and their times from the code that plays it now**, and don't guess them. `--ms 80,80,200` has one for each frame. Without `--frames`, it's up to the last one with anything in it.
+- `--type` is `sprite`, `animation`, `effect`, `backdrop` or `ui`. An effect's `--origin` is the place in its frame that goes where it happens: the middle, unless you say.
+- The file that it's from stays where it is. Once the code loads the published one, that's for the user to delete.
+- Nothing says how it was made. To change it, change it where it's from, and add it again under the same name.
+- Only what the user may use: if it isn't theirs, ask what its license says.
 
 ## With others, or on another computer
 
@@ -100,11 +116,12 @@ Work on it as if it had never been finished: there's nothing to bring back first
 | An overlay | `assetcraft overlay troll/hat`, with what's different. It prints where its art is |
 | A sequence | `assetcraft sequence troll/fall` puts its file back, with its pictures. Change that, and run it again |
 | An effect | `assetcraft show` has its name and options: preview it again with others, under the same name. For one of the project's own, `assetcraft effect new` puts its code back |
+| What `assetcraft add` took in | Change it where it's from, and add it again under the same name |
 | A picture | `assetcraft show` has the prompt, the seed and every step. Edit the one in `.assetcraft/published/` with `--ref`, or make it again |
 | A sound, music or a spoken line | `assetcraft show` has the words and the seed. Make more, under the same name |
 | A button, a panel or a layer of a background | `assetcraft show` has where its drawing is, and the options |
 
-- After an animation is changed and published, `assetcraft overlay <object>` makes its overlays again, and those have to be published too. A sequence that plays it has to be made and published again as well.
+- After an animation is changed and published, or a still picture that an overlay is on, `assetcraft overlay <object>` makes its overlays again, and those have to be published too. A sequence that plays it has to be made and published again as well.
 - A large picture that something was drawn from is kept on this computer only. Elsewhere, its prompt and seed make it again.
 - A spoken line needs its saved voice, which is only on this computer: tell the user to back up `~/.local/share/assetcraft/voices/` if the project uses one.
 - **assetcraft keeps no older versions.** If they may want to go back to a published one, it has to be in git: say so before publishing over one that isn't committed, and leave the commit to them.

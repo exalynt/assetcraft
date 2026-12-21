@@ -11,6 +11,7 @@ from typing import Annotated
 
 import typer
 
+from ..project.manifest import write_manifest
 from ..scenes import place, preview, tune
 from . import command
 
@@ -52,11 +53,12 @@ def place_command(
 def tune_command(
     state: Annotated[str, typer.Argument(help="such as volt/heavy-attack", show_default=False)],
     settings: Annotated[list[str], typer.Argument(metavar="PIECE.SETTING=VALUE...", show_default=False, help=(
-        "a piece by its asset's ID, and by step:2 for the second of one: spark.at=96,93, spark.after='kick.hit - 40', step.volume=0.5 or spark.behind=true. "
-        "flash.offset=4,-2 is for one that follows a spot. "
+        "a piece by its asset's ID, and by step:2 for the second of one: spark.at=96,93, spark.after='kick.hit - 40', step.volume=0.5, spark.ms=400, "
+        "spark.flip=true or spark.behind=true. flash.follows=muzzle has it go along with a spot, and flash.offset=4,-2 is for one that follows a spot. "
         "kick.cues.hit=9 moves the cue itself, and all that waits for it. With nothing after the =, the setting is taken out"))],
 ):
     command.run(tune.tune, locals())
+    write_manifest()  # code goes by where and when they come on
 
 
 def main():

@@ -2,8 +2,9 @@
 import { memo, type CSSProperties } from "react";
 import type { Node, NodeProps } from "@xyflow/react";
 import { edit } from "./editor.ts";
+import { deleteIt } from "./edits.ts";
 import { Frames, Thumb, Wave } from "./Frames.tsx";
-import { Icon, KINDS } from "./kinds.tsx";
+import { Icon, KINDS, Line } from "./kinds.tsx";
 import { hasEditor, inBox, isScene, picOf, sizeOf, TILE, type Heading, type Laid, type Tree, type Way } from "./layout.ts";
 import { Look } from "./Look.tsx";
 import { Changed, Name, Title } from "./Name.tsx";
@@ -84,6 +85,17 @@ const Card = memo(function Card({ data, selected }: NodeProps<CardNode>) {
       {selected && thing && hasEditor(thing) && (
         <button type="button" className="edit nodrag nopan" aria-label={`Edit ${name}`} onClick={() => edit(path)}>
           Edit
+        </button>
+      )}
+      {selected && thing && (
+        <button
+          type="button"
+          className="tool round harms nodrag nopan"
+          aria-label={`Delete ${name}`}
+          data-tip={`Delete ${name} from the project`}
+          onClick={() => deleteIt(thing)}
+        >
+          <Line name="trash" size={16} />
         </button>
       )}
       <Turn path={path} name={name} count={count} open={open} />

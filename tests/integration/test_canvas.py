@@ -9,6 +9,7 @@ import urllib.request
 import numpy as np
 import pytest
 from games import ROBOT, Game, slides
+from street import OBJECT, ROBOT_MD, SCENE, STREET
 
 from assetcraft.sound.samples import write
 
@@ -278,3 +279,72 @@ def test_an_asset_is_deleted_once_nothing_uses_it(canvas, game):
     said = canvas.post("/api/would-delete", beep)
     assert not said["uses"] and "beep.mp3" in said["goes"][0] and game.states()["robot/beep"] == "draft"
     assert canvas.post("/api/delete", beep)["ok"] and "robot/beep" not in game.states()
+
+
+# ---------------------------------------------------------------- changing what's in the docs
+
+
+@pytest.fixture
+def written(game):
+    game.write(OBJECT, ROBOT_MD)
+    game.write(SCENE, STREET)
+    return game
+
+
+@pytest.fixture
+def edited(written, canvas):
+    return canvas
+
+
+def test_a_piece_is_added_to_a_state_and_undone(edited, written):
+    pieces = [{"shows": "object:robot#slide"}, {"shows": "object:robot#beep", "after": "slide.there"}, {"shows": "object:robot#beep", "after": 100}]
+    did = edited.post("/api/edit", {"do": "change", "what": "object:robot#sliding", "says": {"pieces": pieces}})
+    assert did["ok"] and written.read(OBJECT) == ROBOT_MD.replace("as it stops\n", "as it stops\n      - {shows: object:robot#beep, after: 100}\n")
+    assert edited.post("/api/undo", {"undo": did["undo"]})["ok"] and written.read(OBJECT) == ROBOT_MD
+    assert not edited.post("/api/undo", {"undo": did["undo"]})["ok"], "only once"
+
+
+def test_what_somebody_else_changed_since_is_not_undone(edited, written):
+    did = edited.post("/api/edit", {"do": "new", "what": "object:robot#humming", "says": {"pieces": [{"shows": "object:robot#robot"}]}, "at": 1})
+    assert did["ok"] and written.read(OBJECT).index("humming") < written.read(OBJECT).index("How it is")
+    written.replace(OBJECT, "It slides", "It rolls")
+    assert "changed since" in edited.post("/api/undo", {"undo": did["undo"]})["said"] and "It rolls" in written.read(OBJECT)
+
+
+def test_a_state_gets_another_id_in_the_scenes_too_and_that_is_undone(edited, written):
+    did = edited.post("/api/edit", {"do": "rename", "what": "object:robot#sliding", "to": "object:robot#gliding"})
+    assert did["ok"] and "play: gliding" in written.read(SCENE) and "id: gliding" in written.read(OBJECT)
+    assert edited.post("/api/undo", {"undo": did["undo"]})["ok"] and (written.read(OBJECT), written.read(SCENE)) == (ROBOT_MD, STREET)
+
+
+def test_a_state_that_a_scene_plays_stays_and_it_says_where_that_is(edited, written):
+    found = edited.post("/api/would-delete", {"what": "object:robot#sliding"})
+    assert found["scenes"] == [{"scene": "scene:street", "name": "The street", "start": False, "steps": [1]}]
+    assert "in step 1" in edited.post("/api/edit", {"do": "delete", "what": "object:robot#sliding"})["said"] and written.read(OBJECT) == ROBOT_MD
+
+
+def test_an_object_is_started_shown_and_deleted(edited, written):
+    did = edited.post("/api/edit", {"do": "new", "what": "object:lamp", "says": {"name": "Lamp", "description": "It glows."}})
+    assert did["ok"] and [o["name"] for o in json.loads(edited.get("/api/game"))["objects"]] == ["Lamp", "Robot"]
+    found = edited.post("/api/would-delete", {"what": "object:lamp"})
+    assert found["goes"][0] == "its doc, .assetcraft/objects/lamp.md" and not found["uses"] and not found["scenes"]
+    assert edited.post("/api/delete", {"what": "object:lamp"})["ok"] and not (written.root / ".assetcraft/objects/lamp.md").exists()
+
+
+def test_a_scene_is_deleted_and_that_is_undone(edited, written):
+    did = edited.post("/api/edit", {"do": "delete", "what": "scene:street"})
+    assert did["ok"] and not (written.root / SCENE).exists()
+    assert edited.post("/api/undo", {"undo": did["undo"]})["ok"] and written.read(SCENE) == STREET
+
+
+def test_an_object_that_a_scene_shows_is_not_deleted(edited, written):
+    assert edited.post("/api/would-delete", {"what": "object:robot"})["scenes"][0]["start"]
+    assert "used by scene:street" in edited.post("/api/delete", {"what": "object:robot"})["said"] and written.read(OBJECT) == ROBOT_MD
+
+
+@pytest.mark.parametrize("body", [
+    {}, {"do": "new", "what": "../x", "says": {}}, {"do": "change", "what": "object:robot"}, {"do": "delete", "what": "object:robot"},
+    {"do": "rename", "what": "object:robot"}, {"do": "new", "what": "object:x", "says": {}, "at": "1"},
+])
+def test_only_what_makes_sense_is_edited(edited, body):
+    assert edited.refuses(edited.post, "/api/edit", body) == 400

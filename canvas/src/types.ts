@@ -37,6 +37,8 @@ export type Asset = {
   hasDrafts: boolean;
   /* The moments that its doc names. */
   cues: string[];
+  /* The number of the frame that its doc has each on. */
+  moments: Record<string, number>;
   description: string;
   items: Item[];
   /* Where the project's copy goes when it's published, without its ending. Null when the docs don't say. */
@@ -48,7 +50,8 @@ export type Asset = {
   points?: unknown;
 };
 
-export type GameObject = { id: string; name: string; collections: string[]; palette: string[] };
+/* `doc` is whether it has one: one that something was only made for has none yet. */
+export type GameObject = { id: string; name: string; description: string; doc: boolean; collections: string[]; palette: string[] };
 export type Game = {
   name: string;
   stamp: string;
@@ -119,6 +122,9 @@ export type Piece = {
   by?: [number, number];
   volume?: number;
   behind?: boolean;
+  flip?: boolean;
+  /* Whether its doc says for how long it's there, which is `ms` then. */
+  cut?: boolean;
   place?: [number, number] | null;
   file?: string;
   draft?: boolean;
@@ -153,13 +159,16 @@ export type State = Scene & { object: string; short: string; pieces: ({ shows: s
  * What's tried of an object in place of what the scene's doc says, or of one of a state's pieces, by its key. All of a piece can be saved, and of an object only
  * where it stands. Null takes a setting out. A cue is the number of a frame.
  */
-export type Tried = PieceTried & { shows?: string; wears?: Record<string, number>; flip?: boolean };
+export type Tried = PieceTried & { shows?: string; wears?: Record<string, number> };
 
 export type PieceTried = {
-  at?: [number, number];
+  at?: [number, number] | null;
   /* For one that follows a spot, in place of `at`. */
   offset?: [number, number] | null;
+  follows?: string | null;
   after?: number | string | null;
+  ms?: number | null;
+  flip?: boolean | null;
   volume?: number | null;
   behind?: boolean | null;
   cues?: Record<string, number>;

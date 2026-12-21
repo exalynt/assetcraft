@@ -10,6 +10,7 @@ from ..shared.docs import ENTRY, FIELDS, HEX, ID, STYLE, TYPES, files
 from ..shared.docs import a as a_
 from ..shared.files import repo
 from .assets import all_of
+from .manifest import checked, without, wrong_place
 
 REF = re.compile(r"(collection|object):([a-z0-9-]+)(#([a-z0-9-]+))?")
 
@@ -17,10 +18,7 @@ REF = re.compile(r"(collection|object):([a-z0-9-]+)(#([a-z0-9-]+))?")
 def validate(a):
     root = repo()
     docs, objects = all_of(root)
-    wrong, notes = list(docs.wrong), []
-    for doc in docs.all.values():
-        wrong += [(doc.path, w) for w in wrong_in(root, docs, doc)]
-    wrong += wrong_shown(root, docs, objects)
+    wrong, notes = [*docs.wrong, *wrong_said(root, docs, objects)], []
     for o in objects:
         for x in o.assets:
             path, name = o.doc.path if o.doc else None, f"object:{o.id}#{x.id}"
@@ -42,6 +40,10 @@ def validate(a):
                 notes.append((path, f"{name}, {x.type}, isn't in its doc"))
         if not o.doc:
             notes.append((None, f"object:{o.id} has assets and no doc"))
+    stale, late = checked(root, docs, objects)
+    if stale:
+        notes.append((stale[0], "the manifest isn't what's published anymore, or isn't there yet. Run: assetcraft export"))
+    notes += [(docs.object(name.partition("/")[0]).path, said) for name, said in zip(late, without(late))]
     for path in files(root):
         if path not in {d.path for d in docs.all.values()} | {p for p, _ in docs.wrong}:
             notes.append((path, "isn't one of the docs, since it doesn't start with `assetcraft:` and a type in its frontmatter"))
@@ -56,6 +58,11 @@ def validate(a):
         n = len(docs.all)
         print(f"{n} doc{'s' if n != 1 else ''}, " + (f"{len(wrong)} thing{'s' if len(wrong) != 1 else ''} wrong" if wrong else "nothing wrong"))
     sys.exit(bool(wrong))
+
+
+def wrong_said(root, docs, objects):
+    """Everything wrong in what the docs say, with the file it's in."""
+    return [(doc.path, w) for doc in docs.all.values() for w in wrong_in(root, docs, doc)] + wrong_shown(root, docs, objects)
 
 
 def wrong_in(root, docs, doc):
@@ -81,6 +88,8 @@ def wrong_in(root, docs, doc):
             yield f"`export` is where the project loads things from, such as {EXAMPLE}"
         elif said := wrong_pattern(text, ("asset",) if doc.type == "object" else ("object", "asset")):
             yield f"`export` {said}"
+    if "manifest" in data and "manifest" in known and (said := wrong_place(root, data["manifest"])):
+        yield f"`manifest` {said}"
     if doc.type == "object":
         inside = data.get("collections")
         if inside is not None and not isinstance(inside, list):
@@ -94,7 +103,8 @@ def wrong_in(root, docs, doc):
 def wrong_shown(root, docs, objects):
     """What's wrong in what the scenes and the states show. One of the wrong shape is told already."""
     those = [(d, d.path, "") for d in docs.of("scene")]
-    those += [(s, d.path, "state " + s.id + ": ") for d in docs.of("object") for s in states_of(d) if not s.wrong]
+    those += [(s, d.path, "state " + s.id + ": ") for d in docs.of("object") for s in states_of(d)
+              if not s.wrong and s.id not in [e["id"] for e in d.assets]]
     found = all_worked_out(root, docs, objects, [one for one, _, _ in those]) if those else []
     return [(path, start + w) for (_, path, start), out in zip(those, found) for w in out["wrong"]]
 

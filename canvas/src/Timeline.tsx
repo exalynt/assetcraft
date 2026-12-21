@@ -8,7 +8,7 @@ import { useScene } from "./scene.ts";
 import type { Asset, Thing } from "./types.ts";
 import { useRoom } from "./Viewer.tsx";
 
-export const NAMES = 132; // screen pixels at the left, for what each line is called. As in style.css
+export const NAMES = 160; // screen pixels at the left, for what each line is called. As in style.css
 const SIDES = 28; // and what's free at both sides of it all
 const Scroller = createContext<RefObject<HTMLDivElement | null>>({ current: null });
 
@@ -48,15 +48,20 @@ function Head({ at, room }: { at: (t: number) => number; room: number }) {
   return <i aria-hidden="true" className="now" style={{ left: NAMES + x }} />;
 }
 
-/* `of` is what it's a line of, which can have drafts. */
-export function Row({ name, kind, of, high, children }: { name?: string; kind?: Kind; of?: Thing | Asset; high: number; children: ReactNode }) {
+/* `of` is what it's a line of, which can have drafts, and `head` what's at its left in place of a name. */
+type RowProps = { name?: string; kind?: Kind; of?: Thing | Asset; head?: ReactNode; high: number; children: ReactNode };
+
+export function Row({ name, kind, of, head, high, children }: RowProps) {
   return (
     <div className="line-of" style={{ height: high }}>
       <div className="who">
+        {head}
         {kind && <Icon of={kind} size={17} />}
-        <span className="name" data-tip={name}>
-          {name}
-        </span>
+        {name && (
+          <span className="name" data-tip={name}>
+            {name}
+          </span>
+        )}
         <Changed of={of} />
       </div>
       <div className="lane">{children}</div>
@@ -64,10 +69,11 @@ export function Row({ name, kind, of, high, children }: { name?: string; kind?: 
   );
 }
 
-type Grabbed = { x: number; by: number };
+type Grabbed = { from: number; by: number };
 
-/* Dragging something sideways by whole columns. `by` is how many it's away by now, and `done` is only called when it's any. A click is `clicked`. */
-export function useSlide(wide: number, done: (by: number) => void, clicked: () => void, can: boolean) {
+/* Dragging something sideways by whole columns, or with `down`, up and down by whole rows. `by` is how many it's away by now, and `done` is only called when it's any. A click is `clicked`. */
+export function useSlide(wide: number, done: (by: number) => void, clicked: () => void, can: boolean, down = false) {
+  const at = (e: PointerEvent) => (down ? e.clientY : e.clientX);
   const from = useRef<Grabbed | null>(null);
   const [by, setBy] = useState(0);
   const end = (go: boolean) => {
@@ -84,12 +90,12 @@ export function useSlide(wide: number, done: (by: number) => void, clicked: () =
       onPointerDown: (e: PointerEvent) => {
         if (e.button) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        from.current = { x: e.clientX, by: 0 };
+        from.current = { from: at(e), by: 0 };
       },
       onPointerMove: (e: PointerEvent) => {
         const g = from.current;
         if (!g || !can) return;
-        g.by = Math.round((e.clientX - g.x) / wide);
+        g.by = Math.round((at(e) - g.from) / wide);
         setBy(g.by);
       },
       onPointerUp: () => end(true),

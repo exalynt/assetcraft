@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from ..animation import overlay
+from ..animation import overlays
 from ..shared.comfyui import JOB, call
 from ..shared.files import HOME, NAME, digest, drafts_in, kept_here, repo, size, sources_in
 from .made import LOG, drop_codes, find, items, logged, overlays_of, stays_for_others, to_look_at
@@ -37,7 +37,7 @@ def files_of(root, object, kind, what):
     if kind == "animation":
         found.append(kept_here("takes", root) / object / what)
     elif kind == "overlay":
-        found += overlay.files_of(object, what)
+        found += overlays.files_of(object, what)
     elif kind == "sequence":
         file = Path(logged(folder).get(f"{what}.webp", {}).get("sequence", folder / f"{what}.yaml"))
         if file.parent == folder:

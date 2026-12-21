@@ -79,7 +79,7 @@ export const versionsOf = (rows: Row[], chosen: Chosen): Version[] =>
 /* What publishing these does to the others. Only what's deleted has to be known before. */
 export function footOf(rows: Row[], chosen: Chosen): string {
   const on = rows.filter((r) => isTicked(r, chosen));
-  if (!on.length) return "Tick what your game should get.";
+  if (!on.length) return "Tick what your project should get.";
   const several = on.filter((r) => r.versions.length > 1);
   if (several.length > 1) return `The versions of ${list(several.map((r) => r.asset.name))} that you didn't pick are deleted for good.`;
   if (several.length) {
@@ -113,14 +113,14 @@ export function leftOf(rows: Row[], done: Done[]): Left[] {
   const each = done.flatMap((d): Left[] => {
     if (d.unsure) return [];
     if (!d.ok) return [{ title: `${name(d)} wasn't published`, says: d.said }];
-    if (d.said) return [{ title: `${name(d)} isn't in your game yet`, says: d.said }];
+    if (d.said) return [{ title: `${name(d)} isn't in your project yet`, says: d.said }];
     const left = Object.keys(d.left);
     if (!left.length) return [];
     const ours = left.every((to) => d.left[to] === "changed");
     const says = ours
-      ? "Someone changed your game's own copy by hand, so it was left as it is. Replacing it loses that change."
-      : "Your game has another file there, so that was left as it is. Replacing it deletes that file.";
-    return [{ title: `${name(d)} isn't in your game yet`, says, path: left.join(", "), replace: d.asset }];
+      ? "Someone changed your project's own copy by hand, so it was left as it is. Replacing it loses that change."
+      : "Your project has another file there, so that was left as it is. Replacing it deletes that file.";
+    return [{ title: `${name(d)} isn't in your project yet`, says, path: left.join(", "), replace: d.asset }];
   });
   if (unsure.length)
     each.unshift({
@@ -129,8 +129,8 @@ export function leftOf(rows: Row[], done: Done[]): Left[] {
     });
   if (missing.length)
     each.push({
-      title: `Your game has no copy of ${list(missing)}`,
-      says: "Nothing says where your game loads it from. Ask your agent to write that in .assetcraft/project.md, as `export`.",
+      title: `Your project has no copy of ${list(missing)}`,
+      says: "Nothing says where your project loads it from. Ask your agent to write that in .assetcraft/project.md, as `export`.",
     });
   if (went.length) {
     const folders = foldersOf(went.flatMap((d) => d.to));

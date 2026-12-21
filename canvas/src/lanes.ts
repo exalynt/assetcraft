@@ -2,7 +2,7 @@
  * What the editor has under the picture: a state's pieces by the frames of its first one, and a scene by its seconds.
  * None of it knows about React or the page, so it can be tested by itself.
  */
-import type { Heard, Piece, Track } from "./types.ts";
+import type { Heard, Piece, Played, Track } from "./types.ts";
 
 // ---------------------------------------------------------------- a state, by its frames
 
@@ -26,6 +26,22 @@ export function columnsOf(lead: Piece, length: number, steps: [number, number][]
 
 /* What comes after the last frame goes on in steps as long as the frames are on average. */
 const mean = ({ starts, ends }: Columns) => ends / starts.length;
+
+/* What a state that's played is lined up with, and the track of what leads it. */
+export function linesOf({ pieces, script }: Played): { columns: Columns; track?: Track } | null {
+  if (!pieces?.[0] || !script) return null;
+  const track = script.tracks.find((t) => t.asset === pieces[0].asset && !t.piece);
+  return { columns: columnsOf(pieces[0], script.length, track?.steps), track };
+}
+
+/* The same moment in the first round, for what goes on and on, since they're all alike. */
+export const inRound = (c: Columns, lead: Piece, t: number) => (c.frames && lead.loop ? t % c.ends : t);
+
+/* The frame that's shown at a moment, or the column after the last of them, from its start to its end. */
+export function columnOf(c: Columns, ms: number): { from: number; to: number } {
+  const n = Math.floor(columnAt(c, ms) + 1e-6);
+  return { from: startOf(c, n), to: startOf(c, n + 1) };
+}
 
 /* How many columns from the left a moment is. */
 export function columnAt(c: Columns, ms: number): number {

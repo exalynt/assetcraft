@@ -6,7 +6,7 @@ import { Icon, Line } from "./kinds.tsx";
 import { blocksOf, runsOf, type Block, type Run } from "./lanes.ts";
 import { Look } from "./Look.tsx";
 import { Changed } from "./Name.tsx";
-import { FrameButtons, HearButton, Modes, PlayButton, UndoButton } from "./Player.tsx";
+import { FrameButtons, HearButton, Modes, PlayButton } from "./Player.tsx";
 import { changeFrom, clock } from "./player.ts";
 import { scrub, stop, tryOut, usePlayed, useScene } from "./scene.ts";
 import { useCanvas } from "./store.ts";
@@ -110,7 +110,6 @@ function Lanes({ scene, played, script }: { scene: Ref; played: Played; script: 
         <Seek length={length} />
         {sounds.length > 0 && <HearButton />}
         {stood && <Modes thing={stood} />}
-        <UndoButton />
       </div>
       <div className="tune" role="group" aria-label="What's picked">
         {chosen ? (

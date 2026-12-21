@@ -8,6 +8,7 @@ from ..canvas.game import assets_in
 from ..project.assets import all_of
 from ..shared.docs import entry_of, value_of, with_field, write
 from ..shared.files import repo
+from ..shared.rewrite import flow
 from .scene import the_state
 from .script import named
 from .states import TUNED, all_states, piece_of
@@ -15,7 +16,8 @@ from .timeline import alone
 
 SETTING = re.compile(r"([a-z0-9-]+(?::\d+)?)\.([a-z]+)(?:\.([a-z0-9-]+))?=(.*)")
 PLACE = lambda v: [int(n) for n in v.split(",")]  # noqa: E731
-READS = {"at": PLACE, "offset": PLACE, "volume": float, "behind": lambda v: {"true": True, "false": None}[v],
+READS = {"at": PLACE, "offset": PLACE, "volume": float, **dict.fromkeys(("behind", "flip"), lambda v: {"true": True, "false": None}[v]),
+         "follows": str, "ms": int,
          "after": lambda v: int(v) if v.isdigit() else v}
 
 
@@ -36,14 +38,6 @@ def read_settings(texts):
         except (ValueError, KeyError):
             sys.exit(f"{text}: {m[4] or 'nothing'} can't be its {m[2]}.")
     return over
-
-
-def written(value):
-    """A value as it's written in a doc."""
-    if value is None:
-        return None
-    return f"[{value[0]}, {value[1]}]" if isinstance(value, list) else str(value).lower() if isinstance(value, bool) else f"{value:g}" \
-        if isinstance(value, float) else str(value)
 
 
 def tune(a):
@@ -80,7 +74,7 @@ def item_with(node, key, id):
 def one_by_one(text, changes):
     """Make each change where it is by then, since the one before it can have moved it."""
     for find, key, value in changes:
-        text = with_field(text, find(yaml.compose(text)), key, written(value))
+        text = with_field(text, find(yaml.compose(text)), key, None if value is None else flow(value))
     return text
 
 

@@ -19,6 +19,7 @@ from typing import Annotated, Literal
 import typer
 
 from ..game.publish import MOST, publish
+from ..project.manifest import write_manifest
 from ..project.ready import publish_ready
 from ..project.show import list_all
 from ..shared.files import KINDS, repo
@@ -50,7 +51,10 @@ def publish_command(
             command.wrong("--ready goes with an <object>, one of its states, or scene:<id>.")
         if to or name or kind or size:
             command.wrong("--ready publishes several, so it doesn't go with --to, --as, --kind or --size.")
-        return command.run(publish_ready, locals())
+        try:
+            return command.run(publish_ready, locals())
+        finally:  # some can be published when others can't
+            write_manifest()
     if not what:
         if to or no_export:
             command.wrong("say what's published.")
@@ -58,6 +62,7 @@ def publish_command(
     if to and no_export:
         command.wrong("--to says where it's copied to, and --no-export that it isn't.")
     command.run(lambda a: publish(repo(), a), locals())
+    write_manifest()
 
 
 def main():

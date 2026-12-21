@@ -4,6 +4,7 @@ import { create } from "zustand";
 import * as api from "./api.ts";
 import {
   bounds,
+  called,
   empty,
   entriesOf,
   followed,
@@ -36,7 +37,8 @@ import {
 } from "./layout.ts";
 import { bothBack, withTried, type Over } from "./saving.ts";
 import { lined, type Level, type Status } from "./tree.ts";
-import type { Asset, AssetType, Entry, Game, Mode, Ref, Stood, Thing } from "./types.ts";
+import type { Use } from "./api.ts";
+import type { Asset, AssetType, Entry, Game, GameObject, Mode, Ref, Scene, Stood, Thing } from "./types.ts";
 
 /* Only whole steps, so that a pixel of the art is always as large as the one beside it. */
 export const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 6, 8];
@@ -45,13 +47,24 @@ const DETAILS = 332; // screen pixels at the right, where the details are. As in
 const PAST = 60;
 
 /* One Undo: how the canvas was, and what to put back of what was changed or tried in a scene or a state, by its ID. */
-export type Step = { layout: Layout; back?: Record<string, Over> };
+export type Step = { layout: Layout; back?: Record<string, Over>; edit?: Edited };
+/* A change in the docs that assetcraft takes back by its number. `of` is the object or the scene that it's of, and `shows` what was open in the editor. */
+export type Edited = { undo: number; of: string; shows: string | null; renamed?: [string, string]; took?: Took };
+/* What went off the canvas since it was deleted: where it was, and what was opened of it. */
+export type Took = Pick<Layout, "pos" | "opened">;
 export type Asking =
   /* What to publish, of a scene, an object or a state by its reference, or of the whole project. */
   | { what: "review"; of: string | null }
   /* With `all`, every draft of its asset, and not only this version. */
   | { what: "throw-away"; entry: Entry; all: boolean }
-  | { what: "delete"; asset: Asset };
+  | { what: "delete"; asset: Asset }
+  | { what: "delete-object"; object: GameObject }
+  /* A state that these scenes still show. */
+  | { what: "used"; state: Scene; scenes: Use[] }
+  | { what: "new-object" }
+  | { what: "new-state"; object: GameObject; lead?: Asset }
+  /* An asset that's only described. `then` is what's done with it. */
+  | { what: "new-asset"; object: GameObject; then?: (asset: Asset) => Promise<unknown> };
 
 /*
  * What's in the editor: a scene, or an object with one of its states or assets, which `shows` is the ID of. When that was opened from a scene,
@@ -264,8 +277,8 @@ const change = (how: (s: State) => Layout) =>
 /* What Undo takes back, by its place in `past`, or -1. In the editor that's only what was changed in what's open there, since the canvas isn't seen. */
 export function nextUndo({ past, editing }: Pick<State, "past" | "editing">): number {
   if (!editing) return past.length - 1;
-  const inIt = (id: string) => (editing.object ? id.startsWith(`object:${editing.object}#`) : id === editing.scene);
-  return past.findLastIndex((step) => Object.keys(step.back ?? {}).some(inIt));
+  const inIt = (id: string) => (editing.object ? id.split("#")[0] === `object:${editing.object}` : id === editing.scene);
+  return past.findLastIndex((step) => [...Object.keys(step.back ?? {}), step.edit?.of ?? ""].some(inIt));
 }
 
 /* The last change to this couldn't be written, so there's nothing to undo of it. */
@@ -275,18 +288,35 @@ export const notKept = (id: string) =>
     return { past: s.past.filter((_, i) => i !== n) };
   });
 
-/* Returns the scenes and the states that something was put back of. `undo` in scene.ts writes that in their docs. */
-export function stepBack(): string[] {
+/* Returns the scenes and the states that something was put back of, and the change that assetcraft has to take back. `undo` in scene.ts has that written. */
+export function stepBack(): { put: string[]; edit?: Edited } {
   const { past, editing } = now();
   const n = nextUndo(now());
-  if (n < 0) return [];
-  const { layout, back = {} } = past[n];
+  if (n < 0) return { put: [] };
+  const { layout, back = {}, edit } = past[n];
   keptAt = 0;
   set((s) => ({ past: s.past.filter((_, i) => i !== n) }));
   for (const [id, over] of Object.entries(back)) tryIn(id, (before) => withTried(before, over));
   if (!editing) change(() => layout);
-  return Object.keys(back);
+  return { put: Object.keys(back), edit };
 }
+
+/* Something was changed in the docs, as assetcraft says it. */
+export function keepEdit(edit: Edited) {
+  keptAt = 0;
+  set((s) => ({ past: [...s.past.slice(1 - PAST), { layout: s.layout, edit }] }));
+}
+
+/* What's in one and not in the other. */
+const lost = <T>(was: Record<string, T>, now: Record<string, T>) => Object.fromEntries(Object.entries(was).filter(([key]) => !(key in now)));
+export const tookOf = (was: Layout, { pos, opened }: Layout): Took => ({ pos: lost(was.pos, pos), opened: lost(was.opened, opened) });
+
+/* It's in the docs again, so it goes back to where it was. */
+export const putBack = ({ pos, opened }: Took) =>
+  set(({ things, layout }) => ({ layout: followed(things, { ...layout, pos: { ...pos, ...layout.pos }, opened: { ...opened, ...layout.opened } }, view()) }));
+
+/* It's deleted for good, so nothing that was changed of it can be taken back. */
+export const forget = (of: string) => set((s) => ({ past: s.past.filter((step) => step.edit?.of !== of) }));
 
 /* Show something else of a scene or a state in place of what its doc says. */
 export const tryIn = (id: string, how: (over: Over) => Over) =>
@@ -453,15 +483,27 @@ export async function load() {
 /* Something was made, published, changed or thrown away since. */
 export const refresh = async (stamp: string) => void (now().game?.stamp !== stamp && (await refreshed()));
 
+/* What has another ID now, by the old one. It stays where it was on the canvas, whenever the page gets to know of it. */
+const renamed = new Map<string, string>();
+export function willBe(from: string, to: string) {
+  renamed.set(from, to);
+  renamed.delete(to);
+}
+
 export async function refreshed() {
   const all = allOf(await api.getGame());
+  const ids = new Set(all.things.map((e) => e.id));
+  const moved = [...renamed].filter(([from, to]) => !ids.has(from) && ids.has(to));
+  const kept = (layout: Layout) => moved.reduce((l, [from, to]) => called(l, from, to), layout);
   set((s) => {
-    const layout = followed(all.things, s.layout, view());
+    const layout = followed(all.things, kept(s.layout), view());
     const seen = new Set(laid(all.things, layout).things.map((one) => one.path));
     return {
       ...all,
       layout,
-      past: s.past.map((one) => ({ ...one, layout: followed(all.things, one.layout, view()) })),
+      // What's open in the editor stays open there, by its new ID.
+      editing: s.editing && { ...s.editing, shows: moved.find(([from]) => from === s.editing!.shows)?.[1] ?? s.editing.shows },
+      past: s.past.map((one) => ({ ...one, layout: followed(all.things, kept(one.layout), view()) })),
       selected: s.selected.filter((path) => seen.has(path)),
     };
   });

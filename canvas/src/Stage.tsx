@@ -3,7 +3,25 @@ import { Background, NodeToolbar, Position, ReactFlow, useViewportStore, type No
 import { Details } from "./Details.tsx";
 import { Line } from "./kinds.tsx";
 import { edit } from "./editor.ts";
-import { HEAD, headsHere, hasEditor, hits, isEntry, isInside, isScene, isState, isUnder, isWhole, laid, thingAt, twinsOf, wayTo, type Laid } from "./layout.ts";
+import { deleteIt } from "./edits.ts";
+import {
+  HEAD,
+  headsHere,
+  hasEditor,
+  hits,
+  isEntry,
+  isInside,
+  isScene,
+  isState,
+  isUnder,
+  isWhole,
+  laid,
+  nameOf,
+  thingAt,
+  twinsOf,
+  wayTo,
+  type Laid,
+} from "./layout.ts";
 import { nodeTypes, type CardNode, type HeadingNode, type LinesNode, type ThingNode, type WholeNode } from "./nodes.tsx";
 import { Player } from "./Player.tsx";
 import { ReviewButton } from "./ReviewButton.tsx";
@@ -127,7 +145,7 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
       zoomBy(e.deltaY < 0 ? 1 : -1, { x: e.clientX - left, y: e.clientY - top });
     };
     const key = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !(e.target as HTMLElement).closest("input")) {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !(e.target as HTMLElement).closest("input, textarea")) {
         e.preventDefault();
         undo();
       }
@@ -216,7 +234,7 @@ function Zoom() {
   return null;
 }
 
-/* What can be done with the things that are selected, right above them. What's on a branch has all of that on its card and in its details. */
+/* What can be done with the things that are selected, right above them. What's on a branch has that on its card. */
 function Bar() {
   const selected = useCanvas((s) => s.selected);
   const things = useCanvas((s) => s.things);
@@ -242,6 +260,17 @@ function Bar() {
         <Line name="remove" size={20} />
         Remove
       </button>
+      {one && (
+        <button
+          type="button"
+          className="do harms"
+          data-tip={`Delete ${isEntry(one) ? one.asset.name : nameOf(one)} from the project`}
+          onClick={() => deleteIt(one)}
+        >
+          <Line name="trash" size={17} />
+          Delete
+        </button>
+      )}
     </NodeToolbar>
   );
 }

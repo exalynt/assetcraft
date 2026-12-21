@@ -64,21 +64,25 @@ def type_of(root, item):
     """Which of the docs' types it is, as far as that can be told. Its doc can say better."""
     if item.kind != "picture":
         return TYPES_OF[item.kind][0]
-    made = logged(drafts_in(root) / item.object).get(item.path.name, {}).get("kind")
+    entry = logged(drafts_in(root) / item.object).get(item.path.name, {})
+    if entry.get("type"):  # one from elsewhere can be any of them
+        return entry["type"]
+    made = entry.get("kind")
     if made == "ui":
         return "ui"
     return "backdrop" if made in ("repeat", "scroll") or Image.open(item.path).size in SCENES else "sprite"
 
 
 def overlays_of(object):
-    return [p.parent.name for p in sorted((kept_here("overlays", repo()) / object).glob("*/settings.json"))]
+    """Each one's name, and the still picture that it's on, if it isn't on the animations."""
+    return {p.parent.name: json.loads(p.read_text()).get("on") for p in sorted((kept_here("overlays", repo()) / object).glob("*/settings.json"))}
 
 
 def items(root, object):
     """What each of an object's drafts is. A file that can't be told, such as a sequence's YAML, isn't here."""
     folder = drafts_in(root) / object
     log_of, moves = logged(folder), animations(object)
-    worn = {f"{m}-{o}": o for m in moves for o in overlays_of(object)} | {f"{object}-{o}": o for o in overlays_of(object)}
+    worn = {f"{m}-{o}": o for o, on in overlays_of(object).items() for m in ([on] if on else moves)} | {f"{object}-{o}": o for o in overlays_of(object)}
     found = []
     for path in sorted(p for p in folder.glob("*") if p.is_file() and p.name != LOG):
         if stays_for_others(folder, path, log_of):

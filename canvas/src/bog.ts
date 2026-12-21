@@ -9,12 +9,12 @@ export function asset(object: string, name: string, type: AssetType, versions: s
     picture: { w: size, h: size, cols: frames || 1, rows: 1, steps: Array.from({ length: frames }, (_, i) => [i, 100]) },
   }));
   const hasDrafts = items.some((i) => i.draft);
-  const about = { kind: type, listed: true, hasDrafts, cues: [], description: "", to: null, with: [], from: [] };
+  const about = { kind: type, listed: true, hasDrafts, cues: [], moments: {}, description: "", to: null, with: [], from: [] };
   return { id, object, name, type, status: versions.includes("published") ? "published" : hasDrafts ? "draft" : "not published", items, ...about };
 }
 
 export function game(assets: Asset[], more: Partial<Game> = {}): Game {
-  const object = (id: string, collections: string[]) => ({ id, name: id, collections, palette: [] });
+  const object = (id: string, collections: string[]) => ({ id, name: id, description: "", doc: true, collections, palette: [] });
   return {
     ...{ name: "bog", stamp: "1", wrong: 0, states: [], scenes: [], assets },
     collections: [

@@ -30,10 +30,12 @@ assetcraft canvas --state toad/croaking  # for the user: it plays in their brows
 assetcraft scene tune toad/croaking croak.after=300 croak.volume=0.5     # where, when and how loud its pieces come on, without touching the rest of the file
 assetcraft show toad/croaking --json --published     # all that code needs to play it: files, frames, places, ms
 assetcraft validate                      # what's wrong in the docs. Run it after every change to one
-assetcraft rename object:toad object:bog-toad    # an ID, everywhere it's written, and an object's files
+assetcraft rename object:toad object:bog-toad    # an ID, everywhere it's written, and an object's files. A state's too: object:toad#croaking
+assetcraft change object:toad#croaking '{description: It croaks at the moon.}'     # some fields of a doc or a state. null takes one out
+assetcraft delete toad/croaking          # what would go: a state, scene:pond-fight, or object:toad with all its assets. --yes does it
 ```
 
-There's no command to write a doc. Write the Markdown yourself, then run `validate`.
+Write the Markdown yourself, then run `validate`. For a small change to a file that's there, `change` leaves everything else in it as it is, and refuses what would break a state or a scene. `assetcraft new` starts a doc or a state in the same way. The user can do all of that on the canvas too, so read a file again before you change it.
 
 ## The docs
 
@@ -102,6 +104,7 @@ Animations start from `art/toad.webp`, `--crop 0,0,64,64`, facing right.
 - **`theme`, `look`, `colors`, `move`, `sound`, `music` and `never` go in any of them**, for all that belongs to it. Only the ones that say something.
 - **`colors` is what `--palette` takes**: a finished picture, by its path from the project's folder, or a list of hex colors in quotes: `['#203010', '#80a040']`. When no one sprite has them all, make a small picture with one pixel for each, and keep it with the art.
 - **`export` is where the project loads its files from**, for `assetcraft publish` to copy them there, by a path from the project's folder. The project's needs `{object}` and `{asset}` in it, and a collection or an object can have its own. Leave the ending out. Without it, what's published is only in `.assetcraft/published/`.
+- **`manifest` is only the project's**: a `.json` file, such as `src/assets.json`, that assetcraft writes for the code to read. It has each published asset's file, frames, times, cues and spots, and how each state goes. See below.
 - **An asset's `type`** is `sprite`, `animation`, `effect`, `backdrop`, `ui`, `sfx`, `music` or `voice`. An overlay or a sequence is an `animation`.
 - **An asset's `cues`** name moments of it by their frame, such as `cues: {hit: 13}`, for scenes to time other things by. The number is the drawing's in an animation's `frames.png`, so look there.
 - **There's no `status` to write.** `assetcraft list` says whether an asset is published, a draft, or `not published`: in its doc, with no drafts on this computer.
@@ -134,7 +137,7 @@ states:
 
 ### When it's a little off
 
-Change it with `scene tune`, or in the file, and read the file again first: the user can have changed it too. They can do all of this themselves on the canvas, which is quicker for a small move than telling you: `assetcraft canvas --state toad/hopping`, and a double-click on it opens the editor. There they drag each effect and sound to its frame, a cue to another one, and an effect in the picture to its place, or away from the spot that it follows, and each change is written in the object's file at once, just as `scene tune` does.
+Change it with `scene tune`, or in the file, and read the file again first: the user can have changed it too. They can do all of this themselves on the canvas, which is quicker for a small move than telling you: `assetcraft canvas --state toad/hopping`, and a double-click on it opens the editor. There they drag each effect and sound to its frame, a cue to another one, and an effect in the picture to its place, or away from the spot that it follows, and each change is written in the object's file at once, just as `scene tune` does. They can also add pieces to a state and take them out, name cues, start, rename, order and delete states, start and delete objects, and describe an asset that isn't made yet, which is then an entry in the doc for you to make.
 
 | They say | Do |
 | --- | --- |
@@ -146,20 +149,33 @@ Change it with `scene tune`, or in the file, and read the file again first: the 
 
 A piece is called by its asset's ID, and the second one of the same asset is `splash:2`. With nothing after the `=`, a setting is taken out. A cue's number is for the newest version of its animation. While that's a draft with other drawings than the published one, the cue can be wrong for one of the two, so say that before you move it.
 
+### The manifest, for the project's code
+
+With `manifest: src/assets.json` in `project.md`, assetcraft keeps that file up to date by itself, whenever something is published, exported, renamed or deleted, or a state or a cue changes. Its `assets` are by name, such as `toad/hop`, each with its `file` from the manifest's own folder, and the same `sheet`, `cues` and `damage` that `show --json --published` gives.
+
+- **Have the code read it** rather than write frame sizes, counts or times in the code, which are wrong once the asset is made again.
+- **Never change it by hand.** After changing a doc yourself, run `assetcraft export`. `assetcraft validate` says when it's out of date.
+- An overlay's files are in `on`, by the animation each goes with, and a spot that's followed has `points` instead of `file`.
+- **Its `states` say how the pieces go together**, by name, such as `toad/hopping`: when each comes on, where, and how loud. So what the user drags on the canvas is in the project's code at once, without changing the code.
+- **A state is in it once all its pieces are published and exported.** Until then it stays as it was before, or it isn't there. `assetcraft validate` says which piece it waits for: publish that when the user says yes to it.
+
 ### Building a state in the project's code
 
 Once the user is happy with a state and wants it in the project, build it from the state, and not from what you remember or by trying numbers. What it plays has to be published first: `assetcraft publish toad/hopping --ready`, after they've said yes to it.
 
-`assetcraft show toad/hopping --json --published` has each piece, with the first one leading:
+**With a manifest, write code that plays any state from it, once**, and never copy a state's numbers into the code. It has `loop`, `ms` and `pieces`, each with its `asset` to look up in `assets`. **Without one**, `assetcraft show toad/hopping --json --published` has the same for one state, with each piece's `file` and `sheet` in it. Suggest a manifest when there's more than one state to build.
+
+The first piece leads:
 
 - **`file`** is what to load: the project's own copy. If it's in `.assetcraft/`, there's none yet, so see `assetcraft-publish` for `export`.
 - **`sheet`** has the size of a frame, how many are in a row, whether it loops, and `frames`: each step of it, as its frame and its ms. Use those times, and not one frame rate for all.
 - **`on_frame`** is the frame of the first piece that this one starts on. Start it when that frame is shown, rather than by a timer, so that it stays right when the game slows down. When `starts` is between two frames, wait for the rest of it. `cues` has the frame of each cue, for what the state doesn't have, such as when a hit counts.
+- **`lasts`** is for how many ms, or until the first piece is over when there's none. In a state that loops, a piece with **`each_round`** comes again in every round, and any other goes on and on by itself.
 - **`place`** is in the first piece's own frame, from its top left. An effect's `origin`, in its `sheet`, goes there, and otherwise the middle of its bottom. Without a `place`, it's where the object stands. Mirror it with the object.
-- **`points`** is the file with a spot's place in every frame, for a piece that `follows` one. When the piece has an `offset`, add it, and mirror that too.
+- **`points`** is the file with a spot's place in every frame, for a piece that `follows` one. In the manifest, that's in the asset that `follows` names. When the piece has an `offset`, add it, and mirror that too.
 - **`volume`** is what sounded right beside the others here. Start from it, under the project's own volume settings.
 
-Frames are counted from 0 in the sheet there. **Never use a cue's number from the doc in code**: it's the drawing's in `frames.png`, and mostly another one. Name the state in a comment there, and nothing more. The project doesn't read it, so when a state changes later, change the code too.
+Frames are counted from 0 in the sheet there. **Never use a cue's number from the doc in code**: it's the drawing's in `frames.png`, and mostly another one. Name the state in a comment there, and nothing more. Without a manifest, the project doesn't read it, so when a state changes later, change the code too.
 
 ## Where something goes
 
@@ -176,7 +192,7 @@ Write each thing once, at the widest place where it's true. "Nothing is ever sca
 
 1. `assetcraft init`, with a name for the project if the folder's won't do. For one of several projects in a repository, run `assetcraft init --here` in that project's own folder, and every command after it in there too.
 2. **Draft `project.md` from what's there**: the art, the README and design notes, the sounds and the code. Say what you guessed, and write it once the user agrees.
-3. **Ask where the project should load its files from**, and write it as `export`. Suggest what its code does already, or else `public/assets/{object}/{asset}`. If there's no code yet, leave it out: `assetcraft export` copies everything once there is.
+3. **Ask where the project should load its files from**, and write it as `export`. Suggest what its code does already, or else `public/assets/{object}/{asset}`. If there's no code yet, leave it out: `assetcraft export` copies everything once there is. If code will play sheets, suggest a `manifest` too, where that code can import it.
 4. **Objects come as they're worked on.** Don't write docs for all the art there is, unless they ask. `assetcraft publish` starts one for an object that has none, with nothing but its name: write its description then, and its `collections`. Until you do, what's published isn't copied to where a collection could say it goes, and `assetcraft export` copies it after.
 5. `assetcraft validate`.
 

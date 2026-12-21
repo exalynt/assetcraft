@@ -13,7 +13,7 @@ import yaml
 
 TYPES = ("sprite", "animation", "effect", "backdrop", "ui", "sfx", "music", "voice")
 STYLE = ("theme", "look", "colors", "move", "sound", "music", "never")  # what any doc can say of all that belongs to it
-FIELDS = {"project": ("export",), "collection": ("export",), "object": ("collections", "export", "assets", "states"),
+FIELDS = {"project": ("export", "manifest"), "collection": ("export",), "object": ("collections", "export", "assets", "states"),
           "scene": ("size", "repeat", "objects", "script")}
 ENTRY = ("id", "type", "description", "with", "cues")
 NOT_DOCS = ("drafts", "published", "sources")  # the folders in .assetcraft/ that are assetcraft's own
@@ -23,7 +23,7 @@ TYPES_OF = {"animation": ("animation",), "overlay": ("animation",), "sequence": 
             "effect": ("effect",), "sfx": ("sfx",), "music": ("music",), "voice": ("voice",), "sound": ("sfx", "music", "voice")}
 
 # What prompts.jsonl calls the ways a picture is made. The others are called what they are.
-LOGGED = dict.fromkeys(("image", "pixelate", "cutout", "cut", "repeat", "scroll", "ui"), "picture")
+LOGGED = dict.fromkeys(("image", "pixelate", "cutout", "cut", "repeat", "scroll", "ui", "damage", "added"), "picture")
 
 ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 HEX = re.compile(r"#[0-9a-fA-F]{6}")

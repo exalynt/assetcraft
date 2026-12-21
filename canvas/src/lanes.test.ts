@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   blocksOf,
   columnAt,
+  columnOf,
   columnsFor,
   columnsOf,
   fitted,
   frameAt,
   frameFrom,
+  inRound,
   lanesOf,
   later,
   runsOf,
@@ -27,6 +29,16 @@ const KICK = piece("kick", 0, 500, { starts: [0, 100, 300, 400], numbers: [0, 3,
 const columns = columnsOf(KICK, 1100);
 
 describe("a state by its frames", () => {
+  it("knows from when to when the frame at a moment is shown, also after the last", () => {
+    expect([150, 300, 520].map((ms) => columnOf(columns, ms))).toEqual([
+      { from: 100, to: 300 },
+      { from: 300, to: 400 },
+      { from: columns.ends, to: startOf(columns, 5) },
+    ]);
+  });
+  it("has all its rounds alike when it goes on and on", () => {
+    expect([inRound(columns, { ...KICK, loop: true }, columns.ends + 150), inRound(columns, KICK, 650)]).toEqual([150, 650]);
+  });
   it("has each frame as wide as the others, however long it's shown", () => {
     expect([0, 100, 200, 300, 450].map((ms) => columnAt(columns, ms))).toEqual([0, 1, 1.5, 2, 3.5]);
     expect([0, 1, 3].map((n) => startOf(columns, n))).toEqual([0, 100, 400]);

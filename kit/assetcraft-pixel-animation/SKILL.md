@@ -87,6 +87,7 @@ assetcraft overlay troll/hat --attach hat.png --at 63,45            # sits on on
 assetcraft overlay troll/flag --attach flag.png --at 92,50 --grip 2,44 --behind
 assetcraft overlay troll/torch --point 78,50                        # no art: where that spot is in each frame
 assetcraft overlay troll                                            # makes them all again, after an animation changes
+assetcraft overlay ship/flag --on hull --attach flag.png --at 40,12 # on a still picture instead: ship/hull
 ```
 
 - **`--paint`** is for what lies flat on the body. Draw it on a copy of `start.png`, or on an empty picture of the same size, so it can also come from the user. With Aseprite's MCP, open `start.png` as one layer, draw on another, and export only that one. Shade it as the sprite is shaded there.
@@ -96,6 +97,8 @@ assetcraft overlay troll                                            # makes them
 - **Look at the page of each movement**, at the path it prints, and above all at frames it calls `TORN` or `OUT OF SIGHT`. Then show the user the moving previews, `<move>-<overlay>.webp`.
 - In the code, draw `<move>-<overlay>-sheet.webp` on top of the character, at the same place, flip and frame. Versions are one under the other, and it prints how to count them. An item that sticks out gets bigger frames with the character's in the middle, so line both up by their middles. In Phaser 4, for example, it's a second sprite whose frame is set from the first one's.
 
+**On a still picture**, `--on` names it, and all three work the same. The picture can be of any size, and so can its overlay. `assetcraft overlay ship --on hull` prints where its `start-hull.png` is. On a sheet of damage from `assetcraft damage`, it's at the same place in every stage, painted art is gone where the picture is, and a point's `seen` says from when what was there is gone. It makes `hull-flag-sheet.webp`, to draw on top of the picture with their middles lined up. `--at` and `--point` can also be beside the picture, such as where a shot leaves a barrel. An overlay is on the animations or on one still picture, not on both.
+
 **What it can't do.** Tell the user before making one that runs into these:
 
 - It only adds. Missing parts, holes to see through and a ragged outline need an animation of their own.
@@ -103,7 +106,7 @@ assetcraft overlay troll                                            # makes them
 - Painted art stays inside the outline, and keeps its own shading as the body turns.
 - What's attached is one stiff, flat piece: it doesn't bend, swing or show another side. Lines one pixel wide break up as it turns.
 - It's in front of the whole body or behind all of it, so an arm can't pass between.
-- It works on movements from `make`, not on those from `assetcraft parts` or on other sprite sheets.
+- It follows movements from `make`, not those from `assetcraft parts` or on other sprite sheets. With `--on`, it can be on a sheet that `assetcraft add` took in, but at the same place in each frame.
 - Each overlay is one more sheet for each movement, and goes with one version of it. After `again`, `retime` or `touchup`, run `assetcraft overlay <character>`, which makes those again that need it. A published one has a newer draft then, to publish too.
 
 ## When they like it, or it's finished
@@ -237,7 +240,7 @@ things:                                   # back to front: what's later is in fr
 - **Look at the page it prints**, with every frame numbered as `at` and `until` count them. Change one number, and run it again.
 - **In the project**, it says where the sprite's own frame is in the bigger one, so the sequence can take the sprite's place without a jump. It prints each drawing's duration, and the frames where things land, for sounds. Everything is in the one sheet, effects too.
 - **Keep the `.yaml` and its pictures** until the sequence is published. It makes the same one again every time. After that, `assetcraft sequence dwarf/drops-lantern` puts them back to change.
-- **To have an animation always come with its sound and its effects**, in every scene, write a state of the object, with `assetcraft-organize`. It makes no file.
+- **To have an animation always come with its sound and its effects**, in every scene, write a state of the object, with `assetcraft-organize`. It has no file of its own, and the project's code can read it from the manifest.
 - **To only look at several things together**, such as two characters fighting, make a scene with `assetcraft-scenes`. A sequence is one animation that the project loads.
 - **Nothing drawn in that belongs to the floor.** Some effects have a shadow under them, such as `pickups/coin-spin`, and it flies along when they're thrown. Erase it from the sheet first.
 - **What it can't do:** it places, throws and plays. What's thrown turns only by quarters, and doesn't hit anything but the floor. For a body that moves, use `make` first. If each time should be different, or things should bounce off the level, give the code the cut pictures and let it throw them.

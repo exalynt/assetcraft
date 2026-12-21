@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { asset, CROAK, game, IMP, MENU, scene, showing, state, thingsOf, TOAD } from "./bog.ts";
 import {
   bounds,
+  called,
   changesOf,
   compares,
   countOf,
@@ -72,6 +73,16 @@ describe("the canvas", () => {
   it("puts one that's dropped where it's dropped", () => {
     const l = put(things, empty(), [find(things, IMP.items[0].id)], VIEW, 500, { x: 300, y: 200 });
     expect(hits({ x: 290, y: 190, w: 20, h: 20 }, boxes(things, l)[0])).toBe(true);
+  });
+});
+
+describe("something with another ID", () => {
+  it("stays where it was, on the canvas and on every branch", () => {
+    const things = thingsOf(BOG);
+    const before = openUp(things, all(things), "object:toad");
+    const l = called(openUp(things, before, "object:toad>object:toad#croaking"), "object:toad#croaking", "object:toad#singing");
+    expect(l.pos["object:toad#singing"]).toEqual(before.pos["object:toad#croaking"]);
+    expect(Object.keys(l.opened)).toEqual(["object:toad", "object:toad>object:toad#singing"]);
   });
 });
 
@@ -351,8 +362,11 @@ describe("an object as one thing", () => {
     expect(looks(game([CROAK, TOAD]), "toad")).toEqual(["published"]);
     expect(looks(BOG, "menu")).toEqual(["b-s1.png"]);
   });
-  it("isn't there when there's nothing of it", () => {
-    expect(find(thingsOf(game([TOAD])), "object:imp")).toBeUndefined();
+  it("is there with nothing in it yet, but not when it has no doc either", () => {
+    const bog = game([TOAD]);
+    expect(find(thingsOf(bog), "object:imp")).toMatchObject({ lead: { newest: [] } });
+    const without = { ...bog, objects: bog.objects.map((o) => ({ ...o, doc: false })) };
+    expect(find(thingsOf(without), "object:imp")).toBeUndefined();
   });
   it("is something that other things are put on only when it's a place, as with its states", () => {
     const g = game([TOAD, POND], { states: [state("toad", "sitting", TOAD), state("menu", "still", POND)], scenes: [scene("pond", "Pond", ["toad"])] });

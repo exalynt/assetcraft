@@ -3,12 +3,16 @@ from typing import Annotated, Literal
 
 import typer
 
-from ..project import init, rename, show, validate
+from ..project import change, init, manifest, rename, show, validate
 from ..project.assets import STATUSES
 from ..shared.docs import TYPES
 from . import command
 
 app = command.app()
+Says = typer.Argument(parser=command.parser(change.fields), metavar="FIELDS", show_default=False,
+                      help="as in its frontmatter: '{name: The toad, description: It hops.}'. JSON works too")
+At = Annotated[int | None, typer.Option("--at", metavar="N", show_default=False,
+                                        help="a state's place among its object's, from 1. The first is how the object is when nothing else is said")]
 Json = Annotated[bool, typer.Option("--json", help="for a program to read")]
 
 
@@ -46,9 +50,31 @@ def validate_command(json: Json = False):
     command.run(validate.validate, locals())
 
 
+@app.command("new", help="start a doc, or a state in its object's, or with a type, an asset that's still to be made. Refused if anything in it is wrong")
+def new_command(
+    what: Annotated[str, typer.Argument(help="such as object:toad, scene:pond, collection:swamp or object:toad#croaking", show_default=False)],
+    says: Annotated[dict, Says],
+    at: At = None,
+):
+    command.run(change.new, locals())
+    manifest.write_manifest()
+
+
+@app.command("change", help="change what a doc, a state or an asset's entry says, and leave the rest of the file as it is. Refused if that breaks anything")
+def change_command(
+    what: Annotated[str, typer.Argument(help="such as object:toad, object:toad#croaking or scene:pond", show_default=False)],
+    says: Annotated[dict, Says],
+    at: At = None,
+):
+    """Only the fields that are given change, each to all of its new value: '{pieces: [{shows: object:toad#croak}]}'. One that's null is taken out."""
+    command.run(change.change, locals())
+    manifest.write_manifest()
+
+
 @app.command("rename", help="change an ID everywhere: in the docs, and an object's in its files too")
 def rename_command(
-    old: Annotated[str, typer.Argument(help="such as object:toad", show_default=False)],
+    old: Annotated[str, typer.Argument(help="such as object:toad, or object:toad#croaking for a state", show_default=False)],
     new: Annotated[str, typer.Argument(help="such as object:bog-toad", show_default=False)],
 ):
     command.run(rename.rename, locals())
+    manifest.write_manifest()

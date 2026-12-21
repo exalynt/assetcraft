@@ -15,6 +15,7 @@ export function ObjectDetails({ whole: { id, object } }: { whole: Whole }) {
     <>
       <h2>{object.name}</h2>
       <p className="facts called">{id}</p>
+      {object.description && <p>{object.description}</p>}
       <p>
         {[states.length && many(states.length, "state"), assets.length && many(assets.length, "asset")].filter(Boolean).join(", ") || "Nothing of it yet"}
         {within.length > 0 && (

@@ -1,8 +1,6 @@
 """Follows every pixel of the body through a character's animations, so that any art can go along."""
 import json
 import math
-import re
-import shutil
 import sys
 from pathlib import Path
 
@@ -10,7 +8,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-from ..shared.files import asset_folder, drafts_in, kept_here, repo, sources_in
+from ..shared.files import asset_folder, kept_here, repo
 from ..shared.sizes import fit_size
 from .export import GREY
 from .pixels import AROUND
@@ -19,7 +17,6 @@ from .takes import TICK, animations, kept_order, look_of, open_take
 SURE = 10  # how much better the longer way round has to look. At 0 a fast blow lost marks, and at 20 an arm did
 TURN = 7.5  # degrees. What's attached turns in steps of this, or it would shiver
 TORN = 0.065  # drawings that looked smeared had 0.07 or more of their neighbors from far apart, and clean ones 0.05 or less
-KINDS = ("paint", "attach", "point")
 
 
 # ---------------------------------------------------------------- following the body
@@ -174,11 +171,11 @@ def picture(path):
     return a
 
 
-def painted(first, path):
-    """What's drawn in a picture: on an empty one of start.png's size, or on a copy of start.png."""
+def painted(first, path, start="start.png"):
+    """What's drawn in a picture: on an empty one of the starting picture's size, or on a copy of it."""
     a = picture(path)
     if a.shape != first.shape:
-        sys.exit(f"{path} is {a.shape[1]}x{a.shape[0]}. Paint over start.png, which is {first.shape[1]}x{first.shape[0]}.")
+        sys.exit(f"{path} is {a.shape[1]}x{a.shape[0]}. Paint over {start}, which is {first.shape[1]}x{first.shape[0]}.")
     solid, drawn = first[..., 3] > 0, a[..., 3] > 0
     same = drawn & (a == first).all(-1)
     if outside := int((drawn & ~solid).sum()):
@@ -245,23 +242,23 @@ def spot(at, came, frames, order, size):
     return out
 
 
-def turned(item, grip, at, degrees, side, pad):
-    """An item on a frame of that size, with its grip on a spot. `pad` is how much the frame was widened on each side."""
-    y, x = np.indices((side, side)) - pad
+def turned(item, grip, at, degrees, side, pad, tall=None):
+    """An item on a frame of that size, square unless it says how `tall`, with its grip on a spot. `pad` is how much the frame was widened on each side."""
+    y, x = np.indices((tall or side, side)) - pad
     z = ((x - at[0]) + 1j * (y - at[1])) * np.exp(-1j * math.radians(degrees))
     u, v = (np.floor(part + 0.5 + 1e-6).astype(int) + g for part, g in zip((z.real, z.imag), grip))
     inside = (u >= 0) & (v >= 0) & (u < item.shape[1]) & (v < item.shape[0])
     return np.where(inside[..., None], item[np.clip(v, 0, item.shape[0] - 1), np.clip(u, 0, item.shape[1] - 1)], 0).astype("uint8")
 
 
-def stuck_out(item, grip, path, size):
+def stuck_out(item, grip, path, size, tall=None):
     """How far an item goes past a frame of that size, at most."""
     v, u = np.nonzero(item[..., 3])
     far = 0
     for at, degrees, _ in path:
         z = ((u - grip[0]) + 1j * (v - grip[1])) * np.exp(1j * math.radians(degrees))
         x, y = np.round(z.real + at[0]), np.round(z.imag + at[1])
-        far = max(far, -x.min(), -y.min(), x.max() - size + 1, y.max() - size + 1)
+        far = max(far, -x.min(), -y.min(), x.max() - size + 1, y.max() - (tall or size) + 1)
     return int(far)
 
 
@@ -271,6 +268,31 @@ def marker(size):
     a = np.zeros((2 * r + 1, 2 * r + 1, 4), "uint8")
     a[r], a[:, r] = (255, 0, 200, 255), (255, 0, 200, 255)
     return a
+
+
+def grip_of(item, first, at):
+    """The place in an item that goes on the spot: drawn in place, it's the spot itself. Otherwise the middle of its bottom."""
+    if item.shape == first.shape:
+        return at
+    left, _, right, bottom = Image.fromarray(item).getbbox()
+    return [(left + right) // 2, bottom - 1]
+
+
+def pictures(work, o):
+    """The art where the user has it, so changes to it count, or our copy if it's gone."""
+    work.mkdir(parents=True, exist_ok=True)
+    found = []
+    for n, path in enumerate(map(Path, o["art"])):
+        copy = work / f"art-{n}.png"
+        if path.is_file():
+            picture(path)
+            Image.open(path).convert("RGBA").save(copy)
+        elif copy.is_file():
+            print(f"note: {path} is gone, so this is as it was last time")
+        else:
+            sys.exit(f"There's no {path}.")
+        found.append(copy if not path.is_file() else path)
+    return found
 
 
 # ---------------------------------------------------------------- a character's animations
@@ -435,124 +457,3 @@ def make(character, what, o, moves, done):
 def looks(moves):
     """What each animation's sheet looks like, to tell later whether an overlay was made for it as it is."""
     return {name.split("/")[1]: look_of(s, frames) for name, s, frames, _ in moves}
-
-
-# ---------------------------------------------------------------- those that are made already
-
-def files_of(character, what):
-    """What one overlay has in the drafts, whichever animations there are now, and the folder it's made again from."""
-    folder, work = drafts_in(repo()) / character, kept_here("overlays", repo()) / character / what
-    moves = set(animations(character)) | (set(json.loads((work / "made.json").read_text())) if (work / "made.json").is_file() else set())
-    names = [f"{move}-{what}{end}" for move in sorted(moves) for end in (".webp", "-sheet.webp")] + [f"{character}-{what}.json"]
-    return [p for p in (*(folder / name for name in names), work) if p.exists()]
-
-
-def back_to_drafts(character, what):
-    """The settings and the art of one that's published, to change it or make it again."""
-    work, kept = kept_here("overlays", repo()) / character / what, sources_in(repo()) / character / "overlay" / what
-    if (work / "settings.json").exists() or not (kept / "settings.json").is_file():
-        return
-    o = json.loads((kept / "settings.json").read_text())
-    work.mkdir(parents=True, exist_ok=True)
-    for art in o["art"]:
-        shutil.copyfile(kept / art, work / art)
-    (work / "settings.json").write_text(json.dumps({**o, "art": [str(work / art) for art in o["art"]]}, indent=1))
-    if o["art"]:
-        print(f"{character}/{what} is being worked on again. Its art, to change:", ", ".join(str(work / art) for art in o["art"]))
-
-
-def out_of_date(character, moves):
-    """The published overlays that were made for other animations than there are now."""
-    folder = sources_in(repo()) / character / "overlay"
-    return [p.parent.name for p in sorted(folder.glob("*/settings.json"))
-            if not (made := p.with_name("made.json")).is_file() or json.loads(made.read_text()) != looks(moves)]
-
-
-def grip_of(item, first, at):
-    """The place in an item that goes on the spot: drawn in place, it's the spot itself. Otherwise the middle of its bottom."""
-    if item.shape == first.shape:
-        return at
-    left, _, right, bottom = Image.fromarray(item).getbbox()
-    return [(left + right) // 2, bottom - 1]
-
-
-def pictures(work, o):
-    """The art where the user has it, so changes to it count, or our copy if it's gone."""
-    work.mkdir(parents=True, exist_ok=True)
-    found = []
-    for n, path in enumerate(map(Path, o["art"])):
-        copy = work / f"art-{n}.png"
-        if path.is_file():
-            picture(path)
-            Image.open(path).convert("RGBA").save(copy)
-        elif copy.is_file():
-            print(f"note: {path} is gone, so this is as it was last time")
-        else:
-            sys.exit(f"There's no {path}.")
-        found.append(copy if not path.is_file() else path)
-    return found
-
-
-# ---------------------------------------------------------------- what's asked for
-
-def position(text, option):
-    if not re.fullmatch(r"\d+,\d+", text):
-        sys.exit(f"{option} is x,y in pixels, such as 63,45.")
-    return [int(v) for v in text.split(",")]
-
-
-def settings(path, a):
-    """What was asked for before, with what's asked for now."""
-    kind = next((k for k in KINDS if getattr(a, k)), None)
-    if kind:
-        o = {"kind": kind, "art": [], "at": None, "grip": None, "behind": False, "upright": False}
-        if kind == "point":
-            o["at"] = position(a.point, "--point")
-        else:
-            o["art"] = [str(Path(p).resolve()) for p in getattr(a, kind)]
-    elif path.exists():
-        o = json.loads(path.read_text())
-    else:
-        sys.exit(f"There's no overlay {a.what} yet. Give it --paint, --attach or --point.")
-    given = {"at": a.at and position(a.at, "--at"), "grip": a.grip and position(a.grip, "--grip"), "behind": a.behind, "upright": a.upright}
-    given = {k: v for k, v in given.items() if v is not None}
-    if given and o["kind"] != "attach":
-        sys.exit(f"--{next(iter(given))} is only for --attach.")
-    o.update(given)
-    if o["kind"] == "attach" and not o["at"]:
-        sys.exit("--attach needs --at x,y: the spot of start.png it sits on.")
-    return o
-
-
-def overlay_all(a):
-    if not (m := re.fullmatch(r"([a-z0-9-]+)(?:/([a-z0-9-]+))?", a.what)):
-        sys.exit("It's <character>/<overlay>, such as wrecker/hat, or only <character>.")
-    character, what = m.groups()
-    work = kept_here("overlays", repo()) / character
-    moves = moves_of(character)
-    if a.remove:
-        if not what or not (work / what / "settings.json").exists():
-            sys.exit(f"There's no overlay {a.what}.")
-        for path in files_of(character, what):
-            shutil.rmtree(path) if path.is_dir() else path.unlink()
-        return print(f"removed {a.what}")
-    if not moves:
-        sys.exit(f"{character} has no animations made here. `assetcraft animate list` has what there is. A still picture needs none: draw on top of it.")
-    first = moves[0][3]
-    if what:
-        back_to_drafts(character, what)
-        wanted = {what: settings(work / what / "settings.json", a)}
-    else:
-        if any(getattr(a, k) for k in (*KINDS, "at", "grip")) or a.behind is not None or a.upright is not None:
-            sys.exit(f"Give the overlay a name, such as {character}/hat.")
-        for old in out_of_date(character, moves):
-            back_to_drafts(character, old)
-        wanted = {d.parent.name: json.loads(d.read_text()) for d in sorted(work.glob("*/settings.json"))}
-    work.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(first).save(work / "start.png")
-    print("start.png, to draw on or to read positions off:", work / "start.png")
-    if not wanted:
-        return print(f"{character} has no overlays to make again")
-    done = origins(moves)
-    for name, o in wanted.items():
-        make(character, name, o, moves, done)

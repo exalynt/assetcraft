@@ -1509,9 +1509,6 @@ dialog.editor::backdrop {
   padding: 6px 18px;
   border-top: 1px solid var(--edge);
 }
-.deck > .undo {
-  margin-left: auto;
-}
 /* The two beside Play stay where they are, whatever comes after them. */
 .plays {
   flex: none;
@@ -1614,7 +1611,7 @@ dialog.editor::backdrop {
   left: 0;
   z-index: 3;
   flex: none;
-  width: 146px;
+  width: 174px;
   margin-left: -14px;
   padding: 0 8px 0 18px;
   display: flex;

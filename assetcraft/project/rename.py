@@ -1,4 +1,5 @@
-"""Changes an ID everywhere it's written: in the docs, and for an object, in the scenes' scripts and in its assets' files and folders too."""
+"""Changes an ID everywhere it's written: in the docs, and for an object, in the scenes' scripts and in its assets' files and folders too.
+A state's is only in the docs."""
 import re
 import shutil
 import sys
@@ -7,6 +8,7 @@ import yaml
 
 from ..game.made import LOG
 from ..scenes.script import ASSET
+from ..scenes.states import states_of
 from ..shared.docs import ID, edited, files, read, value_of
 from ..shared.files import drafts_in, kept_here, published_in, repo, sources_in
 
@@ -14,6 +16,8 @@ from ..shared.files import drafts_in, kept_here, published_in, repo, sources_in
 def rename(a):
     root = repo()
     docs = read(root)
+    if "#" in a.old:
+        return rename_state(root, docs, a.old, a.new)
     (kind, _, old), (to, _, new) = a.old.rpartition(":"), a.new.rpartition(":")
     kinds = ("collection", "object", "scene")
     if kind not in kinds or to != kind or not ID.fullmatch(new):
@@ -23,15 +27,10 @@ def rename(a):
         sys.exit(f"There's no {a.old}. There is: {', '.join(d.ref for d in docs.of(kind)) or 'none'}.")
     if a.new in docs.all or kind == "object" and folders(root, new):
         sys.exit(f"There's a {a.new} already.")
-    changed = []
     if kind == "object":
         for doc in docs.of("scene"):
             say_in_script(doc, old, new)
-    for path in files(root):  # its body too, since a reference is the same wherever it's written
-        text = path.read_bytes().decode("utf-8")
-        if (now := re.sub(rf"(?<![\w-]){kind}:{old}(?![\w-])", a.new, text)) != text:
-            path.write_bytes(now.encode("utf-8"))
-            changed.append(path)
+    changed = say_new_ref(root, a.old, a.new)
     if doc := docs.all.get(a.old):
         def change(text, node):
             id = value_of(node, "id")[1]
@@ -47,6 +46,62 @@ def rename(a):
         for path in names_in(root):
             say_new(path, old, new)
     print("changed:", ", ".join(str(p.relative_to(root)) for p in changed) or "no docs", *(f"\nmoved: {p.with_name(new)}" for p in places))
+
+
+def say_new_ref(root, old, new):
+    """In every doc, its body too, since a reference is the same wherever it's written. Returns those that had it."""
+    changed = []
+    for path in files(root):
+        text = path.read_bytes().decode("utf-8")
+        if (now := re.sub(rf"(?<![\w-]){old}(?![\w-])", new, text)) != text:
+            path.write_bytes(now.encode("utf-8"))
+            changed.append(path)
+    return changed
+
+
+def rename_state(root, docs, old, new):
+    (object, _, was), (to, _, id) = old.partition("#"), new.partition("#")
+    doc = docs.all.get(object)
+    states = [s.id for s in states_of(doc)] if doc else []
+    if was not in states:
+        there = f"There is: {', '.join(f'{object}#{s}' for s in states) or 'none'}." if doc else f"There's no {object}."
+        sys.exit(f"There's no state {old}. {there} An asset's ID can't be changed with this.")
+    if to != object or not ID.fullmatch(id):
+        sys.exit(f"It's the old name and then the new one, of the same object, such as: assetcraft rename {old} {object}#croaking")
+    if id in states or id in [e["id"] for e in doc.assets]:
+        sys.exit(f"{object} has {'a state' if id in states else 'an asset'} called {id} already.")
+
+    def change(text, node):
+        listed = value_of(node, "states")[1].value
+        said = next(v[1] for s in listed if (v := value_of(s, "id")) and v[1].value == was)
+        return text[:said.start_mark.index] + id + text[said.end_mark.index:]
+    edited(doc.path, change)
+    changed = {doc.path, *say_new_ref(root, old, new)}
+    for scene in docs.of("scene"):
+        if play_in_script(scene, object.removeprefix("object:"), was, id):
+            changed.add(scene.path)
+    print("changed:", ", ".join(str(p.relative_to(root)) for p in sorted(changed)))
+
+
+def play_in_script(doc, object, old, new):
+    """Where a scene's script has an object play the state. Says whether it did."""
+    objects = doc.data.get("objects")
+    placed = [(p, m[1]) for p in (objects if isinstance(objects, list) else []) if isinstance(p, dict) and (m := ASSET.fullmatch(str(p.get("shows"))))]
+    its = {str(p.get("id") or whose) for p, whose in placed if whose == object}
+
+    def change(text, node):
+        script, found = value_of(node, "script"), []
+        for step in script[1].value if script and isinstance(script[1], yaml.SequenceNode) else []:
+            for who, does in step.value if isinstance(step, yaml.MappingNode) else []:
+                for act in (does.value if isinstance(does, yaml.SequenceNode) else [does]) if who.value in its else []:
+                    if (play := value_of(act, "play")) and play[1].value == old:
+                        found.append(play[1])
+        for n in reversed(found):
+            text = text[:n.start_mark.index] + new + text[n.end_mark.index:]
+        return text
+    before = doc.path.read_bytes()
+    edited(doc.path, change)
+    return doc.path.read_bytes() != before
 
 
 def say_in_script(doc, old, new):

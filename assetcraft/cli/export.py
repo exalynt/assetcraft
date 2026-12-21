@@ -16,6 +16,7 @@ from typing import Annotated, Literal
 import typer
 
 from ..game.export import export
+from ..project.manifest import write_manifest
 from ..shared.files import KINDS
 from . import command
 
@@ -35,6 +36,7 @@ def export_command(
                                                              "Only once the user has said yes to it")] = False,
 ):
     command.run(export, locals())
+    write_manifest(asked=True)
 
 
 def main():

@@ -5,6 +5,7 @@ from pathlib import Path
 from ..game.export import EXAMPLE
 from ..shared.docs import files, new_doc, read
 from ..shared.files import game_here, ignore_drafts, repo
+from .manifest import EXAMPLE as MANIFEST
 
 # What can be said of everything in the project. It's all optional, so it starts as comments.
 MORE = f"""# Any of these that say something, without the #:
@@ -17,6 +18,8 @@ MORE = f"""# Any of these that say something, without the #:
 # never: blood, neon, anything sleek
 # Where the project loads what's published from. Without it, that stays in .assetcraft/published/:
 # export: {EXAMPLE}
+# One file with the frames, times and spots of all of it, for the project's code:
+# manifest: {MANIFEST}
 """
 
 

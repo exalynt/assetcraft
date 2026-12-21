@@ -39,8 +39,7 @@ export function editScene(scene: Ref, t: number | null = null) {
 /* `from` is the scene that it's opened from, and the moment there. */
 export function editObject(object: string, shows?: string, from: Pick<Editing, "scene" | "from"> = { scene: null, from: null }) {
   const { states, loose } = shownOf(object);
-  const first = shows ?? states[0]?.id ?? loose[0]?.id;
-  if (!first) return;
+  const first = shows ?? states[0]?.id ?? loose[0]?.id ?? null;
   set({ editing: { ...from, object, shows: first } });
   have(first, 0, true);
 }
@@ -65,7 +64,7 @@ export function compare(mode: Mode) {
 export function close() {
   const { editing, things, layout, selected } = now();
   if (!editing) return;
-  const last = editing.shows ?? editing.scene!;
+  const last = editing.shows ?? (editing.object ? `object:${editing.object}` : editing.scene!);
   const path = selected.find((one) => idAt(one) === last) ?? laid(things, layout).paths.get(last);
   set({ editing: null, selected: path ? [path] : selected });
   haveSelected();
@@ -78,9 +77,21 @@ const seen = (piece: Pick<Piece, "comes" | "ms" | "sound">) => piece.comes + (pi
 
 /* Pick a piece, and go to where it comes on. */
 export function choose(object: string, piece: Piece) {
-  useScene.setState({ picked: { key: object, object, asset: piece.asset, piece: piece.key } });
+  useScene.setState({ picked: { key: object, object, asset: piece.asset, piece: piece.key }, panel: null });
   scrub(seen(piece));
 }
+
+/* A cue of what leads it is picked as if it were a piece, since only one of all those is. */
+const CUE = "cue:";
+export const cueOf = (piece: string | undefined) => (piece?.startsWith(CUE) ? piece.slice(CUE.length) : null);
+export function pickCue(object: string, asset: string, cue: string, at: number) {
+  useScene.setState({ picked: { key: object, object, asset, piece: CUE + cue }, panel: null });
+  scrub(at);
+}
+
+/* Have it there until the start of this column. */
+export const endAt = (id: string, piece: Piece, columns: Columns, column: number) =>
+  tryOut(id, piece.key, { ms: Math.max(1, startOf(columns, column) - piece.comes) });
 
 /* Have it come on at the start of this column. It waits for the same cue as before, so it still goes along with that. */
 export async function moveTo(id: string, piece: Piece, columns: Columns, column: number, nudged = false) {

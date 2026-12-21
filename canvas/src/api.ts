@@ -66,6 +66,19 @@ export const throwAway = (asset: string, item?: string) => post("/api/throw-away
 export type Goes = { ok: true; uses: string[]; goes: string[] };
 export const wouldDelete = (asset: string) => post<Goes | Refused>("/api/would-delete", { asset });
 export const deleteAsset = (asset: string) => post("/api/delete", { asset });
+/* The same for an object with all it has, or a state, by its reference. `scenes` has where each shows it: from the start, and in which steps, from 1. */
+export type Use = { scene: string; name: string; start: boolean; steps: number[] };
+export type WholeGoes = Goes & { scenes: Use[]; lost?: string[] };
+export const wouldDeleteWhole = (what: string) => post<WholeGoes | Refused>("/api/would-delete", { what });
+export const deleteWhole = (what: string) => post("/api/delete", { what });
+/* What's only written in the docs, which goes in there at once. `undo` is what takes that back, for as long as assetcraft runs. */
+export type Edit =
+  | { do: "new" | "change"; what: string; says: Record<string, unknown>; at?: number }
+  | { do: "rename"; what: string; to: string }
+  | { do: "delete"; what: string };
+export type Edited = Said & { undo?: number | null };
+export const edit = (what: Edit) => post<Edited>("/api/edit", what);
+export const undo = (n: number) => post("/api/undo", { undo: n });
 export const trying = (scene: string, mode: Mode, over: Record<string, Tried>) => post<Played | Said>("/api/scene", { scene, mode, over });
 export const tryingState = (state: string, mode: Mode, over: Record<string, PieceTried>) => post<Played | Said>("/api/state", { state, mode, over });
 export const tune = (state: string, over: Record<string, PieceTried>) => post("/api/tune", { state, over });

@@ -106,21 +106,18 @@ function One({ entry }: { entry: Entry }) {
           {item.off.length ? `${fits || "None"} of its ${n} colors ${fits === 1 ? "is" : "are"} in the palette.` : "All of its colors are in the palette."}
         </p>
       )}
-      <div className="settle">
-        {item.draft && drafts > 1 && asset.kind !== "overlay" && (
-          <button type="button" className="do" onClick={() => set({ asking: { what: "throw-away", entry, all: false } })}>
-            Throw this one away
-          </button>
-        )}
-        {asset.hasDrafts && (
+      {asset.hasDrafts && (
+        <div className="settle">
+          {item.draft && drafts > 1 && asset.kind !== "overlay" && (
+            <button type="button" className="do" onClick={() => set({ asking: { what: "throw-away", entry, all: false } })}>
+              Throw this one away
+            </button>
+          )}
           <button type="button" className="do" onClick={() => set({ asking: { what: "throw-away", entry, all: true } })}>
             Throw {drafts > 1 ? `all ${drafts} drafts` : "the draft"} away
           </button>
-        )}
-        <button type="button" className="do" onClick={() => set({ asking: { what: "delete", asset } })}>
-          Delete the asset
-        </button>
-      </div>
+        </div>
+      )}
     </>
   );
 }

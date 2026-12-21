@@ -84,7 +84,7 @@ describe("what's ticked", () => {
     const all = rows(null);
     expect(footOf(all, pick())).toBe("What you don't tick stays a draft.");
     expect(footOf(all, pick(S2))).toBe("The 2 versions of croak that you didn't pick are deleted for good.");
-    expect(footOf(all.slice(0, 0), pick())).toBe("Tick what your game should get.");
+    expect(footOf(all.slice(0, 0), pick())).toBe("Tick what your project should get.");
   });
 });
 
@@ -112,7 +112,7 @@ describe("what's left after publishing", () => {
     expect(leftOf(rows(null), [done(JUMP), done(IMP)])).toMatchObject([{ title: "Nobody else has them yet", says: expect.stringContaining("art/") as string }]);
   });
   it("is a copy that stayed as it was, which can be replaced", () => {
-    expect(left(done(JUMP, { to: [], left: { "art/toad/jump.webp": "changed" } }))[0]).toEqual(["jump isn't in your game yet", JUMP.id]);
+    expect(left(done(JUMP, { to: [], left: { "art/toad/jump.webp": "changed" } }))[0]).toEqual(["jump isn't in your project yet", JUMP.id]);
   });
   it("is what wasn't published, and then there's nothing to share", () => {
     expect(left(done(JUMP, { ok: false, said: "No." }))).toEqual([["jump wasn't published", undefined]]);
@@ -121,7 +121,7 @@ describe("what's left after publishing", () => {
     expect(left(done(IMP), done(JUMP, { ok: false, unsure: true }))[0]).toEqual(["jump may not be published", undefined]);
   });
   it("is to say where the copies go when nothing does", () => {
-    expect(left(done(JUMP, { to: [] }), done(IMP, { to: [] }))[0]).toEqual(["Your game has no copy of jump and imp", undefined]);
+    expect(left(done(JUMP, { to: [] }), done(IMP, { to: [] }))[0]).toEqual(["Your project has no copy of jump and imp", undefined]);
   });
   it("names the folder that they're all in", () => {
     expect(foldersOf(["public/art/toad/a.webp", "public/art/imp/b.webp"])).toEqual(["public/art/"]);
