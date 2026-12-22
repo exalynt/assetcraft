@@ -43,7 +43,7 @@ assetcraft image "Change the claw to a blunt gripper. Keep the rest the same" --
 assetcraft pixelate .assetcraft/drafts/robot/robot-edit-s*.png -o .assetcraft/drafts/robot/robot.png --like robot/robot
 ```
 
-`--like` keeps the size, position and colors, and every published pixel outside the part you redrew. So the rest of the sprite never
+`--like` keeps the size, position, crop and colors, and every published pixel outside the part you redrew. So the rest of the sprite never
 changes, however often you edit it. Pixels you fixed by hand with `assetcraft touchup` stay too.
 
 What code drew, or a rig made, changes with its code: `assetcraft draw robot/spin` puts the code back among the drafts, with the pictures

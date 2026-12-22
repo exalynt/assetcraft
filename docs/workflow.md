@@ -207,6 +207,8 @@ Every command has `--help`.
 # Pictures
 assetcraft image "pixel art sprite, a small blue robot, plain flat green background, no text" --name robot/idea
 assetcraft pixelate .assetcraft/drafts/robot/idea-s1.png -o .assetcraft/drafts/robot/robot.png --size 128 --tall 80 --transparent model
+assetcraft pixelate .assetcraft/drafts/guide/face-s2.png -o .assetcraft/drafts/guide/portrait.png --size 192 --transparent model \
+  --crop 0,0,1024,880                              # only that box: a bust cut off straight, on the frame's bottom edge
 assetcraft remake robot/robot                      # bring back a published sprite's large picture, to change part of it
 assetcraft touchup robot/robot                     # fix a finished picture by hand
 assetcraft damage .assetcraft/drafts/crate/crate.png --name crate/damaged

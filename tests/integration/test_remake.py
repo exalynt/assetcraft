@@ -23,12 +23,12 @@ def painter():
 
 @pytest.fixture(scope="module")
 def published(painter, tmp_path_factory, command):
-    """A robot drawn from words, picked from two, and published."""
+    """A robot drawn from words, picked from two, cropped, and published. Its place is only right if each change is cropped the same."""
     home = tmp_path_factory.mktemp("remake")
     game = Game(home / "game", home / "home", command, COMFYUI_URL=f"http://{painter.address}")
     game.run('image "a robot with a gray hand" --name robot/idea -W 512 -H 512 -n 2')
     game.run("pixelate .assetcraft/drafts/robot/idea-s1.png .assetcraft/drafts/robot/idea-s2.png -o .assetcraft/drafts/robot/robot.png "
-             "--size 128 --tall 80 --transparent auto --each")
+             "--size 128 --tall 80 --transparent auto --crop 20,20,480,460 --each")
     game.large = (game.draft_folder("robot") / "idea-s2.png").read_bytes()
     game.run("publish .assetcraft/drafts/robot/robot-s2.png")
     game.commit()

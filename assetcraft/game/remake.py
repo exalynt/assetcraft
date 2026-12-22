@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from ..pictures.backdrop import repeating
 from ..pictures.cutout import cut_out
 from ..pictures.image import THRESHOLD, drawer
-from ..pictures.pixelate import colors_of, cut, gridded, pixelate_onto, placed, standing
+from ..pictures.pixelate import colors_of, cut, cut_off, gridded, pixelate_onto, placed, standing
 from ..shared.comfyui import FLUX_MODEL
 from ..shared.files import HOME, NAME, asset_folder, digest, free_name, is_file, log, repo
 from .made import logged
@@ -124,7 +124,8 @@ class Back:
             pictures.append(np.asarray(Image.open(path).convert("RGBA"))[::scale, ::scale])
         finished, plain = pictures
         large = self.bring(step["from"][0])
-        settings = {k: step.get(k) for k in ("size", "tall", "width", "colors", "transparent")} | {"scale": scale, "tolerance": step.get("tolerance") or 40}
+        settings = {k: step.get(k) for k in ("size", "tall", "width", "colors", "transparent", "crop")}
+        settings |= {"scale": scale, "tolerance": step.get("tolerance") or 40}
         cell, at = step.get("cell"), step.get("at")
         if not cell:  # from before that was kept
             cell, at = placed_before(large, settings, plain, self.name)
@@ -173,10 +174,11 @@ def placed_before(large, settings, plain, name):
     """How large its cells are and where it stands, worked out from the large picture, for one that was published before that was kept."""
     from ..pictures.pixelate import cell_of
 
-    picture = cut(large, settings["transparent"], settings["tolerance"])
-    cell = cell_of(picture, settings["size"], settings["tall"], settings["width"])
+    picture = cut(large, settings["transparent"], settings["tolerance"], settings["crop"])
+    seated = cut_off(picture, settings["crop"])
+    cell = cell_of(picture, settings["size"], settings["tall"], settings["width"], seated)
     small = gridded(picture, cell, colors_of(plain))
-    at = standing(small, settings["size"]) if settings["size"] else None
+    at = standing(small, settings["size"], seated) if settings["size"] else None
     again = placed(small, settings["size"], at)
     if again.shape != plain.shape or ((again[..., 3] > 0) != (plain[..., 3] > 0)).sum() > 0.05 * (plain[..., 3] > 0).sum():
         sys.exit(f"{large.name} doesn't come out as {name} did, so what's drawn from it can't be put in its place. It can have been drawn by another "
@@ -202,7 +204,7 @@ def remake(a):
     print(large.relative_to(root), "x".join(map(str, Image.open(large).size)) + ",", back.said[name])
     like = back.like()  # which says so when it isn't as it was
     if back.said[name] == "drawn again":
-        picture = cut(large, like.settings["transparent"], like.settings["tolerance"])
+        picture = cut(large, like.settings["transparent"], like.settings["tolerance"], like.settings["crop"])
         small = placed(gridded(picture, like.cell, colors_of(like.finished)), like.settings["size"], like.at)
         off, all = int((small != like.finished).any(-1)[~like.touched].sum()), int((like.finished[..., 3] > 0).sum())
         print(f"  not to the byte, since another ComfyUI, GPU or model draws a little differently. As pixel art, {off} of {all} "

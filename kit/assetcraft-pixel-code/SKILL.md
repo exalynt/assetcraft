@@ -35,7 +35,7 @@ assetcraft recolor troll.png --name troll/stone --ramp "#131d29,#235066,#4690b0,
 assetcraft recolor .assetcraft/drafts/robot/blue.png --name robot/blue-lined --outline "#222430" --seat --gap 1
 ```
 
-- `--map` gives each color another, exactly. `--ramp` gives the pixels the colors of a ramp, from dark to light, the darkest the first, by how light each one is. `--among` says which colors it's for, so the rest stays. `--outline` puts a line a pixel wide just outside it, and `--corners` takes it round the corners too. `--seat` moves it down until its lowest pixel is on the bottom edge, `--gap` rows above it.
+- `--map` gives each color another, exactly. `--ramp` gives the pixels the colors of a ramp, from dark to light, the darkest the first, by how light each one is. `--among` says which colors it's for, so the rest stays. `--outline` puts a line a pixel wide just outside it, and `--corners` takes it round the corners too. `--seat` moves it down until its lowest pixel is on the bottom edge, `--gap` rows above it. A bust or a portrait that `pixelate --crop` cut off at the bottom is there already.
 - They're made in that order, and nothing is blended. A sheet stays a sheet, cut and timed as it was.
 - The picture has to be finished pixel art: every pixel solid or empty.
 - What it makes is a draft that says what it was made from, to look at and to publish like any other.

@@ -22,6 +22,7 @@ assetcraft pixelate .assetcraft/drafts/troll/troll-edit-s2.png -o .assetcraft/dr
 assetcraft touchup troll/troll                      # out to be fixed by hand, and back with --done
 assetcraft pixelate .assetcraft/drafts/chest/key-s1.png -o .assetcraft/drafts/chest/key.png --size 64 --transparent model --palette .assetcraft/drafts/chest/chest.png   # in the chest's colors
 assetcraft pixelate .assetcraft/drafts/shop/room-s2.png -o .assetcraft/drafts/shop/room.png -w 640  # a whole scene
+assetcraft pixelate .assetcraft/drafts/guide/face-s2.png -o .assetcraft/drafts/guide/portrait.png --size 192 --tall 162 --transparent model --crop 0,0,1024,880   # only that box of it: a head and shoulders cut off straight, on the frame's bottom edge
 assetcraft backdrop repeat .assetcraft/drafts/swamp/hills-s2.png       # a layer whose right edge runs on into its left
 assetcraft backdrop scroll .assetcraft/drafts/swamp/sky.png:0.1 .assetcraft/drafts/swamp/hills.png:0.4 --name swamp/parallax   # watch the layers go by
 assetcraft cutout portrait.png -o portrait-cut.png  # only the background goes, at full size
@@ -32,7 +33,7 @@ assetcraft unload                                   # free the GPU now
 
 **Everything finished is a standard pixel-art size.** That, and true pixels, is what keeps it looking like pixel art.
 
-- Sprites: a square of 16, 24, 32, 48, 64, 96, 128, 192, 256, 384 or 512. `--size` puts the sprite in one, pixel for pixel, standing in the middle a sixteenth above the bottom, where every frame of its animations will stand.
+- Sprites: a square of 16, 24, 32, 48, 64, 96, 128, 192, 256, 384 or 512. `--size` puts the sprite in one, pixel for pixel, standing in the middle a sixteenth above the bottom, where every frame of its animations will stand. One that `--crop` cuts off at the bottom, such as a bust, sits on the bottom edge instead.
 - Scenes: 320x180, 427x240 or 640x360, which `-w` makes from a picture of about 16:9, such as 1920x1088.
 - Buttons and panels are the exception. They stretch to any size: see `assetcraft-pixel-ui`. A sheet of damage has frames of the size its sprite is.
 - One pixel size in a whole project: every sprite, background and effect is shown enlarged by the same whole number. Choose `--tall` from how tall the character is beside the others in the project, and then the frame that leaves room for its movements. Look at the sizes the project already uses first.
@@ -68,6 +69,7 @@ Take the smallest step that does it:
 | --- | --- |
 | A few pixels | `assetcraft touchup`, below |
 | The size, the colors, or what `--transparent` left or took | `pixelate` the same large picture again |
+| Something at an edge that's no part of it, such as a bottom that fades into a pale band | `pixelate` the same large picture again, with `--crop` |
 | One part: a hand, a color, something to add or take off | `--ref` the large picture with **`--keep-box`** and `-n 3`, then `pixelate --like` |
 | The pose, or most of it | It's another picture: new words, and versions to choose from. Animations and overlays made from the old one don't fit it |
 | The words are right, and it came out badly | Other seeds |
@@ -100,6 +102,7 @@ It writes a `touchup.aseprite` when Aseprite is there, or else a `touchup.png`, 
 
 - FLUX.2 klein 4B distilled (fp8): 4 steps, no negative prompts. The pixel-art LoRA is on at 1.0 by default (`--lora 0` turns it off; 0.8-1.2 is useful). Start sprite prompts with `pixel art sprite,` and describe in plain sentences: subject, where it sits, which way it faces, materials, light. Say `no text`.
 - For sprites, ask for a `plain flat green background` and then `pixelate --transparent model`, since FLUX can't make transparency. `model` is BiRefNet, which finds the subject whatever is behind it. If it cuts off something thin or held, try `auto`, which removes the corners' color, and raise `--tolerance` if some is left.
+- **Crop what the model keeps that's no part of it.** When the bottom of a bust or a portrait fades into a pale band, or something at an edge stays after `--transparent`, don't paint over it with `--keep-box`: the model reads it as background and leaves it. Look at the large picture with Read, and give `pixelate` `--crop x,y,w,h` in its pixels, such as straight across above the band. Only that box is cut out and sized, so `--size` and `--tall` fill the frame with what's left, and a subject it cuts off at the bottom sits on the frame's bottom edge, with no `recolor --seat` after. Publishing keeps the crop, and `--like` and `remake` crop the same.
 - Raw output only looks like pixel art. Run `pixelate` before judging it or using it. 640x360 scenes scale evenly to 1280 and 1920 screens.
 - **Things that belong together:** give all of a character's frames to one `pixelate`, so they share a palette, and match later sprites to a finished one with `--palette <its file>`.
 - Sizes are rounded to multiples of 16. About 2-4 s an image once loaded; the first after a while takes 15-25 s to load.

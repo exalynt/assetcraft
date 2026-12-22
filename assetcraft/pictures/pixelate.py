@@ -35,15 +35,15 @@ def pixelate_all(args):
         return
     outs = outputs_for(args.input, args.output, f"-{args.size or args.width}")
     not_over(args.input, outs, args.output)
-    pictures = [cut(path, args.transparent, args.tolerance) for path in args.input]
+    pictures = [cut(path, args.transparent, args.tolerance, args.crop) for path in args.input]
     if args.palette:
         palette = read_palette(args.palette)
     else:
         palette = pick_palette(np.concatenate([rgb[sure] for rgb, _, sure in pictures]), args.colors)
-    cell = cell_of(pictures[0], args.size, args.tall, args.width)
+    cell = cell_of(pictures[0], args.size, args.tall, args.width, cut_off(pictures[0], args.crop))
     for source, picture, out in zip(args.input, pictures, outs):
         small = gridded(picture, cell, palette)
-        at = standing(small, args.size) if args.size else None
+        at = standing(small, args.size, cut_off(picture, args.crop)) if args.size else None
         finish(args, source, placed(small, args.size, at), out, cell, at, {"palette": args.palette})
 
 
@@ -58,7 +58,8 @@ def finish(args, source, done, out, cell, at, more):
     Image.fromarray(done).resize((w * args.scale, h * args.scale), Image.NEAREST).save(out)
     log_made(out, {"kind": "pixelate", "what": re.sub(r"-s\d+(-\d+)?$", "", Path(out).stem), "from": [source],
                    "together": args.input if len(args.input) > 1 else None, "size": args.size, "tall": args.tall, "width": args.width, "colors": args.colors,
-                   "scale": args.scale, "transparent": args.transparent, "tolerance": args.tolerance, "cell": cell, "at": at, **more})
+                   "scale": args.scale, "transparent": args.transparent, "tolerance": args.tolerance, "crop": args.crop,
+                   "cell": cell, "at": at, **more})
     colors = len(np.unique(done[done[..., 3] > 0][:, :3], axis=0))
     print(out, f"{w}x{h}", f"{colors} colors", f"x{args.scale}" if args.scale > 1 else "")
 
@@ -90,18 +91,26 @@ def not_over(inputs, outs, output):
 
 # ---------------------------------------------------------------- the steps
 
-def cut(path, transparent, tolerance):
-    """Its colors, what of it isn't background, and what's surely the subject's own color."""
+def cut(path, transparent, tolerance, crop=None):
+    """Its colors, what of it isn't background, and what's surely the subject's own color. With `crop`, only what's in that box, before
+    the background goes, so that the model never sees what's outside it."""
+    import tempfile
+
     import numpy as np
     from PIL import Image
     from scipy import ndimage
 
-    if transparent == "model":
+    img = Image.open(path).convert("RGBA")
+    if crop:
+        img = cropped(img, crop, path)
+    if transparent == "model" and crop:
+        with tempfile.TemporaryDirectory() as tmp:
+            img.save(Path(tmp) / "crop.png")
+            img = cut_out(Path(tmp) / "crop.png")
+    elif transparent == "model":
         img = cut_out(path)
-    else:
-        img = Image.open(path).convert("RGBA")
-        if transparent:
-            img = key_out(img, transparent, tolerance)
+    elif transparent:
+        img = key_out(img, transparent, tolerance)
     a = np.asarray(img)
     solid = a[..., 3] >= 128
     if not solid.any():
@@ -111,8 +120,21 @@ def cut(path, transparent, tolerance):
     return a[..., :3], solid, sure if sure.any() else solid
 
 
-def cell_of(picture, size, tall, width):
-    """How many of the large picture's pixels go in one of the finished one's."""
+def cropped(img, crop, path):
+    x, y, w, h = crop
+    if x + w > img.width or y + h > img.height:
+        sys.exit(f"--crop {x},{y},{w},{h} goes past the edge of {path}, which is {img.width}x{img.height}.")
+    return img.crop((x, y, x + w, y + h))
+
+
+def cut_off(picture, crop):
+    """Whether the crop cut through the subject at the bottom, so that it sits on the frame's bottom edge, as a bust or a portrait does."""
+    return bool(crop) and bool(picture[1][-1].any())
+
+
+def cell_of(picture, size, tall, width, seated=False):
+    """How many of the large picture's pixels go in one of the finished one's. By itself it fills the frame but for a sixteenth on each side,
+    and none at the bottom when it's `seated`."""
     import numpy as np
 
     solid = picture[1]
@@ -121,7 +143,8 @@ def cell_of(picture, size, tall, width):
     if solid.all():
         sys.exit("A sprite needs its background gone: add --transparent model.")
     rows, cols = (int(np.ptp(np.nonzero(solid.any(axis))[0])) + 1 for axis in (1, 0))
-    return rows / tall if tall else max(rows, cols) / (size - 2 * (size // 16))
+    room = size - 2 * (size // 16)
+    return rows / tall if tall else max(rows / (room + size // 16 * seated), cols / room)
 
 
 def cells(shape, cell):
@@ -152,14 +175,14 @@ def gridded(picture, cell, palette):
     return np.dstack([palette[index] * alpha[..., None], alpha * 255]).astype("uint8")
 
 
-def standing(small, size):
-    """Where the grid's corner goes on a standard square, so that the sprite stands where `on_square` puts it."""
+def standing(small, size, seated=False):
+    """Where the grid's corner goes on a standard square, so that the sprite stands where `on_square` puts it, or on the bottom edge when it's `seated`."""
     import numpy as np
 
     rows, cols = (np.nonzero(small[..., 3].any(axis))[0] for axis in (1, 0))
     if not len(rows):
         sys.exit("Nothing is left of it at that size. Use a bigger --tall.")
-    x, y = spot((int(np.ptp(cols)) + 1, int(np.ptp(rows)) + 1), size)
+    x, y = spot((int(np.ptp(cols)) + 1, int(np.ptp(rows)) + 1), size, seated)
     return [x - int(cols[0]), y - int(rows[0])]
 
 
@@ -179,9 +202,9 @@ def placed(small, size, at):
     return page
 
 
-def spot(wide_and_tall, size):
-    """In the middle, standing a sixteenth above the bottom, as every frame of it will."""
-    (w, h), floor = wide_and_tall, size - size // 16
+def spot(wide_and_tall, size, seated=False):
+    """In the middle, standing a sixteenth above the bottom, as every frame of it will, or on the bottom edge."""
+    (w, h), floor = wide_and_tall, size if seated else size - size // 16
     if w > size or h > floor:
         sys.exit(f"The sprite is {w}x{h}, too big for {size}x{size}. Use a bigger --size.")
     return (size - w) // 2, floor - h
@@ -233,13 +256,14 @@ def pixelate_onto(args, like):
     before = np.asarray(Image.open(like.before).convert("RGB")).astype(int)
     outs = versions_for(args.input, args.output) if len(args.input) > 1 else outputs_for(args.input, args.output, "")
     not_over(args.input, outs, args.output)
+    x, y, w, h = like.settings.get("crop") or (0, 0, before.shape[1], before.shape[0])
     for source, out in zip(args.input, outs):
         now = np.asarray(Image.open(source).convert("RGB")).astype(int)
         if now.shape != before.shape:
             sys.exit(f"{source} is {now.shape[1]}x{now.shape[0]}, and {like.before} is {before.shape[1]}x{before.shape[0]}. Draw it from that one, with --ref, "
                      f"and -W {before.shape[1]} -H {before.shape[0]}.")
-        differs = (now != before).any(-1)
-        picture = cut(source, settings.transparent, settings.tolerance)
+        differs = (now != before).any(-1)[y:y + h, x:x + w]
+        picture = cut(source, settings.transparent, settings.tolerance, like.settings.get("crop"))
         where, gh, gw = cells(differs.shape, like.cell)
         changed = np.bincount(where.ravel(), weights=differs.ravel(), minlength=gw * gh).reshape(gh, gw) > 0
         new = read_palette(args.new_colors) if args.new_colors else None if args.same_colors else new_colors(picture, changed.ravel()[where], own)

@@ -65,6 +65,12 @@ def bust(game):
     return game
 
 
+def test_a_crop_through_the_subject_seats_it_on_the_bottom_edge(bust):
+    bust.run("pixelate bust.png -o bust-64.png --size 64 --transparent auto --crop 0,0,512,420")
+    solid = pixels(bust.root / "bust-64.png")[..., 3] > 0
+    assert solid[-1].any() and solid.any(1).sum() == 60, "it fills the frame but for the margin at the top"
+
+
 def test_pixelate_writes_over_no_large_picture(bust):
     """Not the one it reads, nor another, which the steps after it would then be made from."""
     for n in (1, 2):

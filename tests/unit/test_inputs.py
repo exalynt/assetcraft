@@ -1,4 +1,5 @@
 """What each command takes, and what it refuses before it makes anything."""
+import argparse
 from types import SimpleNamespace
 
 import numpy as np
@@ -91,6 +92,19 @@ def test_pixelate_only_makes_a_picture_smaller():
         pixelate.gridded((np.zeros((64, 64, 3)), np.ones((64, 64)), np.ones((64, 64), bool)), 0.5, None)
 
 
+@pytest.mark.parametrize("crop", ["0,0,512", "0,0,0,420", "-1,0,512,420", "0,0,512,x"], ids=["three numbers", "no width", "outside", "not a number"])
+def test_a_crop_that_is_no_box_is_refused(crop):
+    with pytest.raises(argparse.ArgumentTypeError):
+        pictures.box(crop)
+
+
+def test_a_crop_past_the_picture_is_refused(tmp_path):
+    Image.new("RGB", (512, 512)).save(tmp_path / "large.png")
+    assert pixelate.cut(tmp_path / "large.png", None, 40, (0, 0, 512, 512))[1].shape == (512, 512)
+    with pytest.raises(SystemExit):
+        pixelate.cut(tmp_path / "large.png", None, 40, (1, 0, 512, 512))
+
+
 def test_a_change_to_a_picture_of_another_size_is_refused(tmp_path):
     for name, side in (("before", 32), ("now", 16)):
         Image.new("RGB", (side, side)).save(tmp_path / f"{name}.png")
@@ -122,7 +136,7 @@ class TestTouchUp:
 
 # ---------------------------------------------------------------- options that don't go together
 
-@pytest.mark.parametrize("more", [{"size": 64}, {"width": 320}, {"palette": "#ffffff"}])
+@pytest.mark.parametrize("more", [{"size": 64}, {"width": 320}, {"palette": "#ffffff"}, {"crop": (0, 0, 512, 420)}])
 def test_a_change_to_a_published_picture_has_its_settings_already(more):
     with pytest.raises(UsageError):
         pictures.pixelate(["a.png"], "b.png", like="robot/robot", **more)

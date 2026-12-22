@@ -1,4 +1,6 @@
 """Makes pictures, and turns them into pixel art."""
+import argparse
+import re
 from typing import Annotated
 
 import typer
@@ -13,6 +15,12 @@ from . import command
 from .options import N, Name, Out, Seed
 
 app = command.app()
+
+
+def box(text):
+    if not re.fullmatch(r"\d+,\d+,[1-9]\d*,[1-9]\d*", text):
+        raise argparse.ArgumentTypeError("x,y,w,h in the large picture's own pixels, such as 0,0,1024,880")
+    return tuple(map(int, text.split(",")))
 
 
 @app.command("image", help="FLUX.2 klein 4B, with the pixel-art LoRA by default")
@@ -59,9 +67,12 @@ def pixelate(
     transparent: Annotated[str | None, typer.Option("--transparent", help="remove the background: model (BiRefNet), auto "
                                                                           "(the corners' color) or #rrggbb")] = None,
     tolerance: Annotated[float, typer.Option("--tolerance", help="with auto or a color, the distance counted as background")] = 40,
+    crop: Annotated[str | None, typer.Option("--crop", parser=command.parser(box), metavar="X,Y,W,H",
+                                             help="only this box of each input, in its own pixels, before the background goes and the size "
+                                                  "is worked out. A subject it cuts off at the bottom sits on the frame's bottom edge")] = None,
 ):
-    if like and (size or tall or width or palette):  # and --each is how it does several anyway
-        command.wrong("--like has the size and the colors already. Only --new-colors goes with it.")
+    if like and (size or tall or width or palette or crop):  # and --each is how it does several anyway
+        command.wrong("--like has the size, the crop and the colors already. Only --new-colors goes with it.")
     if (new_colors or same_colors) and not like:
         command.wrong("--new-colors and --same-colors go with --like. Without that, it's --palette.")
     if new_colors and same_colors:
