@@ -12,6 +12,7 @@ from .cutout import cut_out, outputs_for
 FAR = 0.11  # in OKLab, from the nearest color there is: another color, and not another shade of it
 MUCH = 0.08  # of what changed, that's so far off that it gets colors of its own
 NEW = 3  # of those: a shade for the light, one for the dark and one between
+LARGE = ("image", "cutout", "repeat")  # what the log says made a large picture, which a small one is never written over
 
 
 def pixelate_all(args):
@@ -27,10 +28,13 @@ def pixelate_all(args):
     if args.tall and not args.size:
         sys.exit("--tall goes with --size.")
     if args.each:
-        for source, out in zip(args.input, versions_for(args.input, args.output)):
+        outs = versions_for(args.input, args.output)
+        not_over(args.input, outs, args.output)
+        for source, out in zip(args.input, outs):
             pixelate_all(SimpleNamespace(**{**vars(args), "input": [source], "output": str(out), "each": False}))
         return
     outs = outputs_for(args.input, args.output, f"-{args.size or args.width}")
+    not_over(args.input, outs, args.output)
     pictures = [cut(path, args.transparent, args.tolerance) for path in args.input]
     if args.palette:
         palette = read_palette(args.palette)
@@ -69,6 +73,19 @@ def versions_for(inputs, output):
     if len(set(numbers)) < len(numbers):
         numbers = [str(n) for n, _ in enumerate(inputs, 1)]
     return [out.with_name(f"{out.stem}-s{n}{out.suffix}") for n in numbers]
+
+
+def not_over(inputs, outs, output):
+    """Refuse to write over what it reads, or over any large picture in the log, which whatever came next would be made from without a word."""
+    from ..game.made import logged
+
+    read = {Path(i).resolve() for i in inputs}
+    for out in map(Path, outs):
+        kind = logged(out.parent).get(out.name, {}).get("kind")
+        if out.resolve() in read or kind in LARGE:
+            what = "one of the pictures it reads" if out.resolve() in read else f"a large picture that {kind} made"
+            other = Path(output).with_stem(re.sub(r"-s\d+(-\d+)?$", "", Path(output).stem) + "-pixels") if Path(output).suffix else "another folder"
+            sys.exit(f"{out} is {what}, and pixelate would write over it. Give -o another name, such as {other}.")
 
 
 # ---------------------------------------------------------------- the steps
@@ -215,6 +232,7 @@ def pixelate_onto(args, like):
     settings = SimpleNamespace(**{**like.settings, "input": args.input[:1]})
     before = np.asarray(Image.open(like.before).convert("RGB")).astype(int)
     outs = versions_for(args.input, args.output) if len(args.input) > 1 else outputs_for(args.input, args.output, "")
+    not_over(args.input, outs, args.output)
     for source, out in zip(args.input, outs):
         now = np.asarray(Image.open(source).convert("RGB")).astype(int)
         if now.shape != before.shape:

@@ -53,3 +53,28 @@ def test_hills_become_a_layer_that_repeats(game):
     assert abs(np.diff(np.append(tops, tops[0]))).max() <= 4, "there's a step where it repeats"
     game.run("backdrop scroll far.png:0.2 near.png:1:20 --name menu/layers --seconds 1")
     assert (game.draft_folder("menu") / "layers.webp").is_file()
+
+
+@pytest.fixture
+def bust(game):
+    """A large picture of a body on green, which fades into a pale band at the bottom."""
+    picture = Image.new("RGB", (512, 512), (90, 170, 90))
+    picture.paste((150, 60, 40), (180, 100, 330, 512))
+    picture.paste((235, 235, 225), (0, 440, 512, 512))
+    picture.save(game.root / "bust.png")
+    return game
+
+
+def test_pixelate_writes_over_no_large_picture(bust):
+    """Not the one it reads, nor another, which the steps after it would then be made from."""
+    for n in (1, 2):
+        bust.made("robot", f"idea-s{n}.png", (bust.root / "bust.png").read_bytes(), kind="image", what="idea")
+    drafts = ".assetcraft/drafts/robot"
+    before = bust.drafts()
+    bust.refuses(f"pixelate {drafts}/idea-s1.png {drafts}/idea-s2.png -o {drafts}/idea.png --size 64 --transparent auto --each")
+    bust.refuses(f"pixelate {drafts}/idea-s1.png -o {drafts}/idea-s2.png --size 64 --transparent auto")
+    bust.refuses("pixelate bust.png -o bust.png --size 64 --transparent auto")
+    large = (bust.root / "bust.png").read_bytes()
+    assert bust.drafts() == before and all((bust.root / drafts / f"idea-s{n}.png").read_bytes() == large for n in (1, 2))
+    bust.run(f"pixelate {drafts}/idea-s1.png {drafts}/idea-s2.png -o {drafts}/robot.png --size 64 --transparent auto --each")
+    assert {"robot/robot-s1.png", "robot/robot-s2.png"} <= set(bust.drafts())
