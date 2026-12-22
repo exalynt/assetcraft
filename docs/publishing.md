@@ -46,6 +46,9 @@ assetcraft pixelate .assetcraft/drafts/robot/robot-edit-s*.png -o .assetcraft/dr
 `--like` keeps the size, position and colors, and every published pixel outside the part you redrew. So the rest of the sprite never
 changes, however often you edit it. Pixels you fixed by hand with `assetcraft touchup` stay too.
 
+What code drew, or a rig made, changes with its code: `assetcraft draw robot/spin` puts the code back among the drafts, with the pictures
+it reads, and draws it again. Change it, and run `assetcraft draw robot/spin.py`.
+
 `remake` uses the original picture if it's still on your computer. Otherwise it draws it again. The result is identical on the computer
 that made it, but can differ slightly with another GPU or version of ComfyUI. `remake` tells you if it does.
 
@@ -61,6 +64,7 @@ the asset on any computer.
 | A picture, an effect or a sound | The prompt, seed and options | about 1 KB |
 | A spoken line | The same, and its saved voice, once for all lines in that voice | about 150 KB for a voice |
 | Your own effect | The same, with its code | about 10 KB |
+| What code drew, a rig or a recolor | The code or the settings, and the pictures they read | a few KB |
 
 If an asset would add more than 1 MB, nothing is published until you confirm with `--big`.
 

@@ -79,7 +79,7 @@ class Keeper:
             seen.add(name)
             for key in ("together", "time", "stays", "sha1"):
                 entry.pop(key, None)
-            for key in ("from", "refs", "keep_mask", "palette"):
+            for key in ("from", "refs", "keep_mask", "palette", "code"):
                 value = entry.get(key)
                 if not value:
                     continue

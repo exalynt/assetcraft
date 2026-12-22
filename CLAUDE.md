@@ -14,7 +14,10 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 - `pictures/` has FLUX in `image.py`, `cutout.py` and `pixelate.py`, and what's made from one picture. The same words, seed and references have to draw
   the same picture again, so whatever changes what's asked of the model breaks going on with what's published. `pixelate` logs where the sprite stands and how large its
   cells are, and `pixelate_onto` puts a changed one there, over the finished one's own pixels.
-  `parts.py` moves its parts, or takes them off it. `backdrop.py` makes a large one repeat sideways, and shows
+  `drawing.py` is what everything that draws in code draws with: cutting, turning, stretching, recoloring and outlining pixel art, none of which mixes colors.
+  It knows nothing about any project, and it's public, through `assetcraft/draw.py`, so a change to what one takes breaks the projects' own code: add to it, and change nothing.
+  `recolor.py` is `assetcraft recolor`.
+  `parts.py` moves its parts, on a person's joints or on bones by poses written in the rig, or takes them off it. `backdrop.py` makes a large one repeat sideways, and shows
   layers going by. `ui.py` makes a button's states, what stretches, and a shine, all from one finished drawing.
   `damage.py` breaks a still sprite in stages, all in code. It knows how that looks, and not what the sprite is made of, or what comes out of it. A seed has to go on making the same sheet, so never change the order of its random numbers.
   `add.py` takes in what was made somewhere else, byte for byte, with how its sheet is cut and timed.
@@ -26,7 +29,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
     has no art of its own, and knows nothing about what it's for. `still.py` puts the same on a still picture, where
     nothing moves, and `overlays.py` knows which an object has and what each is on.
   - `sequence.py` puts sprites, animations, effects and loose parts on one timeline. It
-    places, throws and plays them, and knows nothing about what a sequence is for. Keep
+    places, throws, moves along paths and plays them, with what glows on a sheet of its own, and knows nothing about what a sequence is for. Keep
     it to that: a movement belongs in `animate.py`, and a look in an effect.
 - `effects/` runs pixelfx, in `pixelfx.py`, with `on_sprite.mjs` for an effect on a sprite. `effect.py` finds, shows and exports them.
   `own.py` is for those a game has of its own, `<object>/<effect>.js` among the drafts, or with what's published. What's made with one keeps a copy of its code.
@@ -47,6 +50,10 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   `prompts.jsonl`, so whatever makes a file there logs it, with `log` or `log_made`. A new kind of asset, or a new
   setting that something is made from, has to survive being published, worked on from nothing but what git has, and published
   again without the finished file changing.
+  - `drawn.py` runs a project's own code that draws, `<object>/<name>.py` among the drafts, and a rig, for `assetcraft draw`. It keeps a copy of the code as it was when it ran,
+    and of the files beside it that it imports, in `.code/`, and logs what it made with the code's name, as `drawn`, so that publishing keeps the code in `from` with it.
+    `bring_back` puts that code back from what git has. Whatever draws in code makes its drafts through `make` and `write` there, and never saves a file itself.
+    What it makes can be any size: the standard sizes are for what's drawn by a model.
   - `remake.py` goes on with a published picture: it does the steps in its recipe again, among the drafts and under the names they had, for `remake`, `--like` and
     `touchup.py`, which is for still pictures. What's brought back has `stays` in the log, so it's no draft of its own. A new step that makes a large picture goes in `replay`.
   - `export.py` copies what's published to where the game loads it, for `publish` too: `--to`, or the nearest `export` in the docs. The copy is the
@@ -158,7 +165,7 @@ The README only introduces assetcraft, so what something does in detail goes in 
 - Skills are for any game, so nothing about one project goes in them.
 - An agent never opens or closes the canvas. While it's running, a skill has it give the user the link to what it shows them, from `look` or `assetcraft link`, and else it can suggest opening it.
 - A skill's name starts with `assetcraft-`, in its folder and its `name:`.
-- Keep to the standard sizes, in `SIZES` and `SCENES` in `shared/sizes.py`. Only what `ui.py` makes is any size, `damage.py` and `still.py` keep the size of the picture they're given, and what `add.py` takes in is any size.
+- Keep to the standard sizes, in `SIZES` and `SCENES` in `shared/sizes.py`. Only what `ui.py` makes is any size, `damage.py` and `still.py` keep the size of the picture they're given, what `add.py` takes in is any size, and so is what a project's own code or a rig draws, through `game/drawn.py`.
 - Every sound, spoken line and piece of music is made at `LEVEL` in `sound/audio.py`, so they're all equally loud.
 - Everything made goes to `.assetcraft/drafts/<object>/` through `out_dir` or
   `asset_folder`. Nothing made is committed here, but for the games in `examples/`, which show what assetcraft can do.

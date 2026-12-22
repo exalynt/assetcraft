@@ -36,7 +36,8 @@ assetcraft unload                                   # free the GPU now
 - Scenes: 320x180, 427x240 or 640x360, which `-w` makes from a picture of about 16:9, such as 1920x1088.
 - Buttons and panels are the exception. They stretch to any size: see `assetcraft-pixel-ui`. A sheet of damage has frames of the size its sprite is.
 - One pixel size in a whole project: every sprite, background and effect is shown enlarged by the same whole number. Choose `--tall` from how tall the character is beside the others in the project, and then the frame that leaves room for its movements. Look at the sizes the project already uses first.
-- Never scale or turn a finished sprite, and never leave pixels half clear. For another size, run `pixelate` again on the big picture.
+- Never scale or turn a finished sprite, and never leave pixels half clear. For another size, run `pixelate` again on the big picture. A part that has to turn turns in a rig or in `assetcraft draw`, which never mixes its colors.
+- **Another color of a finished one**, its outline, or the same picture down on the frame's bottom edge: `assetcraft recolor`, never a script. Anything else drawn by numbers, such as a picture made wider, a cog with its light kept still or one drawn from text: `assetcraft-pixel-code`.
 
 ## Where things go
 

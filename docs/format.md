@@ -487,6 +487,8 @@ manifest: src/assets.json
 | `damage` | For a sheet from `assetcraft damage`: how much damage each frame starts at, and where the holes are |
 | `on` | For an overlay: its `file` and `sheet` for each animation or still picture it's on, by name. An overlay with several versions also has `versions`, the first frame of each |
 | `points` | For a spot that things follow: the file with its position in each frame, instead of `file` |
+| `over` | For a layer that's drawn over another asset frame for frame, such as a rig's damage or what glows in a sequence: that asset's name |
+| `spots` | For a rig's movement: each spot's `[x, y, turn]` in every frame, in the frame's pixels, with the turn in degrees, clockwise |
 
 `states` describes how the assets go together. For each state, `loop` says whether it loops, and `ms` is the length of its first piece, or
 of one round of a loop. Each of its `pieces` names an `asset` from the list above. The first piece leads. It can have a `size`, and a `turn` and `sways` that apply to the whole state. The

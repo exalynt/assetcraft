@@ -94,5 +94,6 @@ without any positions.
 ## What was dropped
 
 - **3D models rendered as pixel art**, with Blender or SpriteKiln, didn't look like pixel art.
-- **Cutting a picture into jointed parts** moves too stiffly for most things. It's still available as `assetcraft parts`.
+- **Cutting a person into jointed parts** moves too stiffly for most movements. It's still available as `assetcraft parts`, which is the
+  way to move a machine or anything else that's rigid, on bones.
 - **Drawing each pose with FLUX** doesn't work, because it can't keep a character the same from one pose to the next.

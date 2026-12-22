@@ -16,7 +16,7 @@ from ..shared.files import HOME, NAME, asset_folder, digest, free_name, is_file,
 from .made import logged
 from .sources import home_of, originals, records
 
-FILES = ("from", "refs", "keep_mask", "palette")  # what names other files in a step
+FILES = ("from", "refs", "keep_mask", "palette", "code")  # what names other files in a step
 INSTEAD = {"animation": "assetcraft animate again, retime or touchup {}", "overlay": "assetcraft overlay {}", "sequence": "assetcraft sequence {}"}
 
 
@@ -192,6 +192,8 @@ def remake(a):
 
     root = repo()
     back = Back(root, a.name)
+    if (back.record.get("recipe") or [{}])[0].get("kind") == "drawn":
+        return print(f"{a.name} was drawn by code. To change it: assetcraft draw {a.name}, which puts its code back among the drafts")
     step, _ = back.pixelated()
     if not step:
         return print(f"{back.finished().relative_to(root)} was published as it was drawn, so that's the one to change, with --ref")

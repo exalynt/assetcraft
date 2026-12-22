@@ -138,7 +138,10 @@ def facts_of(root, docs, x, moves, folder):
             if starts := versions_in(item):
                 files[item["file"]]["versions"] = starts
         return out | {"on": {on.get(f) or Path(f).stem.removesuffix(f"-{x.id}"): said for f, said in files.items()}}
-    return out | next(iter(files.values())) | ({"slices": step["slices"]} if step.get("slices") else {})
+    under = step.get("over") or x.published.get("over")
+    over = {"over": f"{x.object}/{under}"} if under else {}  # a layer that goes over that animation, frame for frame
+    over |= {"spots": step["spots"]} if step.get("spots") else {}  # where each of a rig's spots is, frame by frame
+    return out | next(iter(files.values())) | ({"slices": step["slices"]} if step.get("slices") else {}) | over
 
 
 def versions_in(item):

@@ -39,8 +39,14 @@ def files_of(root, object, kind, what):
     elif kind == "overlay":
         found += overlays.files_of(object, what)
     elif kind == "sequence":
-        file = Path(logged(folder).get(f"{what}.webp", {}).get("sequence", folder / f"{what}.yaml"))
-        if file.parent == folder:
+        log_of = logged(folder)
+        file = Path(log_of.get(f"{what}.webp", {}).get("sequence", folder / f"{what}.yaml"))
+        # Its glow is made from the same file, so that stays as long as either is there.
+        others = [n for n, e in log_of.items() if n != f"{what}.webp" and e.get("kind") == "sequence" and (folder / n).exists()
+                  and Path(e.get("sequence", "")) == file]
+        if others:
+            found = [p for p in found if p.resolve() != file.resolve()]
+        elif file.parent == folder:
             found += [file, folder / what, *cut_for(folder, file)]
     if kind == "picture":
         found += [kept_here("touchups", root) / object / p.stem for p in found]

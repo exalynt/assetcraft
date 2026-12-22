@@ -138,6 +138,8 @@ Work on it as if it had never been finished: there's nothing to bring back first
 | An overlay | `assetcraft overlay troll/hat`, with what's different. It prints where its art is |
 | A sequence | `assetcraft sequence troll/fall` puts its file back, with its pictures. Change that, and run it again |
 | An effect | `assetcraft show` has its name and options: preview it again with others, under the same name. For one of the project's own, `assetcraft effect new` puts its code back |
+| What code drew, or a rig made | `assetcraft draw <object>/<asset>` puts the code back among the drafts, with the pictures it reads, and draws it all again. Change the code, and run `assetcraft draw` on it. What comes out the same as what's published isn't a draft |
+| What `assetcraft recolor` made | `assetcraft show` has its colors. Recolor the same picture again, under the same name |
 | What `assetcraft add` took in | Change it where it's from, and add it again under the same name |
 | A picture | `assetcraft remake` brings back the large picture it was made from, to change a part of that. A few pixels are for `assetcraft touchup`. Never use the finished one as a `--ref`: `assetcraft-pixel-generation` has the steps, under "Going on with a picture" |
 | A sound, music or a spoken line | `assetcraft show` has the words and the seed. Make more, under the same name |

@@ -39,9 +39,13 @@ def logged(folder):
 
 
 def drop_codes(folder):
-    """Delete the copies of effects' code that were kept for previews that are gone."""
-    used = {e.get("code") for name, e in logged(folder).items() if (folder / name).exists()}
-    for path in (folder / CODES).glob("*.js"):
+    """Delete the copies of code that were kept for previews and drawings that are gone."""
+    used = set()
+    for name, entry in logged(folder).items():
+        if (folder / name).exists():
+            code = entry.get("code")  # one effect's, or the code that drew it with each file beside it that it imports
+            used |= set(code) if isinstance(code, list) else {code}
+    for path in [*(folder / CODES).glob("*.js"), *(folder / CODES).glob("*.py")]:
         if path.relative_to(folder).as_posix() not in used:
             path.unlink()
 

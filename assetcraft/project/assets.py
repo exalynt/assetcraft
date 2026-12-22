@@ -131,6 +131,8 @@ def details(root, docs, asset):
         out["exported"] = exports_of(root, docs, asset.published)["to"]
         out["kept"] = str(folder.relative_to(root))
         out["made"] = [made_with(root, asset, folder, step) for step in asset.published.get("recipe", [])]
+        if over := (asset.published.get("recipe") or [{}])[0].get("over") or asset.published.get("over"):
+            out["over"] = f"{asset.object}/{over}"
     return out
 
 

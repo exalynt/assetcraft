@@ -16,7 +16,9 @@ INSTALL = ("install", "update", "remove", "check", "agents", "version")
 OWN = {
     "animate": "move a sprite with Wan, time it, touch it up and export it",
     "effect": "find, preview and export pixelfx's ready-made effects",
-    "parts": "move the parts of one picture, without a GPU",
+    "draw": "run the project's own code that draws its art, and keep the code with what it makes",
+    "recolor": "give a picture's colors others, an outline, or a place on its frame's bottom edge",
+    "parts": "move the parts of one picture on joints, by poses you write, without a GPU",
     "overlay": "put your own art on a character, so it moves with its animations",
     "sequence": "put sprites, animations, effects and loose parts on one timeline",
     "scene": "look at a part of the project with its objects in it, and say where they stand",

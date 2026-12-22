@@ -15,9 +15,9 @@ def text(doc):
     return doc and re.sub(r"(?m)^ +", lambda m: "\u00a0" * len(m[0]), escape(doc))
 
 
-def app(help=None, epilog=None, **more):
+def app(help=None, epilog=None, context_settings=None, **more):
     return typer.Typer(help=text(help), epilog=text(epilog), add_completion=False, rich_markup_mode="rich", pretty_exceptions_enable=False,
-                       no_args_is_help=True, context_settings={"help_option_names": ["-h", "--help"]}, **more)
+                       no_args_is_help=True, context_settings={"help_option_names": ["-h", "--help"], **(context_settings or {})}, **more)
 
 
 def run(fn, values, **more):

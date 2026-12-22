@@ -21,6 +21,7 @@ assetcraft look troll/club                        # for you: the published one a
 assetcraft animate list
 assetcraft overlay troll/hat --attach hat.png --at 63,45     # only when the user asks: art that moves with all of its animations, without a GPU
 assetcraft sequence .assetcraft/drafts/troll/drops-club.yaml            # only when the user asks: sprites, animations, effects and loose parts on one timeline
+assetcraft draw troll/rig.yaml                    # without Wan: its parts moved on joints or bones, by poses written in the rig, below
 ```
 
 **Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Its `move` says how things move here, its `look` is the `--character`, and its `never` what to leave out. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
@@ -149,19 +150,25 @@ It stays a layer of its own. Both sheets leave it out, and `sheet` prints when a
 
 ## When Wan can't do it
 
-- **`assetcraft parts`**, below, for a character that must not change by a single pixel, such as standing and breathing. Its walk is stiff.
+- **`assetcraft parts`**, below, for something that must not change by a single pixel: a person standing and breathing, or a machine, an animal, a door, anything whose parts turn, slide or stretch. A person's walk from it is stiff.
+- **`assetcraft sequence`**, below, for parts that come off, fly, tumble, drift or glow.
+- Anything else drawn by numbers, with `assetcraft-pixel-code`. Never a script of your own that writes the frames, which nobody could make again.
 - Tried and dropped, so don't suggest them: 3D models turned into pixel art (Blender, SpriteKiln), and separate drawings for the side view.
 
 Wan 2.2, its speed LoRAs and the pixel-animate LoRA are Apache 2.0. The models and where they came from are in `docs/comfyui.md` in the assetcraft repository, and `docs/animation.md` says why it all works as it does. It runs in the user's ComfyUI, on this computer unless `assetcraft connect` says where else: if it can't be reached, ask the user to start it, or where it is. Wan needs nearly all of the GPU, so if another program, such as LM Studio, has a model loaded, ask first. `assetcraft unload` frees it.
 
 ## assetcraft parts: moving the parts of one picture
 
-`assetcraft parts` cuts one picture of a character into parts, puts them on joints, and plays ready-made movements: `walk`, `idle` and `wave`. Every frame is made of the picture's own pixels, so the character looks the same throughout. It needs no GPU, and takes a few seconds.
+`assetcraft parts` cuts one picture into parts and moves them. A person goes on `joints`, with ready-made movements: `walk`, `idle` and `wave`. Anything else goes on `bones`, with movements written as poses, below. Every frame is made of the picture's own pixels, and a part that turns keeps its colors without mixing them, so it looks the same throughout. It needs no GPU, and takes a few seconds.
+
+Put the rig and its pictures among the object's drafts, as `.assetcraft/drafts/<object>/<rig>.yaml`, and make it with `assetcraft draw`: each movement is then a draft of the object's, to look at and publish, and the rig is kept with it, so `assetcraft draw <object>/<movement>` draws it again from what git has.
 
 ```bash
-assetcraft parts rig dwarf.yaml       # how it's cut, with the joints drawn on. Look at it before making anything
-assetcraft parts make dwarf.yaml      # for each movement: a one-row sheet, a moving preview and every frame on one page, then what it checked
+assetcraft parts rig .assetcraft/drafts/dwarf/rig.yaml   # how it's cut, with the joints drawn on. Look at it before making anything
+assetcraft draw dwarf/rig.yaml                           # each movement a draft: a sheet, a moving preview and every frame on one page, then what it checked
 ```
+
+`assetcraft parts make rig.yaml` does the same anywhere else, and writes the sheets beside it.
 
 ```yaml
 name: dwarf
@@ -194,7 +201,43 @@ motions:
 - Let shapes overlap at the joints, and run on under whatever is in front, so no gap opens as they turn.
 - It can't draw what the picture doesn't show: a hidden area is filled in plainly. Ask FLUX for a side or three-quarter view with the arms away from the body and the legs apart.
 - Set `stride` so that what `make` says the walk moves, times the frames a second, is the speed the code moves it at. Otherwise its feet slide.
-- A new movement is a short function beside `walk`, and then every character can use it.
+- A person's movement that isn't one of the three is written with bones instead, below.
+
+### Bones: anything that isn't a person
+
+```yaml
+image: claw.png
+frame: [64, 64]          # each frame's size, when it's bigger than the picture. Drawn things can be any size
+place: [10, 4]           # where the picture's top left is in it
+bones:                   # each turns about `at`, and moves with the bone it `follows`. `body` is the whole picture, at its middle
+  arm: {at: [20, 14]}
+  piston: {at: [20, 14], follows: arm, stretches: {rows: [18, 22]}}   # rows 18 to 21 repeat as it stretches, like a tube
+  jaw: {at: [22, 30], follows: piston}
+parts:                   # front to back, as for a person. A part goes on the bone of its own name, or the one it `follows`
+  jaw: {shape: [16, 30, 30, 40], looks: {open: claw-jaw-open.png}}
+  piston: {shape: [17, 14, 24, 30]}
+  arm: {shape: [10, 8, 30, 16]}
+  base: {shape: [0, 16, 40, 40], follows: body}
+looks:                   # the same picture, damaged or painted. Each is a layer that goes over every movement
+  hurt: claw-hurt.png
+spots:                   # points that move with a bone, for the code: where a cable is held, where sparks come from
+  tip: {at: [24, 40], follows: jaw}
+motions:
+  grab:
+    loop: false
+    keys:                # each key a pose, shown for its ms. A bone is a turn in degrees, clockwise, a move [x, y], or both, with `stretch`
+      - {ms: 80, tween: 2, ease: true}                         # tween: frames between it and the next. ease: slow out and in
+      - {ms: 60, arm: 20, piston: {stretch: 6}}
+      - {ms: 160, arm: 20, piston: {stretch: 6, turn: -10}, jaw: 35, show: {jaw: open}}
+      - {ms: 80, hide: [jaw]}
+```
+
+- Each frame has every bone at rest unless the key moves it: write the whole pose in every key, not what changed.
+- A bone's turn and move are from where it'd be on the one it follows. Parts past the end of a band that stretches move along with it.
+- A part's `looks` are pictures of the whole the same size, of which only that part's pixels count. A key `show`s one, and `hide` leaves a part out.
+- Every look of the rig is a layer, `<movement>-<look>`, of what that look changes, for the code to draw over the movement, frame for frame. The manifest says what it's `over`. Draw what changes on a copy of the picture, at the same place.
+- Every spot is in the manifest, `[x, y, turn]` for each frame, in the frame's pixels.
+- `assetcraft parts rig` draws the bones and spots on the picture. Look at it first.
 
 ### Taking parts off a sprite
 
@@ -240,7 +283,10 @@ things:                                   # back to front: what's later is in fr
 
 - `at` is the frame it comes on, and `until` the frame it's gone. Without `until` it stays, but an effect or a sheet goes when it's over.
 - `pos: [x, y]` is where its middle goes. Without it, a picture is where it lies in its own frame. Every position is in the pixels of the first sprite's frame, and can be outside it.
-- `throw`: `to` is the x where it comes down, `high` how far up it goes first, `spin` a quarter turn every so many frames (negative is the other way), `flat: true` ends it on its long side. `bounce` (0.38) and `pull` (1.1) are how lively and how heavy it is. With nothing in it but `{}`, it drops.
+- `throw`: `to` is the x where it comes down, `high` how far up it goes first, `spin` a quarter turn every so many frames (negative is the other way), or `turn` so many degrees a frame, any angle, slowing as it bounces. It ends on the side nearest to how it lands, and `flat: true` on its long side. `bounce` (0.38) and `pull` (1.1) are how lively and how heavy it is. With nothing in it but `{}`, it drops.
+- `path: [[frame, x, y], [frame, x, y, degrees], ...]` moves it from key to key instead, evenly, by so many pixels from where it is and turned so far, and it stays at the last. Not with `throw`.
+- `drift: [x, y]` moves it along by so many pixels a second, whatever else it does: the wind, a train going by. On the sequence, it's for everything, and a thing's own `drift: [0, 0]` keeps it still.
+- `glow: true` puts it on a sheet of its own, `<asset>-glow`, which goes over the sequence frame for frame, for the code to draw lighter: sparks, fire, lamps.
 - `lands` plays an effect or a sheet wherever it hits the floor. `then` plays one in its place when it's gone, and one from `effect list --on` plays on it, as it lies there. Both take a name, or the settings of an effect or a sheet.
 - `fade: 8` breaks it up over its last 8 frames.
 - `count: 12` makes 12 of it. Any number in `at`, `until`, `pos` and `throw` can then be `[low, high]`, and each one gets its own. `seed` on the sequence changes the picks.
@@ -253,4 +299,4 @@ things:                                   # back to front: what's later is in fr
 - **To have an animation always come with its sound and its effects**, in every scene, write a state of the object, with `assetcraft-organize`. It has no file of its own, and the project's code can read it from the manifest.
 - **To only look at several things together**, such as two characters fighting, make a scene with `assetcraft-scenes`. A sequence is one animation that the project loads.
 - **Nothing drawn in that belongs to the floor.** Some effects have a shadow under them, such as `pickups/coin-spin`, and it flies along when they're thrown. Erase it from the sheet first.
-- **What it can't do:** it places, throws and plays. What's thrown turns only by quarters, and doesn't hit anything but the floor. For a body that moves, use `make` first. If each time should be different, or things should bounce off the level, give the code the cut pictures and let it throw them.
+- **What it can't do:** it places, throws, moves along paths and plays. What's thrown hits nothing but the floor. For a body that moves, use `make` or a rig first. If each time should be different, or things should bounce off the level, give the code the cut pictures and let it throw them.

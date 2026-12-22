@@ -12,7 +12,8 @@ the rules its art follows.
 | Sound effects | Stable Audio 3 | yes |
 | Voices that stay consistent across lines | Qwen3-TTS | yes |
 | Music that loops | ACE-Step 1.5 | yes |
-| [Overlays](#overlays), [sequences](#sequences), [damage](#damage-on-still-sprites), [buttons and panels](#backgrounds-menus-and-music) | Your art, and code | no |
+| [Overlays](#overlays), [sequences](#sequences), [rigs](#rigs), [damage](#damage-on-still-sprites), [buttons and panels](#backgrounds-menus-and-music) | Your art, and code | no |
+| [Other colors](#other-colors), and [anything you draw in code](#drawing-in-code) | Your art, and your code | no |
 
 ## Overlays
 
@@ -58,8 +59,60 @@ things:
   - {sheet: coin.webp, frame: 16, loop: true, count: 9, at: [2, 14], pos: [[26, 38], 24], throw: {to: [-30, 94], high: [12, 34]}}
 ```
 
-A sequence only places, throws and plays things. If a body needs to move, make an animation first and add it to the sequence. The
+A thing can also follow a `path` of keys, turn by any angle as it flies, drift with the wind, or `glow`. What glows goes on a sheet of its
+own that's drawn over the sequence, frame for frame, so your code can draw it lighter.
+
+A sequence only places, throws and plays things. If a body needs to move, make an animation or a rig first and add it to the sequence. The
 `assetcraft-pixel-animation` skill describes every setting.
+
+## Rigs
+
+A rig cuts one picture into parts and moves them, without a GPU, so every frame is made of the picture's own pixels. A part that turns
+keeps its colors without mixing them. A person goes on joints and walks, stands or waves. Anything else, such as a machine, an animal or a
+door, goes on bones: each turns about a point and follows another, and can stretch by repeating a band of its rows, like a tube. Its
+movements are poses you write, each held for so many milliseconds, with frames in between if you like.
+
+```yaml
+image: claw.png
+bones:
+  arm: {at: [20, 14]}
+  piston: {at: [20, 14], follows: arm, stretches: {rows: [18, 22]}}
+parts:
+  piston: {shape: [17, 14, 24, 30]}
+  arm: {shape: [10, 8, 30, 16]}
+looks:
+  hurt: claw-hurt.png
+spots:
+  tip: {at: [22, 30], follows: piston}
+motions:
+  grab:
+    keys:
+      - {ms: 80, tween: 2}
+      - {ms: 160, arm: 20, piston: {stretch: 6}}
+```
+
+Put it among the object's drafts and run `assetcraft draw claw/rig.yaml`. Each movement is a draft, and each of its `looks`, such as
+damage, a layer that's drawn over it, frame for frame. The manifest has each spot's place in every frame. The rig is kept with what it
+made, so `assetcraft draw claw/grab` brings it back, from what git has.
+
+## Other colors
+
+`assetcraft recolor` makes a draft from a picture or a sheet with other colors: each color for another, a ramp from dark to light, an
+outline, or the picture moved down to the bottom of its frame. Nothing is blended, and a sheet keeps its frames and timing.
+
+```bash
+assetcraft recolor .assetcraft/drafts/robot/robot.png --name robot/blue --map "#ff8022=#5a9de0,#d35f11=#4683c6"
+```
+
+## Drawing in code
+
+For anything else that's drawn by numbers, such as a cog that turns while its light stays still, write the code, as
+`.assetcraft/drafts/<object>/<name>.py`, and run it with `assetcraft draw <object>/<name>.py`. It draws with `assetcraft.draw`, which cuts,
+turns, stretches, recolors and outlines pixel art without mixing colors, reads pictures by name, and writes what it makes as drafts, cut
+and timed for your code. `assetcraft draw --help` lists all of it.
+
+The code is kept with what it drew when that's published. `assetcraft draw <object>/<asset>` brings it back and draws it again, and only
+what comes out differently is a draft. Your agent uses the commands first, and writes code only for what they can't do.
 
 ## Damage on still sprites
 

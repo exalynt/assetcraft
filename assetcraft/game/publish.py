@@ -26,7 +26,7 @@ from .export import Taken, Wrong, copy_out, exports_of, finished_name, plan, rep
 from .made import SOUNDS, find, items, logged, type_of
 from .sources import Keeper, home_of, originals, records, save_sequence
 
-DRAWN = ("pixelate", "cutout", "touchup", "repeat", "ui", "cut")  # the steps from one picture to the next
+DRAWN = ("pixelate", "cutout", "touchup", "repeat", "ui", "cut", "recolor")  # the steps from one picture to the next
 MOST = 1_000_000  # bytes of sources for one asset, without --big
 
 
@@ -68,7 +68,7 @@ def stage(root, item, name, a, here, large, made, before):
             sys.exit(f"{file if sheet.is_file() else sheet} is gone, so {item} can't be published.")
         if entry.get("parts") != sequence.parts_of(file, yaml.safe_load(file.read_text())):
             sys.exit(f"It has changed since its sheet was made. Run `assetcraft sequence {portable(root, str(file))}`, and look at it again.")
-        return {"animations": save_sequence(root, item, file, here), "sheet": entry.get("sheet")}, {f"{name}.webp": sheet}
+        return {"animations": save_sequence(root, item, file, here), "sheet": entry.get("sheet"), "over": entry.get("over")}, {f"{name}.webp": sheet}
 
     keeper = Keeper(root, folder, here, large)
     entry = logged(folder).get(item.path.name)
@@ -210,6 +210,8 @@ def publish(root, a):
     print("to share it: commit .assetcraft/" + (", with what's in the project," if to else "") + " and push")
     if stay:
         print(f"still here, since another draft is made from it: {show(root, stay)}")
+    if item.kind == "sequence" and (glow := next((i for i in items(root, item.object) if i.kind == "sequence" and i.what == f"{item.what}-glow"), None)):
+        print(f"what glows over it is a draft still: assetcraft publish {glow.object}/{glow.what}")
     if name != item.what and (left := [i.path for i in items(root, item.object) if (i.kind, i.what) == (item.kind, item.what) and i.path]):
         print(f"still here, since this one has a name of its own: {show(root, left)}. `assetcraft clean {item.object}/{item.what} --yes` deletes them")
 

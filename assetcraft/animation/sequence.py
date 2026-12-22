@@ -1,6 +1,8 @@
 """Puts sprites, animations, effects and loose parts on one timeline, and makes one animation and its sheet of them.
 
-It knows nothing about what the sequence is for. Pixels are never scaled, and what's thrown turns only by quarters, so they stay whole.
+It knows nothing about what the sequence is for. Pixels are never scaled, and colors never mixed: what's thrown turns by quarters, or by any
+angle with `turn`, which takes for each pixel the color that most of it has. What has `glow` is on a sheet of its own, which goes over the other
+frame for frame, for code to draw lighter.
 """
 import functools
 import json
@@ -16,6 +18,7 @@ from PIL import Image, ImageDraw
 from ..effects.effect import frames_of
 from ..effects.own import code_of, is_own
 from ..effects.pixelfx import uses_sprite
+from ..pictures.drawing import turned
 from ..shared.files import HOME, NAME, asset_folder, digest, drafts_in, log_made, repo, sources_in
 from ..shared.sizes import SIZES
 from .export import SHOWN
@@ -23,11 +26,12 @@ from .takes import TICK, open_take, sprite_of
 
 KINDS = ("sprite", "chips", "animation", "effect", "sheet")  # what a thing is: one of these, and where it comes from
 WHEN = {"at", "until", "fade", "then", "count"}
-WHERE = {"pos", "throw", "lands"}
+WHERE = {"pos", "throw", "lands", "path", "drift"}
+LOOK = {"glow"}
 OWN = {"sprite": set(), "chips": {"chip"}, "animation": {"grounded"}, "effect": {"opts", "start", "seconds", "fade_out"},
        "sheet": {"frame", "use", "ms", "loop", "origin"}}
-THROW = {"to", "high", "spin", "bounce", "pull", "flat"}
-KNOWN = {"name", "things", "frames", "ms", "size", "ground", "seed"}
+THROW = {"to", "high", "spin", "turn", "bounce", "pull", "flat"}
+KNOWN = {"name", "things", "frames", "ms", "size", "ground", "seed", "drift"}
 MS = 2 * TICK  # a frame, unless the sequence says: one of Wan's
 PULL = 1.1  # how much faster something falls with each frame of that length, in pixels a frame
 LONGEST = 400  # frames
@@ -46,7 +50,7 @@ class Track:
 
     def __init__(self, show, length=None):
         self.show, self.length = show, length  # without a length, it stays
-        self.settled, self.hits = length, []
+        self.settled, self.hits, self.glow = length, [], False
 
 
 class Sequence:
@@ -56,10 +60,12 @@ class Sequence:
         self.ms, self.seed = spec.get("ms", MS), spec.get("seed", 1)
         self.things = spec.get("things") or sys.exit("The sequence has no things.")
         for i, t in enumerate(self.things, 1):
-            kind = [k for k in KINDS if k in only(f"Thing {i}", t, set(KINDS) | WHEN | WHERE | set().union(*OWN.values()))]
+            kind = [k for k in KINDS if k in only(f"Thing {i}", t, set(KINDS) | WHEN | WHERE | LOOK | set().union(*OWN.values()))]
             if len(kind) != 1:
                 sys.exit(f"Thing {i} has to be one of {', '.join(KINDS)}.")
-            only(f"Thing {i}, {t[kind[0]]},", t, {kind[0]} | WHEN | WHERE | OWN[kind[0]])
+            only(f"Thing {i}, {t[kind[0]]},", t, {kind[0]} | WHEN | WHERE | LOOK | OWN[kind[0]])
+            if "path" in t and "throw" in t:
+                sys.exit(f"Thing {i}, {t[kind[0]]}, has a `path` and a `throw`. Give it one.")
         self.stills = [self.picture(t[k]) for t in self.things for k in ("sprite", "chips") if k in t]
         # Every position is in the pixels of the sprite's own frame, so that's what the sequence is built around.
         self.frame = self.stills[0].size if self.stills else next(
@@ -197,6 +203,14 @@ class Sequence:
                 return pics[k % len(pics) if loop else min(k, len(pics) - 1)], *corner
 
             track = Track(show, None if loop or (len(pics) == 1 and not gone) else len(pics))
+            if "path" in t:
+                track.show = along(track.show, keys_of(name, t["path"]))
+        drift = t.get("drift", self.spec.get("drift"))
+        if drift:
+            vx, vy = (float(v) for v in drift) if isinstance(drift, list) and len(drift) == 2 else sys.exit(
+                f"`drift` is how far it moves in a second, such as [-46, 0], and {name} has {drift}.")
+            track.show, track.hits = drifted(track.show, vx, vy, self.ms), [(k, x + round(vx * k * self.ms / 1000)) for k, x in track.hits]
+        track.glow = bool(t.get("glow"))
         if gone and not loop and until is None:
             until = at + len(pics)  # an effect is over when it's over
         if t.get("fade"):
@@ -235,6 +249,9 @@ class Sequence:
         """It goes up, comes down, bounces and lies still."""
         a = self.ms / MS  # a sequence with shorter frames moves less in each
         pull, bounce, spin = how.get("pull", PULL) * a * a, how.get("bounce", 0.38), how.get("spin", 0)
+        turn = how.get("turn", 0) * a  # degrees a frame, clockwise, instead of quarters
+        if turn and spin:
+            sys.exit(f"The throw of {name} has `spin`, by quarters, and `turn`, by degrees. Give it one.")
         boxes = [b for p in pics if (b := p.getbbox())]  # what's seen of it lands, not the empty frame around it
         box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
         x, y = corner[0] + (box[0] + box[2]) / 2, corner[1] + (box[1] + box[3]) / 2
@@ -243,8 +260,14 @@ class Sequence:
         if pull <= 0 or not 0 <= bounce < 1:
             sys.exit(f"The throw of {name} needs a `pull` over 0, and a `bounce` from 0 to under 1.")
 
-        def tall(quarters):
-            return size[quarters % 2 == 0]
+        def tall(degrees):
+            if degrees % 90 == 0:
+                return size[(degrees // 90) % 2 == 0]
+            r = math.radians(degrees)
+            return abs(size[0] * math.sin(r)) + abs(size[1] * math.cos(r))
+
+        def angle(frames, quarters=0):
+            return quarters * 90 if not turn else frames * turn
 
         up = math.sqrt(2 * pull * max(0, how.get("high", 0)))
         # How long it's in the air the first time, to come down where it should.
@@ -252,42 +275,48 @@ class Sequence:
         while air < LONGEST:
             air, v = air + 1, v + pull
             fall += v
-            if fall >= self.ground - tall(air // abs(spin) if spin else 0) / 2:
+            if fall >= self.ground - tall(angle(air, air // abs(spin) * (1 if spin > 0 else -1) if spin else 0)) / 2:
                 break
         else:
             sys.exit(f"{name} never lands. Give it more `pull`, or throw it less `high`.")
-        vx, vy, quarters, where, hits = (how.get("to", x) - x) / air, -up, 0, [(x, y, 0)], []
+        vx, vy, quarters, degrees, where, hits = (how.get("to", x) - x) / air, -up, 0, 0.0, [(x, y, 0)], []
         while len(where) < LONGEST:
             vy += pull
             x, y = x + vx, y + vy
             if spin and len(where) % abs(spin) == 0:
                 quarters += 1 if spin > 0 else -1
-            floor = self.ground - tall(quarters) / 2
+            degrees += turn
+            now = angle(1, quarters) if not turn else degrees
+            floor = self.ground - tall(now) / 2
             if y >= floor:
                 if vy > 3 * a or not hits:
                     hits.append((len(where), round(x)))
-                y, vx, vy = floor, vx * 0.55, -vy * bounce
+                y, vx, vy, turn = floor, vx * 0.55, -vy * bounce, turn * 0.55
                 if -vy < 1.6 * a:
-                    if how.get("flat") and tall(quarters) > tall(quarters + 1):
-                        quarters += 1
-                    where.append((x, self.ground - tall(quarters) / 2, quarters))
+                    now = 90 * round(now / 90)  # it comes to lie on a side
+                    if how.get("flat") and tall(now) > tall(now + 90):
+                        now += 90
+                    where.append((x, self.ground - tall(now) / 2, now))
                     break
-            where.append((x, y, quarters))
+            where.append((x, y, now))
 
         def show(k):
-            x, y, quarters = where[min(k, len(where) - 1)]
+            x, y, now = where[min(k, len(where) - 1)]
             pic = pics[k % len(pics) if loop else min(k, len(pics) - 1)]
-            pic = pic.transpose((Image.ROTATE_270, Image.ROTATE_180, Image.ROTATE_90)[quarters % 4 - 1]) if quarters % 4 else pic
+            if now % 90:
+                pic = turned(pic, now)[0]
+            elif quarter := int(now // 90) % 4:
+                pic = pic.transpose((Image.ROTATE_270, Image.ROTATE_180, Image.ROTATE_90)[quarter - 1])
             return pic, round(x - pic.width / 2), round(y - pic.height / 2)
 
         track = Track(show)
         track.settled, track.hits = len(where), hits
         return track
 
-    def drawn(self, t):
-        """What's on in one frame, back to front."""
+    def drawn(self, t, glow=False):
+        """What's on in one frame, back to front: what glows, or the rest."""
         for _, at, gone, track in self.layers:
-            if at <= t and (gone is None or t < gone):
+            if at <= t and (gone is None or t < gone) and track.glow == glow:
                 pic, x, y = track.show(t - at)
                 if box := pic.getbbox():
                     yield pic.crop(box), x + box[0], y + box[1]
@@ -305,6 +334,38 @@ class Sprite:
 
     def __hash__(self):
         return hash(self.key)
+
+
+def keys_of(name, path):
+    """The keys of a path: [frame, x, y], or with how far it's turned, [frame, x, y, degrees], from where it'd be without one."""
+    if not isinstance(path, list) or not path or not all(isinstance(k, list) and len(k) in (3, 4) for k in path):
+        sys.exit(f"The path of {name} is keys, each [frame, x, y] or [frame, x, y, degrees], such as [[0, 0, 0], [12, 30, -8, 90]].")
+    keys = sorted([float(v) for v in (*k, 0)[:4]] for k in path)
+    return keys if keys[0][0] == 0 else [[0, 0, 0, 0], *keys]
+
+
+def along(show, keys):
+    """It moves from key to key, evenly between them, and stays at the last."""
+    def shown(k):
+        pic, x, y = show(k)
+        before = max((key for key in keys if key[0] <= k), key=lambda key: key[0])
+        after = next((key for key in keys if key[0] > k), before)
+        t = 0 if after is before else (k - before[0]) / (after[0] - before[0])
+        dx, dy, degrees = (b + (c - b) * t for b, c in zip(before[1:], after[1:]))
+        if abs(degrees) >= 0.5:
+            middle = (x + pic.width / 2, y + pic.height / 2)
+            pic = turned(pic, degrees)[0]
+            x, y = middle[0] - pic.width / 2, middle[1] - pic.height / 2
+        return pic, round(x + dx), round(y + dy)
+    return shown
+
+
+def drifted(show, vx, vy, ms):
+    """It moves along by so many pixels a second, whatever else it does."""
+    def shown(k):
+        pic, x, y = show(k)
+        return pic, x + round(vx * k * ms / 1000), y + round(vy * k * ms / 1000)
+    return shown
 
 
 def faded(show, length, count, seed):
@@ -344,7 +405,7 @@ def room(sequence, shown):
 def own_frame(path):
     """Where the sprite's own frame is in the sequence's, or None when there's no sprite in it."""
     sequence = Sequence(path, yaml.safe_load(path.read_text()))
-    _, left, top, _ = room(sequence, [list(sequence.drawn(t)) for t in range(sequence.length)])
+    _, left, top, _ = room(sequence, [list(sequence.drawn(t, glow)) for glow in (False, True) for t in range(sequence.length)])
     return [-left, -top, *sequence.frame] if sequence.frame[0] else None
 
 
@@ -356,49 +417,40 @@ def make(path, out=None):
     if not isinstance(spec, dict) or not NAME.fullmatch(str(spec.get("name"))):
         sys.exit("The sequence needs a `name`, <object>/<asset>, such as robot/smash.")
     sequence = Sequence(path, spec)
-    shown = [list(sequence.drawn(t)) for t in range(sequence.length)]
-    side, left, top, reach = room(sequence, shown)
-    pages, cut = [], []
-    for t, frame in enumerate(shown):
-        page = Image.new("RGBA", (side, side))
-        for pic, x, y in frame:
-            x, y = x - left, y - top
-            inside = (max(0, -x), max(0, -y), min(pic.width, side - x), min(pic.height, side - y))
-            if inside != (0, 0, *pic.size):
-                cut.append(t)
-            if inside[2] > inside[0] and inside[3] > inside[1]:
-                page.alpha_composite(pic.crop(inside), (x + inside[0], y + inside[1]))
-        pages.append(page)
-    drawings, lengths = [], []
-    for page in pages:
-        if drawings and page.tobytes() == drawings[-1].tobytes():
+    shown, glows = ([list(sequence.drawn(t, glow)) for t in range(sequence.length)] for glow in (False, True))
+    side, left, top, reach = room(sequence, shown + glows)
+    cut = []
+    pages, lit = (paged(frames, side, left, top, cut) for frames in (shown, glows))
+    glowing = any(p.getbbox() for p in lit)
+    drawings, lengths, lights = [], [], []
+    for page, light in zip(pages, lit):
+        if drawings and page.tobytes() == drawings[-1].tobytes() and light.tobytes() == lights[-1].tobytes():
             lengths[-1] += 1
         else:
             drawings.append(page)
+            lights.append(light)
             lengths.append(1)
 
     object, what = spec["name"].split("/")
     folder = out or asset_folder(object)
     folder.mkdir(parents=True, exist_ok=True)
-    k = max(1, SHOWN // side)
-    big = [p.resize((side * k, side * k), Image.NEAREST) for p in drawings]
     times = [n * sequence.ms for n in lengths]
-    target, sheet = folder / f"{what}.webp", folder / f"{what}-sheet.webp"
-    big[0].save(target, save_all=True, append_images=big[1:], duration=[*times[:-1], times[-1] + 600], loop=0, lossless=True, method=4)
+    facts = {"w": side, "h": side, "frames": len(drawings), "ms": times, "loop": False, "tick": sequence.ms,
+             **({"own": [-left, -top, *sequence.frame]} if sequence.frame[0] else {})}
     cols = min(len(drawings), 2048 // side)
-    grid = Image.new("RGBA", (cols * side, math.ceil(len(drawings) / cols) * side))
-    for i, p in enumerate(drawings):
-        grid.paste(p, (i % cols * side, i // cols * side))
-    grid.save(sheet, lossless=True, method=6)
-    log_made(target, {"kind": "sequence", "sequence": str(path.resolve()), "parts": parts_of(path, spec),
-                      "sheet": {"w": side, "h": side, "frames": len(drawings), "ms": times, "loop": False, "tick": sequence.ms,
-                                **({"own": [-left, -top, *sequence.frame]} if sequence.frame[0] else {})}})
+    for name, made, more in [(what, drawings, {}), *([(f"{what}-glow", lights, {"over": what})] if glowing else [])]:
+        target, sheet = folder / f"{name}.webp", folder / f"{name}-sheet.webp"
+        saved(made, side, times, target, sheet, cols)
+        log_made(target, {"kind": "sequence", "sequence": str(path.resolve()), "parts": parts_of(path, spec), "sheet": facts, **more})
+    target, sheet = folder / f"{what}.webp", folder / f"{what}-sheet.webp"
     look = HOME / "previews" / f"{object}-{what}-frames.png"
     look.parent.mkdir(parents=True, exist_ok=True)
     numbered(pages, reach, (left, top)).save(look)
 
     print(target, f"{sequence.length} frames of {sequence.ms} ms, {sequence.length * sequence.ms} ms, {target.stat().st_size // 1024} KB")
     print(sheet, f"{len(drawings)} frames of {side}x{side}, {cols} to a row, {sheet.stat().st_size // 1024} KB")
+    if glowing:
+        print(folder / f"{what}-glow-sheet.webp", "what glows, frame for frame over it, for your code to draw lighter")
     print("durations:", json.dumps(times))
     if sequence.frame[0]:
         print(f"the sprite's own {sequence.frame[0]}x{sequence.frame[1]} frame is at {-left},{-top} in it")
@@ -415,6 +467,33 @@ def make(path, out=None):
     if not pages[-1].getbbox():
         print("it ends empty")
     print("look at:", look)
+
+
+def paged(frames, side, left, top, cut):
+    """Each frame on a page of the standard square, and the frames where something goes past its edge."""
+    pages = []
+    for t, frame in enumerate(frames):
+        page = Image.new("RGBA", (side, side))
+        for pic, x, y in frame:
+            x, y = x - left, y - top
+            inside = (max(0, -x), max(0, -y), min(pic.width, side - x), min(pic.height, side - y))
+            if inside != (0, 0, *pic.size):
+                cut.append(t)
+            if inside[2] > inside[0] and inside[3] > inside[1]:
+                page.alpha_composite(pic.crop(inside), (x + inside[0], y + inside[1]))
+        pages.append(page)
+    return pages
+
+
+def saved(drawings, side, times, target, sheet, cols):
+    """It moving, larger, and its sheet."""
+    k = max(1, SHOWN // side)
+    big = [p.resize((side * k, side * k), Image.NEAREST) for p in drawings]
+    big[0].save(target, save_all=True, append_images=big[1:], duration=[*times[:-1], times[-1] + 600], loop=0, lossless=True, method=4)
+    grid = Image.new("RGBA", (cols * side, math.ceil(len(drawings) / cols) * side))
+    for i, p in enumerate(drawings):
+        grid.paste(p, (i % cols * side, i // cols * side))
+    grid.save(sheet, lossless=True, method=6)
 
 
 def numbered(pages, reach, corner):
