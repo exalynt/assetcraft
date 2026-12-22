@@ -1161,6 +1161,7 @@ p {
 }
 .bar {
   display: flex;
+  align-items: center;
   gap: 2px;
   padding: 3px;
   border: 1px solid #2f4360;

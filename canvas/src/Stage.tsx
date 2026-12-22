@@ -268,15 +268,24 @@ function Bar() {
           Zoom to it
         </button>
       )}
-      <button type="button" className="do" data-tip="Remove from the canvas (Delete)" onClick={() => remove(mine)}>
+      <button type="button" className="do" data-tip="Remove from the canvas (Delete key)" onClick={() => remove(mine)}>
         <Line name="remove" size={20} />
         Remove
       </button>
+      {/* Apart from Remove, and with no word, so that it's never clicked for it. */}
       {one && (
-        <button type="button" className="do harms" data-tip={`Delete ${isEntry(one) ? one.item.name : nameOf(one)}…`} onClick={() => deleteIt(one)}>
-          <Line name="trash" size={17} />
-          Delete
-        </button>
+        <>
+          <span className="rule" />
+          <button
+            type="button"
+            className="do harms"
+            aria-label={`Delete ${isEntry(one) ? one.item.name : nameOf(one)}`}
+            data-tip={`Delete ${isEntry(one) ? one.item.name : nameOf(one)} from the project…`}
+            onClick={() => deleteIt(one)}
+          >
+            <Line name="trash" size={17} />
+          </button>
+        </>
       )}
     </NodeToolbar>
   );
