@@ -1,13 +1,15 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { game, showing, thingsOf, TOAD } from "./bog.ts";
-import { isScene } from "./layout.ts";
+import { CROAK, game, showing, sound, thingsOf, TOAD } from "./bog.ts";
+import { isEntry, isScene } from "./layout.ts";
 
 const sounds = vi.hoisted(() => ({ ready: vi.fn(), hush: vi.fn(), soundFrom: vi.fn(), balanced: vi.fn() }));
 vi.mock("./sounds.ts", () => sounds);
 vi.stubGlobal("window", Object.assign(globalThis, { innerWidth: 1000 }));
 vi.stubGlobal("requestAnimationFrame", () => 0);
 vi.stubGlobal("cancelAnimationFrame", () => {});
+vi.stubGlobal("matchMedia", () => ({ matches: false }));
 const { have, pause, play, playAt, scrub, seek, useScene } = await import("./scene.ts");
+const { show } = await import("./editor.ts");
 const { set } = await import("./store.ts");
 
 let come = () => {};
@@ -74,4 +76,18 @@ it("plays from a moment, and stops for a sound that's heard by itself", async ()
   set({ playing: "toad/croak/sfx@published" });
   expect(is()).toBe("still");
   set({ playing: null });
+});
+
+it("plays what moves once it's opened in the editor, over and over, and leaves a picture and a sound still", async () => {
+  sounds.ready.mockResolvedValue(undefined);
+  const entries = thingsOf(game([TOAD, CROAK, sound("toad", "ribbit")])).filter(isEntry);
+  set({ entries });
+  const opened = entries.map((e) => {
+    show(e.id);
+    return [e.asset.name, is()];
+  });
+  expect(Object.fromEntries(opened)).toEqual({ toad: "still", croak: "starting", ribbit: "still" });
+  show(entries.find((e) => e.asset === CROAK)!.id);
+  await vi.waitFor(() => expect(is()).toBe("playing"));
+  expect(useScene.getState().again).toBe(true);
 });

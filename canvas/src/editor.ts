@@ -2,7 +2,7 @@
 import { idAt, isEntry, isScene, isState, isWhole, laid, parentOf, partsOf, thingAt } from "./layout.ts";
 import { columnAt, later, startOf, stepped, type Columns } from "./lanes.ts";
 import { forDoc } from "./saving.ts";
-import { have, haveSelected, playedOf, scrub, settle, stop, tryOut, useScene } from "./scene.ts";
+import { have, haveSelected, play, playedOf, scrub, settle, stop, tryOut, useScene } from "./scene.ts";
 import { actAt, addedAt, idOf, stepsOf, type Spot } from "./scripting.ts";
 import { playWith, set, tryIn, useCanvas, type Editing } from "./store.ts";
 import type { Entry, Mode, Piece, Placed, Ref, Stood, Whole } from "./types.ts";
@@ -110,14 +110,21 @@ export function editObject(object: string, shows?: string, from: Pick<Editing, "
   const { states, loose } = shownOf(object);
   const first = shows ?? states[0]?.id ?? loose[0]?.id ?? null;
   set({ editing: { ...from, object, shows: first } });
-  have(first, 0, true);
+  open(first);
 }
 
 /* Another state or asset of the same object. */
 export function show(shows: string) {
   const { editing } = now();
   if (editing) set({ editing: { ...editing, shows } });
-  have(shows, 0, true);
+  open(shows);
+}
+
+/* What moves plays over and over as soon as it's opened, until it's paused. A sound or a still picture waits for Play. */
+function open(id: string | null) {
+  have(id, 0, true);
+  const moves = playedOf(id)?.script?.tracks.some((track) => track.steps.length > 1);
+  if (moves && !matchMedia("(prefers-reduced-motion: reduce)").matches) void play();
 }
 
 /* The newest or what's published. An asset that's open by itself is another version of it then. */

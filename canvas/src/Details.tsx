@@ -1,9 +1,12 @@
+import { useEffect, useMemo, useState } from "react";
+import { Crop } from "./Crop.tsx";
 import { Thumb } from "./Frames.tsx";
 import { turn, useGuides } from "./guides.ts";
 import { Listen } from "./HearIt.tsx";
 import { Icon, Line, oneOf } from "./kinds.tsx";
 import { idAt, isEntry, isScene, isSet, isState, isWhole, kindOf, nameOf } from "./layout.ts";
 import { percent, playsIn } from "./loud.ts";
+import { trackOf } from "./player.ts";
 import { ObjectDetails } from "./ObjectDetails.tsx";
 import { pick, useChosen, useScene } from "./scene.ts";
 import { SceneDetails } from "./SceneDetails.tsx";
@@ -104,6 +107,7 @@ function One({ entry }: { entry: Entry }) {
         {item.sound && `, ${percent(loud)} in the sound balance`}
       </p>
       {item.sound && <Listen entry={entry} name={item.name} />}
+      {(item.picture?.steps.length ?? 0) > 1 && <Watch key={entry.id} entry={entry} />}
       {asset.description && <p>{asset.description}</p>}
       {versions.length > 1 && (
         <div role="group" aria-label="Versions" className="versions">
@@ -131,6 +135,53 @@ function One({ entry }: { entry: Entry }) {
     </>
   );
 }
+
+/* An animation as it plays in the game, over and over until it's paused. A frame that's stepped to stays. */
+function Watch({ entry }: { entry: Entry }) {
+  const { steps } = entry.item.picture!;
+  const tracks = useMemo(() => [trackOf(entry)], [entry]);
+  const starts = useMemo(() => steps.map((_, n) => steps.slice(0, n).reduce((sum, [, ms]) => sum + ms, 0)), [steps]);
+  const [n, setN] = useState(0);
+  const [playing, setPlaying] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setTimeout(() => setN((n + 1) % steps.length), steps[n][1]);
+    return () => clearTimeout(timer);
+  }, [playing, n, steps]);
+  const go = (by: 1 | -1) => {
+    setPlaying(false);
+    setN((n + by + steps.length) % steps.length);
+  };
+  const { w, h } = entry.item.picture!;
+  return (
+    <div className="watch">
+      <div className="seen">
+        <Crop tracks={tracks} t={starts[n]} whole={[w, h]} size={WATCH} />
+      </div>
+      <div role="group" aria-label="Play it" className="plays">
+        <button type="button" className="tool square" aria-label="The frame before" data-tip="The frame before" onClick={() => go(-1)}>
+          <Line name="frameBack" size={20} />
+        </button>
+        <button
+          type="button"
+          className="tool square big"
+          aria-label={playing ? "Pause" : "Play"}
+          data-tip={playing ? "Pause" : "Play"}
+          onClick={() => setPlaying(!playing)}
+        >
+          <Line name={playing ? "pause" : "play"} size={20} />
+        </button>
+        <button type="button" className="tool square" aria-label="The frame after" data-tip="The frame after" onClick={() => go(1)}>
+          <Line name="frameOn" size={20} />
+        </button>
+        <span className="soft">
+          Frame {n + 1} of {steps.length}
+        </span>
+      </div>
+    </div>
+  );
+}
+const WATCH = 240; // screen pixels at most, as wide as the panel has room for
 
 /* The states and the scenes that a sound comes on in, and how loud it is there. */
 function Plays({ asset, loud }: { asset: Asset; loud: number }) {

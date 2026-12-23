@@ -789,6 +789,25 @@ p {
   width: 30px;
   height: 22px;
 }
+/* An animation playing, with what pauses and steps it. */
+.watch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.watch .seen {
+  min-height: 120px;
+  display: grid;
+  padding: 8px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #26364b;
+  border-radius: 8px;
+  background: var(--back);
+}
+.watch .soft {
+  margin-left: 6px;
+}
 /* Where a sound plays, and how loud it is there. */
 .plays-in {
   display: flex;
