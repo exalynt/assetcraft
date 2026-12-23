@@ -26,6 +26,14 @@ assetcraft draw troll/rig.yaml                    # without Wan: its parts moved
 
 **Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Its `move` says how things move here, its `look` is the `--character`, and its `never` what to leave out. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
+## Showing the user: always on the canvas
+
+**Whatever you show the user goes on the canvas, all of it with one link**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in.
+
+- **Once there's something to see, run `assetcraft link` with all of it**, such as `assetcraft link troll/idle troll/roar`. Its line `all of them:` is one link that has them all beside each other. Give that link first, as a markdown link that says what's there, such as `[the troll's idle and roar options on the canvas](http://127.0.0.1:4747/#troll/idle,troll/roar)`, and the files after it. For one thing, the line with its name is the link. Never put a link together yourself, since the address isn't always the same.
+- Each command that makes a version ends with the link to it, and `assetcraft look` with the link to what it's of, so with only one thing to show, that's the link.
+- **When the canvas isn't running, `link` and `look` start it**, opened at what they're of in the user's browser. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When they say it wasn't started, give the user the command they say opens it.
+
 ## What the user wants
 
 - **One clip for each animation asked for, then change it as they say.** Never a batch of seeds to choose from: they want quick rounds, not a long wait. Asked for three movements, make them one after another and show each as it's done.
@@ -44,7 +52,7 @@ assetcraft draw troll/rig.yaml                    # without Wan: its parts moved
    - A hold on the wrong pose, too slow or too fast: `retime --keep 0:2,3:3,8:9,12:9,...`, where each is a frame and its ticks of 31 ms, or `--speed`.
    - A few wrong pixels: `touchup`, as below.
    - A wrong movement: `again` with a clearer `--does`. It keeps the words, the seed and the sprite it was made with, so read its notes. See "Coming back to one". Change the seed only when the words are already right. After two tries that fail the same way, show the user the best and say what's wrong.
-5. **Show it**: a link to the animation, one to its sheet, and the one to it on the canvas, where it plays beside the published one. That's the last line of `assetcraft look troll/club`. Never open or close the canvas yourself. When it isn't running, that line says how the user can, so suggest it. Add a sentence on anything that still isn't right. You only see still frames, so the user judges the motion.
+5. **Show it**: the link to it on the canvas first, where it plays beside the published one, which is the last line of `assetcraft look troll/club`, then a link to the animation and one to its sheet. Add a sentence on anything that still isn't right. You only see still frames, so the user judges the motion.
 6. **Publish it** once they approve: `assetcraft publish` puts the same sheet where the project loads it, prints each frame's duration for `anims.create`, and keeps every drawing, so it can still be changed later. Never change a project's art before that.
 
 ## Coming back to one

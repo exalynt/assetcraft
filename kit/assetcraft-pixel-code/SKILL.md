@@ -9,6 +9,14 @@ description: Draw, recolor, pose and change pixel art in code with assetcraft, w
 
 Run `assetcraft show <object>` first, for what the object has and what it has to look like.
 
+## Showing the user: always on the canvas
+
+**Whatever you show the user goes on the canvas, all of it with one link**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in.
+
+- **Once there's something to see, run `assetcraft link` with all of it**, such as `assetcraft link troll/idle troll/roar`. Its line `all of them:` is one link that has them all beside each other. Give that link first, as a markdown link that says what's there, such as `[the troll's idle and roar options on the canvas](http://127.0.0.1:4747/#troll/idle,troll/roar)`, and the files after it. For one thing, the line with its name is the link. Never put a link together yourself, since the address isn't always the same.
+- Each command that makes a version ends with the link to it, and `assetcraft look` with the link to what it's of, so with only one thing to show, that's the link.
+- **When the canvas isn't running, `link` and `look` start it**, opened at what they're of in the user's browser. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When they say it wasn't started, give the user the command they say opens it.
+
 ## Which one
 
 | What's wanted | Use |

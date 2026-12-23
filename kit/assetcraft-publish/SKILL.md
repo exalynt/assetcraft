@@ -18,7 +18,7 @@ What's published is in three places, all for git to keep:
 assetcraft list                                                           # what there is, and whether each is published
 assetcraft left                                                           # what's left until it's all published and in place, and how to do each. Also troll or scene:pond-fight
 assetcraft look troll/club                                                # for you: one picture of its versions and their frames. Also troll/clubbing or scene:pond-fight
-assetcraft link troll/club                                                # for the user: a link to it on their running canvas. Also a version's file, troll/clubbing, troll or scene:pond-fight
+assetcraft link troll/club                                                # for the user: a link to it on the canvas, started if it isn't running. Also a version's file, troll/clubbing, troll or scene:pond-fight
 assetcraft link --review troll                                            # to the review of it, where they pick and publish. Without a name, of the whole project
 assetcraft publish troll/club                                             # an animation, an overlay or a sequence, by name. A newer one replaces the one before
 assetcraft publish .assetcraft/drafts/troll/roar-s2.mp3                   # a picture, an effect or a sound, by the version they picked
@@ -35,6 +35,14 @@ assetcraft delete troll/tongue                                            # what
 assetcraft clean --comfyui --yes                                          # the copies ComfyUI keeps
 ```
 
+## Showing the user: always on the canvas
+
+**Whatever you show the user goes on the canvas, all of it with one link**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in.
+
+- **Once there's something to see, run `assetcraft link` with all of it**, such as `assetcraft link troll/idle troll/roar`. Its line `all of them:` is one link that has them all beside each other. Give that link first, as a markdown link that says what's there, such as `[the troll's idle and roar options on the canvas](http://127.0.0.1:4747/#troll/idle,troll/roar)`, and the files after it. For one thing, the line with its name is the link. Never put a link together yourself, since the address isn't always the same.
+- Each command that makes a version ends with the link to it, and `assetcraft look` with the link to what it's of, so with only one thing to show, that's the link.
+- **When the canvas isn't running, `link` and `look` start it**, opened at what they're of in the user's browser. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When they say it wasn't started, give the user the command they say opens it.
+
 ## What the user says, and what to do
 
 | They say | Do |
@@ -48,7 +56,7 @@ assetcraft clean --comfyui --yes                                          # the 
 | "Not the second one" | `assetcraft clean <its file> --yes`, and the others stay |
 | "Drop the tongue sound" | **Throw it away** |
 | "What's still open?", "is it finished?" | `assetcraft left`, or `assetcraft left <object>` or `scene:<id>` for a part of it |
-| "Let me see them", "do these fit together?" | **Give them the link to it on the canvas**, as below |
+| "Let me see them", "do these fit together?" | **Give them the link to all of it on the canvas**, as above |
 | "Make it work in the game" | Publish it, and build it from its state, as `assetcraft-organize` says |
 | "How does it look in the game?", "show me the fight" | Give the link to one of its scenes there, or make one with `assetcraft-scenes` |
 | "I want this on my other computer", "the others need it too" | **Publish it**, and tell them to commit and push it with `.assetcraft/`. Drafts never leave this computer |
@@ -58,10 +66,8 @@ Liking one thing publishes that one, and not the rest. If it isn't clear which v
 
 ## Letting the user see it all
 
-`assetcraft canvas` opens the project's assets in the user's browser: sprites, animations with their sheets, effects and sounds, to drag beside each other. **Only the user opens and closes it: never run `assetcraft canvas` yourself, and never stop it.**
+The canvas has the project's assets in the user's browser: sprites, animations with their sheets, effects and sounds, to drag beside each other. Whatever you show them goes there, with one link, as above.
 
-- **While it's running, give the link to whatever you show them**, as a markdown link with what it is: `[the club swing on the canvas](http://127.0.0.1:4747/#troll/club)`. It goes right there, with all the versions beside each other. The last line of `assetcraft look` is that link, and `assetcraft link` prints it for anything else, or for several at once. Never put one together yourself, since the address isn't always the same.
-- **When it isn't running, there's no link**, and both say so, with the command that opens it at that. Tell the user that they can look at it there, with that command, when seeing or hearing it move, or comparing versions, would help. Say it once, and don't ask again each time.
 - For several things to decide on, give the link to the review, with `--review`.
 - What you make is in its sidebar by itself, with a blue dot after its name and after that of all it's in, and beside the other versions of anything that's on the canvas.
 - It's for the user's eyes. **Yours is `assetcraft look`**, as below.

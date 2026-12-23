@@ -213,10 +213,23 @@ export function goToScene(id: string) {
 /* The same for the versions of an asset, but no closer than anyone needs to see its pixels. */
 export function goToVersions(ids: string[]) {
   const paths = placed(ids);
-  const { things, layout } = now();
+  const { things } = now();
   const draft = paths.find((path) => (thingAt(things, path) as Entry).item.draft);
   if (paths.length) set({ selected: [draft ?? paths[0]] });
-  const box = bounds(things, layout, paths, true);
+  frame(paths);
+}
+
+/* Several things at once, as one link can have: each that isn't on by itself is put on, and all of them are selected, in the view together. */
+export function goToAll(ids: string[]) {
+  const off = ids.filter((id) => !now().layout.pos[id]);
+  if (off.length) add(off);
+  const paths = ids.filter((id) => now().layout.pos[id]);
+  set({ selected: paths });
+  frame(paths);
+}
+
+function frame(paths: string[]) {
+  const box = bounds(now().things, now().layout, paths, true);
   if (!box) return;
   const { w, h } = size();
   const zoom = Math.min(4, most(box, 48, AROUND.above + AROUND.below));

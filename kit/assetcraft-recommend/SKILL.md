@@ -19,6 +19,14 @@ That's how it's asked for in an agent with slash commands. In another, the user 
 
 **Never make anything before the user has picked.** Looking and recommending use no GPU.
 
+## Showing the user: always on the canvas
+
+**Whatever you show the user goes on the canvas, all of it with one link**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in.
+
+- **Once there's something to see, run `assetcraft link` with all of it**, such as `assetcraft link troll/idle troll/roar`. Its line `all of them:` is one link that has them all beside each other. Give that link first, as a markdown link that says what's there, such as `[the troll's idle and roar options on the canvas](http://127.0.0.1:4747/#troll/idle,troll/roar)`, and the files after it. For one thing, the line with its name is the link. Never put a link together yourself, since the address isn't always the same.
+- Each command that makes a version ends with the link to it, and `assetcraft look` with the link to what it's of, so with only one thing to show, that's the link.
+- **When the canvas isn't running, `link` and `look` start it**, opened at what they're of in the user's browser. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When they say it wasn't started, give the user the command they say opens it.
+
 ## What counts most
 
 1. **What the user says.** It wins over the project, without debate. "He never flies" takes flying off the list, with everything that goes with it, such as rockets and their sound.
@@ -96,7 +104,7 @@ What's needed around that makes nothing itself:
 | For | Run |
 | --- | --- |
 | Seeing an asset, a state, a scene or a whole object yourself | `assetcraft look <what>` |
-| Showing the user one of those on their running canvas, with a link | `assetcraft link <what>` |
+| Showing the user any of those on the canvas, all of them with one link, which starts it when it isn't running | `assetcraft link <what> <what> ...` |
 | What's left until an object, a scene or all of it is a finished set | `assetcraft left <what>` |
 | How loud the project's sounds are beside each other | `assetcraft balance`, as `assetcraft-sound-effects` says |
 | Changing one part of a published picture, and leaving the rest as it is | `assetcraft remake <object>/<asset>`, then as `assetcraft-pixel-generation` says |
@@ -188,6 +196,6 @@ Use the skill in the table for each item, and follow it: this one only says what
 2. **Animations**, one at a time, showing each as it's done. Those that others build on come first.
 3. **Effects, overlays and sequences**, once the animation they go with is approved, since they follow its frames. A sequence with no animation in it can come sooner.
 4. **Sounds** don't wait for anything, so make them while the user looks at something else, but never two jobs at once. Two or three versions of each.
-5. **See it together**: once there are a few, give the user the link to the object on the canvas, `assetcraft link <object>`, which shows all of it beside what the project has. Never open or close the canvas yourself. When it isn't running, that says how the user can, so suggest it. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer to put them together as a state of the object, with `assetcraft-organize`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries. For several objects together, offer a scene, with `assetcraft-scenes`.
+5. **See it together**: once there are a few, give the user the link to the object on the canvas, `assetcraft link <object>`, which shows all of it beside what the project has. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer to put them together as a state of the object, with `assetcraft-organize`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries. For several objects together, offer a scene, with `assetcraft-scenes`.
 
 Check `assetcraft status` before the first one. Nothing is published before they approve it, with `assetcraft-publish`, and none of the code marked `needs code` gets written, until the user says so.

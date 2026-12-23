@@ -29,6 +29,14 @@ assetcraft cutout portrait.png -o portrait-cut.png  # only the background goes, 
 assetcraft unload                                   # free the GPU now
 ```
 
+## Showing the user: always on the canvas
+
+**Whatever you show the user goes on the canvas, all of it with one link**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in.
+
+- **Once there's something to see, run `assetcraft link` with all of it**, such as `assetcraft link troll/idle troll/roar`. Its line `all of them:` is one link that has them all beside each other. Give that link first, as a markdown link that says what's there, such as `[the troll's idle and roar options on the canvas](http://127.0.0.1:4747/#troll/idle,troll/roar)`, and the files after it. For one thing, the line with its name is the link. Never put a link together yourself, since the address isn't always the same.
+- Each command that makes a version ends with the link to it, and `assetcraft look` with the link to what it's of, so with only one thing to show, that's the link.
+- **When the canvas isn't running, `link` and `look` start it**, opened at what they're of in the user's browser. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When they say it wasn't started, give the user the command they say opens it.
+
 ## Standard sizes
 
 **Everything finished is a standard pixel-art size.** That, and true pixels, is what keeps it looking like pixel art.
@@ -44,7 +52,7 @@ assetcraft unload                                   # free the GPU now
 
 - **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/drafts/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/drafts/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
 - Pictures are `<asset>-s<seed>.png`, and several at once also get `<asset>-choices.png`, with all of them side by side. `pixelate` and `cutout` write where `-o` says, so give them the same folder. `pixelate` never writes over the large picture it reads, or any other in the log: give `-o` the asset's own name, such as `troll.png` for `idea-s1.png`, never the large one's. `prompts.jsonl` there has what made each: the prompt, seed and size make the same output again.
-- Look at pictures yourself first: `assetcraft look <object>/<asset>` has all its versions beside each other, enlarged. Then show them to the user as markdown links relative to the workspace, which VS Code opens in a tab. For several, link the choices first. **Give the link to it on the canvas too**, which is the last line that `look` prints: it has all the versions there beside the published one, at their true size. Never open or close the canvas yourself. When it isn't running, that line says how the user can, so suggest it when it would help them choose.
+- Look at pictures yourself first: `assetcraft look <object>/<asset>` has all its versions beside each other, enlarged. Then show them to the user: **the link to them on the canvas first**, which is the last line that `look` prints, with all the versions beside the published one at their true size, and then markdown links to the files, relative to the workspace, which VS Code opens in a tab. For several, link the choices first.
 - **They pick from finished pixels**, never from the large pictures: what looks best there can fall apart at 64 pixels tall. See "Versions to choose from".
 - When they've picked, publish that one, as below. For a sprite, that's the finished one from `pixelate`, and not the big picture.
 - To see one at its true size with the project's other things, such as a character in front of its background, put it in a scene: `assetcraft-scenes`.

@@ -2,7 +2,6 @@
 import json
 import mimetypes
 import os
-import platform
 import re
 import shutil
 import subprocess
@@ -10,7 +9,7 @@ import sys
 import threading
 import time
 import urllib.parse
-import webbrowser
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -22,16 +21,33 @@ from ..scenes.timeline import MODES, alone, played
 from ..shared.docs import read
 from ..shared.files import HOME, name_here, repo
 from .game import game_of, stamp_of
-from .link import PORTS, address, others, remember, remembered, running, running_at, spot_of
+from .link import PORTS, STARTING, address, browse, is_free, others, remember, remembered, running, running_at, spot_of
 from .review import copies, picked, publish
 from .undo import Undo
 
 APP = Path(__file__).resolve().with_name("app")
 LOOK = 1.0  # seconds between two looks at whether something changed
+UNSEEN = 3600  # seconds that nobody has had it open, for one that was started by itself to stop
 MOST = 10_000_000  # bytes that the page can send
 REF = re.compile(r"scene:[a-z0-9-]+|object:[a-z0-9-]+(#[a-z0-9-]+)?")
 SOUND = re.compile(r"[a-z0-9-]+/[a-z0-9-]+")
 DRAWN = re.compile(re.escape(FILE) + r"[0-9a-f]{20}\.webp")  # what only a scene shows
+
+
+class Seen:
+    """Whether anybody has the page open: one that's seen asks for what changes, and one that's hidden says it's still there each minute."""
+
+    def __init__(self, clock=time.monotonic):
+        self.clock, self.lock, self.at, self.watching = clock, threading.Lock(), clock(), 0
+
+    def here(self, by=0):
+        with self.lock:
+            self.at, self.watching = self.clock(), self.watching + by
+
+    def gone(self):
+        """Whether nobody has had it open for UNSEEN seconds, or since it started."""
+        with self.lock:
+            return not self.watching and self.clock() - self.at > UNSEEN
 
 
 class Canvas:
@@ -39,6 +55,7 @@ class Canvas:
 
     def __init__(self, root):
         self.root, self.lock, self.stamp, self.game, self.files = root, threading.Lock(), None, None, set()
+        self.seen = Seen()
         self.undo = Undo(root)
         self.layout = HOME / "canvas" / f"{name_here(root)}.json"
         if not self.layout.exists() and (before := self.layout.with_name(f"{root.name}.json")).is_file():  # from before 0.4.0
@@ -96,6 +113,9 @@ def handler(canvas, hosts):
                 return self.answer(canvas.layout.read_bytes() if canvas.layout.is_file() else {})
             if path == "/api/changes":
                 return self.changes()
+            if path == "/api/here":
+                canvas.seen.here()
+                return self.answer({"ok": True})
             if path.startswith("/file/"):
                 name = path.removeprefix("/file/")
                 canvas.now()
@@ -115,13 +135,17 @@ def handler(canvas, hosts):
             self.end_headers()
             self.close_connection = True
             last = None
-            while True:
-                stamp = str(stamp_of(canvas.root))
-                # A line that says nothing finds out whether the page is still there.
-                self.wfile.write(f"data: {stamp}\n\n".encode() if stamp != last else b": still here\n\n")
-                self.wfile.flush()
-                last = stamp
-                time.sleep(LOOK)
+            canvas.seen.here(1)
+            try:
+                while True:
+                    stamp = str(stamp_of(canvas.root))
+                    # A line that says nothing finds out whether the page is still there.
+                    self.wfile.write(f"data: {stamp}\n\n".encode() if stamp != last else b": still here\n\n")
+                    self.wfile.flush()
+                    last = stamp
+                    time.sleep(LOOK)
+            finally:
+                canvas.seen.here(-1)
 
         def tell(self, steps):
             """Each of these as it comes, on a line of its own. All of them are done, also when the page is closed before that."""
@@ -164,6 +188,9 @@ def handler(canvas, hosts):
                 return self.edit(body)
             if self.path == "/api/undo":
                 return self.answer(canvas.undo.back(body.get("undo")))
+            if self.path == "/api/stop":
+                self.answer({"ok": True})
+                return threading.Thread(target=self.server.shutdown, daemon=True).start()
             if self.path in ("/api/would-delete", "/api/delete") and "what" in body:
                 return self.delete(body["what"])
             game, _ = canvas.now()
@@ -322,14 +349,23 @@ def served(canvas, port):
     sys.exit(f"{taken} taken. Give another with --port.")
 
 
-def browse(url):
-    """Open it in the user's browser, which on WSL is the one in Windows."""
-    if "microsoft" in platform.release().lower():
-        try:
-            return subprocess.Popen(["explorer.exe", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except OSError:
-            pass
-    webbrowser.open(url)
+def stop(root):
+    """Stops this project's canvas, whoever started it."""
+    if not (port := running_at(root)):
+        return print(f"{root.name}'s canvas isn't running.")
+    ask = urllib.request.Request(address(port) + "api/stop", b"{}", {"Content-Type": "application/json"})
+    urllib.request.urlopen(ask, timeout=STARTING).close()
+    until = time.monotonic() + STARTING
+    while not is_free(port) and time.monotonic() < until:
+        time.sleep(0.1)
+    print(f"{root.name}'s canvas has stopped.")
+
+
+def stops_unseen(game, server):
+    """Once nobody has had it open for an hour."""
+    while not game.seen.gone():
+        time.sleep(60)
+    server.shutdown()
 
 
 def canvas(a):
@@ -337,6 +373,8 @@ def canvas(a):
         if not a.project.is_dir():
             sys.exit(f"{a.project} isn't a folder.")
         os.chdir(a.project)
+    if a.stop:
+        return stop(repo())
     if not (APP / "index.html").is_file():
         sys.exit("The canvas isn't built. In assetcraft's repository, run: npm ci && npm run build, in canvas/")
     root = repo()
@@ -352,7 +390,10 @@ def canvas(a):
         browse(url)
     if not server:
         return
-    print("It shows each change as it's made. Ctrl+C stops it.", flush=True)
+    if a.by_itself:
+        threading.Thread(target=stops_unseen, args=(game, server), daemon=True).start()
+    else:
+        print("It shows each change as it's made. Ctrl+C stops it.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

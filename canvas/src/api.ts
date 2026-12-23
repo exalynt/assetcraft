@@ -89,16 +89,22 @@ export const fileUrl = (item: { file: string; stamp: string }) => `/file/${item.
 
 /*
  * Calls `changed` with the game's stamp whenever it changes, and `there` when assetcraft stops or is back. Only while the page is seen: a browser has
- * six connections for all of its tabs together, so with a few of them open, none would be left to get the pictures with.
+ * six connections for all of its tabs together, so with a few of them open, none would be left to get the pictures with. While it's hidden, it says
+ * each minute that it's still there, since a canvas that was started by itself stops once nobody has had it open for an hour.
  */
 export function watch(changed: (stamp: string) => void, there: (is: boolean) => void) {
   let source: EventSource | null = null;
+  let still: ReturnType<typeof setInterval> | undefined;
   const letGo = () => {
     source?.close();
     source = null;
   };
   const look = () => {
-    if (document.hidden) return letGo();
+    clearInterval(still);
+    if (document.hidden) {
+      still = setInterval(() => void fetch("/api/here").catch(() => {}), STILL);
+      return letGo();
+    }
     if (source) return;
     source = new EventSource("/api/changes"); // the first it says is the stamp as it is now, so nothing is missed
     source.onmessage = (e: MessageEvent<string>) => changed(e.data);
@@ -109,6 +115,8 @@ export function watch(changed: (stamp: string) => void, there: (is: boolean) => 
   look();
   return () => {
     document.removeEventListener("visibilitychange", look);
+    clearInterval(still);
     letGo();
   };
 }
+const STILL = 60_000; // ms, which is as often as a browser lets a hidden page do anything

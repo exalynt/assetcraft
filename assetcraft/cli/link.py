@@ -1,4 +1,5 @@
-"""A link that goes right to something on the canvas, for an agent to give the user with whatever it shows them.
+"""A link that goes right to something on the canvas, for an agent to give the user with whatever it shows them. With several, the first line is
+one link to all of them, beside each other.
 
   assetcraft link troll/club            an asset, with all its versions beside each other
   assetcraft link .assetcraft/drafts/troll/roar-s2.mp3
@@ -6,11 +7,12 @@
   assetcraft link troll/clubbing        a state, to play with its sounds
   assetcraft link scene:pond-fight      a scene
   assetcraft link troll                 an object, open to all it has
-  assetcraft link troll/club troll/roar a link to each
+  assetcraft link troll/club troll/roar one link to both, and a link to each
   assetcraft link --review troll        the review of an object, a state or a scene. Without a name, it's of the whole project
 
-There's only a link while the canvas is running. This never starts it, and says how the user can. A link only shows something: it publishes
-and changes nothing. `assetcraft look` ends with the link to what it's of, so this is for the rest.
+When the canvas isn't running, this starts it in the background, opened in the user's browser at what it's of, and that one stops by itself an
+hour after nobody has it open. ASSETCRAFT_CANVAS=off has it never start. A link only shows something: it publishes and changes nothing.
+`assetcraft look` ends with the link to what it's of, and so does each command that makes a version, so this is for the rest, and for several.
 """
 from typing import Annotated
 

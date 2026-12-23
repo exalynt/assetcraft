@@ -20,10 +20,18 @@ assetcraft effect preview status/frozen --on .assetcraft/drafts/robot/robot.png 
 
 **Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Choose effects that suit its `theme` and `never`, and take their `palette` from its `colors`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
+## Showing the user: always on the canvas
+
+**Whatever you show the user goes on the canvas, all of it with one link**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in.
+
+- **Once there's something to see, run `assetcraft link` with all of it**, such as `assetcraft link troll/idle troll/roar`. Its line `all of them:` is one link that has them all beside each other. Give that link first, as a markdown link that says what's there, such as `[the troll's idle and roar options on the canvas](http://127.0.0.1:4747/#troll/idle,troll/roar)`, and the files after it. For one thing, the line with its name is the link. Never put a link together yourself, since the address isn't always the same.
+- Each command that makes a version ends with the link to it, and `assetcraft look` with the link to what it's of, so with only one thing to show, that's the link.
+- **When the canvas isn't running, `link` and `look` start it**, opened at what they're of in the user's browser. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When they say it wasn't started, give the user the command they say opens it.
+
 ## Choosing one
 
 1. Look first at what the project has: its `stage/effects.ts` or `game/effects.ts`, and `art/effects/`. Its own blast or spark may only need a color.
-2. Preview two or three, over the project's art with `--bg` when there's a picture of it. Look at the `-frames.png` it prints yourself, or at `assetcraft look <object>/<asset>`, which has all the versions there are, then give the user links to the moving `.webp` files, which play in a VS Code tab, and the link to them on the canvas, where they play beside each other: the last line that `look` prints. Never open or close the canvas yourself. When it isn't running, that line says how the user can, so suggest it. The files go to `.assetcraft/drafts/<object>/`, for `--name <object>/<asset>`, with everything else made for that character, object or place: run `assetcraft list` first and use the name that's there.
+2. Preview two or three, over the project's art with `--bg` when there's a picture of it. Look at the `-frames.png` it prints yourself, or at `assetcraft look <object>/<asset>`, which has all the versions there are, then give the user the link to them on the canvas, where they play beside each other, which is the last line that `look` prints, and links to the moving `.webp` files, which play in a VS Code tab. The files go to `.assetcraft/drafts/<object>/`, for `--name <object>/<asset>`, with everything else made for that character, object or place: run `assetcraft list` first and use the name that's there.
 3. Let the user pick before it goes in the project. Then publish that one, as below, which makes its sheet.
 
 To have one always come with the attack that causes it, and its sound, put them together as a state of the object, with `assetcraft-organize`. To see it with whoever it hits, put that in a scene: `assetcraft-scenes`.

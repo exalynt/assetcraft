@@ -57,16 +57,21 @@ beside the other versions if those are on the canvas.
 | Shift and drag | Selects several things |
 | Left and right arrow | Skip back and forward 5 seconds in the sound that's playing, or a tenth of a short one |
 
-The canvas is only available on your own computer, and runs until you press Ctrl+C. Your layout is saved outside the project.
+The canvas is only available on your own computer, and runs until you press Ctrl+C, or run `assetcraft canvas --stop`. Your layout is saved
+outside the project.
 
 ## Links from your agent
 
-While the canvas is running, your agent can give you a link that goes straight to what it made:
+Whatever your agent shows you is on the canvas, with one link that has all of it side by side, such as every option it made for an idle:
 
 ```text
-$ assetcraft link wrecker/heavy
+$ assetcraft link wrecker/idle wrecker/heavy
+all of them: http://127.0.0.1:4747/#wrecker/idle,wrecker/heavy
+wrecker/idle: http://127.0.0.1:4747/#wrecker/idle
 wrecker/heavy: http://127.0.0.1:4747/#wrecker/heavy
 ```
+
+Each command that makes something new ends with the link to it, and so does `assetcraft look`.
 
 | `assetcraft link` | Goes to |
 | --- | --- |
@@ -79,7 +84,12 @@ wrecker/heavy: http://127.0.0.1:4747/#wrecker/heavy
 Links only show things. They never publish or change anything. Each project keeps its address, so old links work again whenever its canvas
 is running.
 
-Your agent never opens or closes the canvas itself. If it isn't running, `assetcraft canvas --show wrecker/heavy` opens it at that asset.
+If the canvas isn't running, `assetcraft link` and `assetcraft look` start it in the background, and open it in your browser at what they
+show. A canvas that starts like this stops by itself an hour after it was last open in your browser. A tab that's open but hidden counts as
+open. When it stops, a page that's still open picks up again by itself once the canvas is back. Your agent never stops the canvas.
+
+To never have it start by itself, as on a computer without a browser, set `ASSETCRAFT_CANVAS=off`. Then
+`assetcraft canvas --show wrecker/heavy` opens it at that asset.
 
 ## Review and publish
 

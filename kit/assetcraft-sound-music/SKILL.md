@@ -19,6 +19,14 @@ assetcraft status                                   # is ComfyUI up?
 - Say where it plays, the style, the instruments and the mood. `--bpm` (default 110) and `--key` (default C major) steer it.
 - It doesn't always keep to `--bpm`, and often ends before `-d`, with silence after it.
 
+## Showing the user: always on the canvas
+
+**Whatever you show the user goes on the canvas, all of it with one link**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in.
+
+- **Once there's something to see, run `assetcraft link` with all of it**, such as `assetcraft link troll/idle troll/roar`. Its line `all of them:` is one link that has them all beside each other. Give that link first, as a markdown link that says what's there, such as `[the troll's idle and roar options on the canvas](http://127.0.0.1:4747/#troll/idle,troll/roar)`, and the files after it. For one thing, the line with its name is the link. Never put a link together yourself, since the address isn't always the same.
+- Each command that makes a version ends with the link to it, and `assetcraft look` with the link to what it's of, so with only one thing to show, that's the link.
+- **When the canvas isn't running, `link` and `look` start it**, opened at what they're of in the user's browser. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When they say it wasn't started, give the user the command they say opens it.
+
 ## Making it loop
 
 Whatever the code repeats goes through `assetcraft loop`, once they like the piece.
@@ -62,7 +70,7 @@ All music comes out equally loud, at -23 LUFS, and so does every sound effect an
 ## Files to review
 
 - **Everything for one object goes in one folder.** All the pixel and sound skills take `--name <object>/<asset>` and write to `.assetcraft/drafts/<object>/` in the repository. So a robot's picture, animations, sheets, effects, sounds and voice are all in `.assetcraft/drafts/robot/`. They're drafts, which git ignores. Before making anything, run `assetcraft list`, and use the names that are there, also those that aren't published. Give each asset a name of its own: a sound that goes with `jump` is `jump-sound`. A place, such as a shop, is an object too: its background, music and ambience go together.
-- Each one is an **MP3**, which VS Code plays in a tab, and is what most projects ship. Always give the user a markdown link to every file, relative to the workspace, with what's different about each, and the link to them on the canvas, to hear one after the other beside what's published: `assetcraft link <object>/<asset>` prints it, or says how the user opens the canvas. Never open or close that yourself. You can't hear them, so the user judges, and never say how one sounds.
+- Each one is an **MP3**, which VS Code plays in a tab, and is what most projects ship. Always give the user the link to them on the canvas first, to hear one after the other beside what's published: `assetcraft link <object>/<asset>` prints it. Then a markdown link to every file, relative to the workspace, with what's different about each. You can't hear them, so the user judges, and never say how one sounds.
 - `prompts.jsonl` beside them has what made each. The same words, seed and length make it again.
 - Change it as they say and make it again with the same `--name`: a new file never replaces an old one. When they've picked, publish that one, as below.
 

@@ -20,7 +20,7 @@ assetcraft look wrecker/heavy
 
 The picture shows the published version first, then the drafts, with the hit in red. The frame numbers are the ones that cues and
 `animate retime --keep` and `--drop` use. The command prints where it saved the picture, then a
-[link to it on the canvas](canvas.md#links-from-your-agent), or how to open the canvas if it isn't running.
+[link to it on the canvas](canvas.md#links-from-your-agent), which it starts if it isn't running.
 
 ### What you can look at
 

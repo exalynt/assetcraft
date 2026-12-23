@@ -71,7 +71,7 @@ export function App() {
           {wrong
             ? `The project couldn't be read: ${wrong}`
             : gone
-              ? "assetcraft has stopped, so nothing new is shown. Run `assetcraft canvas` again."
+              ? "assetcraft has stopped, so nothing new is shown. This page goes on by itself once it's back: with `assetcraft canvas`, or when something is next shown to you here."
               : missing
                 ? `There's no ${missing} to show here. It can have been renamed or deleted since, or the link is to another project.`
                 : `${unread} of the project's docs can't be read. Run \`assetcraft validate\` to see why.`}

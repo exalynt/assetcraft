@@ -38,7 +38,8 @@ Drafts never touch your game. Compare them with the current version, listen to e
 
 A sprite that looks good alone can still look wrong in your game. `assetcraft canvas` opens all your assets in the browser at their true
 size. Put a hero beside the enemies, or play a scene with its backdrop, effects, interface and sound. That's where you notice that the
-hero disappears into the floor, or that the music doesn't suit the place.
+hero disappears into the floor, or that the music doesn't suit the place. Whatever your agent shows you is on it, with one link to all of
+it.
 
 ![The canvas: the rooftop fight, everyone in it, Volt's states, and the animation, sound and effect that his kick is made of](docs/images/canvas.webp)
 

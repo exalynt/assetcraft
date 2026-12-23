@@ -71,6 +71,15 @@ describe("following one", () => {
     expect(opened("toad/croak").linked).toBe(true);
     expect([Object.keys(now().layout.pos), now().selected, address.hash]).toEqual([[PUBLISHED, DRAFT], [DRAFT], ""]);
   });
+  it("puts several on together, each by itself, and says which of them there's nothing of", () => {
+    expect(opened("toad/croak,scene:pond,newt").linked).toBe(true);
+    expect([Object.keys(now().layout.pos), now().layout.opened, now().selected, now().missing]).toEqual([
+      [PUBLISHED, DRAFT, "scene:pond"],
+      {},
+      [PUBLISHED, DRAFT, "scene:pond"],
+      "newt",
+    ]);
+  });
   it("opens an object to what it has", () => {
     opened("toad");
     expect(Object.keys(now().layout.opened)).toEqual(["object:toad"]);

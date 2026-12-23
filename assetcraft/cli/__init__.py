@@ -50,7 +50,21 @@ def main():
         print(f"assetcraft: the skills installed are from another version of assetcraft. Run: {run}", file=sys.stderr)
     if name not in OWN:
         from .root import main
-        return main()
+        return told(main)
     del sys.argv[1]
     sys.argv[0] = f"assetcraft {name}"
-    return import_module(f".{name}", __name__).main()
+    main = import_module(f".{name}", __name__).main
+    return main() if name == "canvas" else told(main)  # what changes while it runs is the page's to show
+
+
+def told(main):
+    """Whatever made a new version of an asset ends with the link to it on the canvas, for the user, but where the line is JSON."""
+    from ..canvas.link import drafts_now, tell_made
+    before = drafts_now()
+    try:
+        main()
+    except SystemExit as e:
+        if e.code not in (0, None):
+            raise
+    if "--json" not in sys.argv:
+        tell_made(before)

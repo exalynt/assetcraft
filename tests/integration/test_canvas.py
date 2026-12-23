@@ -314,18 +314,35 @@ def stop(canvas):
 def test_a_link_goes_to_anything_there_is_on_the_running_canvas(edited, written):
     whats = "robot robot/slide object:robot#sliding scene:street .assetcraft/drafts/robot/robot-s2.png"
     links = [line.split(": ")[-1] for line in written.run(f"link {whats}").splitlines()]
-    assert links == [f"{edited.url}/#{to}" for to in ("robot", "robot/slide", "robot/sliding", "scene:street", "robot/robot@robot-s2")]
+    spots = ("robot", "robot/slide", "robot/sliding", "scene:street", "robot/robot@robot-s2")
+    assert links == [f"{edited.url}/#{','.join(spots)}", *(f"{edited.url}/#{to}" for to in spots)]
     assert written.run("link").strip() == f"{edited.url}/"
 
 
-def test_looking_at_something_ends_with_the_link_for_the_user(canvas, game):
+def test_looking_at_something_or_making_it_ends_with_the_link_for_the_user(canvas, game):
     assert game.run("look robot/slide").splitlines()[-1] == f"for the user, on the canvas: {canvas.url}/#robot/slide"
+    assert game.run("animate retime robot/slide --speed 2").splitlines()[-1] == f"for the user, on the canvas: {canvas.url}/#robot/slide"
 
 
-def test_there_is_no_link_and_nothing_starts_while_the_canvas_is_not_running(game):
+def test_a_link_starts_the_canvas_opened_at_all_of_it_until_it_is_stopped(game, tmp_path):
+    opened, browser = tmp_path / "opened", tmp_path / "browser"
+    browser.write_text(f'#!/bin/sh\necho "$1" >> {opened}\n')
+    browser.chmod(0o755)
+    env = {"ASSETCRAFT_CANVAS": None, "BROWSER": browser}
+    try:
+        said = game.run("link robot/robot robot/slide", env).splitlines()
+        url = next(line for line in said if line.startswith("all of them: ")).split(": ")[-1]
+        game.run("look robot/beep", env)  # it's running now, so it's left as it is
+    finally:
+        game.run("canvas --stop")
+    assert url.endswith("/#robot/robot,robot/slide") and opened.read_text().splitlines() == [url]
+    assert "http" not in game.run("link robot/slide", env | {"ASSETCRAFT_CANVAS": "off"})
+
+
+def test_nothing_starts_it_when_it_is_off_and_what_is_made_says_how_to_have_the_link(game):
     for line in ("link robot/slide", "look robot/slide"):
-        said = game.run(line)
-        assert "http" not in said
+        assert "http" not in game.run(line)
+    assert "`assetcraft link robot/slide`" in game.run("animate retime robot/slide --speed 2").splitlines()[-1]
     assert not game.kept_here("canvas").with_suffix(".port").exists()
 
 

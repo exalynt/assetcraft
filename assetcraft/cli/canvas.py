@@ -16,8 +16,10 @@ Drafts and what's published can be shown apart, and the sidebar can list one col
 they're made, and beside the other versions of what's on the canvas. Review, at the top right, has all that's changed beside what the project has of it
 now, to pick versions of and to publish. In the editor, it's only for that object or scene. Drafts can be thrown away too.
 A scene can be played, and its objects dragged to where they should stand, which is written in its file at once.
-It's only for this computer, and it runs until Ctrl+C. Where you put things on the canvas is kept in ~/.local/share/assetcraft/canvas,
-and nothing of that goes in the project.
+It's only for this computer, and it runs until Ctrl+C, or `assetcraft canvas --stop`. When it isn't running, `assetcraft link` and `assetcraft look`
+start it in the background, opened at what they're of, and that one stops by itself an hour after nobody has it open. ASSETCRAFT_CANVAS=off has
+nothing start it, as on a computer with no browser. Where you put things on the canvas is kept in ~/.local/share/assetcraft/canvas, and nothing of
+that goes in the project.
 """
 from pathlib import Path
 from typing import Annotated
@@ -41,6 +43,8 @@ def canvas(
     port: Annotated[int | None, typer.Option("--port", show_default=False,
                                              help=f"where to serve it (default: the one it had before, or from {PORTS[0]} the next that's free)")] = None,
     no_open: Annotated[bool, typer.Option("--no-open", help="only say the address, and leave the browser alone")] = False,
+    stop: Annotated[bool, typer.Option("--stop", help="stop the project's canvas, whoever started it")] = False,
+    by_itself: Annotated[bool, typer.Option("--by-itself", hidden=True, help="stop once nobody has had it open for an hour")] = False,
 ):
     command.run(work, locals())
 

@@ -1,8 +1,9 @@
-/* Going to what a link is to. assetcraft/canvas/link.py makes them, and says what can be after the #. A link only shows something, and changes nothing in the project. */
+/* Going to what a link is to. assetcraft/canvas/link.py makes them, and says what can be after the #: one thing, or several with a comma between.
+A link only shows something, and changes nothing in the project. */
 import { close } from "./editor.ts";
 import { canPlay, isEntry } from "./layout.ts";
 import type { Of } from "./review.ts";
-import { goToObject, goToScene, goToVersions, refreshed, set, useCanvas } from "./store.ts";
+import { goToAll, goToObject, goToScene, goToVersions, refreshed, set, useCanvas } from "./store.ts";
 import type { Entry, Thing } from "./types.ts";
 
 export type Goal = { review: Of } | { play: string } | { object: string } | { versions: string[] };
@@ -44,43 +45,53 @@ function go(goal: Goal) {
   else goToVersions(goal.versions);
 }
 
-const read = () => {
+/* Each of several is put on as it is, and nothing is opened. A review is of one thing, so there's none among them. */
+const idsOf = (goal: Goal) => ("play" in goal ? [goal.play] : "object" in goal ? [goal.object] : "versions" in goal ? goal.versions : []);
+
+const read = (part: string) => {
   try {
-    return decodeURIComponent(location.hash.slice(1));
+    return decodeURIComponent(part);
   } catch {
-    return location.hash.slice(1); // somebody typed a % in it
+    return part; // somebody typed a % in it
   }
 };
 
 /* What's in the address. It's gone from there then, so that opening the page again leaves the view where it was. */
-function taken(): string {
-  const to = read();
-  if (!to || useCanvas.getState().asking) return ""; // what's asked is over everything, and can be publishing
+function taken(): string[] {
+  const to = location.hash.slice(1);
+  if (!to || useCanvas.getState().asking) return []; // what's asked is over everything, and can be publishing
   history.replaceState(null, "", location.pathname);
-  return to;
+  return to.split(",").map(read).filter(Boolean);
 }
 
+const goalsOf = (tos: string[]) => tos.map((to) => goalOf(useCanvas.getState().things, to));
+
 /* Returns whether what's seen of the canvas is another part of it now. */
-function follow(to: string): boolean {
-  const goal = goalOf(useCanvas.getState().things, to);
-  set({ missing: goal ? "" : to });
-  if (goal) go(goal);
-  return !!goal && !("review" in goal);
+function follow(tos: string[]): boolean {
+  const goals = goalsOf(tos);
+  const found = goals.filter((goal): goal is Goal => !!goal);
+  if (found.length === 1 && tos.length === 1) go(found[0]);
+  else if (found.length) {
+    close();
+    goToAll(found.flatMap(idsOf));
+  }
+  set({ missing: tos.filter((_, n) => !goals[n]).join(", ") }); // after what's selected, which says that it's been seen
+  return found.some((goal) => !("review" in goal));
 }
 
 /* Follows the link that the page was opened with, and those that come while it's open. Returns whether the first went somewhere, and how to stop. */
 export function followLinks(): { linked: boolean; stop: () => void } {
   const another = async () => {
-    const to = taken();
-    if (!to) return;
+    const tos = taken();
+    if (!tos.length) return;
     // What was only just made can still be missing from what the page knows.
-    if (!goalOf(useCanvas.getState().things, to)) await refreshed().catch(() => {});
-    follow(to);
+    if (goalsOf(tos).some((goal) => !goal)) await refreshed().catch(() => {});
+    follow(tos);
   };
   const changed = () => void another();
   addEventListener("hashchange", changed);
   // Once they go on with something else, there's no need to say it anymore.
   const unsaid = useCanvas.subscribe((s, before) => s.missing && s.selected !== before.selected && set({ missing: "" }));
-  const to = taken();
-  return { linked: !!to && follow(to), stop: () => (removeEventListener("hashchange", changed), unsaid()) };
+  const tos = taken();
+  return { linked: !!tos.length && follow(tos), stop: () => (removeEventListener("hashchange", changed), unsaid()) };
 }

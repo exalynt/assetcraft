@@ -12,7 +12,7 @@ from PIL import Image
 
 from assetcraft.shared.files import NAME_FILE, keep_name, name_here
 
-OURS = ("COMFYUI_URL", "PIXELFX_DIR", "ASSETCRAFT_HOME", "CLAUDE_CONFIG_DIR")  # what would change how the command behaves here
+OURS = ("COMFYUI_URL", "PIXELFX_DIR", "ASSETCRAFT_HOME", "CLAUDE_CONFIG_DIR", "BROWSER")  # what would change how the command behaves here
 
 # Where nothing can answer, and any computer says so at once. A closed port of this one's isn't refused everywhere: in WSL2 it can take a minute.
 NOWHERE = "http://255.255.255.255:9"
@@ -22,7 +22,7 @@ class Game:
     def __init__(self, root, home, command, **env):
         self.root, self.home, self.command, self.more = root, home, command, env
         self.env = {k: v for k, v in os.environ.items() if k not in OURS} | {
-            "HOME": str(home), "ASEPRITE_PATH": "/not/here", "COMFYUI_URL": NOWHERE,
+            "HOME": str(home), "ASEPRITE_PATH": "/not/here", "COMFYUI_URL": NOWHERE, "ASSETCRAFT_CANVAS": "off",  # a test that wants it starts it
             **{f"GIT_{who}_{what}": value for who in ("AUTHOR", "COMMITTER") for what, value in (("NAME", "test"), ("EMAIL", "test@example.com"))},
             **{k: str(v) for k, v in env.items()}}
         home.mkdir(parents=True, exist_ok=True)

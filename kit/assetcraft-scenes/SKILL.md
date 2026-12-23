@@ -24,6 +24,14 @@ assetcraft link scene:pond-fight          # for the user: a link to it on their 
 
 **A scene is made of objects, and an object's states are what it does**: a slap with its sound and its splash, a walk with its footsteps. They're in the object's doc, and `assetcraft-organize` says how to write one. When an animation always comes with the same sound or effect, give the object a state first, and use that here: it's written once, and every scene has it.
 
+## Showing the user: always on the canvas
+
+**Whatever you show the user goes on the canvas, all of it with one link**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in.
+
+- **Once there's something to see, run `assetcraft link` with all of it**, such as `assetcraft link troll/idle troll/roar`. Its line `all of them:` is one link that has them all beside each other. Give that link first, as a markdown link that says what's there, such as `[the troll's idle and roar options on the canvas](http://127.0.0.1:4747/#troll/idle,troll/roar)`, and the files after it. For one thing, the line with its name is the link. Never put a link together yourself, since the address isn't always the same.
+- Each command that makes a version ends with the link to it, and `assetcraft look` with the link to what it's of, so with only one thing to show, that's the link.
+- **When the canvas isn't running, `link` and `look` start it**, opened at what they're of in the user's browser. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When they say it wasn't started, give the user the command they say opens it.
+
 ## Writing one
 
 It's a doc like the project's others: Markdown in `.assetcraft/scenes/`, named after its ID. Write the file, then run `validate`. The user can start one on the canvas too, and change all of it there, so read a file again before you change it.
@@ -146,7 +154,7 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 2. **Set the stage first**: the backdrop, and who stands where. Put feet on the floor that's drawn, and look at how far an attack reaches to see how close two fighters have to be.
 3. **Then the script, a step at a time**: who comes in, what they do, what answers it. Keep it under about 20 s. Two short scenes say more than one long one.
 4. **`validate`, then look at it yourself**, with `assetcraft look scene:<id>`. When the view has moved, `--grid` still counts from the picture's left top, so add where the view is for a place in the scene. Check that feet stay on the floor, that each hit touches what it hits, that nobody slides while standing, and that whoever goes left faces left. Fix that before the user sees it.
-5. **Show the user**, with the link to it on the canvas: `assetcraft link scene:<id>` prints it, and so does the last line of `look`. Never open or close the canvas yourself. When it isn't running, both say with which command the user can open it at this scene, so tell them that. It shows every change by itself, and has every scene under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
+5. **Show the user**, with the link to it on the canvas: `assetcraft link scene:<id>` prints it, and so does the last line of `look`. It shows every change by itself, and has every scene under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
 
 `note:` lines say what isn't shown as it will be, such as an asset that isn't published and has no drafts on this computer. They aren't mistakes. What waits for a cue of one of those comes when it starts, until there are frames to say when.
 
