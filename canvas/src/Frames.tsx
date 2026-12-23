@@ -1,57 +1,48 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
-import { fileUrl } from "./api.ts";
 import { Crop } from "./Crop.tsx";
 import { useHere } from "./here.ts";
 import { KINDS } from "./kinds.tsx";
-import { trackOf } from "./player.ts";
+import { draw } from "./pictures.ts";
+import { cellAt, cellsAt, trackOf } from "./player.ts";
 import { Sign } from "./Sign.tsx";
-import type { Entry, Picture, Track } from "./types.ts";
+import type { Entry, Track } from "./types.ts";
 
-const share = (i: number, n: number) => (n > 1 ? (i / (n - 1)) * 100 : 0);
-
-/* Each step as a keyframe that holds until the next. */
-function keyframes(p: Picture, at: (frame: number) => Keyframe): { frames: Keyframe[]; duration: number } {
-  const duration = p.steps.reduce((sum, [, ms]) => sum + ms, 0);
-  let t = 0;
-  const frames = p.steps.map(([frame, ms]) => {
-    const offset = t / duration;
-    t += ms;
-    return { ...at(frame), offset, easing: "steps(1, end)" };
-  });
-  return { frames: [...frames, { ...at(p.steps.at(-1)![0]), offset: 1 }], duration };
-}
-
-/* Plays it on this element. All of them count from the same moment, so the same thing twice is always at the same frame. */
-function usePlay(picture: Picture, at: (p: Picture, frame: number) => Keyframe) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (picture.steps.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const { frames, duration } = keyframes(picture, (frame) => at(picture, frame));
-    const playing = ref.current!.animate(frames, { duration, iterations: Infinity });
-    playing.startTime = 0;
-    return () => playing.cancel();
-  }, [picture, at]);
-  return ref;
-}
-
-const backAt = (p: Picture, frame: number): Keyframe => ({
-  backgroundPosition: `${share(frame % p.cols, p.cols)}% ${share(Math.floor(frame / p.cols), p.rows)}%`,
-});
-
-/* One thing as it moves in the game. It fills whatever it's in. */
+/*
+ * One thing as it moves in the game. It fills whatever it's in. Each frame is drawn on its own, from exactly its cell of the sheet: a sheet put
+ * behind a box and slid along it shows the edge of the next cell wherever the box isn't a whole number of pixels, and so does a canvas that
+ * isn't cleared between frames. All of them count from the same moment, so the same thing twice is always at the same frame.
+ */
 export function Frames({ entry }: { entry: Entry }) {
-  const p = entry.item.picture!;
+  const canvas = useRef<HTMLCanvasElement>(null);
   const here = useHere(useMemo(() => [entry.item], [entry.item]));
-  const ref = usePlay(p, backAt);
-  const first = p.steps[0]?.[0] ?? 0;
-  const style = {
-    backgroundImage: here === "there" ? `url("${fileUrl(entry.item)}")` : undefined,
-    backgroundSize: `${p.cols * 100}% ${p.rows * 100}%`,
-    ...backAt(p, first),
-  } as CSSProperties;
+  const track = useMemo(() => trackOf(entry), [entry]);
+  useLayoutEffect(() => {
+    if (here !== "there") return;
+    const ctx = canvas.current!.getContext("2d")!;
+    const { w, h } = track;
+    if (ctx.canvas.width !== w || ctx.canvas.height !== h) Object.assign(ctx.canvas, { width: w, height: h });
+    const total = track.every ?? 0;
+    const show = (t: number) =>
+      draw(
+        ctx,
+        cellsAt([track], t).map((c) => ({ ...c, x: 0, y: 0 })),
+      );
+    if (track.steps.length < 2 || !total || matchMedia("(prefers-reduced-motion: reduce)").matches) return show(0);
+    let frame = 0;
+    let shown = -1;
+    const next = () => {
+      const t = performance.now() % total;
+      const cell = cellAt(track, t);
+      if (cell !== shown) show(t);
+      shown = cell ?? -1;
+      frame = requestAnimationFrame(next);
+    };
+    frame = requestAnimationFrame(next);
+    return () => cancelAnimationFrame(frame);
+  }, [track, here]);
   return (
     <>
-      <div ref={ref} className="px fill" style={style} />
+      <canvas ref={canvas} aria-hidden="true" className="px fill" width={1} height={1} />
       <Sign here={here} />
     </>
   );
