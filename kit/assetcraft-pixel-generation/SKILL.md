@@ -31,11 +31,14 @@ assetcraft unload                                   # free the GPU now
 
 ## Showing the user: always on the canvas
 
-**Whatever you show the user goes on the canvas, all of it with one link**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in.
+**Whatever you show the user goes on the canvas, on a board of its own, with the link to that board**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in. The canvas has boards as a browser has tabs, and the user's own are never changed.
 
-- **Once there's something to see, run `assetcraft link` with all of it**, such as `assetcraft link troll/idle troll/roar`. Its line `all of them:` is one link that has them all beside each other. Give that link first, as a markdown link that says what's there, such as `[the troll's idle and roar options on the canvas](http://127.0.0.1:4747/#troll/idle,troll/roar)`, and the files after it. For one thing, the line with its name is the link. Never put a link together yourself, since the address isn't always the same.
-- Each command that makes a version ends with the link to it, and `assetcraft look` with the link to what it's of, so with only one thing to show, that's the link.
-- **When the canvas isn't running, `link` and `look` start it**, opened at what they're of in the user's browser. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When they say it wasn't started, give the user the command they say opens it.
+- **Never ask the user to look at, listen to, compare, pick, review or approve anything without the link to the board that has it.** Saying what you made, or giving paths to its files, is never instead of that link: a file shows one version alone, and the board shows them all together, where the user can change them. That goes for every message that waits on the user, after the first round and after the tenth.
+- **Before you ask, run `assetcraft link` with all that you're asking about, on the board you're working on with the user**, such as `assetcraft link troll/idle troll/roar --board "Troll idle options"`, and give the link it prints. Every option goes on the same board, in one link: never a link for each. Each round goes on the same board, by the same name. An asset that's on it already has its new versions there by itself, and running `link` with it again changes nothing. Start another board for something else.
+- **Give the link first, as a markdown link that says what's on the board**, such as `[the troll's idle options on the canvas](http://127.0.0.1:4747/#board:troll-idle-options)`, then what to look at there and what you're asking, and the files only after that, if at all. Never put a link together yourself, since the address isn't always the same.
+- **To have the user pick versions and publish them, link to the review too**, on the same board: `assetcraft link --review troll --board "Troll idle options"`.
+- Each command that makes a version, and `assetcraft look`, end with the link to the board that has it, or with the `assetcraft link` that puts it on one. Run that, and give the link.
+- **When the canvas isn't running, `link` starts it**, opened at that board in the user's browser. When it's running, the board opens beside the user's others, with a dot on its tab. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When `link` says it wasn't started, give the user the command it says opens it.
 
 ## Standard sizes
 
@@ -89,7 +92,7 @@ Take the smallest step that does it:
 
 With `--keep-box`, nothing is lost from one change to the next. Without it, a change redraws everything a little.
 
-After two tries that fail the same way, show the user the best one, say what's wrong, and ask. When a sprite that has animations changes, they still show the old one: `assetcraft-pixel-animation` says what to do.
+After two tries that fail the same way, give the user the link to the board with them, say which is the best and what's wrong, and ask. When a sprite that has animations changes, they still show the old one: `assetcraft-pixel-animation` says what to do.
 
 ## Touching up
 
@@ -143,7 +146,7 @@ assetcraft damage .assetcraft/drafts/pear/pear.png --name pear/damaged --marks -
 ```
 
 - **Choose how it breaks by what it's made of.** `--glow` is the two colors around each hole, the brighter first: orange, as of hot metal, unless you say so. `--cracks` is for what's hard and brittle, such as rock, ice or glass, with its two colors. `--marks` is for what's soft: dark marks with a dotted edge in the second glow color, and no holes.
-- **Look at `-stages.png` yourself**, with all the stages enlarged, and show the user that one. If a hole hides what makes it recognizable, such as a face, try another `--seed`.
+- **Look at `-stages.png` yourself**, with all the stages enlarged, and show the user that one, after the link to the board that has it. If a hole hides what makes it recognizable, such as a face, try another `--seed`.
 - **Publish the sheet**: `assetcraft publish .assetcraft/drafts/crate/damaged-s1-sheet.webp`. The sprite it's made from is kept with it. After changing the sprite, run it again with the same settings, which breaks it alike as long as its outline stays the same.
 - **In code**, `assetcraft show crate/damaged --json --published` has `sheet`, and `damage` with the rest. Frame n is for damage from `stages[n]` on, where 0 is whole and 1 is destroyed, so the `ms` in `sheet` only matter for watching it. Each of the `spots` breaks at `at`, and is at `x`,`y` in the frame, for the code to put something there, such as smoke, sparks or a leak. What that is, the project decides. `radius` is how big the holes are.
 - **Where the code puts something on it**, such as a wheel, a light or a flag, `assetcraft overlay crate/lamp --on damaged --point 40,12` says for every stage, and `--attach` puts art there: see `assetcraft-pixel-animation`.
@@ -154,7 +157,7 @@ assetcraft damage .assetcraft/drafts/pear/pear.png --name pear/damaged --marks -
 - Ask for the whole body, standing, arms a little away from the body and legs apart, with nothing cut off, on a plain flat green background, facing the way it'll face where it's used. A separately drawn side view comes out with other proportions, often shorter and wider, so never draw one to go with a front view.
 - If it has to face both left and right, draw it facing one way, and the code flips it for the other. Leave out lettering, which would read backward.
 - Don't draw it again with other clothes, gear, dirt or damage. `assetcraft overlay` puts such art on all of its animations: see `assetcraft-pixel-animation`.
-- Make the big picture, let the user pick, and only then `pixelate --size`. If the project already has the character, use its own sprite and don't draw it again.
+- Make the big picture, let the user pick on the board, and only then `pixelate --size`. If the project already has the character, use its own sprite and don't draw it again.
 
 ## Licenses
 

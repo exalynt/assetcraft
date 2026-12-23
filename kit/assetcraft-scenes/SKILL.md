@@ -19,18 +19,21 @@ assetcraft look scene:pond-fight          # for you: its moments, as large as th
 assetcraft scene preview pond-fight       # all of it as a moving .webp for the user, without sounds, and a page of its moments
 assetcraft left scene:pond-fight          # what's left until all that's in it is published
 assetcraft scene place pond-fight toad=140,226 frog=300,226    # where things start, without touching the rest of the file
-assetcraft link scene:pond-fight          # for the user: a link to it on their canvas, where it plays with its sounds
+assetcraft link scene:pond-fight --board "Pond fight"  # for the user: on that board of the canvas, where it plays with its sounds
 ```
 
 **A scene is made of objects, and an object's states are what it does**: a slap with its sound and its splash, a walk with its footsteps. They're in the object's doc, and `assetcraft-organize` says how to write one. When an animation always comes with the same sound or effect, give the object a state first, and use that here: it's written once, and every scene has it.
 
 ## Showing the user: always on the canvas
 
-**Whatever you show the user goes on the canvas, all of it with one link**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in.
+**Whatever you show the user goes on the canvas, on a board of its own, with the link to that board**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in. The canvas has boards as a browser has tabs, and the user's own are never changed.
 
-- **Once there's something to see, run `assetcraft link` with all of it**, such as `assetcraft link troll/idle troll/roar`. Its line `all of them:` is one link that has them all beside each other. Give that link first, as a markdown link that says what's there, such as `[the troll's idle and roar options on the canvas](http://127.0.0.1:4747/#troll/idle,troll/roar)`, and the files after it. For one thing, the line with its name is the link. Never put a link together yourself, since the address isn't always the same.
-- Each command that makes a version ends with the link to it, and `assetcraft look` with the link to what it's of, so with only one thing to show, that's the link.
-- **When the canvas isn't running, `link` and `look` start it**, opened at what they're of in the user's browser. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When they say it wasn't started, give the user the command they say opens it.
+- **Never ask the user to look at, listen to, compare, pick, review or approve anything without the link to the board that has it.** Saying what you made, or giving paths to its files, is never instead of that link: a file shows one version alone, and the board shows them all together, where the user can change them. That goes for every message that waits on the user, after the first round and after the tenth.
+- **Before you ask, run `assetcraft link` with all that you're asking about, on the board you're working on with the user**, such as `assetcraft link troll/idle troll/roar --board "Troll idle options"`, and give the link it prints. Every option goes on the same board, in one link: never a link for each. Each round goes on the same board, by the same name. An asset that's on it already has its new versions there by itself, and running `link` with it again changes nothing. Start another board for something else.
+- **Give the link first, as a markdown link that says what's on the board**, such as `[the troll's idle options on the canvas](http://127.0.0.1:4747/#board:troll-idle-options)`, then what to look at there and what you're asking, and the files only after that, if at all. Never put a link together yourself, since the address isn't always the same.
+- **To have the user pick versions and publish them, link to the review too**, on the same board: `assetcraft link --review troll --board "Troll idle options"`.
+- Each command that makes a version, and `assetcraft look`, end with the link to the board that has it, or with the `assetcraft link` that puts it on one. Run that, and give the link.
+- **When the canvas isn't running, `link` starts it**, opened at that board in the user's browser. When it's running, the board opens beside the user's others, with a dot on its tab. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When `link` says it wasn't started, give the user the command it says opens it.
 
 ## Writing one
 
@@ -154,7 +157,7 @@ Then `after: toad.hit` in a scene is that moment, and it's still right after the
 2. **Set the stage first**: the backdrop, and who stands where. Put feet on the floor that's drawn, and look at how far an attack reaches to see how close two fighters have to be.
 3. **Then the script, a step at a time**: who comes in, what they do, what answers it. Keep it under about 20 s. Two short scenes say more than one long one.
 4. **`validate`, then look at it yourself**, with `assetcraft look scene:<id>`. When the view has moved, `--grid` still counts from the picture's left top, so add where the view is for a place in the scene. Check that feet stay on the floor, that each hit touches what it hits, that nobody slides while standing, and that whoever goes left faces left. Fix that before the user sees it.
-5. **Show the user**, with the link to it on the canvas: `assetcraft link scene:<id>` prints it, and so does the last line of `look`. It shows every change by itself, and has every scene under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
+5. **Show the user**, with the link to it on the canvas: `assetcraft link scene:<id> --board <name>` prints it, and then so does the last line of `look`. It shows every change by itself, and has every scene under *Scenes* in its sidebar. To give one another ID, use `assetcraft rename scene:pond-fight scene:pond-duel`.
 
 `note:` lines say what isn't shown as it will be, such as an asset that isn't published and has no drafts on this computer. They aren't mistakes. What waits for a cue of one of those comes when it starts, until there are frames to say when.
 

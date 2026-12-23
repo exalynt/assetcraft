@@ -134,7 +134,7 @@ a scene or a sequence still uses the asset. It doesn't check your code, so do th
 | Still pictures being touched up | `touchups/<project>/` |
 | Large pictures that sprites were made from | `originals/<project>/` |
 | Pictures that only scenes need. They're made again if they're missing | `scenes/` |
-| The canvas's layout and address | `canvas/` |
+| The canvas's boards and address | `canvas/` |
 | ComfyUI's address, if it's on another computer | `settings.json` |
 | What was installed where | `install.json` |
 

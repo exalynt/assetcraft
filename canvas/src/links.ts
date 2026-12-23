@@ -1,9 +1,13 @@
-/* Going to what a link is to. assetcraft/canvas/link.py makes them, and says what can be after the #: one thing, or several with a comma between.
-A link only shows something, and changes nothing in the project. */
+/*
+ * Going to what's on a board. A link is to a board, as boards.ts says, and assetcraft/canvas/link.py puts things on one by the names that
+ * `assetcraft look` takes, which are read here: an asset, one of its versions, an object, a state, a scene or a review. That only shows something,
+ * and changes nothing in the project.
+ */
+import { boardIn, came, opened, toBoard } from "./boards.ts";
 import { close } from "./editor.ts";
 import { canPlay, isEntry } from "./layout.ts";
 import type { Of } from "./review.ts";
-import { goToAll, goToObject, goToScene, goToVersions, refreshed, set, useCanvas } from "./store.ts";
+import { goToAll, goToObject, goToScene, goToVersions, set, useCanvas } from "./store.ts";
 import type { Entry, Thing } from "./types.ts";
 
 export type Goal = { review: Of } | { play: string } | { object: string } | { versions: string[] };
@@ -45,53 +49,35 @@ function go(goal: Goal) {
   else goToVersions(goal.versions);
 }
 
-/* Each of several is put on as it is, and nothing is opened. A review is of one thing, so there's none among them. */
+/* Each of several is put on as it is, and nothing is opened. A review has no place on the board, and opens over it. */
 const idsOf = (goal: Goal) => ("play" in goal ? [goal.play] : "object" in goal ? [goal.object] : "versions" in goal ? goal.versions : []);
-
-const read = (part: string) => {
-  try {
-    return decodeURIComponent(part);
-  } catch {
-    return part; // somebody typed a % in it
-  }
-};
-
-/* What's in the address. It's gone from there then, so that opening the page again leaves the view where it was. */
-function taken(): string[] {
-  const to = location.hash.slice(1);
-  if (!to || useCanvas.getState().asking) return []; // what's asked is over everything, and can be publishing
-  history.replaceState(null, "", location.pathname);
-  return to.split(",").map(read).filter(Boolean);
-}
 
 const goalsOf = (tos: string[]) => tos.map((to) => goalOf(useCanvas.getState().things, to));
 
-/* Returns whether what's seen of the canvas is another part of it now. */
-function follow(tos: string[]): boolean {
+/* Put these on the board that's open. One is gone to, and several are put on together. */
+export function follow(tos: string[]) {
   const goals = goalsOf(tos);
   const found = goals.filter((goal): goal is Goal => !!goal);
   if (found.length === 1 && tos.length === 1) go(found[0]);
   else if (found.length) {
     close();
+    for (const goal of found.filter((one) => "review" in one)) go(goal);
     goToAll(found.flatMap(idsOf));
   }
   set({ missing: tos.filter((_, n) => !goals[n]).join(", ") }); // after what's selected, which says that it's been seen
-  return found.some((goal) => !("review" in goal));
 }
 
-/* Follows the link that the page was opened with, and those that come while it's open. Returns whether the first went somewhere, and how to stop. */
-export function followLinks(): { linked: boolean; stop: () => void } {
-  const another = async () => {
-    const tos = taken();
-    if (!tos.length) return;
-    // What was only just made can still be missing from what the page knows.
-    if (goalsOf(tos).some((goal) => !goal)) await refreshed().catch(() => {});
-    follow(tos);
+/* Opens the board that the page was opened at, and those that links go to while it's open. Returns how to stop. */
+export function followLinks(): () => void {
+  const changed = () => {
+    const id = boardIn(location.hash);
+    if (!id || id === useCanvas.getState().board || toBoard(id)) return;
+    // It can be newer than what the page knows.
+    void came().then(() => toBoard(id) || set({ missing: `board:${id}` }));
   };
-  const changed = () => void another();
   addEventListener("hashchange", changed);
   // Once they go on with something else, there's no need to say it anymore.
   const unsaid = useCanvas.subscribe((s, before) => s.missing && s.selected !== before.selected && set({ missing: "" }));
-  const tos = taken();
-  return { linked: !!tos.length && follow(tos), stop: () => (removeEventListener("hashchange", changed), unsaid()) };
+  opened();
+  return () => (removeEventListener("hashchange", changed), unsaid());
 }

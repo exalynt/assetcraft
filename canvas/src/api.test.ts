@@ -57,6 +57,7 @@ describe("watching for changes", () => {
       close() {
         open.delete(this);
       }
+      addEventListener() {}
     }
     vi.stubGlobal("document", page);
     vi.stubGlobal("EventSource", Source);
@@ -65,13 +66,19 @@ describe("watching for changes", () => {
       page.dispatchEvent(new Event("visibilitychange"));
     };
     const stamps: string[] = [];
+    vi.useFakeTimers();
+    const asked = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("fetch", asked);
     const stop = watch(
       (stamp) => stamps.push(stamp),
+      () => {},
       () => {},
     );
     expect(open.size).toBe(1);
     seen(false);
     expect(open.size).toBe(0);
+    vi.advanceTimersByTime(60_000); // and it says it's still there
+    expect(asked).toHaveBeenCalledWith("/api/here");
     seen(true);
     seen(true);
     expect(open.size).toBe(1);
@@ -80,5 +87,6 @@ describe("watching for changes", () => {
     stop();
     seen(true);
     expect(open.size).toBe(0);
+    vi.useRealTimers();
   });
 });

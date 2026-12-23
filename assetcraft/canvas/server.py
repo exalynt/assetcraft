@@ -19,9 +19,10 @@ from ..scenes.scene import the_scene, the_state
 from ..scenes.states import all_states
 from ..scenes.timeline import MODES, alone, played
 from ..shared.docs import read
-from ..shared.files import HOME, name_here, repo
+from ..shared.files import repo
+from . import boards
 from .game import game_of, stamp_of
-from .link import PORTS, STARTING, address, browse, is_free, others, remember, remembered, running, running_at, spot_of
+from .link import PORTS, STARTING, address, boards_file, browse, is_free, others, remember, remembered, running, running_at, show_on, spot_of
 from .review import copies, picked, publish
 from .undo import Undo
 
@@ -31,6 +32,7 @@ UNSEEN = 3600  # seconds that nobody has had it open, for one that was started b
 MOST = 10_000_000  # bytes that the page can send
 REF = re.compile(r"scene:[a-z0-9-]+|object:[a-z0-9-]+(#[a-z0-9-]+)?")
 SOUND = re.compile(r"[a-z0-9-]+/[a-z0-9-]+")
+BOARD = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 DRAWN = re.compile(re.escape(FILE) + r"[0-9a-f]{20}\.webp")  # what only a scene shows
 
 
@@ -57,9 +59,10 @@ class Canvas:
         self.root, self.lock, self.stamp, self.game, self.files = root, threading.Lock(), None, None, set()
         self.seen = Seen()
         self.undo = Undo(root)
-        self.layout = HOME / "canvas" / f"{name_here(root)}.json"
+        self.layout = boards_file(root)
         if not self.layout.exists() and (before := self.layout.with_name(f"{root.name}.json")).is_file():  # from before 0.4.0
             shutil.copyfile(before, self.layout)
+        self.boards = boards.Boards(self.layout)
 
     def now(self):
         """The game, read again only if something changed."""
@@ -109,8 +112,8 @@ def handler(canvas, hosts):
                 return self.answer({**game, "stamp": stamp})
             if path == "/api/who":
                 return self.answer({"assetcraft": str(canvas.root)})
-            if path == "/api/layout":
-                return self.answer(canvas.layout.read_bytes() if canvas.layout.is_file() else {})
+            if path == "/api/boards":
+                return self.answer(canvas.boards.all())
             if path == "/api/changes":
                 return self.changes()
             if path == "/api/here":
@@ -134,13 +137,17 @@ def handler(canvas, hosts):
             self.send_header("Cache-Control", "no-cache")
             self.end_headers()
             self.close_connection = True
-            last = None
+            last, version = None, canvas.boards.version
             canvas.seen.here(1)
             try:
                 while True:
                     stamp = str(stamp_of(canvas.root))
                     # A line that says nothing finds out whether the page is still there.
-                    self.wfile.write(f"data: {stamp}\n\n".encode() if stamp != last else b": still here\n\n")
+                    said = f"data: {stamp}\n\n" if stamp != last else ": still here\n\n"
+                    if canvas.boards.version != version:  # what's on them, from a command or another tab
+                        version = canvas.boards.version
+                        said += f"event: boards\ndata: {version}\n\n"
+                    self.wfile.write(said.encode())
                     self.wfile.flush()
                     last = stamp
                     time.sleep(LOOK)
@@ -172,12 +179,8 @@ def handler(canvas, hosts):
                 body = json.loads(self.rfile.read(length))
             except ValueError:
                 return self.refuse(400, "That isn't JSON.")
-            if self.path == "/api/layout":
-                canvas.layout.parent.mkdir(parents=True, exist_ok=True)
-                new = canvas.layout.with_suffix(".new")
-                new.write_text(json.dumps(body))
-                new.replace(canvas.layout)
-                return self.answer({"ok": True})
+            if self.path in ("/api/board", "/api/close-board", "/api/order-boards", "/api/show"):
+                return self.board(body)
             if self.path in ("/api/scene", "/api/place"):
                 return self.scene(body)
             if self.path in ("/api/state", "/api/tune"):
@@ -217,6 +220,28 @@ def handler(canvas, hosts):
                     return self.answer({"ok": False, "said": str(e.code)})
                 return self.answer({"ok": True, "uses": found["uses"], "goes": list(told(canvas.root, found))})
             self.refuse(404, "There's nothing like that to do.")
+
+        def board(self, body):
+            """Saves a board as the page has it, closes one, or puts what a command shows on one, by its name."""
+            if self.path == "/api/show":
+                name, wants = body.get("board"), body.get("wants")
+                if not isinstance(name, str) or not name.strip() or not isinstance(wants, list) or not all(isinstance(w, str) for w in wants):
+                    return self.refuse(400, "It needs the board's name, and what's shown on it.")
+                return self.answer({"ok": True, "id": canvas.boards.change(lambda saved: boards.show(saved, name.strip(), wants))})
+            if self.path == "/api/order-boards":
+                if not isinstance(ids := body.get("ids"), list) or not all(isinstance(id, str) for id in ids):
+                    return self.refuse(400, "It needs the boards in their order.")
+                canvas.boards.change(lambda saved: boards.order(saved, ids))
+                return self.answer({"ok": True})
+            if not isinstance(body.get("id"), str) or not BOARD.fullmatch(body["id"]):
+                return self.refuse(400, "It needs which board.")
+            if self.path == "/api/close-board":
+                canvas.boards.change(lambda saved: boards.close(saved, body["id"]))
+                return self.answer({"ok": True})
+            if "name" in body and not (isinstance(body["name"], str) and body["name"].strip()) or not isinstance(body.get("took", []), list):
+                return self.refuse(400, "That isn't a board.")
+            there = canvas.boards.change(lambda saved: boards.saved_by_page(saved, body))
+            self.answer({"ok": True, "there": there})
 
         def publish(self, body):
             """Publishes each version that was picked, by its asset, and says what comes of each as it goes."""
@@ -382,7 +407,9 @@ def canvas(a):
     game = Canvas(root)
     server, port = served(game, a.port)
     remember(root, port)  # before anybody knows the address
-    url = address(port, spot)
+    name = a.scene or a.state or a.show
+    board = "" if not spot else game.boards.change(lambda saved: boards.show(saved, name, [spot])) if server else show_on(port, name, [spot])
+    url = address(port, board)
     print(f"{root.name}'s canvas{'' if server else ', which is open already'}: {url}", flush=True)
     if server:  # the first time takes the longest, so it's begun before the page asks
         threading.Thread(target=game.now, daemon=True).start()

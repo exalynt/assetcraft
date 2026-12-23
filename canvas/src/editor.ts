@@ -127,6 +127,11 @@ function open(id: string | null) {
   if (moves && !matchMedia("(prefers-reduced-motion: reduce)").matches) void play();
 }
 
+export const MODES: { mode: Mode; name: string; about: string }[] = [
+  { mode: "newest", name: "Newest", about: "Play every scene and state with the newest drafts" },
+  { mode: "published", name: "Published", about: "Play every scene and state with only what's published" },
+];
+
 /* The newest or what's published. An asset that's open by itself is another version of it then. */
 export function compare(mode: Mode) {
   playWith(mode);

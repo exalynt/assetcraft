@@ -74,9 +74,19 @@ export type Asking =
  * `scene` has it, with the moment and the step to go back to.
  */
 export type Editing = { scene: Ref | null; object: string | null; shows: string | null; from: number | null; step?: number | null };
+/* What a board that isn't open had, which only this page knows: its Undo, what was selected, and what was open in its editor. */
+export type Away = { past: Step[]; selected: string[]; editing: Editing | null };
 
 type State = {
   game: Game | null;
+  /* All of them, in the order of their tabs. The one that's open has its layout in `layout`, and the others' are here. */
+  boards: api.Board[];
+  board: string;
+  away: Record<string, Away>;
+  /* The board whose name is being written, in its tab. */
+  renaming: string | null;
+  /* What was closed last, to have back, and the board it was beside. */
+  closed: { boards: api.Board[]; after: string } | null;
   entries: Entry[];
   scenes: Stood[];
   /* Those, these and the objects, which is all that can be on the canvas. */
@@ -118,6 +128,11 @@ type State = {
 
 export const useCanvas = create<State>(() => ({
   game: null,
+  boards: [],
+  board: "",
+  away: {},
+  renaming: null,
+  closed: null,
   entries: [],
   scenes: [],
   things: [],
@@ -581,13 +596,15 @@ const allOf = (game: Game) => {
 };
 
 export async function load() {
-  const [game, saved] = await Promise.all([api.getGame(), api.getSaved()]);
-  const all = allOf(game);
-  // From before things were put on one by one, a layout has all of them on it, and says nothing of what was opened.
-  const before = saved.layout?.opened ? saved.layout : empty();
-  const by = game.collections.length ? before.by : "";
-  set({ ...all, layout: followed(all.things, { ...before, by, mode: before.mode ?? "newest" }, view()) });
-  return saved;
+  const [game, saved] = await Promise.all([api.getGame(), api.getBoards()]);
+  set({ ...allOf(game), boards: saved.boards });
+}
+
+/* A board's layout, as it can be shown now. One from before things were put on one by one has all of them on it, and says nothing of what was opened. */
+export function layoutOf(board: api.Board | undefined): Layout {
+  const before = board?.layout?.opened ? board.layout : empty();
+  const by = now().game?.collections.length ? before.by : "";
+  return followed(now().things, { ...before, by, mode: before.mode ?? "newest" }, view());
 }
 
 /* Something was made, published, changed or thrown away since. */
@@ -625,8 +642,8 @@ export function keepSaving() {
   const later = () => {
     clearTimeout(timer);
     timer = window.setTimeout(() => {
-      const { layout, flow, game } = now();
-      if (game) api.save({ layout, view: flow?.getViewport() }).catch(() => {}); // it's kept the next time
+      const { layout, flow, game, board } = now();
+      if (game && board) api.saveBoard({ id: board, layout, view: flow?.getViewport() }).catch(() => {}); // it's kept the next time
     }, 600);
   };
   const stop = useCanvas.subscribe((s, before) => {

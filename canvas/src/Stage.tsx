@@ -24,7 +24,6 @@ import {
 } from "./layout.ts";
 import { nodeTypes, type CardNode, type HeadingNode, type LinesNode, type ThingNode, type WholeNode } from "./nodes.tsx";
 import { Player } from "./Player.tsx";
-import { ReviewButton } from "./ReviewButton.tsx";
 import { undo, useChosen } from "./scene.ts";
 import type { SceneNode } from "./SceneThing.tsx";
 import { add, dragEnds, dragStarts, goToScene, moved, remove, set, skip, useCanvas, zoomBy, ZOOMS } from "./store.ts";
@@ -214,7 +213,6 @@ export function Stage({ onMoved }: { onMoved: () => void }) {
       {ready && !nodes.length && <p className="nothing">Click anything in the sidebar to add it here, or drag it.</p>}
       <Tools />
       <div className="corner">
-        <ReviewButton />
         <Details />
       </div>
     </main>

@@ -1,9 +1,10 @@
-"""Links that go right to something on the canvas, for `link`, the last line of `look`, and what a command made.
+"""Links that go right to a board of the canvas, for `link`, the last line of `look`, and what a command made.
 
-What a link goes to is after its #, and canvas/src/links.ts reads it: `toad`, `toad/croak`, `toad/croaking`, `toad/croak@croak-s2` for one of its
-drafts, `scene:pond`, and `review` or `review:toad` for the review. Several are one after the other, with a comma between.
+`link` puts things on a board by its name, as boards.py says, and its link is to that board: `#board:<id>`, which canvas/src/links.ts reads.
+What's put on one goes by the names that `look` takes: `toad`, `toad/croak`, `toad/croaking`, `toad/croak@croak-s2` for one of its drafts,
+`scene:pond`, and `review` or `review:toad` for the review. `look` and what makes a version link to the board that has it already.
 
-When it isn't running, `link` and `look` start it, in the background, and that one stops by itself once nobody has had it open for an hour.
+When it isn't running, `link` starts it in the background, and that one stops by itself once nobody has had it open for an hour.
 Nothing here stops it: only the user does. ASSETCRAFT_CANVAS=off has nothing start it, as on a computer with no browser."""
 import json
 import os
@@ -23,6 +24,7 @@ from ..project.assets import all_of
 from ..scenes.scene import the_scene
 from ..scenes.states import all_states
 from ..shared.files import HOME, drafts_in, game_here, name_here, repo
+from . import boards
 
 PORTS = range(4747, 4767)  # the first that's free, unless the user gives another
 STARTING = 60  # seconds that it can take to start, at most
@@ -85,10 +87,12 @@ def running_at(root):
     return next((p for p in ports if not is_free(p) and running(root, p)), None)
 
 
-def address(port, *spots):
-    """To all of these. Each one's commas are quoted, so that only those between them aren't."""
-    spot = ",".join(urllib.parse.quote(s, safe=":/@") for s in spots if s)
-    return f"http://127.0.0.1:{port}/" + (f"#{spot}" if spot else "")
+def address(port, board=""):
+    return f"http://127.0.0.1:{port}/" + (f"#board:{board}" if board else "")
+
+
+def boards_file(root):
+    return HOME / "canvas" / f"{name_here(root)}.json"
 
 
 def browse(url):
@@ -116,13 +120,26 @@ def start(root):
     return None
 
 
-def shown(root, spots):
-    """The port of the canvas, started and opened at these when it wasn't running, and whether it was. None when it can't be had."""
-    if port := running_at(root):
-        return port, False
-    if port := start(root):
-        browse(address(port, *spots))
-    return port, bool(port)
+def show_on(port, name, wants):
+    """Has the canvas put these on the board by that name. Returns its ID."""
+    ask = urllib.request.Request(address(port) + "api/show", json.dumps({"board": name, "wants": wants}).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(ask, timeout=STARTING) as r:
+        return json.loads(r.read())["id"]
+
+
+def put_on(root, name, wants):
+    """The address of the board by that name, with these on it, and whether the canvas was started for it, and opened at it then. None when
+    it isn't running and can't be."""
+    port, started = running_at(root), False
+    if not port:
+        port = start(root)
+        started = bool(port)
+    if not port:
+        return None, False
+    url = address(port, show_on(port, name, wants))
+    if started:
+        browse(url)
+    return url, started
 
 
 # ---------------------------------------------------------------- what it goes to
@@ -181,33 +198,37 @@ def asset_of(objects, file):
 
 def link(a):
     root = repo()
-    whats = a.what or ["project"]
-    spots = [spot_of(root, what, a.review) for what in whats]
-    shows = spots[:1] if a.review else spots  # a review is of one thing
-    port, started = shown(root, shows)
-    if not port:
-        opens = f" --show {shlex.quote(whats[0])}" if a.what and not a.review and spots[0] else ""
-        print(f"The canvas isn't running, and wasn't started, so there's no link. The user can open it with: assetcraft canvas{opens}")
+    spots = [spot_of(root, what, a.review) for what in a.what or ["project"]]
+    if a.review and len(spots) > 1:
+        sys.exit("A review is of one thing: an object, a state, a scene, or with no name the whole project.")
+    name = a.board or ("Review of " if a.review else "") + ", ".join(a.what or ["the project"])
+    url, started = put_on(root, name, [s for s in spots if s])
+    if not url:
+        print("The canvas isn't running, and wasn't started, so there's no link. The user can open it with: assetcraft canvas")
         return
     if started:
         print(STARTED)
-    if len(shows) > 1:
-        print(f"all of them: {address(port, *shows)}")
-    for what, spot in zip(whats, spots):
-        print(f"{what}: {address(port, spot)}" if a.what else address(port, spot))
+    print(f"on the board {name}: {url}")
 
 
 def tell(what):
     """The same in a line, for what an agent has just looked at itself."""
     root = repo()
-    spot = spot_of(root, what)
-    port, started = shown(root, [spot])
-    if started:
-        print(STARTED)
-    if port:
-        print("for the user, on the canvas:", address(port, spot))
+    if spot := spot_of(root, what):
+        told(root, [spot])
+
+
+def told(root, spots):
+    """The link to the board that has these, or how to put them on one."""
+    names = " ".join(shlex.quote(s) for s in spots)
+    board = next(filter(None, (boards.with_it(boards.read(boards_file(root)), s) for s in spots)), None)
+    if not board:
+        print(f"for the user: `assetcraft link {names} --board <name>` puts {'them' if len(spots) > 1 else 'it'} on a board for them, "
+              "named for what you're working on with them.")
+    elif port := running_at(root):
+        print(f"for the user, on the board {board['name']}: {address(port, board['id'])}")
     else:
-        print(f"for the user: the canvas isn't running. They can open it with: assetcraft canvas{f' --show {shlex.quote(what)}' if spot else ''}")
+        print(f"for the user: the canvas isn't running. `assetcraft link {names} --board {shlex.quote(board['name'])}` starts it, at that board.")
 
 
 # ---------------------------------------------------------------- what a command made
@@ -232,10 +253,5 @@ def tell_made(before):
         objects = all_of(root)[1]
     except SystemExit:  # what can't be read is the command's own to say
         return
-    spots = list(dict.fromkeys(filter(None, (asset_of(objects, p) for p in new))))
-    if not spots:
-        return
-    if port := running_at(root):
-        print("for the user, on the canvas:", address(port, *spots))
-    else:
-        print(f"for the user: the canvas isn't running. `assetcraft link {' '.join(spots)}` starts it, and has the link.")
+    if spots := list(dict.fromkeys(filter(None, (asset_of(objects, p) for p in new)))):
+        told(root, spots)

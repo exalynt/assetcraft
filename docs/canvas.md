@@ -37,7 +37,7 @@ The canvas starts empty. Add things to it from the sidebar.
 - **Zoom** in small steps, such as 1.2x or 1.8x, with the buttons at the bottom, or with Ctrl and the mouse wheel. Pixels are all
   equally large only at whole ones, such as 1x or 2x, which is what *Fit* goes to.
 - **Select something** to see its size and colors. Colors outside the palette in your docs are ringed. The selection is highlighted
-  everywhere it appears, and the sidebar opens to it. *Fold all*, beside the project's name, closes the sidebar's list again.
+  everywhere it appears, and the sidebar opens to it. *Fold all*, at the top of the sidebar, closes its list again.
 - **Minimize the details** with the button at their top right, to see more of the canvas. They stay that way, showing only the name of
   whatever you select, until you maximize them.
 - **Edit a scene or an object** with *Edit* or a double-click. Double-clicking a state or an asset opens its object at that point.
@@ -57,23 +57,33 @@ beside the other versions if those are on the canvas.
 | Shift and drag | Selects several things |
 | Left and right arrow | Skip back and forward 5 seconds in the sound that's playing, or a tenth of a short one |
 
-The canvas is only available on your own computer, and runs until you press Ctrl+C, or run `assetcraft canvas --stop`. Your layout is saved
-outside the project.
+The canvas is only available on your own computer, and runs until you press Ctrl+C, or run `assetcraft canvas --stop`. Your boards are
+saved outside the project.
+
+## Boards
+
+The canvas has boards, as a browser has tabs. Each board has its own things on it, its own Undo, its own *Newest* or *Published*, and its
+own editor, which stays open on that board while you look at another. The board you're on is always in the address, so the address is a link
+to it.
+
+- **Start a board** with **+**. Double-click a tab to rename it.
+- **Right-click a tab** to rename it, duplicate it, close it, or close all the others.
+- **Close a board** with its **×**. *Undo* in the message that comes up brings it back.
 
 ## Links from your agent
 
-Whatever your agent shows you is on the canvas, with one link that has all of it side by side, such as every option it made for an idle:
+Your agent keeps what it's working on with you on a board of its own, and gives you the link to that board. It never changes your own
+boards. A board it opens while you're working appears as a new tab with a dot, and your view stays where it is:
 
 ```text
-$ assetcraft link wrecker/idle wrecker/heavy
-all of them: http://127.0.0.1:4747/#wrecker/idle,wrecker/heavy
-wrecker/idle: http://127.0.0.1:4747/#wrecker/idle
-wrecker/heavy: http://127.0.0.1:4747/#wrecker/heavy
+$ assetcraft link wrecker/idle wrecker/heavy --board "Wrecker idle options"
+on the board Wrecker idle options: http://127.0.0.1:4747/#board:wrecker-idle-options
 ```
 
-Each command that makes something new ends with the link to it, and so does `assetcraft look`.
+Each round of changes goes on the same board, where new versions of what's already on it appear by themselves. Each command that makes
+something new, and `assetcraft look`, ends with the link to the board that has it.
 
-| `assetcraft link` | Goes to |
+| `assetcraft link` | Puts on the board |
 | --- | --- |
 | `wrecker/heavy` | An asset, with all its versions side by side |
 | A file in `.assetcraft/drafts/` | Only that version |
@@ -84,12 +94,11 @@ Each command that makes something new ends with the link to it, and so does `ass
 Links only show things. They never publish or change anything. Each project keeps its address, so old links work again whenever its canvas
 is running.
 
-If the canvas isn't running, `assetcraft link` and `assetcraft look` start it in the background, and open it in your browser at what they
-show. A canvas that starts like this stops by itself an hour after it was last open in your browser. A tab that's open but hidden counts as
+If the canvas isn't running, `assetcraft link` starts it in the background, and opens it in your browser at that board. A canvas that starts like this stops by itself an hour after it was last open in your browser. A tab that's open but hidden counts as
 open. When it stops, a page that's still open picks up again by itself once the canvas is back. Your agent never stops the canvas.
 
 To never have it start by itself, as on a computer without a browser, set `ASSETCRAFT_CANVAS=off`. Then
-`assetcraft canvas --show wrecker/heavy` opens it at that asset.
+`assetcraft canvas --show wrecker/heavy` opens it at a board with that asset on it.
 
 ## Review and publish
 

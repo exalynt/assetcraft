@@ -1,7 +1,10 @@
-"""Which port a project's canvas gets, what's in a link to it, and when it stops by itself."""
+"""Which port a project's canvas gets, what's on its boards, and when it stops by itself."""
+import json
+from pathlib import Path
+
 import pytest
 
-from assetcraft.canvas import link
+from assetcraft.canvas import boards, link
 from assetcraft.canvas.server import UNSEEN, Seen, ports_for
 
 PORT = link.PORTS[0]
@@ -25,9 +28,58 @@ def test_one_that_was_asked_for_is_kept_too(projects):
     assert ports_for(projects[0])[:2] == [6100, PORT]
 
 
-def test_what_is_in_an_address_cannot_break_it():
-    assert link.address(PORT, "toad/croak@my croak#2") == f"http://127.0.0.1:{PORT}/#toad/croak@my%20croak%232"
-    assert link.address(PORT, "toad/croak", "scene:pond", "toad/croak@a,b") == f"http://127.0.0.1:{PORT}/#toad/croak,scene:pond,toad/croak@a%2Cb"
+def test_what_was_on_the_canvas_before_there_were_boards_is_the_first_one(tmp_path):
+    path = tmp_path / "pond.json"
+    path.write_text(json.dumps({"layout": {"pos": {"object:toad": [0, 0]}}, "view": {"zoom": 2}}))
+    assert boards.read(path)["boards"] == [{"id": "main", "name": "Main", "layout": {"pos": {"object:toad": [0, 0]}}, "view": {"zoom": 2}}]
+
+
+def test_what_is_shown_on_a_board_waits_there_until_the_page_has_put_it_on():
+    saved = boards.read(Path("nowhere"))
+    assert boards.show(saved, "Toad options", ["toad/croak"]) == boards.show(saved, "toad  OPTIONS", ["toad/croak", "toad/hop"]) == "toad-options"
+    board = boards.board_of(saved, "toad-options")
+    assert (board["name"], board["wants"], board["fresh"]) == ("Toad options", ["toad/croak", "toad/hop"], True)
+    assert boards.saved_by_page(saved, {"id": "toad-options", "took": ["toad/croak"], "seen": True, "layout": {"pos": {}}})
+    assert (board["wants"], board["fresh"], board["layout"], board["shown"]) == (["toad/hop"], False, {"pos": {}}, ["toad/croak", "toad/hop"])
+
+
+def test_a_board_that_was_closed_comes_back_only_when_the_page_starts_it():
+    saved = boards.read(Path("nowhere"))
+    boards.show(saved, "Toad", [])
+    boards.close(saved, "toad")
+    assert not boards.saved_by_page(saved, {"id": "toad", "layout": {}}) and [b["id"] for b in saved["boards"]] == ["main"]
+    assert boards.saved_by_page(saved, {"id": "toad", "name": "Toad", "start": True}) and [b["id"] for b in saved["boards"]] == ["main", "toad"]
+
+
+def test_main_is_always_there_first_and_called_main(tmp_path):
+    path = tmp_path / "pond.json"
+    path.write_text(json.dumps({"boards": [{"id": "toad", "name": "Toad"}, {"id": "main", "name": "Mine"}]}))
+    kept = boards.Boards(path)
+    kept.change(lambda saved: (boards.close(saved, "main"), boards.order(saved, ["toad", "main"])))
+    assert [(b["id"], b["name"]) for b in kept.all()["boards"]] == [("main", "Main"), ("toad", "Toad")]
+
+
+def test_what_is_made_goes_to_the_board_it_was_last_shown_on():
+    saved = boards.read(Path("nowhere"))
+    boards.show(saved, "Idle", ["troll/idle@idle-s2"])
+    boards.show(saved, "Troll", ["troll"])
+    boards.show(saved, "Pond", ["scene:pond"])
+    assert [boards.with_it(saved, spot)["name"] for spot in ("troll/idle", "troll/roar", "scene:pond")] == ["Troll", "Troll", "Pond"]
+    assert boards.with_it(saved, "toad/croak") is None
+
+
+def test_boards_go_in_the_order_the_page_has_them_and_one_it_does_not_know_yet_stays_last():
+    saved = boards.read(Path("nowhere"))
+    for name in ("Toad", "Newt", "Pond"):
+        boards.show(saved, name, [])
+    boards.order(saved, ["pond", "main", "toad"])
+    assert [b["id"] for b in saved["boards"]] == ["pond", "main", "toad", "newt"]
+
+
+def test_a_board_that_the_user_renamed_is_found_by_its_new_name():
+    saved = boards.read(Path("nowhere"))
+    boards.saved_by_page(saved, {"id": "board-2", "name": "Troll", "start": True})
+    assert boards.show(saved, "troll", ["troll/idle"]) == "board-2" and len(saved["boards"]) == 2
 
 
 def test_one_started_by_itself_stops_only_once_nobody_has_had_it_open_for_an_hour():

@@ -3,22 +3,23 @@
   assetcraft canvas          the project in this folder
   assetcraft canvas <path>   another one
   assetcraft canvas --scene rooftop-fight
-                             open at one of its scenes
+                             open at a board with one of its scenes on it
   assetcraft canvas --state toad/croaking
-                             open at one of an object's states
+                             the same with one of an object's states
   assetcraft canvas --show toad/croak
-                             open at an asset, or at anything else that `assetcraft link` takes
+                             the same with an asset, or with anything else that `assetcraft link` takes
 
-It starts empty. The sidebar has the project's scenes, and its objects with their states and assets, to put beside each other. Any of them
+It has boards, as a browser has tabs, each with its own things on it, its own Undo and its own editor. A board starts empty. The sidebar has
+the project's scenes, and its objects with their states and assets, to put beside each other. Any of them
 branches out to what it's made of: a scene to its objects, an object to its states and assets, and a state to its pieces. The editor has an
 animation's frames, with a state's effects and sounds under them, to change when, where and how loud each comes on.
 Drafts and what's published can be shown apart, and the sidebar can list one collection, or group by them. New drafts are in the sidebar as
 they're made, and beside the other versions of what's on the canvas. Review, at the top right, has all that's changed beside what the project has of it
 now, to pick versions of and to publish. In the editor, it's only for that object or scene. Drafts can be thrown away too.
 A scene can be played, and its objects dragged to where they should stand, which is written in its file at once.
-It's only for this computer, and it runs until Ctrl+C, or `assetcraft canvas --stop`. When it isn't running, `assetcraft link` and `assetcraft look`
-start it in the background, opened at what they're of, and that one stops by itself an hour after nobody has it open. ASSETCRAFT_CANVAS=off has
-nothing start it, as on a computer with no browser. Where you put things on the canvas is kept in ~/.local/share/assetcraft/canvas, and nothing of
+It's only for this computer, and it runs until Ctrl+C, or `assetcraft canvas --stop`. When it isn't running, `assetcraft link` starts it in the
+background, opened at the board it puts things on, and that one stops by itself an hour after nobody has it open. ASSETCRAFT_CANVAS=off has
+nothing start it, as on a computer with no browser. The boards are kept in ~/.local/share/assetcraft/canvas, and nothing of
 that goes in the project.
 """
 from pathlib import Path

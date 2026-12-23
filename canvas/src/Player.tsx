@@ -5,9 +5,9 @@ import { Line } from "./kinds.tsx";
 import { compares, isInside, isScene, isState, laid } from "./layout.ts";
 import { clock } from "./player.ts";
 import { hear, nudge, pause, play, scrub, seek, stop, undo, usePlayed, useScene } from "./scene.ts";
-import { compare } from "./editor.ts";
+import { compare, MODES } from "./editor.ts";
 import { nextUndo, useCanvas } from "./store.ts";
-import type { Mode, Script, Thing } from "./types.ts";
+import type { Script, Thing } from "./types.ts";
 
 /* It's there for the scene that's selected, and for one that goes on playing while something else is. */
 export function Player() {
@@ -46,11 +46,6 @@ export function Player() {
     </NodeToolbar>
   );
 }
-
-const MODES: { mode: Mode; name: string; about: string }[] = [
-  { mode: "newest", name: "Newest", about: "Play every scene and state with the newest drafts" },
-  { mode: "published", name: "Published", about: "Play every scene and state with only what's published" },
-];
 
 /* Only for what there's something to compare of. */
 export function Modes({ thing }: { thing: Thing }) {

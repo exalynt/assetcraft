@@ -80,8 +80,9 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   `pictures.py` makes what a scene needs and the game has no file of. `place.py` writes where things start in a scene's doc, and `tune.py` where
   and when a state's pieces come on, and nothing else does. Both do it with `with_field` in `shared/docs.py`, which leaves the rest of the file as it was. It's for showing what there is: no conditions, hits, input or physics, and nothing that knows what a scene is for.
 - `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `publish`, `export`, `clean`, `delete`, `new`, `change`, `rename`, `scene place` and `scene tune` as commands of
-  their own. `link.py` makes the links that go to something on it, for `assetcraft link`, the last line of `look` and of what makes a version, starts it in the background, and keeps each project's port, so that they go on working. What's after the # is read
-  by `links.ts`, one thing or several with a comma between, so change those together. A link only shows something. `game.py` puts together what the page gets, and `shown.py` how each file is shown, at its true size. It writes nothing in
+  their own. `boards.py` keeps its boards, on this computer: the page saves each one through the server, and a command only says what's to go on one, by name, which the page puts on
+  once the board is open, since only it knows where there's room. `link.py` makes the links, which are to a board, for `assetcraft link`, the last line of `look` and of what makes a version,
+  starts it in the background, and keeps each project's port, so that they go on working. What goes on a board is read by `links.ts`, so change those together. A link only shows something. `game.py` puts together what the page gets, and `shown.py` how each file is shown, at its true size. It writes nothing in
   a game itself, but for `undo.py`, which puts the docs back as they were before a change that was made here, as long as nobody changed them since. `app/` is the page, built from the repository's own `canvas/` folder, so never change it by hand.
 - `install/` copies the skills to each agent's folder in the user's home directory, from `TARGETS` in
   `targets.py`, and keeps a lock of what it copied. It works like forge's installer, but for the
@@ -92,7 +93,9 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 
 The page is in `canvas/`, at the top of the repository: React, TypeScript and React Flow (`@xyflow/react`), which does the panning, dragging and
 selecting. `layout.ts` is where everything goes, and `tree.ts` what the sidebar lists, with no React in either. `store.ts` is all that's known and all that can be done.
-The sidebar's filters, the status too, are only for its list, and never hide what's on the canvas. Whether scenes and states play the newest or what's published is `layout.mode`, for all of them.
+The sidebar's filters, the status too, are only for its list, and never hide what's on the canvas. Whether scenes and states play the newest or what's published is `layout.mode`, for all of them on that board.
+The canvas has boards, as a browser has tabs: `boards.ts` opens, starts, renames, copies and closes them, with no React in it, and `Tabs.tsx` shows them. Each has its own layout, which assetcraft keeps,
+and its own Undo, selection and editor, which only the page keeps. The board that's open is always in the address, as `#board:<id>`, so the address is a link to it, and a link is only ever to a board.
 Publishing is only in the review: `review.ts` says what's in it, with no React in it, `Review.tsx` shows it, and `assetcraft/canvas/review.py` publishes what's picked, one by one, so that
 one that can't be doesn't stop the rest. Its button is blue and only opens it, and the one that publishes is green.
 The canvas has only what was put there, so nothing new goes on by itself but another version of an asset that's on. A click in the sidebar adds a thing or goes to it, and never takes it off.
@@ -107,7 +110,7 @@ An object, a scene and a state are things on the canvas like the assets, by thei
 They have `scene.ts` for playing them and trying things in a scene, `player.ts` for what's shown at a moment, with no React in it, `pictures.ts` to draw that,
 `moving.ts` for where a thing is once it sways, turns and scrolls, `Screen.tsx` to have it picked and dragged, and `SceneThing.tsx`, `SceneThumb.tsx`, `Player.tsx`, `SceneDetails.tsx` and `StateDetails.tsx`.
 A picture is only asked for once it's in sight, by `here.ts`, since even a small one needs its whole sheet. `Sign.tsx` shows what's still on its way or couldn't be had, after a moment, so that nothing flickers.
-The editor is over all of the canvas, with one shell in `Editor.tsx` for a scene and for an object, and what's done in it in `editor.ts`. `lanes.ts` works out its lines, with no React in it: a state's by the
+The editor is over all of its board, under the tabs, which go on working, with one shell in `Editor.tsx` for a scene and for an object, and what's done in it in `editor.ts`. `lanes.ts` works out its lines, with no React in it: a state's by the
 frames of its first piece, each as wide as the others, and a scene's by its seconds. It changes things with `tryOut`, as the canvas does. What `saving.ts` says goes in a doc, which is
 all of a state's pieces and where a scene's objects start, is written at once, and Undo writes the old value back. What else is tried in a scene is never written.
 Whatever isn't the setting of a piece that's there, such as a piece, a state, a cue or an object that's new, renamed or deleted, goes through `edits.ts`. `changing.ts` works out what the doc says then, with no React in it, and
@@ -163,9 +166,10 @@ The README only introduces assetcraft, so what something does in detail goes in 
 - Everything runs on the user's own computers, in ComfyUI and pixelfx. Never add or
   suggest a paid or cloud service.
 - Skills are for any game, so nothing about one project goes in them.
-- An agent never runs `assetcraft canvas`, and never stops it. `link` and `look` start it when it isn't running, and one started that way stops by itself an hour after
-  nobody has it open, by `Seen` in `canvas/server.py`. Whatever an agent shows the user goes on the canvas: every skill says so in the same words, with one link to all of it from `assetcraft link`,
-  and every command that makes a version ends with the link to it, by `told` in `cli/__init__.py`. `ASSETCRAFT_CANVAS=off` has nothing start it, and the tests' games have it.
+- An agent never runs `assetcraft canvas`, and never stops it. `link` starts it when it isn't running, and one started that way stops by itself an hour after
+  nobody has it open, by `Seen` in `canvas/server.py`. Whatever an agent shows the user goes on a board of its own, named for what they're working on, and the link is to that board: every skill
+  says so in the same words, and every command that makes a version ends with the link to the board that has it, by `told` in `cli/__init__.py`. Nothing an agent does changes the user's own boards.
+  `ASSETCRAFT_CANVAS=off` has nothing start it, and the tests' games have it.
 - A skill's name starts with `assetcraft-`, in its folder and its `name:`.
 - Keep to the standard sizes, in `SIZES` and `SCENES` in `shared/sizes.py`. Only what `ui.py` makes is any size, `damage.py` and `still.py` keep the size of the picture they're given, what `add.py` takes in is any size, and so is what a project's own code or a rig draws, through `game/drawn.py`.
 - Every sound, spoken line and piece of music is made at `LEVEL` in `sound/audio.py`, so they're all equally loud.

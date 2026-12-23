@@ -27,7 +27,7 @@ assetcraft show toad                     # one object, with all it has to fit fr
 assetcraft look toad/croaking            # a state for you to look at: its moments, enlarged, and when each of its sounds is really heard. Also toad or toad/croak
 assetcraft scene preview toad/croaking   # a state by itself as a moving .webp, with a page of its moments
 assetcraft left toad                     # what's left until all of it is published and in place. The whole project without a name
-assetcraft link toad/croaking            # for the user: a link to it on the canvas, where it plays with its sounds
+assetcraft link toad/croaking --board "Croaking"  # for the user: on that board of the canvas, where it plays with its sounds
 assetcraft scene tune toad/croaking croak.after=300 croak.volume=0.5     # where, when and how loud its pieces come on, without touching the rest of the file
 assetcraft balance toad/croak=0.5 pond/rain=0.2     # how loud sounds are beside the others, wherever they play. Without any, it lists them all
 assetcraft show toad/croaking --json --published     # all that code needs to play it: files, frames, places, ms
@@ -41,11 +41,14 @@ Write the Markdown yourself, then run `validate`. For a small change to a file t
 
 ## Showing the user: always on the canvas
 
-**Whatever you show the user goes on the canvas, all of it with one link**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in.
+**Whatever you show the user goes on the canvas, on a board of its own, with the link to that board**, whether it's published, a draft or only an idea being tried: every option of a picture, an animation, an effect or a sound, and the states and scenes they're in. The canvas has boards as a browser has tabs, and the user's own are never changed.
 
-- **Once there's something to see, run `assetcraft link` with all of it**, such as `assetcraft link troll/idle troll/roar`. Its line `all of them:` is one link that has them all beside each other. Give that link first, as a markdown link that says what's there, such as `[the troll's idle and roar options on the canvas](http://127.0.0.1:4747/#troll/idle,troll/roar)`, and the files after it. For one thing, the line with its name is the link. Never put a link together yourself, since the address isn't always the same.
-- Each command that makes a version ends with the link to it, and `assetcraft look` with the link to what it's of, so with only one thing to show, that's the link.
-- **When the canvas isn't running, `link` and `look` start it**, opened at what they're of in the user's browser. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When they say it wasn't started, give the user the command they say opens it.
+- **Never ask the user to look at, listen to, compare, pick, review or approve anything without the link to the board that has it.** Saying what you made, or giving paths to its files, is never instead of that link: a file shows one version alone, and the board shows them all together, where the user can change them. That goes for every message that waits on the user, after the first round and after the tenth.
+- **Before you ask, run `assetcraft link` with all that you're asking about, on the board you're working on with the user**, such as `assetcraft link troll/idle troll/roar --board "Troll idle options"`, and give the link it prints. Every option goes on the same board, in one link: never a link for each. Each round goes on the same board, by the same name. An asset that's on it already has its new versions there by itself, and running `link` with it again changes nothing. Start another board for something else.
+- **Give the link first, as a markdown link that says what's on the board**, such as `[the troll's idle options on the canvas](http://127.0.0.1:4747/#board:troll-idle-options)`, then what to look at there and what you're asking, and the files only after that, if at all. Never put a link together yourself, since the address isn't always the same.
+- **To have the user pick versions and publish them, link to the review too**, on the same board: `assetcraft link --review troll --board "Troll idle options"`.
+- Each command that makes a version, and `assetcraft look`, end with the link to the board that has it, or with the `assetcraft link` that puts it on one. Run that, and give the link.
+- **When the canvas isn't running, `link` starts it**, opened at that board in the user's browser. When it's running, the board opens beside the user's others, with a dot on its tab. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When `link` says it wasn't started, give the user the command it says opens it.
 
 ## The docs
 
@@ -155,7 +158,7 @@ states:
 
 ### When it's a little off
 
-Change it with `scene tune`, or in the file, and read the file again first: the user can have changed it too. They can do all of this themselves on the canvas, which is quicker for a small move than telling you: `assetcraft link toad/hopping` has the link to it, and a double-click on it opens the editor. There they drag each effect and sound to its frame, a cue to another one, and an effect in the picture to its place, or away from the spot that it follows, and each change is written in the object's file at once, just as `scene tune` does. They can also add pieces to a state and take them out, name cues, start, rename, order and delete states, start and delete objects, and describe an asset that isn't made yet, which is then an entry in the doc for you to make.
+Change it with `scene tune`, or in the file, and read the file again first: the user can have changed it too. They can do all of this themselves on the canvas, which is quicker for a small move than telling you: `assetcraft link toad/hopping --board "Hopping"` has the link to it, and a double-click on it opens the editor. There they drag each effect and sound to its frame, a cue to another one, and an effect in the picture to its place, or away from the spot that it follows, and each change is written in the object's file at once, just as `scene tune` does. They can also add pieces to a state and take them out, name cues, start, rename, order and delete states, start and delete objects, and describe an asset that isn't made yet, which is then an entry in the doc for you to make.
 
 | They say | Do |
 | --- | --- |

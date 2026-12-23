@@ -3,7 +3,12 @@ import type { Game, Mode, PieceTried, Played, Tried } from "./types.ts";
 
 export type Said = { ok: boolean; said: string };
 export type Refused = { ok: false; said: string };
-export type Saved = { layout?: Layout; view?: { x: number; y: number; zoom: number } };
+export type View = { x: number; y: number; zoom: number };
+/* What's on one board, as it's kept. `wants` is what a command showed on it, by the names that `assetcraft look` takes, which isn't on it yet,
+and `fresh` says that nobody has looked at it since. */
+export type Board = { id: string; name: string; layout?: Layout; view?: View; wants?: string[]; fresh?: boolean };
+/* `took` is what was put on of what it wanted, `seen` that it was looked at, and `start` that it's new, beside the one `after` it. */
+export type BoardSaved = Partial<Board> & { id: string; took?: string[]; seen?: boolean; start?: boolean; after?: string };
 
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(path);
@@ -15,8 +20,18 @@ const ask = (path: string, body: unknown) => fetch(path, { method: "POST", heade
 const post = async <T = Said>(path: string, body: unknown) => (await ask(path, body)).json() as Promise<T>;
 
 export const getGame = () => get<Game>("/api/game");
-export const getSaved = () => get<Saved>("/api/layout");
-export const save = (saved: Saved) => post("/api/layout", saved);
+/* What's read and written of the boards goes one after the other, so that nothing that's read is from before what this page wrote. */
+let boardsNow: Promise<unknown> = Promise.resolve();
+function inOrder<T>(how: () => Promise<T>): Promise<T> {
+  const next = boardsNow.then(how, how);
+  boardsNow = next.catch(() => {});
+  return next;
+}
+export const getBoards = () => inOrder(() => get<{ boards: Board[] }>("/api/boards"));
+/* `there` is false for one that was closed since, which it isn't saved as then. */
+export const saveBoard = (board: BoardSaved) => inOrder(() => post<{ ok: boolean; there: boolean }>("/api/board", board));
+export const closeBoard = (id: string) => inOrder(() => post("/api/close-board", { id }));
+export const orderBoards = (ids: string[]) => inOrder(() => post("/api/order-boards", { ids }));
 /* A version to publish. One without anything to look at has no `item`. */
 export type Version = { asset: string; item: string | null };
 /*
@@ -92,7 +107,7 @@ export const fileUrl = (item: { file: string; stamp: string }) => `/file/${item.
  * six connections for all of its tabs together, so with a few of them open, none would be left to get the pictures with. While it's hidden, it says
  * each minute that it's still there, since a canvas that was started by itself stops once nobody has had it open for an hour.
  */
-export function watch(changed: (stamp: string) => void, there: (is: boolean) => void) {
+export function watch(changed: (stamp: string) => void, there: (is: boolean) => void, boards: () => void) {
   let source: EventSource | null = null;
   let still: ReturnType<typeof setInterval> | undefined;
   const letGo = () => {
@@ -108,6 +123,7 @@ export function watch(changed: (stamp: string) => void, there: (is: boolean) => 
     if (source) return;
     source = new EventSource("/api/changes"); // the first it says is the stamp as it is now, so nothing is missed
     source.onmessage = (e: MessageEvent<string>) => changed(e.data);
+    source.addEventListener("boards", boards); // a command put something on one, or another tab changed them
     source.onopen = () => there(true);
     source.onerror = () => there(false);
   };

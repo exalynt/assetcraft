@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
 import { watch } from "./api.ts";
+import { came } from "./boards.ts";
 import { askAgain } from "./pictures.ts";
 import { followLinks } from "./links.ts";
 import { keepUp } from "./scene.ts";
@@ -9,7 +10,8 @@ import { Settle } from "./Settle.tsx";
 import { Sidebar } from "./Sidebar.tsx";
 import { Reading } from "./Sign.tsx";
 import { Stage } from "./Stage.tsx";
-import { fit, keepSaving, load, refresh, set, useCanvas } from "./store.ts";
+import { keepSaving, load, refresh, set, useCanvas } from "./store.ts";
+import { Tabs } from "./Tabs.tsx";
 import { Tips } from "./Tips.tsx";
 
 export function App() {
@@ -27,14 +29,10 @@ export function App() {
     let stop = () => {};
     let left = false;
     load()
-      .then((saved) => {
+      .then(() => {
         if (left) return;
         const scenes = keepUp();
         const links = followLinks();
-        if (!links.linked) {
-          if (saved.view) void useCanvas.getState().flow!.setViewport(saved.view);
-          else requestAnimationFrame(() => fit(2));
-        }
         const saving = keepSaving();
         setLater(() => saving.later);
         const unwatch = watch(
@@ -43,8 +41,9 @@ export function App() {
             if (is) askAgain();
             set({ gone: !is });
           },
+          () => void came().catch(() => {}), // it's asked for again at the next change
         );
-        stop = () => (saving.stop(), unwatch(), links.stop(), scenes());
+        stop = () => (saving.stop(), unwatch(), links(), scenes());
       })
       .catch((e: Error) => setWrong(e.message));
     return () => {
@@ -58,12 +57,16 @@ export function App() {
 
   return (
     <ReactFlowProvider>
-      <div className={`app${wrong ? " unread" : ""}`}>
-        <Sidebar />
-        <Stage onMoved={later} />
+      <div className={`page${wrong ? " unread" : ""}`}>
+        <Tabs />
+        {/* All of it is the board's, the editor too. */}
+        <div className="app">
+          <Sidebar />
+          <Stage onMoved={later} />
+          <Editor />
+        </div>
       </div>
       {!name && !wrong && <Reading />}
-      <Editor />
       <Settle />
       <Tips />
       {(wrong || gone || missing || unread > 0) && (

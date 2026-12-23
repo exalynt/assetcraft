@@ -55,8 +55,7 @@ export function Sidebar() {
         <img src={logo} alt="AssetCraft" width={209} height={30} />
       </header>
       <div className="project">
-        <h1 data-tip={game?.name}>{game?.name}</h1>
-        {found && <FoldAll found={found} />}
+        <h2>What there is</h2>
       </div>
       {game && (
         <div className="starts">
@@ -146,6 +145,7 @@ export function Sidebar() {
       </div>
       <div className="list" ref={list}>
         {!found && <Blanks />}
+        {found && found.length > 0 && <Top found={found} />}
         {found?.map((section) => (
           <SectionGroup key={section.id} section={section} />
         ))}
@@ -221,13 +221,21 @@ function useFold(fold: Fold): [boolean, () => void] {
   return [open, () => turnAll([fold], !open)];
 }
 
-function FoldAll({ found }: { found: Found[] }) {
+/* Over the list, and in sight however far it's scrolled: how much is in it, and what folds all of it. Something that's in several sections counts once. */
+function Top({ found }: { found: Found[] }) {
   const folds = useMemo(() => foldsIn(found), [found]);
   const some = useCanvas((s) => folds.some((f) => isOpen(s, f)));
+  const listed = new Set(
+    found.flatMap(({ scenes, objects, assets }) => [...scenes.map((s) => s.ref), ...objects.map((o) => o.object.id), ...assets.map((a) => a.id)]),
+  );
   return (
-    <button type="button" className="tool round" aria-label="Fold all" data-tip="Fold all" disabled={!some} onClick={() => turnAll(folds, false)}>
-      <Line name="foldAll" size={18} />
-    </button>
+    <div className="list-top">
+      <span>{listed.size === 1 ? "1 listed" : `${listed.size} listed`}</span>
+      <button type="button" className="tool" data-tip="Close everything that's open in the list" disabled={!some} onClick={() => turnAll(folds, false)}>
+        <Line name="foldAll" size={16} />
+        Fold all
+      </button>
+    </div>
   );
 }
 

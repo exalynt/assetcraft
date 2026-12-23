@@ -9,7 +9,7 @@
 
 It's as large as fits, by a whole number, without the empty room around it. A frame's number is the one that `cues`, `--drop` and `--keep` take, and
 a cue is in red. With --grid, a place is as `at`, `--at` and `--pos` take it. The user sees it all move, with its sounds, in `assetcraft canvas`:
-the last line is the link to it there. When the canvas isn't running, it's started, and opened at it, as `assetcraft link` does.
+the last line is the link to the board that has it, or how to put it on one.
 """
 import re
 from pathlib import Path
