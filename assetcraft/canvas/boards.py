@@ -2,7 +2,7 @@
 to be put on it.
 
 The page puts things on a board and saves it. A command only says what's to go on one, as `link` does, by the names that `look` takes, such as
-`toad/croak` or `review:toad`, and canvas/src/links.ts puts those on once the board is open, since only the page knows where there's room.
+`toad/croak` or `scene:pond`, and canvas/src/links.ts puts those on once the board is open, since only the page knows where there's room.
 Whatever is shown on a board is in its `shown` too, so that what's made of it later is linked to that board."""
 import json
 import re
@@ -55,7 +55,7 @@ def show(saved, name, wants):
         board = {"id": id, "name": name}
         saved["boards"].append(board)
     board["wants"] = list(dict.fromkeys([*board.get("wants", []), *wants]))
-    board["shown"] = list(dict.fromkeys([*board.get("shown", []), *(w for w in wants if not w.startswith("review"))]))
+    board["shown"] = list(dict.fromkeys([*board.get("shown", []), *wants]))
     saved["shown"] = board["at"] = saved.get("shown", 0) + 1
     board["fresh"] = True
     return board["id"]

@@ -40,7 +40,7 @@ export const MENU = asset("menu", "button", "ui", ["b-s1.png", "b-s2.png"], 30);
 
 const nothing = { wrong: [], notes: [] };
 export const scene = (id: string, name: string, uses: string[], more: Partial<Scene> = {}): Scene => ({
-  ...{ ref: `scene:${id}`, id, name, description: "Mud everywhere.", uses, newest: nothing, published: nothing },
+  ...{ ref: `scene:${id}`, id, name, description: "Mud everywhere.", uses, newest: nothing },
   ...more,
 });
 const placed = (a: Asset): Placed => ({ key: a.object, object: a.object, shows: a.id, state: null, at: [0, 0], flip: false, wears: {}, sound: false });

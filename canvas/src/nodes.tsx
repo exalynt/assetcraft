@@ -44,7 +44,7 @@ const Thing = memo(function Thing({ data, selected }: NodeProps<ThingNode>) {
 const WholeThing = memo(function WholeThing({ id, data, selected }: NodeProps<WholeNode>) {
   const { whole } = data;
   const hover = useCanvas((s) => s.hover === whole.id);
-  const lead = useCanvas((s) => whole.lead[s.layout.mode]);
+  const { lead } = whole;
   const { x, y, w, h } = inBox(whole, sizeOf(lead));
   const place = { left: x, top: y, width: w, height: h };
   return (

@@ -29,8 +29,8 @@ assetcraft publish robot/jump --to art/robot-jump.webp       # use a different p
 assetcraft publish robot/jump --no-export                    # publish without updating your project's copy
 ```
 
-If you edited a copy by hand and didn't commit it, assetcraft tells you and doesn't overwrite it. To replace it, use the button in the
-canvas's review, or run `assetcraft publish robot/jump --no-export` and then `assetcraft export robot/jump --replace`.
+If you edited a copy by hand and didn't commit it, assetcraft tells you and doesn't overwrite it. To replace it, ask your agent, or run
+`assetcraft publish robot/jump --no-export` and then `assetcraft export robot/jump --replace`.
 
 The copies barely increase the size of your repository, since git stores identical files only once.
 

@@ -26,7 +26,7 @@ describe("what goes in a doc by itself", () => {
 });
 
 describe("what Undo puts back", () => {
-  const back = (key: string, what: Parameters<typeof backFrom>[4], over = {}) => backFrom(CROAKING, "newest", over, key, what);
+  const back = (key: string, what: Parameters<typeof backFrom>[3], over = {}) => backFrom(CROAKING, over, key, what);
   it("is what the doc has of a piece, or nothing when it hasn't", () => {
     expect(back("step", { after: 200, volume: 1 })).toEqual({ after: "croak.puff - 40", volume: 0.5 });
     expect(back("step:2", { after: 200, volume: 1 })).toEqual({ after: null, volume: null });
@@ -39,7 +39,7 @@ describe("what Undo puts back", () => {
     expect(back("croak", { cues: { gulp: 0 } })).toEqual({ cues: { gulp: 4 } });
   });
   it("is where an object started in a scene, and no longer trying what isn't in the doc", () => {
-    expect(backFrom(POND, "newest", {}, "toad", { at: [9, 9], flip: true })).toEqual({ at: [0, 0], flip: undefined });
+    expect(backFrom(POND, {}, "toad", { at: [9, 9], flip: true })).toEqual({ at: [0, 0], flip: undefined });
     expect(withTried({ toad: { flip: true } }, { toad: { at: [0, 0], flip: undefined } })).toEqual({ toad: { at: [0, 0] } });
   });
   it("is how it was before the first of many small steps", () => {
@@ -50,7 +50,7 @@ describe("what Undo puts back", () => {
   it("takes out what wasn't there of how it sways, and all of it when it didn't", () => {
     const [first, ...rest] = CROAKING.pieces;
     const swaying = { ...CROAKING, pieces: [{ ...first, sways: { by: [0, 2], ms: 900 } }, ...rest] };
-    const undone = (what: Parameters<typeof backFrom>[4], over = {}) => backFrom(swaying, "newest", over, "croak", what);
+    const undone = (what: Parameters<typeof backFrom>[3], over = {}) => backFrom(swaying, over, "croak", what);
     expect(undone({ sways: { ms: 500, turn: 4 } })).toEqual({ sways: { ms: 900, turn: null } });
     expect(undone({ sways: { ms: 400 } }, { croak: { sways: { ms: 500 } } })).toEqual({ sways: { ms: 500 } });
     expect(undone({ sways: null })).toEqual({ sways: { by: [0, 2], ms: 900 } });

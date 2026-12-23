@@ -12,12 +12,7 @@ import type { Asset, Entry } from "./types.ts";
 /* The version of an asset that a state shows now, if there's any here. */
 export function useShown(): (asset: Asset) => Entry | undefined {
   const entries = useCanvas((s) => s.entries);
-  const mode = useCanvas((s) => s.layout.mode);
-  return (asset) =>
-    versionFor(
-      entries.filter((e) => e.asset === asset),
-      mode,
-    );
+  return (asset) => versionFor(entries.filter((e) => e.asset === asset));
 }
 
 const REST = 600; // ms that one that plays once stands still before it does again. As in assetcraft/canvas/shown.py

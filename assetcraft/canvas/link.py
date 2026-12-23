@@ -2,7 +2,7 @@
 
 `link` puts things on a board by its name, as boards.py says, and its link is to that board: `#board:<id>`, which canvas/src/links.ts reads.
 What's put on one goes by the names that `look` takes: `toad`, `toad/croak`, `toad/croaking`, `toad/croak@croak-s2` for one of its drafts,
-`scene:pond`, and `review` or `review:toad` for the review. `look` and what makes a version link to the board that has it already.
+and `scene:pond`. `look` and what makes a version link to the board that has it already.
 
 When it isn't running, `link` starts it in the background, and that one stops by itself once nobody has had it open for an hour.
 Nothing here stops it: only the user does. ASSETCRAFT_CANVAS=off has nothing start it, as on a computer with no browser."""
@@ -144,39 +144,31 @@ def put_on(root, name, wants):
 
 # ---------------------------------------------------------------- what it goes to
 
-def spot_of(root, what, review=False):
+def spot_of(root, what):
     """What's after the # in a link to this, by any name that `look` takes. "" is the canvas as it is."""
     docs, objects = all_of(root)
     if (path := Path(what)).suffix and path.is_file() and path.resolve().is_relative_to(root):
-        spot, asset = spot_of_file(root, objects, path.resolve()), True
-    else:
-        spot, asset = spot_named(docs, objects, what)
-    if not review:
-        return spot
-    if asset:
-        sys.exit(f"{what} is an asset, and a review is of an object, a state, a scene or the whole project.")
-    return f"review:{spot}" if spot else "review"
+        return spot_of_file(root, objects, path.resolve())
+    return spot_named(docs, objects, what)
 
 
 def spot_named(docs, objects, what):
-    """That, and whether it's an asset."""
     kind, _, rest = what.rpartition(":")
     if kind == "scene":
-        return the_scene(docs, rest).ref, False
+        return the_scene(docs, rest).ref
     if what == "project":
-        return "", False
+        return ""
     if kind == "collection":  # the canvas has nothing that's a whole one
-        return "", False if what in docs.all else sys.exit(f"There's no {what}.")
+        return "" if what in docs.all else sys.exit(f"There's no {what}.")
     id, _, name = rest.replace("#", "/").partition("/")
     object = next((o for o in objects if o.id == id), None)
     if not object:
         sys.exit(f"There's no object:{id}. There is: {', '.join(o.id for o in objects) or 'none'}.")
     if not name:
-        return id, False
-    asset = any(x.id == name for x in object.assets)
-    if not asset and f"{id}/{name}" not in all_states(docs):
+        return id
+    if not any(x.id == name for x in object.assets) and f"{id}/{name}" not in all_states(docs):
         sys.exit(f"There's no {id}/{name}. `assetcraft show {id}` has its assets and its states.")
-    return f"{id}/{name}", asset
+    return f"{id}/{name}"
 
 
 def spot_of_file(root, objects, file):
@@ -198,10 +190,8 @@ def asset_of(objects, file):
 
 def link(a):
     root = repo()
-    spots = [spot_of(root, what, a.review) for what in a.what or ["project"]]
-    if a.review and len(spots) > 1:
-        sys.exit("A review is of one thing: an object, a state, a scene, or with no name the whole project.")
-    name = a.board or ("Review of " if a.review else "") + ", ".join(a.what or ["the project"])
+    spots = [spot_of(root, what) for what in a.what or ["project"]]
+    name = a.board or ", ".join(a.what or ["the project"])
     url, started = put_on(root, name, [s for s in spots if s])
     if not url:
         print("The canvas isn't running, and wasn't started, so there's no link. The user can open it with: assetcraft canvas")

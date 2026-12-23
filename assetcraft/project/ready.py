@@ -1,7 +1,7 @@
 """Publishes all that's ready of an object, a state or a scene at once: what there's one draft of. Where there are more, it's for the user to pick one.
 
 An object's own assets, and those of others that its states use, since it doesn't look as it should in the game without them. A scene's are all that's
-seen or heard in it, whoever's they are, as in the canvas's review of it. Both have the spots that something follows too, since the game places it by those."""
+seen or heard in it, whoever's they are. Both have the spots that something follows too, since the game places it by those."""
 import sys
 from types import SimpleNamespace
 

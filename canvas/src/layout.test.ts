@@ -4,7 +4,6 @@ import {
   bounds,
   called,
   changesOf,
-  compares,
   countOf,
   empty,
   followed,
@@ -13,7 +12,6 @@ import {
   headsHere,
   here,
   hits,
-  isScene,
   isUnder,
   isWhole,
   laid,
@@ -37,7 +35,6 @@ import {
   type Box,
   type Layout,
 } from "./layout.ts";
-import { toReview } from "./review.ts";
 import { lined } from "./tree.ts";
 import type { Game, Thing } from "./types.ts";
 
@@ -132,14 +129,13 @@ describe("tidy", () => {
 describe("what a thing is made of", () => {
   const things = thingsOf(BOG);
   const MET = "scene:meeting>object:toad";
-  const parts = (id: string, mode: Layout["mode"] = "newest") => partsOf(things, find(things, id), mode).map((e) => e.id);
+  const parts = (id: string) => partsOf(things, find(things, id)).map((e) => e.id);
   it("is its objects for a scene, and its states and its other assets for an object", () => {
     expect(parts("scene:meeting")).toEqual(["object:toad", "object:imp"]);
     expect(parts("object:toad")).toEqual(["object:toad#croaking", TOAD.items[0].id]);
   });
-  it("is the version of each piece that's shown, for a state", () => {
+  it("is the newest version of each piece, for a state", () => {
     expect(parts("object:toad#croaking")).toEqual([CROAK.items[1].id, STEP.items[0].id]);
-    expect(parts("object:toad#croaking", "published")).toEqual([CROAK.items[0].id, STEP.items[0].id]);
   });
   it("is beside it on cards, and none is over another", () => {
     let l = putAt(things, empty(), { "scene:meeting": { x: 40, y: 40 } });
@@ -152,13 +148,13 @@ describe("what a thing is made of", () => {
     let l = openUp(things, putAt(things, empty(), { "object:toad": { x: 0, y: 0 } }), "object:toad");
     const rest = `object:toad>${REST}`;
     expect(laid(things, l).things.map((one) => one.name)).toEqual(["toad", "croaking", "In no state"]);
-    expect(countOf(things, rest, "newest")).toBe(1);
+    expect(countOf(things, rest)).toBe(1);
     l = openUp(things, l, rest);
     expect(laid(things, l).things.some((one) => one.path === `${rest}>${TOAD.items[0].id}`)).toBe(true);
-    expect(countOf(things, "object:imp", "newest")).toBe(2);
+    expect(countOf(things, "object:imp")).toBe(2);
   });
   it("ends at the assets, which open to nothing", () => {
-    expect(countOf(things, CROAK.items[0].id, "newest")).toBe(0);
+    expect(countOf(things, CROAK.items[0].id)).toBe(0);
     const on = putAt(things, empty(), { [CROAK.items[0].id]: { x: 0, y: 0 } });
     expect(laid(things, openUp(things, on, CROAK.items[0].id)).trees).toEqual([]);
   });
@@ -321,7 +317,7 @@ describe("a free place", () => {
 describe("an object as one thing", () => {
   const looks = (g: Game, id: string) => {
     const whole = find(thingsOf(g), `object:${id}`);
-    return isWhole(whole) ? [whole.lead.newest].flat().map(nameOf) : [];
+    return isWhole(whole) ? [whole.lead].flat().map(nameOf) : [];
   };
   it("looks like its first state, or else like its sprite, or else like a few of its assets", () => {
     expect(looks(BOG, "toad")).toEqual(["toad croaking"]);
@@ -330,7 +326,7 @@ describe("an object as one thing", () => {
   });
   it("is there with nothing in it yet, but not when it has no doc either", () => {
     const bog = game([TOAD]);
-    expect(find(thingsOf(bog), "object:imp")).toMatchObject({ lead: { newest: [] } });
+    expect(find(thingsOf(bog), "object:imp")).toMatchObject({ lead: [] });
     const without = { ...bog, objects: bog.objects.map((o) => ({ ...o, doc: false })) };
     expect(find(thingsOf(without), "object:imp")).toBeUndefined();
   });
@@ -348,21 +344,13 @@ describe("what's changed since it was published", () => {
     scenes: [showing("quiet", TOAD, IMP), showing("loud", TOAD, CROAK)],
   });
   const things = thingsOf(g);
-  it("is every scene, object and state that has a draft in it, as the review of each counts", () => {
-    const scenes = things.filter(isScene);
+  it("is every scene, object and state that has a draft in it", () => {
     const whole = things.filter((e) => !("item" in e));
     const dots = whole.filter((e) => changesOf(e).hasDrafts).map((e) => e.id);
     expect(dots).toEqual(["object:toad#croaking", "scene:loud", "object:toad", "object:imp"]);
-    expect(dots).toEqual(whole.map((e) => e.id).filter((id) => toReview({ game: g, scenes }, id).length));
   });
   it("is an object too when only another's asset in one of its states is", () => {
     const borrowed = thingsOf(game([TOAD, IMP, LEAP], { states: [state("toad", "leaping", TOAD, LEAP)] }));
     expect(changesOf(find(borrowed, "object:toad")).hasDrafts).toBe(true);
-  });
-  it("can be compared only with something published, and can always be left again", () => {
-    const can = (id: string) => [compares(find(things, id), "newest"), compares(find(things, id), "published")];
-    expect(can("object:toad#croaking")).toEqual([true, true]);
-    expect(can(LEAP.items[0].id)).toEqual([false, true]);
-    expect(can("object:toad#sitting")).toEqual([false, false]);
   });
 });

@@ -647,7 +647,7 @@ dialog form > h2 {
   flex: 1;
 }
 
-/* ---- the project's name in the sidebar, with what starts something */
+/* ---- what starts something, at the top of the sidebar */
 .starts {
   flex: none;
   display: flex;

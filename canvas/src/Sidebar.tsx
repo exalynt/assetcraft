@@ -8,9 +8,10 @@ import { Changed } from "./Name.tsx";
 import { SceneThumb } from "./SceneThumb.tsx";
 import { Blanks } from "./Sign.tsx";
 import { DRAGGED } from "./Stage.tsx";
-import { goTo, groupBy, lookFor, set, useCanvas } from "./store.ts";
+import { goOrEdit } from "./editor.ts";
+import { groupBy, lookFor, set, useCanvas } from "./store.ts";
 import { foldOf, foldsIn, foundIn, TYPES, versionsIn, wayTo, type Fold, type Found, type FoundObject, type Level, type Status } from "./tree.ts";
-import type { Asset, AssetType, Entry, Scene, State } from "./types.ts";
+import type { Asset, AssetType, Entry, Game, Scene, State } from "./types.ts";
 
 const LEVELS: { level: Level; name: string; icon: ReactNode; none: string }[] = [
   { level: "all", name: "All", icon: <Line name="all" size={17} />, none: "There's nothing here yet. Ask your agent to make something." },
@@ -52,11 +53,8 @@ export function Sidebar() {
   return (
     <aside aria-label="What there is" className="side">
       <header>
-        <img src={logo} alt="AssetCraft" width={209} height={30} />
+        <img src={logo} alt="AssetCraft" width={167} height={24} />
       </header>
-      <div className="project">
-        <h2>What there is</h2>
-      </div>
       {game && (
         <div className="starts">
           <button
@@ -159,7 +157,30 @@ export function Sidebar() {
           </p>
         )}
       </div>
+      {game && <Project game={game} />}
     </aside>
+  );
+}
+
+/* Colours that white is easy to read on, one for each project by its name. */
+const TILES = ["#2f62c4", "#237a6b", "#7a4bc4", "#a8442e", "#a33a6b"];
+const tileOf = (name: string) => TILES[[...name].reduce((sum, c) => sum + c.codePointAt(0)!, 0) % TILES.length];
+const counted = (n: number, one: string) => (n ? `${n} ${one}${n > 1 ? "s" : ""}` : `no ${one}s`);
+
+/* Which project this is, at the foot of all that's in it. */
+function Project({ game: { name, objects, scenes } }: { game: Game }) {
+  return (
+    <footer className="project" data-tip={name}>
+      <span aria-hidden="true" className="tile" style={{ background: tileOf(name) }}>
+        {[...name.trim()][0]?.toUpperCase() ?? "?"}
+      </span>
+      <span className="about">
+        <strong>{name}</strong>
+        <span>
+          {counted(objects.length, "object")} · {counted(scenes.length, "scene")}
+        </span>
+      </span>
+    </footer>
   );
 }
 
@@ -297,7 +318,7 @@ function ObjectRow({ section, found }: { section: Found; found: FoundObject }) {
   const count = states.length + assets.length + rest.length;
   const game = useCanvas((s) => s.game!);
   const whole = useCanvas((s) => s.things.find((e) => e.id === `object:${object.id}`));
-  const lead = whole && isWhole(whole) ? [whole.lead.newest].flat()[0] : undefined;
+  const lead = whole && isWhole(whole) ? [whole.lead].flat()[0] : undefined;
   const parts = [
     {
       name: "States",
@@ -394,7 +415,14 @@ function Row({ kind, base, called, about, nothing, before, after, spread, listed
   const isOn = on.length > 0;
   const selected = useCanvas((s) => !spread && s.selected.some((path) => mine.includes(idAt(path))));
   const hover = useCanvas((s) => !!s.hover && mine.includes(s.hover));
-  const what = !mine.length ? nothing : isOn ? "Click to go to it on the canvas" : "Click to add it to the canvas, or drag it there";
+  const editing = useCanvas((s) => !!s.editing);
+  const what = !mine.length
+    ? nothing
+    : editing
+      ? "Click to open it in the editor"
+      : isOn
+        ? "Click to go to it on the canvas"
+        : "Click to add it to the canvas, or drag it there";
   return (
     <div
       data-row={base}
@@ -414,7 +442,7 @@ function Row({ kind, base, called, about, nothing, before, after, spread, listed
           e.dataTransfer.setData(DRAGGED, JSON.stringify(mine));
           e.dataTransfer.effectAllowed = "copy";
         }}
-        onClick={() => goTo(mine)}
+        onClick={() => goOrEdit(mine)}
       >
         <Icon of={kind} size={18} />
         {children}

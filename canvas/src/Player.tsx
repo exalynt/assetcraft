@@ -2,12 +2,11 @@
 import { useEffect, useEffectEvent, type ReactNode } from "react";
 import { NodeToolbar, Position, useViewportStore } from "@xyflow/react";
 import { Line } from "./kinds.tsx";
-import { compares, isInside, isScene, isState, laid } from "./layout.ts";
+import { isInside, isScene, isState, laid } from "./layout.ts";
 import { clock } from "./player.ts";
 import { hear, nudge, pause, play, scrub, seek, stop, undo, usePlayed, useScene } from "./scene.ts";
-import { compare, MODES } from "./editor.ts";
 import { nextUndo, useCanvas } from "./store.ts";
-import type { Script, Thing } from "./types.ts";
+import type { Script } from "./types.ts";
 
 /* It's there for the scene that's selected, and for one that goes on playing while something else is. */
 export function Player() {
@@ -31,38 +30,16 @@ export function Player() {
           </p>
         )}
         {played?.script ? (
-          <Controls
-            thing={stood}
-            script={played.script}
-            still={isState(stood.scene) ? "Play it to hear it too." : "It's where it starts. Drag things in it to move them."}
-          />
+          <Controls script={played.script} still={isState(stood.scene) ? "Play it to hear it too." : "It's where it starts. Drag things in it to move them."} />
         ) : (
-          <>
-            <p className="hint">Nothing happens in it yet. Its steps say what does, which its editor has.</p>
-            <Modes thing={stood} />
-          </>
+          <p className="hint">Nothing happens in it yet. Its steps say what does, which its editor has.</p>
         )}
       </div>
     </NodeToolbar>
   );
 }
 
-/* Only for what there's something to compare of. */
-export function Modes({ thing }: { thing: Thing }) {
-  const now = useCanvas((s) => s.layout.mode);
-  if (!compares(thing, now)) return null;
-  return (
-    <div role="group" aria-label="Play it with" className="switch">
-      {MODES.map(({ mode, name, about }) => (
-        <button key={mode} type="button" className="tool" aria-pressed={now === mode} data-tip={about} onClick={() => now !== mode && compare(mode)}>
-          {name}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Controls({ thing, script, still }: { thing: Thing; script: Script; still: string }) {
+function Controls({ script, still }: { script: Script; still: string }) {
   const { length, steps, says, sounds } = script;
   const t = useScene((s) => s.t);
   const now = Math.min(length - 1, Math.round(t ?? 0));
@@ -74,7 +51,6 @@ function Controls({ thing, script, still }: { thing: Thing; script: Script; stil
         <Line name="stop" />
       </button>
       <PlayButton />
-      <Modes thing={thing} />
       <div className="track">
         <div aria-hidden="true" className="steps">
           {steps.map((at, n) => (

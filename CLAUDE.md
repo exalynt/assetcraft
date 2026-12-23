@@ -79,7 +79,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   would an asset. By itself, one is played as a scene is, by `alone`. A state knows no kinds of objects, has no status and no file of its own, and the manifest says how it goes, from the same function as `show --json`.
   `pictures.py` makes what a scene needs and the game has no file of. `place.py` writes where things start in a scene's doc, and `tune.py` where
   and when a state's pieces come on, and nothing else does. Both do it with `with_field` in `shared/docs.py`, which leaves the rest of the file as it was. It's for showing what there is: no conditions, hits, input or physics, and nothing that knows what a scene is for.
-- `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `publish`, `export`, `clean`, `delete`, `new`, `change`, `rename`, `scene place` and `scene tune` as commands of
+- `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `clean`, `delete`, `new`, `change`, `rename`, `scene place` and `scene tune` as commands of
   their own. `boards.py` keeps its boards, on this computer: the page saves each one through the server, and a command only says what's to go on one, by name, which the page puts on
   once the board is open, since only it knows where there's room. `link.py` makes the links, which are to a board, for `assetcraft link`, the last line of `look` and of what makes a version,
   starts it in the background, and keeps each project's port, so that they go on working. What goes on a board is read by `links.ts`, so change those together. A link only shows something. `game.py` puts together what the page gets, and `shown.py` how each file is shown, at its true size. It writes nothing in
@@ -93,12 +93,12 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 
 The page is in `canvas/`, at the top of the repository: React, TypeScript and React Flow (`@xyflow/react`), which does the panning, dragging and
 selecting. `layout.ts` is where everything goes, and `tree.ts` what the sidebar lists, with no React in either. `store.ts` is all that's known and all that can be done.
-The sidebar's filters, the status too, are only for its list, and never hide what's on the canvas. Whether scenes and states play the newest or what's published is `layout.mode`, for all of them on that board.
+The sidebar's filters, the status too, are only for its list, and never hide what's on the canvas. Scenes and states play the newest drafts there, and nothing else.
 The canvas has boards, as a browser has tabs: `boards.ts` opens, starts, renames, copies and closes them, with no React in it, and `Tabs.tsx` shows them. Each has its own layout, which assetcraft keeps,
 and its own Undo, selection and editor, which only the page keeps. The board that's open is always in the address, as `#board:<id>`, so the address is a link to it, and a link is only ever to a board.
-Publishing is only in the review: `review.ts` says what's in it, with no React in it, `Review.tsx` shows it, and `assetcraft/canvas/review.py` publishes what's picked, one by one, so that
-one that can't be doesn't stop the rest. Its button is blue and only opens it, and the one that publishes is green.
-The canvas has only what was put there, so nothing new goes on by itself but another version of an asset that's on. A click in the sidebar adds a thing or goes to it, and never takes it off.
+Nothing is published on the canvas, which only shows what there is: the user tells their agent which versions to keep, and it publishes those.
+The sidebar runs the whole height of the page, with the wordmark at its top and the project at its foot, and a board's tabs and editor are beside it.
+The canvas has only what was put there, so nothing new goes on by itself but another version of an asset that's on. A click in the sidebar adds a thing or goes to it, and never takes it off. While the editor is open, it opens it there instead, by `goOrEdit` in `editor.ts`.
 An asset with several versions has them under it in the sidebar, by `versionsIn` in `tree.ts`. The asset's own row stands for all of them, and a version's only for itself.
 The sidebar only knows what's there by itself: what's on a branch of something else is added all the same. What's selected is highlighted wherever else it is, by `twinsOf`, on every branch that's open.
 The sidebar opens and scrolls to it too, by `wayTo` in `tree.ts`, and leaves that open. It never changes what the list is narrowed down to for that.
@@ -120,7 +120,7 @@ and `Making.tsx` the dialogs. What it says never assumes that a project is a gam
 `Guides.tsx` is what's over the picture there: the layers, and a grid with a point on each axis, by `grid.ts`. What of it is shown is in the browser, by `guides.ts`,
 and so is how much of the height the lines have, which `Split.tsx` is dragged for. That's the same in both editors, and never goes by what's in the lines, so that nothing moves when a step or a state is opened.
 The sound balance is in both editors, in `BalancePanel.tsx`: `loud.ts` says which sounds are in it and how several move together, with no React in it, and `balance.ts` has them heard as they're dragged and written once they're let go of.
-How loud a sound is comes only from `loudOf` in `store.ts`, and `HearIt.tsx` is what plays one, wherever it's shown. Its waveform plays from wherever it's clicked in the details and the review, but not on the canvas, where a thing is dragged by it. `seek` in `scene.ts` goes to another moment and plays on, and `scrub` stops there. The details only tell and play, and never change anything. Whether they're minimized is in the browser, by `guides.ts`, and never goes by what's selected.
+How loud a sound is comes only from `loudOf` in `store.ts`, and `HearIt.tsx` is what plays one, wherever it's shown. Its waveform plays from wherever it's clicked in the details, but not on the canvas, where a thing is dragged by it. `seek` in `scene.ts` goes to another moment and plays on, and `scrub` stops there. The details only tell and play, and never change anything. Whether they're minimized is in the browser, by `guides.ts`, and never goes by what's selected.
 How large the picture is there, and what's in the middle of it, is `zoom.ts`, with no React in it, and `Viewer.tsx` zooms and moves it.
 It has the small steps that the canvas zooms by too. Only someone zooming goes between whole ones: whatever picks a zoom by itself, such as Fit, picks a whole one, and keeps one that was picked by hand as long as everything fits.
 A piece that follows a spot is moved by its `offset`, and any other by `at`, which `placeOf` in `scene.ts` says.

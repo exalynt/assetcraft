@@ -28,9 +28,8 @@ about a minute:
 
 Many changes, such as holding the fist up for longer, take seconds and no GPU.
 
-Drafts never touch your game. Compare them with the current version, listen to each take of a sound, and publish the ones you like:
-
-![The review: the slam as it is now beside the new one, and three versions of its sound to pick from](docs/images/review.webp)
+Drafts never touch your game. Compare them with the current version on the canvas, listen to each take of a sound, and tell your agent
+which ones to publish.
 
 [Working with your agent](docs/workflow.md) follows one attack from the first request to the finished game asset.
 

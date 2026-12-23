@@ -8,7 +8,6 @@
   assetcraft link troll/clubbing        a state, to play with its sounds
   assetcraft link scene:pond-fight      a scene
   assetcraft link troll                 an object, open to all it has
-  assetcraft link --review troll        the review of an object, a state or a scene. Without a name, it's of the whole project
 
 What's on the user's own boards is never changed, but for one that's named. Another link with the same --board goes to the same board, and
 an asset that's on it already shows its new versions there by itself. The board opens beside the user's others, which stay as they are.
@@ -33,7 +32,6 @@ def link(
                                                      show_default=False)] = None,
     board: Annotated[str | None, typer.Option("--board", metavar="NAME", show_default=False,
                                               help="the board to put it on, started when there's none (default: one named for what's on it)")] = None,
-    review: Annotated[bool, typer.Option("--review", help="to the review of it, where the user picks versions and publishes them")] = False,
 ):
     command.run(work, locals())
 

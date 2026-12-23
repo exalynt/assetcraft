@@ -264,12 +264,11 @@ function NewScene() {
 /* A state that a scene shows can't go, so this says where that is. */
 function Used({ state, scenes }: Of<"used">) {
   const all = useCanvas((s) => s.game!.scenes);
-  const mode = useCanvas((s) => s.layout.mode);
   return (
     <Ask title={`${state.name} is still used`} yes="" busy="" go={null}>
       <p>Take it out of {scenes.length > 1 ? "these scenes" : "this scene"} first, or have another state played there instead.</p>
       {scenes.map(({ scene, name, start, steps }) => {
-        const at = steps.length ? (all.find((s) => s.ref === scene)?.[mode].script?.steps[steps[0] - 1] ?? null) : null;
+        const at = steps.length ? (all.find((s) => s.ref === scene)?.newest.script?.steps[steps[0] - 1] ?? null) : null;
         return (
           <div key={scene} className="use">
             <Icon of="scene" size={18} />

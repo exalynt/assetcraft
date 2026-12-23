@@ -7,7 +7,7 @@
 
 **Guides**
 
-- [The canvas, the editor and scenes](canvas.md): preview assets together, line up effects and sounds, and review drafts
+- [The canvas, the editor and scenes](canvas.md): preview assets together, line up effects and sounds, and compare drafts
 - [Checking your work](checking.md): `assetcraft look` and `assetcraft left`
 - [What it can make](making.md): overlays, sequences, damage, imported art, menus, music, loudness and balance
 - [Publishing, sharing and cleaning up](publishing.md): what's kept, what's deleted, and where files are stored

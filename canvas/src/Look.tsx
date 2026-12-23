@@ -6,19 +6,17 @@ import { Head } from "./HearIt.tsx";
 import { KINDS } from "./kinds.tsx";
 import { isEntry, isState, isWhole } from "./layout.ts";
 import { telling, trackOf } from "./player.ts";
-import { useCanvas } from "./store.ts";
-import type { Entry, Mode, Stood, Thing } from "./types.ts";
+import type { Entry, Stood, Thing } from "./types.ts";
 
 type Size = { size: number; live: boolean };
 
 export function Look({ thing, ...size }: { thing: Thing } & Size) {
-  const mode = useCanvas((s) => s.layout.mode);
   if (isEntry(thing)) return <Asset entry={thing} {...size} />;
   if (isWhole(thing)) {
-    const [lead] = [thing.lead[mode]].flat();
+    const [lead] = [thing.lead].flat();
     return lead ? <Look thing={lead} {...size} /> : null;
   }
-  return <Played stood={thing} mode={mode} {...size} />;
+  return <Played stood={thing} {...size} />;
 }
 
 function Asset({ entry, size, live }: { entry: Entry } & Size) {
@@ -36,8 +34,8 @@ function Asset({ entry, size, live }: { entry: Entry } & Size) {
   return <Moving tracks={tracks} t={into} of={entry.asset.id} whole={[picture.w, picture.h]} size={size} live={live} />;
 }
 
-function Played({ stood: { scene }, mode, size, live }: { stood: Stood; mode: Mode } & Size) {
-  const { size: whole, still, script, objects } = scene[mode];
+function Played({ stood: { scene }, size, live }: { stood: Stood } & Size) {
+  const { size: whole, still, script, objects } = scene.newest;
   if (!whole || !still?.some((t) => t.file)) return null;
   const state = isState(scene) && script;
   return <Moving tracks={still} t={state ? telling(state) : 0} of={state ? objects?.[0]?.shows : null} whole={whole} size={size} live={live} />;

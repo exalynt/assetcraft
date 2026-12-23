@@ -19,7 +19,6 @@ import {
   openUp,
   put,
   putAt,
-  roomy,
   rootOf,
   scenesOf,
   shut,
@@ -40,7 +39,7 @@ import { bothBack, withTried, type Over } from "./saving.ts";
 import { lined, type Level, type Status } from "./tree.ts";
 import { nextStep } from "./zoom.ts";
 import type { Use } from "./api.ts";
-import type { Asset, AssetType, Entry, Game, GameObject, Item, Mode, Ref, Scene, Stood, Thing } from "./types.ts";
+import type { Asset, AssetType, Entry, Game, GameObject, Item, Ref, Scene, Stood, Thing } from "./types.ts";
 
 /* What it goes to by itself. Only whole steps, so that a pixel of the art is as large as the one beside it. Zooming by hand goes by the smaller ones in zoom.ts. */
 export const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 6, 8];
@@ -55,9 +54,6 @@ export type Edited = { undo: number; of: string; shows: string | null; renamed?:
 /* What went off the canvas since it was deleted: where it was, and what was opened of it. */
 export type Took = Pick<Layout, "pos" | "opened">;
 export type Asking =
-  /* What to publish, of a scene, an object or a state by its reference, or of the whole project. */
-  | { what: "review"; of: string | null }
-  /* With `all`, every draft of its asset, and not only this version. */
   /* `item` is the version that was picked, when it was one. */
   | { what: "delete"; asset: Asset; item: Item | null }
   | { what: "delete-object"; object: GameObject }
@@ -442,12 +438,6 @@ export function tidy() {
 
 export const groupBy = (by: By) => set((s) => ({ layout: { ...s.layout, by }, turned: {} }));
 
-/* Have every scene and state play the newest drafts, or only what's published. */
-export function playWith(mode: Mode) {
-  keep();
-  change((s) => roomy(s.things, { ...s.layout, mode }));
-}
-
 const placeOf = (path: string): Laid | undefined => laid(now().things, now().layout).things.find((one) => one.path === path);
 
 /* Show what this is made of, or no longer. */
@@ -604,7 +594,7 @@ export async function load() {
 export function layoutOf(board: api.Board | undefined): Layout {
   const before = board?.layout?.opened ? board.layout : empty();
   const by = now().game?.collections.length ? before.by : "";
-  return followed(now().things, { ...before, by, mode: before.mode ?? "newest" }, view());
+  return followed(now().things, { ...before, by }, view());
 }
 
 /* Something was made, published, changed or thrown away since. */

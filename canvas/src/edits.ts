@@ -39,7 +39,7 @@ const goTo = (object: string, ref: string) => now().editing?.object === object &
 
 // ---------------------------------------------------------------- a state's pieces
 
-const playedNow = (state: State) => useScene.getState().tried[state.ref]?.pieces ?? state[now().layout.mode].pieces ?? [];
+const playedNow = (state: State) => useScene.getState().tried[state.ref]?.pieces ?? state.newest.pieces ?? [];
 
 /* The pieces are worked out once everything before this is written, since that can have changed them. */
 async function putPieces(ref: string, how: (state: State) => Said[]): Promise<boolean> {

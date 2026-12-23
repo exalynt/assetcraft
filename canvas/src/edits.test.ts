@@ -15,7 +15,7 @@ const { nextUndo, set, useCanvas } = await import("./store.ts");
 const SPLASH = asset("imp", "splash", "effect", ["published"], 32, 3);
 const played = (s: State): State => {
   const pieces = s.pieces.map((p, n): Piece => ({ key: p.shows.split("#")[1], shows: p.shows, asset: "", sound: false, comes: n * 100, ms: 100 }));
-  return { ...s, newest: { ...s.newest, pieces }, published: { ...s.published, pieces } };
+  return { ...s, newest: { ...s.newest, pieces } };
 };
 const bog = (...states: State[]): Game => game([TOAD, CROAK, SPLASH], { states: states.map(played) });
 const [SITTING, CROAKING] = [state("toad", "sitting", TOAD), state("toad", "croaking", CROAK, SPLASH)];

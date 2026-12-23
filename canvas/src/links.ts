@@ -1,16 +1,15 @@
 /*
  * Going to what's on a board. A link is to a board, as boards.ts says, and assetcraft/canvas/link.py puts things on one by the names that
- * `assetcraft look` takes, which are read here: an asset, one of its versions, an object, a state, a scene or a review. That only shows something,
+ * `assetcraft look` takes, which are read here: an asset, one of its versions, an object, a state or a scene. That only shows something,
  * and changes nothing in the project.
  */
 import { boardIn, came, opened, toBoard } from "./boards.ts";
 import { close } from "./editor.ts";
 import { canPlay, isEntry } from "./layout.ts";
-import type { Of } from "./review.ts";
 import { goToAll, goToObject, goToScene, goToVersions, set, useCanvas } from "./store.ts";
 import type { Entry, Thing } from "./types.ts";
 
-export type Goal = { review: Of } | { play: string } | { object: string } | { versions: string[] };
+export type Goal = { play: string } | { object: string } | { versions: string[] };
 
 const NAMED = /^([a-z0-9-]+)\/([a-z0-9-]+)(?:@(.+))?$/;
 /* A version's file without its ending. What plays it can be its sheet. */
@@ -24,11 +23,6 @@ const stemOf = (e: Entry) =>
 /* Null when there's nothing like that here, or nothing of it yet. A version that's gone since, as when it was published, is its asset. */
 export function goalOf(things: Thing[], to: string): Goal | null {
   const has = (id: string) => things.some((one) => one.id === id);
-  if (to === "review") return { review: null };
-  if (to.startsWith("review:")) {
-    const goal = goalOf(things, to.slice("review:".length));
-    return goal && "play" in goal ? { review: goal.play } : goal && "object" in goal ? { review: goal.object } : null;
-  }
   if (canPlay(to)) return has(to) ? { play: to } : null;
   const object = `object:${to.replace("object:", "")}`;
   if (has(object)) return { object };
@@ -42,15 +36,14 @@ export function goalOf(things: Thing[], to: string): Goal | null {
 }
 
 function go(goal: Goal) {
-  if ("review" in goal) return set({ asking: { what: "review", of: goal.review } });
   close(); // the editor is over the canvas
   if ("play" in goal) goToScene(goal.play);
   else if ("object" in goal) goToObject(goal.object);
   else goToVersions(goal.versions);
 }
 
-/* Each of several is put on as it is, and nothing is opened. A review has no place on the board, and opens over it. */
-const idsOf = (goal: Goal) => ("play" in goal ? [goal.play] : "object" in goal ? [goal.object] : "versions" in goal ? goal.versions : []);
+/* Each of several is put on as it is, and nothing is opened. */
+const idsOf = (goal: Goal) => ("play" in goal ? [goal.play] : "object" in goal ? [goal.object] : goal.versions);
 
 const goalsOf = (tos: string[]) => tos.map((to) => goalOf(useCanvas.getState().things, to));
 
@@ -61,7 +54,6 @@ export function follow(tos: string[]) {
   if (found.length === 1 && tos.length === 1) go(found[0]);
   else if (found.length) {
     close();
-    for (const goal of found.filter((one) => "review" in one)) go(goal);
     goToAll(found.flatMap(idsOf));
   }
   set({ missing: tos.filter((_, n) => !goals[n]).join(", ") }); // after what's selected, which says that it's been seen

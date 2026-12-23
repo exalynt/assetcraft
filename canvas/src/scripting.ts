@@ -4,7 +4,7 @@
  */
 import { freeId } from "./changing.ts";
 import { tieOf } from "./lanes.ts";
-import type { Game, Mode, Placed, SaidAct, SaidAdded, SaidPlaced, SaidStep, SceneDoc, StepPlayed } from "./types.ts";
+import type { Game, Placed, SaidAct, SaidAdded, SaidPlaced, SaidStep, SceneDoc, StepPlayed } from "./types.ts";
 
 /* One thing in a step: the `n`th that `who` does in it, or without `who`, the `n`th that's added. */
 export type Spot = { who: string | null; n: number };
@@ -192,13 +192,13 @@ const REST = 600; // ms that one that plays once stands still before it does aga
 const UNMADE = 600; // ms that something takes when there's nothing of it here. As in assetcraft/scenes/timeline.py
 
 /* How long a state or an asset takes by itself, in ms, or null for what goes on and on, and the cues that it has. */
-export function lastsOf(game: Game, mode: Mode, shows: string): { ms: number | null; cues: string[] } {
+export function lastsOf(game: Game, shows: string): { ms: number | null; cues: string[] } {
   const state = game.states.find((s) => s.ref === shows);
-  const lead = state?.[mode].pieces?.[0];
+  const lead = state?.newest.pieces?.[0];
   if (lead) return { ms: lead.ms, cues: Object.keys(lead.cues ?? {}) };
   const [object, name] = shows.replace("object:", "").split("#");
   const asset = game.assets.find((a) => a.object === object && a.name === name);
-  const item = (mode === "newest" && asset?.items.find((i) => i.draft)) || asset?.items.find((i) => !i.draft) || asset?.items[0];
+  const item = asset?.items.find((i) => i.draft) ?? asset?.items[0];
   if (!item) return { ms: UNMADE, cues: asset?.cues ?? [] };
   const cues = Object.keys(item.cues ?? {});
   if (item.sound) return { ms: Math.round(item.sound.seconds * 1000), cues };

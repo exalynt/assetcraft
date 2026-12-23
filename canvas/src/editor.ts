@@ -1,22 +1,21 @@
 /* Opening the editor on something, and what's done in it. What plays and what's tried there is in scene.ts, as on the canvas. */
-import { idAt, isEntry, isScene, isState, isWhole, laid, parentOf, partsOf, thingAt } from "./layout.ts";
+import { idAt, isEntry, isScene, isState, isWhole, laid, parentOf, partsOf, thingAt, versionFor } from "./layout.ts";
 import { columnAt, later, startOf, stepped, type Columns } from "./lanes.ts";
 import { forDoc } from "./saving.ts";
 import { have, haveSelected, play, playedOf, scrub, settle, stop, tryOut, useScene } from "./scene.ts";
 import { actAt, addedAt, idOf, stepsOf, type Spot } from "./scripting.ts";
-import { playWith, set, tryIn, useCanvas, type Editing } from "./store.ts";
-import type { Entry, Mode, Piece, Placed, Ref, Stood, Whole } from "./types.ts";
+import { goTo, set, tryIn, useCanvas, type Editing } from "./store.ts";
+import type { Entry, Piece, Placed, Ref, Stood, Whole } from "./types.ts";
 
 const now = useCanvas.getState;
 
 /* What can be opened of an object: its states, and then what's in none of them, each asset only once. */
 export function shownOf(object: string): { states: Stood[]; loose: Entry[] } {
-  const { things, layout } = now();
+  const { things } = now();
   const whole = things.find((e): e is Whole => isWhole(e) && e.object.id === object);
-  const parts = whole ? partsOf(things, whole, layout.mode) : [];
+  const parts = whole ? partsOf(things, whole) : [];
   const versions = Map.groupBy(parts.filter(isEntry), (e) => e.asset.id);
-  const one = (list: Entry[]) => (layout.mode === "published" ? (list.find((e) => !e.item.draft) ?? list[0]) : (list.find((e) => e.item.draft) ?? list[0]));
-  return { states: parts.filter(isScene), loose: [...versions.values()].map(one) };
+  return { states: parts.filter(isScene), loose: [...versions.values()].flatMap((list) => versionFor(list) ?? []) };
 }
 
 /* Open whatever is at this path. An asset that's in a state is opened there, with that asset picked. */
@@ -28,9 +27,16 @@ export function edit(path: string) {
   const within = thingAt(now().things, parentOf(path) || idAt(path));
   if (!within || !isScene(within) || !isState(within.scene)) return editObject(thing.asset.object, thing.id);
   editObject(within.scene.object, within.id);
-  const pieces = within.scene[now().layout.mode].pieces ?? [];
+  const pieces = within.scene.newest.pieces ?? [];
   const piece = pieces.findIndex((p) => p.asset === thing.asset.id);
   if (piece > 0) choose(within.scene.object, pieces[piece]);
+}
+
+/* What's clicked in the sidebar. While the editor is open, it's opened there, an asset in its object's, and else it's gone to on the canvas. */
+export function goOrEdit(ids: string[]) {
+  const { editing, things } = now();
+  if (!editing || !ids.length) return goTo(ids);
+  edit(ids.find((id) => (thingAt(things, id) as Entry | undefined)?.item?.draft) ?? ids[0]);
 }
 
 /* What was only tried in it on the canvas isn't what its doc says, so that's gone here. With a `step`, that's what's open. */
@@ -125,20 +131,6 @@ function open(id: string | null) {
   have(id, 0, true);
   const moves = playedOf(id)?.script?.tracks.some((track) => track.steps.length > 1);
   if (moves && !matchMedia("(prefers-reduced-motion: reduce)").matches) void play();
-}
-
-export const MODES: { mode: Mode; name: string; about: string }[] = [
-  { mode: "newest", name: "Newest", about: "Play every scene and state with the newest drafts" },
-  { mode: "published", name: "Published", about: "Play every scene and state with only what's published" },
-];
-
-/* The newest or what's published. An asset that's open by itself is another version of it then. */
-export function compare(mode: Mode) {
-  playWith(mode);
-  const { editing, things } = now();
-  const open = things.find((e): e is Entry => isEntry(e) && e.id === editing?.shows);
-  const other = open && editing!.object && shownOf(editing!.object).loose.find((e) => e.asset.id === open.asset.id);
-  if (other && other.id !== open.id) show(other.id);
 }
 
 /* Back to the canvas, with what was seen last selected, when it's on there. */

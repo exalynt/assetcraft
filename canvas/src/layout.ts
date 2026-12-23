@@ -6,7 +6,7 @@
  * it: a scene its objects, an object its states and assets, and a state its pieces. What's on a branch is a card, which
  * can be opened too, as far as someone wants to go. It has no place of its own, so the same thing can be on several.
  */
-import type { Asset, AssetType, Entry, Game, GameObject, Mode, Lead, Ref, Scene, State, Stood, Thing, Whole } from "./types.ts";
+import type { Asset, AssetType, Entry, Game, GameObject, Lead, Ref, Scene, State, Stood, Thing, Whole } from "./types.ts";
 import type { Lined } from "./tree.ts";
 
 export type Pos = { x: number; y: number };
@@ -28,8 +28,6 @@ export type Layout = {
   /* Only Tidy makes these, and each is only there for as long as there are several things under it. */
   heads: Heading[];
   by: By;
-  /* Which version of each asset the scenes and the states show. */
-  mode: Mode;
 };
 
 export const LABEL = 14; // the room for a name under each thing
@@ -51,7 +49,7 @@ export const ROWS: AssetType[] = ["sprite", "animation", "effect", "ui", "sfx", 
 const UNSIZED: [number, number] = [160, 90]; // a scene that doesn't say how big it is
 const BIG = 400; // a picture larger than this isn't at its true size yet, so it's shown smaller
 
-export const empty = (by: By = ""): Layout => ({ pos: {}, off: {}, opened: {}, heads: [], by, mode: "newest" });
+export const empty = (by: By = ""): Layout => ({ pos: {}, off: {}, opened: {}, heads: [], by });
 
 /* A thing on a branch goes by its path, which starts with what's on the canvas itself. */
 const IN = ">";
@@ -117,12 +115,6 @@ export function changesOf(one: Thing | Asset): Changes {
   return isEntry(one) ? { hasDrafts: one.item.draft, published: one.asset.status === "published" } : one;
 }
 
-/* Whether the newest of it can be compared with what's published. While only that's shown, it's also how to get back to the newest. */
-export function compares(thing: Thing, mode: Mode): boolean {
-  const { hasDrafts, published } = changesOf(isEntry(thing) ? thing.asset : thing);
-  return hasDrafts && (published || mode === "published");
-}
-
 /* The objects. Each looks like its first state, or else its sprite, or else a few of its assets. */
 export function wholesOf(game: Game, entries: Entry[], scenes: Stood[]): Whole[] {
   return game.objects.flatMap((object) => {
@@ -131,12 +123,11 @@ export function wholesOf(game: Game, entries: Entry[], scenes: Stood[]): Whole[]
     const states = scenes.filter((s) => isState(s.scene) && s.scene.object === object.id);
     // One without a doc has only files that nothing can be shown of.
     if (!mine.length && !states.length && !object.doc) return [];
-    const lead = { newest: leadOf(mine, states, "newest", set), published: leadOf(mine, states, "published", set) };
-    const [a, b] = [sizeOf(lead.newest), sizeOf(lead.published)];
+    const lead = leadOf(mine, states, set);
     // A state can have another object's assets in it.
     const all = [...game.assets.filter((a) => a.object === object.id), ...states];
     const about = { hasDrafts: all.some((one) => one.hasDrafts), published: mine.some((e) => !e.item.draft) };
-    return [{ id: `object:${object.id}`, object, set, lead, ...boxed({ w: Math.max(a.w, b.w), h: Math.max(a.h, b.h) }, object.name), ...about }];
+    return [{ id: `object:${object.id}`, object, set, lead, ...boxed(sizeOf(lead), object.name), ...about }];
   });
 }
 
@@ -151,10 +142,9 @@ export function isSet(game: Game, object: GameObject): boolean {
   return types.length > 0 && !game.states.some((s) => s.object === object.id) && (types.includes("ui") || !types.some((t) => LOOKS.includes(t)));
 }
 
-function leadOf(entries: Entry[], states: Stood[], mode: Mode, set: boolean): Lead {
-  const state = states.find((s) => mode === "newest" || s.published);
-  if (state) return state;
-  const one = [...Map.groupBy(entries, (e) => e.asset).values()].flatMap((versions) => versionFor(versions, mode) ?? []);
+function leadOf(entries: Entry[], states: Stood[], set: boolean): Lead {
+  if (states.length) return states[0];
+  const one = [...Map.groupBy(entries, (e) => e.asset).values()].flatMap((versions) => versionFor(versions) ?? []);
   return (!set && LOOKS.map((t) => one.find((e) => e.asset.type === t)).find((e) => !!e)) || one.slice(0, 4);
 }
 
@@ -163,9 +153,8 @@ export function sizeOf(lead: Lead): Size {
   return { w: lead.length > 1 ? 2 * TILE : TILE, h: lead.length > 2 ? 2 * TILE : TILE };
 }
 
-/* The one of these versions that a state or a scene would show. */
-export const versionFor = (versions: Entry[], mode: Mode) =>
-  mode === "published" ? versions.find((e) => !e.item.draft) : (versions.find((e) => e.item.draft) ?? versions[0]);
+/* The one of these versions that a state or a scene shows: the newest. */
+export const versionFor = (versions: Entry[]): Entry | undefined => versions.find((e) => e.item.draft) ?? versions[0];
 
 const boxed = (art: Size, name: string) => ({
   art,
@@ -190,7 +179,7 @@ export const hasEditor = (e: Thing) => isWhole(e) || (isScene(e) && !isState(e.s
 /* What other things are put on, to see them there. */
 export function isUnder(e: Thing): boolean {
   if (isEntry(e)) return e.asset.type === "backdrop";
-  if (isWhole(e)) return !Array.isArray(e.lead.newest) && isUnder(e.lead.newest);
+  if (isWhole(e)) return !Array.isArray(e.lead) && isUnder(e.lead);
   return !isState(e.scene) || !!e.scene.newest.objects?.[0]?.shows.endsWith("/backdrop");
 }
 
@@ -219,7 +208,7 @@ function indexOf(things: Thing[]): Index {
 export const thingAt = (things: Thing[], path: string) => indexOf(things).byId.get(idAt(path));
 
 /* The things that this one is put together from, one level down. The frames of an animation are no things: they're in the editor. */
-export function partsOf(things: Thing[], e: Thing, mode: Mode): Thing[] {
+export function partsOf(things: Thing[], e: Thing): Thing[] {
   const { byId, versions, states, assets } = indexOf(things);
   if (isEntry(e)) return [];
   if (isWhole(e)) {
@@ -229,7 +218,7 @@ export function partsOf(things: Thing[], e: Thing, mode: Mode): Thing[] {
     const rest = (assets.get(e.object.id) ?? []).filter((a) => !inState.has(`object:${a.asset.object}#${a.asset.name}`));
     return [...mine, ...rest];
   }
-  if (isState(e.scene)) return [...new Set(piecesOf(e.scene))].flatMap((ref) => versionFor(versions.get(ref) ?? [], mode) ?? []);
+  if (isState(e.scene)) return [...new Set(piecesOf(e.scene))].flatMap((ref) => versionFor(versions.get(ref) ?? []) ?? []);
   return e.scene.uses.flatMap((o) => byId.get(`object:${o}`) ?? []);
 }
 const piecesOf = (s: Scene | State) => (isState(s) ? s.pieces.map((p) => p.shows) : []);
@@ -244,11 +233,11 @@ export const kindOf = (e: Thing): Kind => (isEntry(e) ? e.asset.type : isWhole(e
 const nodeAt = (path: string, thing: Thing): Node => ({ path, thing, kind: kindOf(thing), name: isInside(path) ? shortOf(thing) : nameOf(thing) });
 
 /* What the one that's there opens to. */
-function kidsOf(things: Thing[], path: string, mode: Mode): Node[] {
+function kidsOf(things: Thing[], path: string): Node[] {
   const rest = idAt(path) === REST;
   const e = thingAt(things, rest ? parentOf(path) : path);
   if (!e) return [];
-  const parts = partsOf(things, e, mode);
+  const parts = partsOf(things, e);
   const kids = (list: Thing[]) => list.map((thing) => nodeAt(pathIn(path, thing.id), thing));
   if (!isWhole(e) || !parts.some(isScene)) return kids(parts);
   const loose = ROWS.flatMap((type) => parts.filter((p) => isEntry(p) && p.asset.type === type));
@@ -258,7 +247,7 @@ function kidsOf(things: Thing[], path: string, mode: Mode): Node[] {
 }
 
 /* How many cards the one that's there opens to. With none, it can't be opened. */
-export const countOf = (things: Thing[], path: string, mode: Mode): number => kidsOf(things, path, mode).length;
+export const countOf = (things: Thing[], path: string): number => kidsOf(things, path).length;
 
 /* How far something is from a whole scene. Whatever can be on the canvas is on one of these levels. */
 export type Level = "scene" | "object" | "state" | "part";
@@ -291,7 +280,7 @@ function grown(things: Thing[], l: Layout, e: Thing): Grown | null {
   type Twig = Node & { depth: number; count: number; kids: Twig[] };
   const wide: number[] = [];
   const grow = (node: Node, depth: number): Twig => {
-    const kids = kidsOf(things, node.path, l.mode);
+    const kids = kidsOf(things, node.path);
     if (depth) wide[depth] = Math.max(wide[depth] ?? 0, cardWidth(node));
     return { ...node, depth, count: kids.length, kids: l.opened[node.path] ? kids.map((kid) => grow(kid, depth + 1)) : [] };
   };
@@ -347,7 +336,7 @@ export function laid(things: Thing[], l: Layout): All {
   for (const e of here(things, l)) {
     const at = l.pos[e.id];
     const tree = grown(things, l, e);
-    all.things.push({ ...at, w: e.w, h: e.h, ...nodeAt(e.id, e), depth: 0, count: countOf(things, e.id, l.mode), open: !!tree });
+    all.things.push({ ...at, w: e.w, h: e.h, ...nodeAt(e.id, e), depth: 0, count: countOf(things, e.id), open: !!tree });
     if (!tree) continue;
     const from = (p: Pos): Pos => ({ x: at.x + p.x, y: at.y + p.y });
     all.things.push(...tree.cards.map((one) => ({ ...one, ...from(one) })));
@@ -658,7 +647,7 @@ export function shut(things: Thing[], l: Layout, path: string): Layout {
 function openFor(things: Thing[], l: Layout, level: Level): string[] {
   const goes = ({ path, kind }: Node): string[] => {
     if (LEVELS.indexOf(levelOf(kind)) >= LEVELS.indexOf(level)) return [];
-    const kids = kidsOf(things, path, l.mode);
+    const kids = kidsOf(things, path);
     return kids.length ? [path, ...kids.flatMap(goes)] : [];
   };
   return here(things, l).flatMap((e) => goes(nodeAt(e.id, e)));
@@ -674,7 +663,7 @@ export function openTo(things: Thing[], l: Layout, level: Level): Layout {
 
 /* The levels that what's on the canvas can be opened to, and the one it is at, unless some of it is open farther than the rest. */
 export function levelsOf(things: Thing[], l: Layout): { levels: Level[]; at: Level | null } {
-  const on = here(things, l).filter((e) => countOf(things, e.id, l.mode));
+  const on = here(things, l).filter((e) => countOf(things, e.id));
   const first = Math.min(...on.map((e) => LEVELS.indexOf(levelOf(kindOf(e)))));
   const levels = on.length ? LEVELS.slice(first) : [];
   const seen = laid(things, l)

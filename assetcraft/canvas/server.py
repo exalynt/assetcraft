@@ -17,13 +17,12 @@ from ..project.delete import plan, plan_whole, seen_in, told, told_whole
 from ..scenes.pictures import FILE, place_of
 from ..scenes.scene import the_scene, the_state
 from ..scenes.states import all_states
-from ..scenes.timeline import MODES, alone, played
+from ..scenes.timeline import alone, played
 from ..shared.docs import read
 from ..shared.files import repo
 from . import boards
 from .game import game_of, stamp_of
 from .link import PORTS, STARTING, address, boards_file, browse, is_free, others, remember, remembered, running, running_at, show_on, spot_of
-from .review import copies, picked, publish
 from .undo import Undo
 
 APP = Path(__file__).resolve().with_name("app")
@@ -154,21 +153,6 @@ def handler(canvas, hosts):
             finally:
                 canvas.seen.here(-1)
 
-        def tell(self, steps):
-            """Each of these as it comes, on a line of its own. All of them are done, also when the page is closed before that."""
-            self.send_response(200)
-            self.send_header("Content-Type", "application/x-ndjson")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.end_headers()
-            self.close_connection = there = True
-            for step in steps:
-                try:
-                    if there:
-                        self.wfile.write(json.dumps(step).encode() + b"\n")
-                except ConnectionError:
-                    there = False
-
         def do_POST(self):
             if not self.ours() or self.headers.get("Content-Type") != "application/json":
                 return self.refuse(403, "This is only for the canvas's own page.")
@@ -185,8 +169,6 @@ def handler(canvas, hosts):
                 return self.scene(body)
             if self.path in ("/api/state", "/api/tune"):
                 return self.state(body)
-            if self.path == "/api/publish":
-                return self.publish(body)
             if self.path == "/api/edit":
                 return self.edit(body)
             if self.path == "/api/undo":
@@ -200,9 +182,6 @@ def handler(canvas, hosts):
             asset = next((a for a in game["assets"] if a["id"] == body.get("asset")), None)
             if not asset:
                 return self.refuse(404, "That asset isn't there anymore.")
-            if self.path == "/api/replace" and asset["status"] == "published":
-                said = canvas.run("export", f"{asset['object']}/{asset['name']}", "--kind", asset["kind"], "--replace")
-                return self.answer({**said, **copies(canvas.root, asset)} if said["ok"] else said)
             if self.path == "/api/throw-away" and asset["hasDrafts"] and body.get("item"):
                 item = next((i for i in asset["items"] if i["id"] == body["item"] and i["draft"]), None)
                 if not item or item["pick"] == f"{asset['object']}/{asset['name']}":
@@ -242,15 +221,6 @@ def handler(canvas, hosts):
                 return self.refuse(400, "That isn't a board.")
             there = canvas.boards.change(lambda saved: boards.saved_by_page(saved, body))
             self.answer({"ok": True, "there": there})
-
-        def publish(self, body):
-            """Publishes each version that was picked, by its asset, and says what comes of each as it goes."""
-            picks, game = body.get("picks"), canvas.now()[0]
-            if not isinstance(picks, list) or not picks or not all(isinstance(p, dict) for p in picks):
-                return self.refuse(400, "It needs what's picked.")
-            if picked(game, picks) is None:
-                return self.refuse(404, "One of those isn't there anymore, so nothing was published.")
-            self.tell(publish(canvas.run, canvas.root, game, picks))
 
         def edit(self, body):
             """Starts, changes, renames or takes out what's only written in the docs, which can all be undone."""
@@ -298,10 +268,8 @@ def handler(canvas, hosts):
                 return self.refuse(400, "It needs what's tried in it.")
             if self.path == "/api/tune":
                 return self.answer(canvas.run("scene", "tune", "--", ref, *settings_of(over)))
-            if body.get("mode") not in MODES:
-                return self.refuse(400, "It needs what's tried in it.")
             docs = read(canvas.root)
-            self.answer(alone(canvas.root, the_state(docs, ref), game["assets"], all_states(docs), body["mode"], over=over))
+            self.answer(alone(canvas.root, the_state(docs, ref), game["assets"], all_states(docs), over=over))
 
         def scene(self, body):
             """Plays a scene with what's being tried in it, or writes where things stand in it."""
@@ -314,10 +282,10 @@ def handler(canvas, hosts):
                 except (KeyError, TypeError, ValueError, AttributeError):
                     return self.refuse(400, "It needs where each one stands.")
                 return self.answer(canvas.run("scene", "place", "--", id, *places))
-            if body.get("mode") not in MODES or not isinstance(body.get("over"), dict):
+            if not isinstance(body.get("over"), dict):
                 return self.refuse(400, "It needs what's tried in it.")
             docs = read(canvas.root)
-            self.answer(played(canvas.root, the_scene(docs, id), game["assets"], all_states(docs), body["mode"], body["over"]))
+            self.answer(played(canvas.root, the_scene(docs, id), game["assets"], all_states(docs), over=body["over"]))
 
         def handle_one_request(self):
             try:

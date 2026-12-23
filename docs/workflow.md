@@ -159,13 +159,9 @@ If the crash comes a moment late, drag it to the right frame in [the editor](can
 assetcraft left scene:fight
 ```
 
-Tell your agent which version you want:
+Look at the drafts on the canvas, beside the version your game has now, and tell your agent which you want:
 
 > I like the fifth sound. Publish the slam.
-
-Or press *Review* on the canvas, which shows each draft beside the version your game has now:
-
-![The review: the slam as it is now beside the new one, and three versions of its sound to pick from](images/review.webp)
 
 Publishing copies the asset to where your game loads it, and deletes the other versions. You can still change it a month later, on
 another computer, because git also has what it was made from:

@@ -1,10 +1,8 @@
-/* The boards, as tabs across the top, and under them what goes for all of the one that's open. boards.ts has what's done with them. */
+/* The boards, as tabs over the canvas. boards.ts has what's done with them. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type PointerEvent } from "react";
 import type { Board } from "./api.ts";
 import { bringBack, closeBoards, copyBoard, MAIN, moveBoard, newBoard, renameBoard, toBoard } from "./boards.ts";
-import { compare, MODES } from "./editor.ts";
 import { Line } from "./kinds.tsx";
-import { ReviewButton } from "./ReviewButton.tsx";
 import { set, useCanvas } from "./store.ts";
 
 type Menu = { id: string; x: number; y: number };
@@ -32,7 +30,6 @@ function useWidth(n: number) {
 }
 
 export function Tabs() {
-  const name = useCanvas((s) => s.game?.name);
   const boards = useCanvas((s) => s.boards);
   const [menu, setMenu] = useState<Menu | null>(null);
   const { strip, width, hold, letGo } = useWidth(boards.length);
@@ -43,9 +40,6 @@ export function Tabs() {
   return (
     <>
       <nav className="tabs" aria-label="Boards">
-        <h1 className="named" data-tip={name}>
-          {name}
-        </h1>
         <div ref={strip} className="strip" style={{ "--tab": `${width}px` } as CSSProperties} onPointerLeave={letGo}>
           <div role="tablist" aria-label="Boards" className={`tablist${dragged ? " dragging" : ""}${settling ? " settling" : ""}`}>
             {boards.map((b, n) => (
@@ -66,7 +60,6 @@ export function Tabs() {
           </button>
         </div>
       </nav>
-      <Band />
       {menu && <TabMenu {...menu} done={() => setMenu(null)} />}
       <Closed />
     </>
@@ -246,33 +239,6 @@ function Closed() {
       <button type="button" className="tool" onClick={bringBack}>
         Undo
       </button>
-    </div>
-  );
-}
-
-/* Under the tabs, for all of the board that's open. */
-function Band() {
-  const mode = useCanvas((s) => s.layout.mode);
-  return (
-    <div className="band">
-      <div role="group" aria-label="Play every scene and state with" className="switch">
-        <span className="to">Show</span>
-        {MODES.map((one) => (
-          <button
-            key={one.mode}
-            type="button"
-            className="tool"
-            aria-pressed={mode === one.mode}
-            data-tip={`${one.about}, on this board`}
-            onClick={() => mode !== one.mode && compare(one.mode)}
-          >
-            {one.name}
-          </button>
-        ))}
-      </div>
-      <span className="end">
-        <ReviewButton />
-      </span>
     </div>
   );
 }

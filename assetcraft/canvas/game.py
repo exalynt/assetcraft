@@ -14,7 +14,7 @@ from ..game.sources import home_of
 from ..project.assets import all_of, versions
 from ..scenes.script import objects_in, wrong_in
 from ..scenes.states import all_states, states_of
-from ..scenes.timeline import MODES, alone, played
+from ..scenes.timeline import alone, played
 from ..shared.docs import HEX
 from ..shared.files import drafts_in, kept_here, sources_in
 from .shown import animation_facts, cues_of, guessed, numbers_of, shown, take_of, worn_facts
@@ -190,19 +190,17 @@ def assets_in(root, objects, docs, only=None):
 
 
 def state_of(root, object, state, stock, states):
-    """One of an object's states, with all that's needed to play it by itself."""
-    ways = {mode: alone(root, state, stock, states, mode) for mode in MODES}
+    """One of an object's states, with all that's needed to play it by itself, with the newest drafts."""
     said = state.id.replace("-", " ")
     return {"ref": state.ref, "id": state.id, "object": state.object, "name": f"{object['name']} {said}", "short": said, "description": state.description,
-            "uses": sorted(state.uses), "pieces": state.pieces if not state.wrong else [], **ways}
+            "uses": sorted(state.uses), "pieces": state.pieces if not state.wrong else [], "newest": alone(root, state, stock, states)}
 
 
 def scene_of(root, doc, stock, states):
-    """A scene with all that's needed to play it: with the newest drafts, and as the game has it."""
-    ways = {mode: played(root, doc, stock, states, mode) for mode in MODES}
+    """A scene with all that's needed to play it, with the newest drafts."""
     said = None if any(wrong_in(doc.data)) else {k: doc.data[k] for k in ("size", "repeat", "objects", "script") if k in doc.data}
     return {"ref": doc.ref, "id": doc.id, "name": doc.name, "description": str(doc.data.get("description") or ""), "doc": said,
-            "uses": sorted(objects_in(doc, states)), **ways}
+            "uses": sorted(objects_in(doc, states)), "newest": played(root, doc, stock, states)}
 
 
 def game_of(root):

@@ -7,7 +7,7 @@ import { create } from "zustand";
 import * as api from "./api.ts";
 import { dropLoud } from "./balance.ts";
 import { changeAct } from "./edits.ts";
-import { canPlay, idAt, isState, laid, type Layout } from "./layout.ts";
+import { canPlay, idAt, isState, laid } from "./layout.ts";
 import { turned } from "./moving.ts";
 import { aloneOf, cellsAt, covers, onward, type Cell } from "./player.ts";
 import { balanced, hush, ready, soundFrom } from "./sounds.ts";
@@ -76,22 +76,19 @@ const isStateId = (id: string) => {
 };
 const sceneOf = (id: string | null) => useCanvas.getState().scenes.find((s) => s.id === id)?.scene;
 
-const modeOf = (s: { layout: Layout }) => s.layout.mode;
-
 const entryOf = (s: { entries: Entry[] }, id: string | null) => s.entries.find((e) => e.id === id);
 
 /* A scene or a state as it's shown now, or an asset by itself. */
 export function usePlayed(id: string | null): Played | null {
   const scene = useCanvas((s) => s.scenes.find((one) => one.id === id)?.scene);
   const entry = useCanvas((s) => entryOf(s, id));
-  const mode = useCanvas(modeOf);
   const tried = useScene((s) => (id ? s.tried[id] : undefined));
-  return tried ?? scene?.[mode] ?? (entry ? aloneOf(entry) : null);
+  return tried ?? scene?.newest ?? (entry ? aloneOf(entry) : null);
 }
 export function playedOf(id: string | null): Played | null {
   const canvas = useCanvas.getState();
   const entry = entryOf(canvas, id);
-  return (id && now().tried[id]) || (sceneOf(id)?.[modeOf(canvas)] ?? (entry ? aloneOf(entry) : null));
+  return (id && now().tried[id]) || (sceneOf(id)?.newest ?? (entry ? aloneOf(entry) : null));
 }
 const played = () => playedOf(now().id);
 
@@ -262,7 +259,7 @@ async function work(id: string) {
   const over = overOf(canvas, id);
   const tries = !!sceneOf(id) && Object.keys(over).length > 0;
   const ask = isStateId(id) ? api.tryingState : api.trying;
-  const found = tries ? await ask(id, modeOf(canvas), over).catch(() => null) : null;
+  const found = tries ? await ask(id, over).catch(() => null) : null;
   if (mine !== asked[id]) return;
   if (tries && (!found || !("notes" in found))) return set({ wrong: found && "said" in found ? found.said : NO_ANSWER.said });
   set((s) => {
@@ -282,7 +279,7 @@ export function tryOut(id: string, key: string, what: Tried, nudged = false): Pr
   const canvas = useCanvas.getState();
   const scene = sceneOf(id);
   if (!scene) return Promise.resolve();
-  const back = backFrom(scene, modeOf(canvas), overOf(canvas, id), key, what);
+  const back = backFrom(scene, overOf(canvas, id), key, what);
   if (!differs(what, back)) return Promise.resolve();
   (nudged ? keepOnce : keep)({ [id]: { [key]: back } });
   tryIn(id, (over) => withTried(over, { [key]: what }));
@@ -465,14 +462,9 @@ export function keepUp() {
       if (id) set({ path: s.selected[0] });
     }
     if (s.loud !== before.loud || s.game !== before.game) balanced(loudOf);
-    const other = modeOf(s) !== modeOf(before);
-    if (other) {
-      if (s.editing?.object) scrub(0);
-      else stop();
-    }
-    if (s.over !== before.over || s.game !== before.game || other)
+    if (s.over !== before.over || s.game !== before.game)
       for (const id of new Set([...Object.keys(s.over), ...Object.keys(before.over)]))
-        if (s.game !== before.game || other || s.over[id] !== before.over[id]) void workAgain(id);
+        if (s.game !== before.game || s.over[id] !== before.over[id]) void workAgain(id);
     const { path, t } = now();
     if (path && t !== null && (s.layout !== before.layout || s.things !== before.things) && !laid(s.things, s.layout).things.some((one) => one.path === path))
       stop();

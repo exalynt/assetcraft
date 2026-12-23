@@ -58,12 +58,14 @@ export function App() {
   return (
     <ReactFlowProvider>
       <div className={`page${wrong ? " unread" : ""}`}>
-        <Tabs />
-        {/* All of it is the board's, the editor too. */}
-        <div className="app">
-          <Sidebar />
-          <Stage onMoved={later} />
-          <Editor />
+        <Sidebar />
+        <div className="board">
+          <Tabs />
+          {/* All of it is the board's, the editor too, which leaves the sidebar beside it. */}
+          <div className="app">
+            <Stage onMoved={later} />
+            <Editor />
+          </div>
         </div>
       </div>
       {!name && !wrong && <Reading />}

@@ -19,7 +19,6 @@ assetcraft list                                                           # what
 assetcraft left                                                           # what's left until it's all published and in place, and how to do each. Also troll or scene:pond-fight
 assetcraft look troll/club                                                # for you: one picture of its versions and their frames. Also troll/clubbing or scene:pond-fight
 assetcraft link troll/club --board "Club swing"                          # for the user: on that board of the canvas, started if it isn't running. Also a version's file, troll/clubbing, troll or scene:pond-fight
-assetcraft link --review troll                                            # to the review of it, where they pick and publish. Without a name, of the whole project
 assetcraft publish troll/club                                             # an animation, an overlay or a sequence, by name. A newer one replaces the one before
 assetcraft publish .assetcraft/drafts/troll/roar-s2.mp3                   # a picture, an effect or a sound, by the version they picked
 assetcraft publish troll --ready                                          # what the troll and its states have one draft of. Also a state's: troll/clubbing
@@ -42,7 +41,7 @@ assetcraft clean --comfyui --yes                                          # the 
 - **Never ask the user to look at, listen to, compare, pick, review or approve anything without the link to the board that has it.** Saying what you made, or giving paths to its files, is never instead of that link: a file shows one version alone, and the board shows them all together, where the user can change them. That goes for every message that waits on the user, after the first round and after the tenth.
 - **Before you ask, run `assetcraft link` with all that you're asking about, on the board you're working on with the user**, such as `assetcraft link troll/idle troll/roar --board "Troll idle options"`, and give the link it prints. Every option goes on the same board, in one link: never a link for each. Each round goes on the same board, by the same name. An asset that's on it already has its new versions there by itself, and running `link` with it again changes nothing. Start another board for something else.
 - **Give the link first, as a markdown link that says what's on the board**, such as `[the troll's idle options on the canvas](http://127.0.0.1:4747/#board:troll-idle-options)`, then what to look at there and what you're asking, and the files only after that, if at all. Never put a link together yourself, since the address isn't always the same.
-- **To have the user pick versions and publish them, link to the review too**, on the same board: `assetcraft link --review troll --board "Troll idle options"`.
+- **The canvas only shows things: the user picks by telling you**, such as which versions to keep, which to throw away and what to try again. Publish and throw away only what they said, as `assetcraft-publish` says.
 - Each command that makes a version, and `assetcraft look`, end with the link to the board that has it, or with the `assetcraft link` that puts it on one. Run that, and give the link.
 - **When the canvas isn't running, `link` starts it**, opened at that board in the user's browser. When it's running, the board opens beside the user's others, with a dot on its tab. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When `link` says it wasn't started, give the user the command it says opens it.
 
@@ -71,12 +70,11 @@ Liking one thing publishes that one, and not the rest. If it isn't clear which v
 
 The canvas has the project's assets in the user's browser: sprites, animations with their sheets, effects and sounds, to drag beside each other. Whatever you show them goes there, with one link, as above.
 
-- For several things to decide on, give the link to the review, with `--review`.
 - What you make is in its sidebar by itself, with a blue dot after its name and after that of all it's in, and beside the other versions of anything that's on the canvas.
 - It's for the user's eyes. **Yours is `assetcraft look`**, as below.
 - **It starts empty, and they click what they want to see** in its sidebar: the scenes and the objects, which open to their states, such as a kick with its sound and its spark, and their assets. Anything on the canvas branches out to what it's made of, and a double-click opens the editor, with an animation's frames and what comes on in them, where they can put states together themselves. `assetcraft-organize` writes states. Only assets are published.
-- **It plays the project's scenes too**: parts of the project with several objects in them, with the newest drafts or only with what's published. Its search finds them by name, ID or who's in them. `assetcraft-scenes` makes them. Dragging things there writes where they stand in the scene's file at once.
-- **Its Review button has all that's changed**, each beside what the project has of it now, to tick, to pick a version of, and to publish. In the editor, it's only for that object or scene. They can throw an asset's drafts away, or delete it, there too. So run `assetcraft list` before you go on from what you remember.
+- **It plays the project's scenes too**: parts of the project with several objects in them, with the newest drafts. Its search finds them by name, ID or who's in them. `assetcraft-scenes` makes them. Dragging things there writes where they stand in the scene's file at once.
+- **Nothing is published there.** The user looks, and tells you what to keep, what to throw away and what to try again, and you do it. They can throw an asset's drafts away, or delete it, there too. So run `assetcraft list` before you go on from what you remember.
 
 ## Looking at it yourself
 
@@ -103,7 +101,7 @@ The canvas has the project's assets in the user's browser: sprites, animations w
 5. If it started a doc for the object, write its description, as `assetcraft-organize` says.
 
 - **`--to` is for one asset that has to be somewhere else.** Its folder and its name are up to the project, but no version number in it, since a newer one takes its place. A `.png` can go in as `.webp`, without loss. Sounds keep their type. For an overlay on several animations, put `{move}` in it: `--to 'art/troll-{move}-hat.webp'`.
-- **`--ready` publishes several at once**, and it's a yes from the user for all of those, so name them first, or give them the link to the review on the canvas: `assetcraft link --review troll`. An object's has what its states use of other objects too, such as a spark that several share, and a scene's has all that's seen or heard in it. With both come the spots that something follows. It leaves what has several versions, and lists them: ask which one of each. It doesn't take the settings below.
+- **`--ready` publishes several at once**, and it's a yes from the user for all of those, so name them first, with the link to them on the canvas: `assetcraft link troll`. An object's has what its states use of other objects too, such as a spark that several share, and a scene's has all that's seen or heard in it. With both come the spots that something follows. It leaves what has several versions, and lists them: ask which one of each. It doesn't take the settings below.
 - **To have two versions in the project**, give each a name of its own with `--as`: `--as growl-low`. The others stay then, until you've published the last and thrown the rest away.
 - A version that another draft is made from stays until that one is done, and it says so.
 - Publishing changes none of the project's code. Wire it in if they asked for that, and load the project's copy, never a file in `.assetcraft/`.

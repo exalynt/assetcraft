@@ -1,5 +1,5 @@
 import type { Layout } from "./layout.ts";
-import type { Game, Mode, PieceTried, Played, Tried } from "./types.ts";
+import type { Game, PieceTried, Played, Tried } from "./types.ts";
 
 export type Said = { ok: boolean; said: string };
 export type Refused = { ok: false; said: string };
@@ -32,49 +32,6 @@ export const getBoards = () => inOrder(() => get<{ boards: Board[] }>("/api/boar
 export const saveBoard = (board: BoardSaved) => inOrder(() => post<{ ok: boolean; there: boolean }>("/api/board", board));
 export const closeBoard = (id: string) => inOrder(() => post("/api/close-board", { id }));
 export const orderBoards = (ids: string[]) => inOrder(() => post("/api/order-boards", { ids }));
-/* A version to publish. One without anything to look at has no `item`. */
-export type Version = { asset: string; item: string | null };
-/*
- * What came of publishing one: where the project's copies are, and those that were left as they are, `changed` since they were put there or `taken`
- * by another file. `said` is what else is wrong. It's `unsure` when assetcraft stopped answering before it said.
- */
-export type Done = { asset: string; ok: boolean; to: string[]; left: Record<string, "changed" | "taken">; said: string; unsure?: boolean };
-/* What it says while it publishes: that it begins with one, and then what came of that. */
-export type Step = { asset: string; doing: true } | Done;
-
-/* Each whole line, as soon as it's here. */
-async function* linesOf(r: Response): AsyncGenerator<string> {
-  const [reader, text] = [r.body!.getReader(), new TextDecoder()];
-  let rest = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return;
-    const lines = (rest + text.decode(value, { stream: true })).split("\n");
-    rest = lines.pop()!;
-    yield* lines;
-  }
-}
-
-/* Publishes these one by one, and calls `tell` with each step. What it never got to hear of is unsure. */
-export async function publish(picks: Version[], tell: (step: Step) => void): Promise<{ ok: true; done: Done[] } | Refused> {
-  const r = await ask("/api/publish", { picks });
-  if (!r.ok) return r.json() as Promise<Refused>;
-  const done: Done[] = [];
-  try {
-    for await (const line of linesOf(r)) {
-      const step = JSON.parse(line) as Step;
-      if (!("doing" in step)) done.push(step);
-      tell(step);
-    }
-  } catch {
-    // It stopped in the middle. What's missing is said below.
-  }
-  const heard = new Set(done.map((d) => d.asset));
-  const unsure = picks.filter((p) => !heard.has(p.asset)).map(({ asset }): Done => ({ asset, ok: false, to: [], left: {}, said: "", unsure: true }));
-  return { ok: true, done: [...done, ...unsure] };
-}
-/* Put the project's copy in the place of what's there, which is lost. */
-export const replace = (asset: string) => post<({ ok: true } & Omit<Done, "asset" | "ok">) | Refused>("/api/replace", { asset });
 /* Delete only this version, or all of an asset's drafts. */
 export const throwAway = (asset: string, item?: string) => post("/api/throw-away", { asset, item });
 /* What still uses an asset, and in words, what would go with it. */
@@ -96,8 +53,8 @@ export type Edit =
 export type Edited = Said & { undo?: number | null };
 export const edit = (what: Edit) => post<Edited>("/api/edit", what);
 export const undo = (n: number) => post("/api/undo", { undo: n });
-export const trying = (scene: string, mode: Mode, over: Record<string, Tried>) => post<Played | Said>("/api/scene", { scene, mode, over });
-export const tryingState = (state: string, mode: Mode, over: Record<string, PieceTried>) => post<Played | Said>("/api/state", { state, mode, over });
+export const trying = (scene: string, over: Record<string, Tried>) => post<Played | Said>("/api/scene", { scene, over });
+export const tryingState = (state: string, over: Record<string, PieceTried>) => post<Played | Said>("/api/state", { state, over });
 export const tune = (state: string, over: Record<string, PieceTried>) => post("/api/tune", { state, over });
 export const place = (scene: string, at: Record<string, [number, number]>) => post("/api/place", { scene, at });
 export const fileUrl = (item: { file: string; stamp: string }) => `/file/${item.file.split("/").map(encodeURIComponent).join("/")}?${item.stamp}`;

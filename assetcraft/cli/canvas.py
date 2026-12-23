@@ -14,8 +14,8 @@ the project's scenes, and its objects with their states and assets, to put besid
 branches out to what it's made of: a scene to its objects, an object to its states and assets, and a state to its pieces. The editor has an
 animation's frames, with a state's effects and sounds under them, to change when, where and how loud each comes on.
 Drafts and what's published can be shown apart, and the sidebar can list one collection, or group by them. New drafts are in the sidebar as
-they're made, and beside the other versions of what's on the canvas. Review, at the top right, has all that's changed beside what the project has of it
-now, to pick versions of and to publish. In the editor, it's only for that object or scene. Drafts can be thrown away too.
+they're made, and beside the other versions of what's on the canvas. Scenes and states play with the newest drafts. Drafts can be thrown away, and
+assets deleted, but nothing is published here: the user tells their agent which versions to keep.
 A scene can be played, and its objects dragged to where they should stand, which is written in its file at once.
 It's only for this computer, and it runs until Ctrl+C, or `assetcraft canvas --stop`. When it isn't running, `assetcraft link` starts it in the
 background, opened at the board it puts things on, and that one stops by itself an hour after nobody has it open. ASSETCRAFT_CANVAS=off has

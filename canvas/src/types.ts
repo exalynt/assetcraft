@@ -231,14 +231,13 @@ export type Played = {
   /* Only a state has these. */
   pieces?: Piece[];
 };
-export type Mode = "newest" | "published";
 /* What names a scene or a state anywhere, such as scene:pond or object:toad#hopping. Its `id` is only a part of that, and finds nothing. */
 export type Ref = `scene:${string}` | `object:${string}`;
 /*
  * `ref` is its name. `uses` is every object it shows anything of, also those that only come on in its script. Only a scene has its `doc`, and it's null when
- * something in it isn't right.
+ * something in it isn't right. `newest` is how it plays, with the newest drafts.
  */
-export type Scene = { ref: Ref; id: string; name: string; description: string; uses: string[]; doc?: SceneDoc | null } & Record<Mode, Played>;
+export type Scene = { ref: Ref; id: string; name: string; description: string; uses: string[]; doc?: SceneDoc | null; newest: Played };
 /* One of the ways that an object's assets are put together, played by itself just as a scene is. `short` is its name without its object's. */
 export type State = Scene & { object: string; short: string; pieces: ({ shows: string } & Record<string, unknown>)[] };
 /*
@@ -272,6 +271,6 @@ export type Art = { w: number; h: number; art: { w: number; h: number } };
 /* What an object looks like by itself: one of its states, one of its assets, or a few of those when none says what it looks like. */
 export type Lead = Stood | Entry | Entry[];
 /* An object as one thing, by its reference, such as object:toad. A set only keeps assets together that belong to nothing, such as the music. */
-export type Whole = { id: string; object: GameObject; set: boolean; lead: Record<Mode, Lead>; hasDrafts: boolean; published: boolean } & Art;
+export type Whole = { id: string; object: GameObject; set: boolean; lead: Lead; hasDrafts: boolean; published: boolean } & Art;
 /* Everything that can be put on the canvas. */
 export type Thing = Entry | Stood | Whole;

@@ -3,19 +3,20 @@ import * as api from "./api.ts";
 import { Ask, Lines, useAnswer } from "./Ask.tsx";
 import { waysToDelete, type Way } from "./deleting.ts";
 import { Making } from "./Making.tsx";
-import { list } from "./review.ts";
-import { Review } from "./Review.tsx";
 import { useCanvas } from "./store.ts";
 import type { Asset, Item } from "./types.ts";
 
-/* What's asked before anything is published or deleted. What deletes says exactly what goes. */
+/* What's asked before anything is deleted, and what's made here. What deletes says exactly what goes. */
 export function Settle() {
   const asking = useCanvas((s) => s.asking);
   if (!asking) return null;
-  if (asking.what === "review") return <Review key={asking.of} of={asking.of} />;
   if (asking.what === "delete") return <Delete key={asking.item?.id ?? asking.asset.id} {...asking} />;
   return <Making asking={asking} />;
 }
+
+/* Some names, as they're said: a, b and c. */
+const list = (names: string[]) =>
+  names.length > 4 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ").replace(/, ([^,]*)$/, " and $1");
 
 const gone = (names: string[]) => `${list(names)} will be deleted, and there's no way back to ${names.length > 1 ? "them" : "it"}.`;
 

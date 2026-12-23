@@ -16,12 +16,11 @@ export type Option = { ref: string; object: string; id: string; name: string; sa
 export function useOptions() {
   const game = useCanvas((s) => s.game!);
   const things = useCanvas((s) => s.things);
-  const mode = useCanvas((s) => s.layout.mode);
   const shown = useShown();
   const stateSays = (ref: string) => {
-    const { ms } = lastsOf(game, mode, ref);
+    const { ms } = lastsOf(game, ref);
     if (ms !== null) return exactly(ms);
-    return game.states.find((s) => s.ref === ref)?.[mode].pieces?.[0].starts?.length ? "goes on and on" : "still";
+    return game.states.find((s) => s.ref === ref)?.newest.pieces?.[0].starts?.length ? "goes on and on" : "still";
   };
   const assetSays = (asset: Asset) => {
     const entry = shown(asset);
@@ -41,7 +40,7 @@ export function useOptions() {
           ...{ says: assetSays(a), words: `${a.type} ${a.description}`, thing: shown(a) },
         })),
     ],
-    lasts: (ref: string) => lastsOf(game, mode, ref),
+    lasts: (ref: string) => lastsOf(game, ref),
   };
 }
 

@@ -6,9 +6,10 @@
   [scene](#scenes) with its interface and music.
 - **Line up the pieces of a state.** In the [editor](#the-editor), put a kick's sparks on the boot and its sound on the frame that hits.
   Your game [reads those positions and times](in-your-game.md#play-a-state) from a file.
-- **Decide what to publish.** The [review](#review-and-publish) shows each new version beside the one your game has now.
+- **Decide what to keep.** Each new version appears beside the one your game has now. Tell your agent which ones you like, and it
+  [publishes](publishing.md) those and throws the rest away.
 
-You don't draw here. To change the art itself, ask your agent.
+You don't draw or publish here. To change the art itself, or to keep a version, ask your agent.
 
 ![The canvas: the rooftop fight, everyone in it, Volt's states, and the animation, sound and effect that his kick is made of](images/canvas.webp)
 
@@ -40,10 +41,11 @@ The canvas starts empty. Add things to it from the sidebar.
   everywhere it appears, and the sidebar opens to it. *Fold all*, at the top of the sidebar, closes its list again.
 - **Minimize the details** with the button at their top right, to see more of the canvas. They stay that way, showing only the name of
   whatever you select, until you maximize them.
-- **Edit a scene or an object** with *Edit* or a double-click. Double-clicking a state or an asset opens its object at that point.
+- **Edit a scene or an object** with *Edit* or a double-click. Double-clicking a state or an asset opens its object at that point. While
+  the editor is open, clicking something in the sidebar opens it in the editor: an asset or a state in its object's.
 - **Hear a sound** with the play button on it. Sounds have one everywhere they're listed, also in the details and in the editor.
 - **Jump to any part of a sound** by selecting it, and clicking or dragging along its wave in the details. The buttons below that go back and
-  forward. The waves in the review work the same way.
+  forward.
 - **Delete** an asset, a state, a scene, or an object with all its assets. If you picked a draft, it asks whether to delete only that
   version, all the drafts, or the whole asset. If that deletes files, it lists them and asks first. Undo restores the docs, but not deleted files.
 
@@ -62,7 +64,7 @@ saved outside the project.
 
 ## Boards
 
-The canvas has boards, as a browser has tabs. Each board has its own things on it, its own Undo, its own *Newest* or *Published*, and its
+The canvas has boards, as a browser has tabs. Each board has its own things on it, its own Undo, and its
 own editor, which stays open on that board while you look at another. The board you're on is always in the address, so the address is a link
 to it.
 
@@ -89,7 +91,6 @@ something new, and `assetcraft look`, ends with the link to the board that has i
 | A file in `.assetcraft/drafts/` | Only that version |
 | `wrecker/heavy-attack`, `scene:fight` | A state or a scene, to play |
 | `wrecker` | An object, opened to show everything it has |
-| `--review wrecker` | The [review](#review-and-publish) of an object, a state or a scene. Without a name, the review of everything |
 
 Links only show things. They never publish or change anything. Each project keeps its address, so old links work again whenever its canvas
 is running.
@@ -99,16 +100,6 @@ open. When it stops, a page that's still open picks up again by itself once the 
 
 To never have it start by itself, as on a computer without a browser, set `ASSETCRAFT_CANVAS=off`. Then
 `assetcraft canvas --show wrecker/heavy` opens it at a board with that asset on it.
-
-## Review and publish
-
-*Review*, at the top right, counts the assets that have changed. It plays each new version beside the one your project has now. If there
-are several versions, pick one:
-
-![The review: the slam as it is now beside the new one, and three versions of its sound to pick from](images/review.webp)
-
-*Publish* publishes everything you ticked, then says what's left to do. If you open the review from the editor, it only covers that object
-or scene. [Publishing](publishing.md) explains what happens to the files.
 
 ## States
 
@@ -207,7 +198,7 @@ script:
 Open one with `assetcraft canvas --scene <id>`, or add it from the sidebar. Select it, and then:
 
 - **Play it** with the bar below it, or drag the bar to any moment. It keeps playing while you select other things. Scenes and states play
-  the newest versions. If there are drafts, *Published* beside the play button switches them all to what's published.
+  the newest versions.
 - **Click something in it** to see its states, animations, damage, effects and sounds. You can try another version, mirror it or add
   damage. These experiments aren't saved.
 - **Drag something in it** while it's stopped, to change where it starts. This is saved to the scene's file. To move the scene itself, drag

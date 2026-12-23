@@ -44,7 +44,7 @@ const bog = (doc: SceneDoc | null = DOC): Game => {
     tracks: [track({ part: [1, 0] })],
   };
   const now: Played = { wrong: [], notes: [], size: [320, 180], objects, still, script };
-  return game([TOAD, IMP, SPLASH], { scenes: [scene("pond", "Pond", ["toad"], { doc, newest: now, published: now })] });
+  return game([TOAD, IMP, SPLASH], { scenes: [scene("pond", "Pond", ["toad"], { doc, newest: now })] });
 };
 const [now, playing] = [useCanvas.getState, useScene.getState];
 let file = bog();

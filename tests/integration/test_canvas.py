@@ -1,9 +1,7 @@
 """`assetcraft canvas`, asked as its page asks it."""
-import http.client
 import json
 import os
 import subprocess
-import time
 import urllib.error
 import urllib.request
 
@@ -31,13 +29,6 @@ class Open:
         ask = urllib.request.Request(self.url + path, json.dumps(body).encode(), {"Content-Type": "application/json", **headers})
         with urllib.request.urlopen(ask, timeout=60) as r:
             return json.loads(r.read())
-
-    def publish(self, body):
-        """What came of each, once it's all over."""
-        ask = urllib.request.Request(self.url + "/api/publish", json.dumps(body).encode(), {"Content-Type": "application/json"})
-        with urllib.request.urlopen(ask, timeout=60) as r:
-            self.steps = [json.loads(line) for line in r]
-        return [s for s in self.steps if "doing" not in s]
 
     def assets(self):
         return {f"{a['object']}/{a['name']}": a for a in json.loads(self.get("/api/game"))["assets"]}
@@ -105,58 +96,6 @@ def test_another_site_gets_nothing(canvas):
     assert len(canvas.assets()["robot/robot"]["items"]) == 2
 
 
-def picks(canvas, **versions):
-    """What the review sends for these assets of the robot, each with which of its versions."""
-    assets = canvas.assets()
-    return {"picks": [{"asset": assets[f"robot/{name}"]["id"], "item": assets[f"robot/{name}"]["items"][n]["id"]} for name, n in versions.items()]}
-
-
-def test_what_is_picked_is_published_into_the_game(canvas, game):
-    assert canvas.assets()["robot/robot"]["to"] == "art/robot/robot"
-    done = canvas.publish(picks(canvas, robot=1, beep=0, slide=0))
-    assert all(d["ok"] for d in done) and [d["to"] for d in done] == [["art/robot/robot.png"], ["art/robot/beep.mp3"], ["art/robot/slide.webp"]]
-    assert (game.root / "art/robot/robot.png").is_file() and set(game.states().values()) == {"published"}
-    assert [i["draft"] for i in canvas.assets()["robot/robot"]["items"]] == [False]
-
-
-def test_a_copy_that_cannot_be_had_back_stays_until_it_is_replaced(canvas, game):
-    game.write("art/robot/robot.png", "mine")
-    robot, beep = canvas.publish(picks(canvas, robot=0, beep=0))
-    assert (robot["ok"], robot["to"], robot["left"]) == (True, [], {"art/robot/robot.png": "taken"}) and beep["to"] == ["art/robot/beep.mp3"]
-    assert game.read("art/robot/robot.png") == "mine" and game.states()["robot/robot"] == "published"
-    said = canvas.post("/api/replace", {"asset": robot["asset"]})
-    assert (said["ok"], said["to"], said["left"]) == (True, ["art/robot/robot.png"], {})
-    assert (game.root / "art/robot/robot.png").read_bytes() == (game.root / "robot.png").read_bytes()
-
-
-def test_what_cannot_be_published_does_not_stop_the_rest(canvas, game):
-    game.write(".assetcraft/published/robot/beep.mp3", "mine")
-    robot, beep = canvas.publish(picks(canvas, beep=0, robot=0))
-    assert robot["ok"] and not beep["ok"]
-    assert (game.states()["robot/robot"], game.states()["robot/beep"]) == ("published", "draft")
-
-
-def test_all_of_it_is_published_when_the_page_is_closed_before_that(canvas, game):
-    body = json.dumps(picks(canvas, robot=0, beep=0, slide=0)).encode()
-    page = http.client.HTTPConnection(canvas.url.split("//")[1], timeout=20)
-    page.request("POST", "/api/publish", body, {"Content-Type": "application/json"})
-    answer = page.getresponse()
-    assert "doing" in json.loads(answer.readline())
-    answer.close()
-    page.close()
-    until = time.monotonic() + 30
-    while set(game.states().values()) != {"published"} and time.monotonic() < until:
-        time.sleep(0.2)
-    assert set(game.states().values()) == {"published"}
-
-
-def test_nothing_is_published_when_one_of_them_is_gone(canvas, game):
-    ask = picks(canvas, beep=0, robot=0)
-    ask["picks"][0]["item"] = "robot/beep/sfx@--yes"
-    assert canvas.refuses(canvas.post, "/api/publish", ask) == 404 and "published" not in game.states().values()
-    assert canvas.refuses(canvas.post, "/api/publish", {"picks": []}) == 400
-
-
 def test_drafts_are_thrown_away(canvas, game):
     assert canvas.post("/api/throw-away", {"asset": canvas.assets()["robot/slide"]["id"]})["ok"]
     assert "robot/slide" not in game.states() and "robot/robot" in game.states()
@@ -188,7 +127,7 @@ def test_a_scene_is_played_with_what_is_tried_in_it_and_nothing_is_written(canva
     [duel] = json.loads(canvas.get("/api/game"))["scenes"]
     [track] = duel["newest"]["script"]["tracks"]
     assert (duel["id"], duel["uses"]) == ("duel", ["robot"]) and canvas.get(f"/file/{track['file']}")
-    tried = canvas.post("/api/scene", {"scene": "scene:duel", "mode": "newest", "over": {"robot": {"at": [50, 80]}}})
+    tried = canvas.post("/api/scene", {"scene": "scene:duel", "over": {"robot": {"at": [50, 80]}}})
     assert tried["script"]["tracks"][0]["points"] != track["points"] and path.read_text() == DUEL
 
 
@@ -207,7 +146,7 @@ states:
 """)
     [state] = json.loads(canvas.get("/api/game"))["states"]
     assert (state["ref"], state["uses"]) == ("object:robot#sliding-away", ["robot"])
-    assert [s["at"] for s in state["newest"]["script"]["sounds"]] == [100] and not state["published"]["script"]["sounds"]
+    assert [s["at"] for s in state["newest"]["script"]["sounds"]] == [100]
 
 
 def test_where_things_stand_in_a_scene_is_saved_from_it(canvas, game):
@@ -219,7 +158,7 @@ def test_where_things_stand_in_a_scene_is_saved_from_it(canvas, game):
 def test_a_state_is_played_with_what_is_tried_in_it_and_then_written(canvas, game):
     path = game.write(".assetcraft/objects/robot.md", SLIDING)
     ask = {"state": "object:robot#sliding", "over": {"beep": {"after": "slide.there - 20"}, "slide": {"cues": {"there": 3}}}}
-    tried = canvas.post("/api/state", {**ask, "mode": "newest"})
+    tried = canvas.post("/api/state", ask)
     assert [s["at"] for s in tried["script"]["sounds"]] == [259] and path.read_text() == SLIDING
     assert canvas.post("/api/tune", ask)["ok"]
     assert path.read_text() == SLIDING.replace("there: 1", "there: 3").replace("after: 100", "after: slide.there - 20")
@@ -322,8 +261,6 @@ def test_a_link_puts_anything_there_is_on_a_board_of_the_running_canvas(edited, 
     [board] = [b for id, b in boards_of(edited).items() if id != "main"]
     assert link == f"{edited.url}/#board:robot-options" and (board["name"], board["fresh"]) == ("Robot options", True)
     assert board["wants"] == ["robot", "robot/slide", "robot/sliding", "scene:street", "robot/robot@robot-s2", "robot/beep"]
-    written.run("link --review robot")
-    assert boards_of(edited)["review-of-robot"]["wants"] == ["review:robot"]
 
 
 def test_looking_at_something_or_making_it_ends_with_the_link_to_its_board(canvas, game):

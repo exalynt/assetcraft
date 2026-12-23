@@ -12,7 +12,7 @@ import { Look } from "./Look.tsx";
 import { soundsIn } from "./loud.ts";
 import { Moved } from "./Moved.tsx";
 import { Changed } from "./Name.tsx";
-import { FrameButtons, HearButton, Modes, PlayButton } from "./Player.tsx";
+import { FrameButtons, HearButton, PlayButton } from "./Player.tsx";
 import { changeFrom, clock } from "./player.ts";
 import { scrub, seek, stop, usePlayed, useScene } from "./scene.ts";
 import { OddPanel, PlacedPanel, ScenePanel, StepPanel, type Doing } from "./ScenePanel.tsx";
@@ -48,7 +48,7 @@ export function SceneEditor({ scene }: { scene: Scene }) {
         <Viewer id={scene.ref} name={scene.name} played={played} />
         {played.wrong.length > 0 && <p className="cannot">{played.wrong.join(". ")}</p>}
         {(played.script || doing) && <Split />}
-        {played.script && <Deck scene={scene} script={played.script} step={step} balances={!!doc && soundsIn(game, scene, played).length > 0} />}
+        {played.script && <Deck script={played.script} step={step} balances={!!doc && soundsIn(game, scene, played).length > 0} />}
         {doing && stepsOf(doing.doc).length > 0 && <Steps {...doing} open={step} />}
         {doing && step !== null ? (
           <StepLines key={step} {...doing} step={step} />
@@ -155,10 +155,9 @@ function Cast({ scene, played, can }: { scene: Scene; played: Played; can: boole
 // ---------------------------------------------------------------- playing it, and its steps
 
 /* `balances` is whether there are any sounds in it to have a balance of. */
-type DeckProps = { scene: Scene; script: Script; step: number | null; balances: boolean };
+type DeckProps = { script: Script; step: number | null; balances: boolean };
 
-function Deck({ scene, script, step, balances }: DeckProps) {
-  const stood = useCanvas((s) => s.things.find((e) => e.id === scene.ref));
+function Deck({ script, step, balances }: DeckProps) {
   const part = step === null ? undefined : script.parts?.[step];
   return (
     <div className="deck">
@@ -177,7 +176,6 @@ function Deck({ scene, script, step, balances }: DeckProps) {
       <Seek length={script.length} />
       {script.sounds.length > 0 && <HearButton />}
       {balances && <BalanceButton />}
-      {stood && <Modes thing={stood} />}
     </div>
   );
 }

@@ -2,7 +2,7 @@
  * What's changed of a scene or a state goes in its doc by itself, and Undo writes what was there before. This works out what goes in there, and what
  * was there, with no React in it. scene.ts does the writing.
  */
-import type { Mode, Scene, State, Tried } from "./types.ts";
+import type { Scene, State, Tried } from "./types.ts";
 
 /* What's tried of each object in a scene, or of each piece of a state, by its key. */
 export type Over = Record<string, Tried>;
@@ -51,20 +51,20 @@ function pieceOf(state: State, key: string): Partial<Record<string, unknown>> {
 }
 
 /* The number of the frame that a cue is on. */
-function numberOf(scene: Scene, mode: Mode, cue: string): number | undefined {
-  const lead = scene[mode].pieces?.[0];
+function numberOf(scene: Scene, cue: string): number | undefined {
+  const lead = scene.newest.pieces?.[0];
   return lead?.numbers?.[lead.starts?.findLastIndex((at) => at <= lead.cues![cue]) ?? -1];
 }
 
 /* What to put back to undo this: what was tried before it, or else what the doc has. Null is a setting that it hasn't. */
-export function backFrom(scene: Scene | State, mode: Mode, over: Over, key: string, what: Tried): Tried {
+export function backFrom(scene: Scene | State, over: Over, key: string, what: Tried): Tried {
   const before = over[key] ?? {};
   const inDoc = (field: keyof Tried): unknown =>
-    isState(scene.ref) ? pieceOf(scene as State, key)[field] : scene[mode].objects?.find((o) => o.key === key)?.[field as "at"];
+    isState(scene.ref) ? pieceOf(scene as State, key)[field] : scene.newest.objects?.find((o) => o.key === key)?.[field as "at"];
   const back: Record<string, unknown> = {};
   for (const field of Object.keys(what) as (keyof Tried)[]) {
     if (field === "cues") {
-      const cues = Object.keys(what.cues!).map((cue) => [cue, before.cues?.[cue] ?? numberOf(scene, mode, cue)] as const);
+      const cues = Object.keys(what.cues!).map((cue) => [cue, before.cues?.[cue] ?? numberOf(scene, cue)] as const);
       back.cues = Object.fromEntries(cues.filter(([, number]) => number !== undefined));
     } else if (field === "sways" && what.sways && before.sways !== null) {
       // Only some of its settings can be changed, and one that wasn't there is taken out again.

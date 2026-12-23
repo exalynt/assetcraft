@@ -526,7 +526,7 @@ Every command has `--help`. None of these needs a GPU.
 | `assetcraft left` | Lists [what's still to do](checking.md#assetcraft-left) for the project, or for an object, a state or a scene |
 | `assetcraft look toad/croak` | Makes [one enlarged picture](checking.md#assetcraft-look) of every version, for an agent to look at. Also takes a state, `scene:pond-fight`, `toad`, a collection or `project` |
 | `assetcraft canvas` | Opens [the canvas](canvas.md). Start at something with `--scene pond-fight`, `--state toad/croaking` or `--show toad/croak` |
-| `assetcraft link toad/croak --board "Toad sounds"` | Puts it on [a board](canvas.md#links-from-your-agent) of the canvas, starting the canvas if it isn't running, and prints the link to that board. Also takes a version's file, a state, `toad` or `scene:pond-fight`. Without `--board`, the board is named for what's on it. `--review` links to the review |
+| `assetcraft link toad/croak --board "Toad sounds"` | Puts it on [a board](canvas.md#links-from-your-agent) of the canvas, starting the canvas if it isn't running, and prints the link to that board. Also takes a version's file, a state, `toad` or `scene:pond-fight`. Without `--board`, the board is named for what's on it |
 | `assetcraft scene preview pond-fight` | Saves a scene or a state as a moving `.webp`, with a page of its moments |
 
 **Change the docs**

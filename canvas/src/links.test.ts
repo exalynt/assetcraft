@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({ getGame: vi.fn() }));
 vi.mock("./api.ts", () => api);
 vi.stubGlobal("window", Object.assign(globalThis, { innerWidth: 1000 }));
 vi.stubGlobal("matchMedia", () => ({ matches: true }));
-const { editObject } = await import("./editor.ts");
+const { close, editObject, goOrEdit } = await import("./editor.ts");
 const { follow, goalOf } = await import("./links.ts");
 const { set, useCanvas } = await import("./store.ts");
 const now = useCanvas.getState;
@@ -37,11 +37,6 @@ describe("what a link is to", () => {
     expect(goalOf(things, CROAKING.ref)).toEqual({ play: CROAKING.ref });
     expect(goalOf(things, "scene:pond")).toEqual({ play: "scene:pond" });
   });
-  it("is the review of any of those, but not of an asset", () => {
-    const to = ["review", "review:toad", "review:toad/croaking", "review:scene:pond"].map((one) => goalOf(things, one));
-    expect(to).toEqual([null, "object:toad", CROAKING.ref, "scene:pond"].map((review) => ({ review })));
-    expect(goalOf(things, "review:toad/croak")).toBeNull();
-  });
   it("is nothing when there's no such thing", () => {
     for (const to of ["imp/croak", "newt", "scene:bog", "toad/", "%"]) expect(goalOf(things, to)).toBeNull();
   });
@@ -65,13 +60,22 @@ describe("putting it on the board", () => {
     follow(["toad"]);
     expect(Object.keys(now().layout.opened)).toEqual(["object:toad"]);
   });
-  it("opens a review, and puts nothing on", () => {
-    follow(["review:toad"]);
-    expect([now().asking, now().layout.pos]).toEqual([{ what: "review", of: "object:toad" }, {}]);
-  });
   it("leaves the editor, which would be over it", () => {
     editObject("toad");
     follow(["scene:pond"]);
     expect([now().editing, now().selected]).toEqual([null, ["scene:pond"]]);
+  });
+});
+
+describe("a click in the sidebar", () => {
+  it("opens it in the editor while that's open, an asset in its object's, and else goes to it on the canvas", () => {
+    editObject("toad");
+    goOrEdit(["scene:pond"]);
+    expect(now().editing).toMatchObject({ scene: "scene:pond", object: null });
+    goOrEdit([PUBLISHED, DRAFT]);
+    expect(now().editing).toMatchObject({ object: "toad", shows: DRAFT });
+    close();
+    goOrEdit(["scene:pond"]);
+    expect([now().editing, Object.keys(now().layout.pos)]).toEqual([null, ["scene:pond"]]);
   });
 });

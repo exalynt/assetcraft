@@ -8,7 +8,6 @@ import { deleteIt } from "./edits.ts";
 import { Icon, Line } from "./kinds.tsx";
 import { isState } from "./layout.ts";
 import { ObjectEditor } from "./ObjectEditor.tsx";
-import { ReviewButton } from "./ReviewButton.tsx";
 import { UndoButton } from "./Player.tsx";
 import { pause, pick, play, useScene } from "./scene.ts";
 import { SceneEditor } from "./SceneEditor.tsx";
@@ -95,7 +94,6 @@ function Open({ scene: id, object, shows, from, step }: Editing) {
               )}
               <UndoButton />
               <span className="soft">{busy ? "Saving…" : "Saved"}</span>
-              <ReviewButton object={object} scene={object ? null : id} />
               <button type="button" className="tool square" aria-label="Back to the canvas" data-tip="Back to the canvas" onClick={close}>
                 <Line name="close" />
               </button>

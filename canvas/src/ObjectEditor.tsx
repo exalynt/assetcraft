@@ -7,14 +7,14 @@ import { moveState, removePiece } from "./edits.ts";
 import { Frame, useUsed } from "./Frame.tsx";
 import { Wave } from "./Frames.tsx";
 import { Icon, KINDS, Line } from "./kinds.tsx";
-import { compares, isScene, isState, kindOf } from "./layout.ts";
+import { isScene, isState, kindOf } from "./layout.ts";
 import { columnAt, columnsFor, fitted, frameAt, frameFrom, inRound, lanesOf, linesOf, momentAt, startOf, type Bar, type Columns } from "./lanes.ts";
 import { Look } from "./Look.tsx";
 import { soundsOf } from "./loud.ts";
 import { Moved } from "./Moved.tsx";
 import { Changed } from "./Name.tsx";
 import { CuePanel, nameOf, NewCue, PiecePanel, typeOf } from "./PiecePanel.tsx";
-import { FrameButtons, HearButton, Modes, PlayButton } from "./Player.tsx";
+import { FrameButtons, HearButton, PlayButton } from "./Player.tsx";
 import { clock, exactly } from "./player.ts";
 import { pick, scrub, seek, usePlayed, useScene } from "./scene.ts";
 import { loudOf, set, stepOf, useCanvas } from "./store.ts";
@@ -28,7 +28,6 @@ type Known = { object: GameObject; shows: string | null };
 
 export function ObjectEditor({ object, shows }: Known) {
   useCanvas((s) => s.things);
-  const mode = useCanvas((s) => s.layout.mode);
   const game = useCanvas((s) => s.game!);
   const { states, loose } = shownOf(object.id);
   const thing = useCanvas((s) => s.things.find((e) => e.id === shows));
@@ -64,13 +63,7 @@ export function ObjectEditor({ object, shows }: Known) {
                 pieces={played.pieces}
                 lines={lines}
               />
-            ) : (
-              compares(thing, mode) && (
-                <div className="deck">
-                  <Modes thing={thing} />
-                </div>
-              )
-            )}
+            ) : null}
           </>
         ) : (
           !other && <Empty object={object} />
@@ -229,7 +222,6 @@ function Pieces({ id, object, balances, thing, played, pieces, lines: { columns,
         <Now columns={columns} during={during} length={columns.frames && lead.loop ? columns.ends : script.length} />
         {script.sounds.length > 0 && <HearButton />}
         {balances && <BalanceButton />}
-        <Modes thing={thing} />
       </div>
       <Timeline
         label="Its frames, and what comes on in them"
