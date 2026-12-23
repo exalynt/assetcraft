@@ -110,6 +110,7 @@ describe("what the sidebar lists", () => {
       sets: objects.filter((o) => o.set).map((o) => o.object.id),
       assets: Object.fromEntries(sections.filter((s) => s.assets.length).map((s) => [s.name, s.assets.map((a) => a.name)])),
       open: objects.filter((o) => o.opens).map((o) => o.object.id),
+      some: objects.filter((o) => o.some).map((o) => o.object.id),
     };
   };
   it("is all there is, with the objects folded", () => {
@@ -119,17 +120,18 @@ describe("what the sidebar lists", () => {
       sets: ["menu"],
       assets: {},
       open: [],
+      some: [],
     });
   });
   it("keeps an object folded that's looked for itself, and opens one that something in it is found of", () => {
-    expect(find({ query: "toad" })).toMatchObject({ objects: { toad: ["croaking", "croak", "toad"] }, open: [] });
-    expect(find({ query: "toad croak" })).toMatchObject({ objects: { toad: ["croaking", "croak"] }, open: ["toad"] });
+    expect(find({ query: "toad" })).toMatchObject({ objects: { toad: ["croaking", "croak", "toad"] }, open: [], some: [] });
+    expect(find({ query: "toad croak" })).toMatchObject({ objects: { toad: ["croaking", "croak"] }, open: ["toad"], some: ["toad"] });
   });
   it("finds an asset by the name of one of its versions", () => {
     expect(find({ query: "b-s2" }).objects).toEqual({ menu: ["button"] });
   });
-  it("has only assets when it's narrowed down to a type", () => {
-    expect(find({ only: ["animation"] })).toMatchObject({ scenes: [], objects: { toad: ["croak"] }, open: ["toad"] });
+  it("has only assets when it's narrowed down to a type, which are then what's put on for the object", () => {
+    expect(find({ only: ["animation"] })).toMatchObject({ scenes: [], objects: { toad: ["croak"] }, open: ["toad"], some: ["toad"] });
   });
   it("has only the scenes, only the objects or only the assets when that's asked for", () => {
     expect(find({ level: "scene" })).toMatchObject({ scenes: ["pond"], objects: {}, assets: {} });

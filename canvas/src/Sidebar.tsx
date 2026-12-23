@@ -292,7 +292,7 @@ function Group({ id, name, icon, bases, children }: { id: string; name: string; 
 
 /* An object, which opens to its states and assets. */
 function ObjectRow({ section, found }: { section: Found; found: FoundObject }) {
-  const { object, set: isSet, states, assets, rest } = found;
+  const { object, set: isSet, states, assets, rest, some } = found;
   const [open, turn] = useFold(foldOf(section, found));
   const count = states.length + assets.length + rest.length;
   const game = useCanvas((s) => s.game!);
@@ -327,6 +327,7 @@ function ObjectRow({ section, found }: { section: Found; found: FoundObject }) {
         kind={isSet ? "set" : "object"}
         base={`object:${object.id}`}
         called={`${object.name}, ${isSet ? "assets that belong to no object" : "object"}${whole && changesOf(whole).hasDrafts ? ", changed" : ""}`}
+        listed={some && count > 0 ? parts.flatMap((part) => part.bases) : undefined}
         nothing="There's nothing of it on this computer yet"
         before={
           <button
@@ -382,11 +383,13 @@ type RowProps = {
   after?: ReactNode;
   /* Its versions are listed under it, so what's selected is seen there. */
   spread?: boolean;
+  /* What its plus puts on in place of it, when only some of what it has is listed. */
+  listed?: string[];
   children: ReactNode;
 };
 
 /* A click adds it to the canvas, or goes to it when it's there by itself. Pointed at, it's shown wherever it is, on the branches too. */
-function Row({ kind, base, called, about, nothing, before, after, spread, children }: RowProps) {
+function Row({ kind, base, called, about, nothing, before, after, spread, listed, children }: RowProps) {
   const { mine, on, seen } = useOn([base]);
   const isOn = on.length > 0;
   const selected = useCanvas((s) => !spread && s.selected.some((path) => mine.includes(idAt(path))));
@@ -417,7 +420,7 @@ function Row({ kind, base, called, about, nothing, before, after, spread, childr
         {children}
       </button>
       {after}
-      <AddOrRemove base={base} name={called} />
+      <AddOrRemove base={base} name={called} listed={listed} />
     </div>
   );
 }

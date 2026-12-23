@@ -111,9 +111,10 @@ export type Status = "" | "drafts" | "published" | "not published";
 export type Ask = { query: string; collection: string; level: Level; only: AssetType[]; status: Status; by: By };
 /*
  * `assets` are in one of its states and `rest` in nobody's, or all of them are in `assets` when it has no states. `opens` when only some of it is
- * what's looked for, so that it's seen without opening it by hand.
+ * what's looked for, so that it's seen without opening it by hand. `some` when only some of what it has is listed, which is then what its plus
+ * puts on, and not the object with all it has.
  */
-export type FoundObject = { object: GameObject; set: boolean; states: State[]; assets: Asset[]; rest: Asset[]; opens: boolean };
+export type FoundObject = { object: GameObject; set: boolean; states: State[]; assets: Asset[]; rest: Asset[]; opens: boolean; some: boolean };
 /* When only assets are listed, each object is a section with its own. */
 export type Found = Omit<Section, "objects"> & { objects: FoundObject[]; assets: Asset[] };
 
@@ -147,7 +148,8 @@ export function foundIn(game: Game, things: Thing[], names: Record<AssetType, st
     if (!states.length && !all.length && !(itself && !only.length && (!status || seen.has(`object:${object.id}`)))) return [];
     const used = (a: Asset) => !mine.length || inState.has(`object:${a.object}#${a.name}`);
     const [assets, rest] = [all.filter(used), all.filter((a) => !used(a))];
-    return [{ object, set: isSet(game, object), states, assets, rest, opens: only.length > 0 || !itself }];
+    const some = states.length < mine.length || all.length < game.assets.filter((a) => a.object === object.id).length;
+    return [{ object, set: isSet(game, object), states, assets, rest, opens: only.length > 0 || !itself, some }];
   };
   const parts = sections(part, by).map((s) => ({ ...s, scenes: s.scenes.filter((one) => looked.has(one)), objects: s.objects.flatMap(within), assets: [] }));
   const byObject = (): Found[] =>

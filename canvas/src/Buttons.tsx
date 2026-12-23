@@ -19,17 +19,18 @@ export function useOn(bases: string[]) {
 const ADD = "Add to the canvas";
 const REMOVE = "Remove from the canvas";
 
-/* For one thing: it adds it, or removes it when it's there. */
-export function AddOrRemove({ base, name }: { base: string; name: string }) {
-  const { mine, on } = useOn([base]);
+/* For one thing: it adds it, or removes it when it's there. With `listed`, it's for those of its, which are only some of what it has. */
+export function AddOrRemove({ base, name, listed }: { base: string; name: string; listed?: string[] }) {
+  const { mine, on } = useOn(listed ?? [base]);
   if (!mine.length) return null;
   const isOn = on.length > 0;
+  const what = listed ? `the ${listed.length} listed of ${name}` : name;
   return (
     <button
       type="button"
       className={`mark${isOn ? " off" : ""}`}
-      aria-label={isOn ? `Remove ${name} from the canvas` : `Add ${name} to the canvas`}
-      data-tip={isOn ? REMOVE : ADD}
+      aria-label={isOn ? `Remove ${what} from the canvas` : `Add ${what} to the canvas`}
+      data-tip={listed ? `${isOn ? "Remove" : "Add"} only the ${listed.length} listed under it` : isOn ? REMOVE : ADD}
       onClick={() => (isOn ? remove(on) : add(mine))}
     >
       <Line name={isOn ? "remove" : "add"} />
