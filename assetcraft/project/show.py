@@ -253,7 +253,7 @@ def copies_of(root, docs, assets):
 
 def built(item, copies):
     """What code needs to show one file of an asset: the project's copy, how its sheet is cut, and which of its frames each cue is."""
-    out = {"file": copies.get(item["file"], item["file"]), "draft": item["draft"], **({"on": item["on"]} if "on" in item else {})}
+    out = {"file": copies.get(item["file"], item["file"]), "draft": item["draft"], **{k: item[k] for k in ("label", "from", "on") if k in item}}
     if not (p := item.get("picture")) or not p["steps"]:
         return out
     frames = [list(s) for s in p["steps"]]
@@ -377,7 +377,7 @@ def show_asset(root, docs, x, files):
     if x.pivot:
         print(f"  turns around: {x.pivot[0]:g},{x.pivot[1]:g} in its own frame")
     for path in d.get("drafts", []):
-        print("  draft:", path)
+        print(f"  draft {d['labels'][path]}:" if path in d.get("labels", {}) else "  draft:", path)
     for said in since_of(x):
         print("  note:", said)
     if x.status == NOT_PUBLISHED:

@@ -1,4 +1,5 @@
 """Sizes, colors, names of files, addresses, and what a command line becomes."""
+import json
 import subprocess
 
 import numpy as np
@@ -6,6 +7,7 @@ import pytest
 import typer
 
 from assetcraft.cli import command
+from assetcraft.game.made import LABEL, labels, logged, made_from_version
 from assetcraft.pictures.ui import rgb_of
 from assetcraft.shared import palette
 from assetcraft.shared.comfyui import as_url
@@ -100,3 +102,37 @@ def test_an_option_with_set_values():
 def test_a_palette_of_many_colors_is_not_taken_for_a_file():
     """A line of them is longer than a file's name can be, which stopped it."""
     assert len(palette.read_palette(",".join(f"#{n:06x}" for n in range(60)))) == 60
+
+
+def test_each_version_keeps_its_label_when_another_goes(tmp_path):
+    lines = [{"file": "growl-s1.mp3", "what": "growl"}, {"file": "growl-choices.png", "what": "growl"}, {"file": "growl-s2.mp3", "what": "growl"},
+             {"file": "roar-s1.mp3", "what": "roar"}, {"file": "growl-s3.mp3", "what": "growl"}, {"for": "growl-s3.mp3", "label": "low growl"},
+             {"file": "growl-s1.mp3", "what": "growl"}]
+    (tmp_path / "prompts.jsonl").write_text("".join(json.dumps(e) + "\n" for e in lines))
+    assert labels(tmp_path) == {"growl-s1.mp3": "A", "growl-s2.mp3": "B", "roar-s1.mp3": "A", "growl-s3.mp3": "low growl"}
+
+
+@pytest.mark.parametrize("text, fits", [
+    pytest.param("big ears", True, id="a few words"),
+    pytest.param("v1.5", True, id="with a dot"),
+    pytest.param("12", False, id="only a number is a frame"),
+    pytest.param("low/high", False, id="a slash names a file"),
+    pytest.param("big@ears", False, id="an at names a version"),
+    pytest.param(" ears", False, id="a space at its start"),
+    pytest.param("", False, id="nothing"),
+    pytest.param("x" * 41, False, id="over 40 letters"),
+])
+def test_what_a_version_can_be_called(text, fits):
+    assert bool(LABEL.fullmatch(text)) is fits
+
+
+def test_a_version_is_made_from_another_only_when_that_is_its_file(tmp_path):
+    folder = tmp_path / ".assetcraft" / "drafts" / "volt"
+    folder.mkdir(parents=True)
+    lines = [{"file": "volt.png", "what": "volt"}, {"file": "volt-2.png", "what": "volt", "from": [".assetcraft/drafts/volt/volt.png"]},
+             {"file": "volt-3.png", "what": "volt", "from": ["volt.png"]}]  # one beside the project's docs, of the same name
+    (folder / "prompts.jsonl").write_text("".join(json.dumps(e) + "\n" for e in lines))
+    for e in lines:
+        (folder / e["file"]).write_bytes(b"")
+    log_of, names = logged(folder), labels(folder)
+    assert [made_from_version(folder, e["file"], log_of, names) for e in lines] == [None, "A", None]

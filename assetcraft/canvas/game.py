@@ -9,7 +9,7 @@ from PIL import Image
 
 from ..animation.sequence import sequence_pictures
 from ..game.export import pattern_of
-from ..game.made import logged
+from ..game.made import labels, logged, made_from_version
 from ..game.sources import home_of
 from ..project.assets import all_of, versions
 from ..scenes.script import objects_in, wrong_in
@@ -107,7 +107,8 @@ def place_for(root, docs, asset):
         .replace("{move}", move)
 
 
-def asset_of(root, docs, asset, log_of, moves, palette):
+def asset_of(root, docs, asset, log_of, moves, palette, names=None):
+    """`names` are what each version is called, by its file's name."""
     key = f"{asset.object}/{asset.id}/{asset.type}"
     items = []
 
@@ -134,7 +135,12 @@ def asset_of(root, docs, asset, log_of, moves, palette):
     for name, path, facts, on in drafts_of(root, asset, log_of, moves) if asset.drafts else ():
         pick = asset.name if asset.kind in BY_NAME else next(
             str(p.relative_to(root)) for p in asset.drafts if p.stem == name)
-        add(path.name, asset.id if asset.kind in ("animation", "sequence") else name, path, facts, on, draft=True, pick=pick)
+        file, called = Path(pick).name, {}
+        if asset.kind not in BY_NAME and (names or {}).get(file):  # there's only one draft of those at a time
+            called["label"] = names[file]
+            if source := made_from_version(drafts_in(root) / asset.object, file, log_of, names):
+                called["from"] = source
+        add(path.name, asset.id if asset.kind in ("animation", "sequence") else name, path, facts, on, draft=True, pick=pick, **called)
     cues = (asset.entry or {}).get("cues")
     return {"id": key, "object": asset.object, "name": asset.id, "type": asset.type, "kind": asset.kind, "status": asset.status, "listed": bool(asset.entry),
             "hasDrafts": bool(asset.drafts), "cues": sorted(map(str, cues)) if isinstance(cues, dict) else [],
@@ -184,8 +190,9 @@ def assets_in(root, objects, docs, only=None):
     out = []
     for o in objects:
         if only is None or o.id in only:
-            log_of, moves, palette = logged(drafts_in(root) / o.id), moves_facts(root, o.id), palette_of(root, docs.over(o.doc))
-            out += [asset_of(root, docs, x, log_of, moves, palette) for x in o.assets]
+            folder = drafts_in(root) / o.id
+            log_of, moves, palette, names = logged(folder), moves_facts(root, o.id), palette_of(root, docs.over(o.doc)), labels(folder)
+            out += [asset_of(root, docs, x, log_of, moves, palette, names) for x in o.assets]
     return out
 
 

@@ -32,6 +32,7 @@ OWN = {
     "look": "one enlarged picture of an asset, a state, a scene or an object, for an agent to look at",
     "canvas": "see all of the project's assets beside each other, in the browser",
     "link": "a link to something on the running canvas, for an agent to give the user",
+    "label": "call a version of an asset by what makes it different",
     "publish": "settle on a version of an asset, and clear the others away",
     "export": "copy what's published to where the project loads it",
     "clean": "throw drafts away, and clear what ComfyUI keeps",

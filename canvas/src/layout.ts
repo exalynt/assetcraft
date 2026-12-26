@@ -169,7 +169,9 @@ export const isEntry = (e: Thing): e is Entry => "item" in e;
 export const isWhole = (e: Thing): e is Whole => "lead" in e;
 /* On its object's branch, a state goes by its name without that object's. */
 export const shortOf = (e: Thing) => (isScene(e) && isState(e.scene) ? e.scene.short : nameOf(e));
-export const nameOf = (e: Thing) => (isScene(e) ? e.scene.name : isWhole(e) ? e.object.name : e.item.name);
+export const nameOf = (e: Thing) => (isScene(e) ? e.scene.name : isWhole(e) ? e.object.name : e.item.label ? `${e.asset.name} · ${e.item.label}` : e.item.name);
+/* One version of an asset, beside its others: a draft by what it's called, or the one that's published. */
+export const versionName = (e: Entry) => (e.item.draft ? (e.item.label ?? e.item.name) : "published");
 /* What a thing is a version of. Only an asset has versions, so the others are only themselves. */
 export const baseOf = (e: Thing) => (isEntry(e) ? e.asset.id : e.id);
 

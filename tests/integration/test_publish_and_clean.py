@@ -1,4 +1,6 @@
 """One version goes in the game, and drafts are thrown away. What's made with effects is in e2e/."""
+import json
+
 import pytest
 from games import ROBOT, slides
 
@@ -16,6 +18,14 @@ def test_publishing_one_deletes_the_others(growls):
     growls.run("publish .assetcraft/drafts/troll/growl-s2.mp3 --to art/growl.mp3")
     assert growls.read("art/growl.mp3") == growls.read(".assetcraft/published/troll/growl.mp3") == "growl 2"
     assert not growls.drafts() and growls.states() == {"troll/growl": "published"}
+
+
+def test_a_version_is_picked_by_what_it_is_called(growls):
+    [growl] = json.loads(growls.run("show troll/growl --json"))
+    assert list(growl["labels"].values()) == ["A", "B"]
+    assert growls.run('label troll/growl@B "low growl"').strip() == "troll/growl@low growl"
+    growls.run('publish "troll/growl@low growl" --to art/growl.mp3')
+    assert growls.read("art/growl.mp3") == "growl 2" and not growls.drafts()
 
 
 def test_an_object_without_a_doc_gets_one(growls):

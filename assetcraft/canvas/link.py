@@ -20,10 +20,11 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
+from ..game.made import by_label, labels
 from ..project.assets import all_of
 from ..scenes.scene import the_scene
 from ..scenes.states import all_states
-from ..shared.files import HOME, drafts_in, game_here, name_here, repo
+from ..shared.files import HOME, NAME, drafts_in, game_here, name_here, repo
 from . import boards
 
 PORTS = range(4747, 4767)  # the first that's free, unless the user gives another
@@ -147,6 +148,8 @@ def put_on(root, name, wants):
 def spot_of(root, what):
     """What's after the # in a link to this, by any name that `look` takes. "" is the canvas as it is."""
     docs, objects = all_of(root)
+    if "@" in what and NAME.fullmatch(what.partition("@")[0]):  # a version by its label
+        return spot_of_file(root, objects, by_label(root, *what.partition("@")[::2]).path.resolve())
     if (path := Path(what)).suffix and path.is_file() and path.resolve().is_relative_to(root):
         return spot_of_file(root, objects, path.resolve())
     return spot_named(docs, objects, what)
@@ -243,5 +246,15 @@ def tell_made(before):
         objects = all_of(root)[1]
     except SystemExit:  # what can't be read is the command's own to say
         return
+    for name in called(objects, new):
+        print("a new version:", name)
     if spots := list(dict.fromkeys(filter(None, (asset_of(objects, p) for p in new)))):
         told(root, spots)
+
+
+def called(objects, new):
+    """Each of these that's one of several versions to choose from, by the name that the commands take it by."""
+    for x in (x for o in objects for x in o.assets if x.kind not in ("animation", "overlay", "sequence")):
+        for p in (p for p in new if p in x.drafts):
+            if label := labels(p.parent).get(p.name):
+                yield shlex.quote(f"{x.name}@{label}")

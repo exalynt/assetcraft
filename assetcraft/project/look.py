@@ -11,10 +11,11 @@ from PIL import Image, ImageChops, ImageDraw
 from ..animation.export import GREY
 from ..canvas.game import assets_in
 from ..canvas.shown import REST
+from ..game.made import by_label
 from ..scenes.preview import Painter, moments_of
 from ..scenes.scene import the_scene, worked_out
 from ..scenes.states import all_states
-from ..shared.files import HOME, repo
+from ..shared.files import HOME, NAME, repo
 from ..shared.sizes import SCENES, SIZES
 from ..sound.heard import heard_in, said
 from ..sound.samples import read
@@ -99,6 +100,13 @@ def which(item):
     return "draft" if item["draft"] else "published"
 
 
+def called(item, asset):
+    """What a version is said to be over its picture: a draft by its label, which commands take as <object>/<asset>@<label>."""
+    if "label" in item:
+        return f"draft {item['label']}" + (f", from {item['from']}" if "from" in item else "")
+    return which(item) + ("" if asset and item["name"] == asset["name"] else " " + item["name"])
+
+
 def groups_of(root, asset, all, a):
     """The versions of one asset, each with its title and its pictures, and what isn't in the picture."""
     items = [i for i in asset["items"] if "picture" in i and not (a.published and i["draft"])]
@@ -110,7 +118,7 @@ def groups_of(root, asset, all, a):
     for i in items:
         cells = cells_of(root, i, max(6, min(FRAMES, 96 // len(items))), a.frame)
         if cells:
-            out.append((f"{which(i)}{'' if i['name'] == asset['name'] else ' ' + i['name']}: {told(i)}", cells))
+            out.append((f"{called(i, asset)}: {told(i)}", cells))
     return out, []
 
 
@@ -326,7 +334,7 @@ def waves(root, items):
     every = next((ms for ms in (50, 100, 200, 500, 1000, 5000, 10000, 30000) if longest * 1000 / ms <= 16), 60000)
     for n, (item, sound, rate, found) in enumerate(sounds):
         y, tall = GAP + n * (high + 3 * LINE), abs(sound).max(1)
-        draw.text((GAP, y), f"{which(item)} {item['name']}: {len(sound) / rate:.2f} s, {said(found)}", fill=INK)
+        draw.text((GAP, y), f"{called(item, None)}: {len(sound) / rate:.2f} s, {said(found)}", fill=INK)
         y += LINE + 4
         draw.rectangle((GAP, y, GAP + wide, y + high), fill=(238, 240, 244))
         for x in range(wide):
@@ -350,6 +358,8 @@ def look(a):
     root = repo()
     docs, objects = all_of(root)
     a.file = None
+    if "@" in a.what and NAME.fullmatch(a.what.partition("@")[0]):  # a version by its label
+        a.what = str(by_label(root, *a.what.partition("@")[::2]).path)
     if (path := Path(a.what)).suffix and path.is_file() and path.resolve().is_relative_to(root):
         a.file = path.resolve().relative_to(root).as_posix()
         object, name = asset_with(root, docs, objects, a.file)
@@ -387,7 +397,7 @@ def look(a):
         path = file_for(a, root, f"{object}-{name}" + ("-sound" if groups else ""))
         waves(root, sounds).save(path)
         for i in sounds:
-            print(f"{which(i)} {i['name']}:", said(heard_in(root / i["file"])))
+            print(f"{called(i, None)}:", said(heard_in(root / i["file"])))
         print("look at:", path)
     if not groups and not sounds:
         sys.exit(f"{object}/{name} has no frame {a.frame}." if a.frame is not None else f"There's nothing of {object}/{name} here to look at.")

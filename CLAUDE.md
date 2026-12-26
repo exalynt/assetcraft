@@ -47,7 +47,8 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   - `heard.py` says when a sound is first heard and when it's loudest, for `level` and `look`.
 - `game/` settles on a draft in `publish.py`. The finished file goes in `.assetcraft/published/<object>/`, and what it's made from in
   `.assetcraft/sources/<object>/<kind>/<asset>/`, which `sources.py` reads and writes. `made.py` tells what a draft is by
-  `prompts.jsonl`, so whatever makes a file there logs it, with `log` or `log_made`. A new kind of asset, or a new
+  `prompts.jsonl`, so whatever makes a file there logs it, with `log` or `log_made`. It says what each version is called too, by `labels`: a letter
+  by when its file was first logged, or what `assetcraft label` called it since, in a line of its own. `find` takes one as `<object>/<asset>@<label>`. A new kind of asset, or a new
   setting that something is made from, has to survive being published, worked on from nothing but what git has, and published
   again without the finished file changing.
   - `drawn.py` runs a project's own code that draws, `<object>/<name>.py` among the drafts, and a rig, for `assetcraft draw`. It keeps a copy of the code as it was when it ran,
@@ -79,7 +80,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   would an asset. By itself, one is played as a scene is, by `alone`. A state knows no kinds of objects, has no status and no file of its own, and the manifest says how it goes, from the same function as `show --json`.
   `pictures.py` makes what a scene needs and the game has no file of. `place.py` writes where things start in a scene's doc, and `tune.py` where
   and when a state's pieces come on, and nothing else does. Both do it with `with_field` in `shared/docs.py`, which leaves the rest of the file as it was. It's for showing what there is: no conditions, hits, input or physics, and nothing that knows what a scene is for.
-- `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `clean`, `delete`, `new`, `change`, `rename`, `scene place` and `scene tune` as commands of
+- `canvas/` is `assetcraft canvas`. `server.py` serves it to this computer's browser only, and runs `clean`, `delete`, `new`, `change`, `rename`, `label`, `scene place` and `scene tune` as commands of
   their own. `boards.py` keeps its boards, on this computer: the page saves each one through the server, and a command only says what's to go on one, by name, which the page puts on
   once the board is open, since only it knows where there's room. `link.py` makes the links, which are to a board, for `assetcraft link`, the last line of `look` and of what makes a version,
   starts it in the background, and keeps each project's port, so that they go on working. What goes on a board is read by `links.ts`, so change those together. A link only shows something. `game.py` puts together what the page gets, and `shown.py` how each file is shown, at its true size. It writes nothing in
@@ -100,6 +101,8 @@ Nothing is published on the canvas, which only shows what there is: the user tel
 The sidebar runs the whole height of the page, with the wordmark at its top and the project at its foot, and a board's tabs and editor are beside it.
 The canvas has only what was put there, so nothing new goes on by itself but another version of an asset that's on. A click in the sidebar adds a thing or goes to it, and never takes it off. While the editor is open, it opens it there instead, by `goOrEdit` in `editor.ts`.
 An asset with several versions has them under it in the sidebar, by `versionsIn` in `tree.ts`. The asset's own row stands for all of them, and a version's only for itself.
+A version is called by its label wherever it's shown, by `nameOf` and `versionName` in `layout.ts`, and the details say whether it's a draft or what the project has. *Rename* over it
+writes the label through `/api/edit`, and Undo takes that back as it does a doc, with the drafts' log.
 The sidebar only knows what's there by itself: what's on a branch of something else is added all the same. What's selected is highlighted wherever else it is, by `twinsOf`, on every branch that's open.
 The sidebar opens and scrolls to it too, by `wayTo` in `tree.ts`, and leaves that open. It never changes what the list is narrowed down to for that.
 Only a scene and an object have an editor of their own, by `hasEditor`, so only those have the Edit button.
@@ -180,8 +183,9 @@ The README only introduces assetcraft, so what something does in detail goes in 
 - What's kept in `.assetcraft/` is committed in the games, for good, all but the drafts. Keep it small, and
   never write a path or anything else of this computer in it.
 - Drafts stay on the computer they're made on, and what's published is for git. The files say which an asset is, so no doc ever does, and
-  with nothing of it here it's only `not published`: never say that it's still to be made, or being made elsewhere. Nothing
-  else is tracked: no versions, no history, no reasons. Git has those.
+  with nothing of it here it's only `not published`: never say that it's still to be made, or being made elsewhere. A version is
+  one draft of an asset, while it's chosen from, and its label is in the drafts' log, which goes when the drafts do. Nothing else is
+  tracked: no history of what was published, no reasons. Git has those.
 - `clean` deletes nothing without `--yes`. `publish` is a yes for the other versions of that asset, and only those, so `--ready` leaves an asset with several to the user.
   `export` writes over nothing that the user changed, but for one asset with `--replace`, and deletes its old copies only with `--yes`. All of them only delete what assetcraft made.
   Saved voices always stay, but for `voice-profile delete`, and the project's copy stays even then while something speaks in it.

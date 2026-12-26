@@ -3,7 +3,7 @@ import logo from "../../docs/logo/assetcraft-logo.svg";
 import { AddAndRemoveAll, AddOrRemove, useOn } from "./Buttons.tsx";
 import { Thumb } from "./Frames.tsx";
 import { aboutOf, Icon, KindIcon, KINDS, Line, NAMES, NOTHING } from "./kinds.tsx";
-import { baseOf, changesOf, idAt, isScene, isState, isWhole, thingAt, type Kind } from "./layout.ts";
+import { baseOf, changesOf, idAt, isScene, isState, isWhole, thingAt, versionName, type Kind } from "./layout.ts";
 import { Changed } from "./Name.tsx";
 import { SceneThumb } from "./SceneThumb.tsx";
 import { Blanks } from "./Sign.tsx";
@@ -517,13 +517,17 @@ function AssetRow({ asset }: { asset: Asset }) {
 function VersionRow({ entry }: { entry: Entry }) {
   const { asset, item } = entry;
   return (
-    <Row kind={asset.type} base={entry.id} called={`${item.name}, ${item.draft ? "a draft" : "published"}, of ${asset.name}`}>
+    <Row
+      kind={asset.type}
+      base={entry.id}
+      called={`${versionName(entry)}${item.from ? `, from ${item.from}` : ""}, ${item.draft ? "a draft" : "what's published"}, of ${asset.name}`}
+    >
       <span className="thumb">
         <Thumb entry={entry} />
       </span>
-      <span className="name">{item.name}</span>
+      <span className="name">{versionName(entry)}</span>
+      {item.from && <span className="todo">from {item.from}</span>}
       <Changed of={entry} />
-      {!item.draft && <span className="todo">published</span>}
     </Row>
   );
 }

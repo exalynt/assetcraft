@@ -1,9 +1,10 @@
 """Every asset of a game, from the docs and from the files: what each is, whose it is, and whether it's a draft or published."""
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from ..animation.takes import takes
 from ..game.export import exports_of
-from ..game.made import Item, logged, to_look_at, type_of
+from ..game.made import Item, labels, logged, to_look_at, type_of
 from ..game.sources import drafts_of, home_of, originals, records
 from ..scenes.script import KINDS, spot
 from ..shared.docs import SOUNDS, TYPES_OF, Doc, read, related
@@ -75,8 +76,9 @@ def versions(root, asset):
     """The drafts to choose from, without the pages they're shown on and the code they're made with."""
     if asset.kind in ("animation", "overlay", "sequence"):
         return [p for p in asset.drafts if not p.stem.endswith("-sheet")]
-    log_of = logged(drafts_in(root) / asset.object)
-    return [p for p in asset.drafts if not to_look_at(p, log_of) and p.suffix != ".js"]
+    log_of, made = logged(drafts_in(root) / asset.object), list(labels(drafts_in(root) / asset.object))  # in the order they were made
+    found = [p for p in asset.drafts if not to_look_at(p, log_of) and p.suffix != ".js"]
+    return sorted(found, key=lambda p: made.index(p.name) if p.name in made else len(made))
 
 
 def all_of(root):
@@ -123,6 +125,9 @@ def details(root, docs, asset):
     out |= {k: v for k, v in (asset.entry or {}).items() if k in ("description", "with", "volume", "light", "pivot")}
     if asset.drafts:
         out["drafts"] = [str(p.relative_to(root)) for p in versions(root, asset)]
+        if asset.kind not in ("animation", "overlay", "sequence"):  # there's only one draft of those at a time
+            names = labels(drafts_in(root) / asset.object)
+            out["labels"] = {d: names[Path(d).name] for d in out["drafts"] if Path(d).name in names}
     if asset.kind == "animation" and asset.drafts:
         out["takes"] = takes(asset.name)
     if asset.published:

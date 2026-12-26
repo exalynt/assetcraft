@@ -35,12 +35,12 @@ function Delete({ asset, item }: DeleteProps) {
   }[way];
   const drafts = asset.items.filter((i) => i.draft).map((i) => i.name);
   const names: Record<Way, string> = {
-    version: `Only ${item?.name}`,
+    version: `Only ${item?.label ?? item?.name}`,
     drafts: drafts.length > 1 ? `All ${drafts.length} drafts of ${asset.name}` : `Only the draft of ${asset.name}`,
     all: `All of ${asset.name}, for good`,
   };
   return (
-    <Ask title={`Delete ${item?.draft ? item.name : asset.name}?`} yes="Delete" busy="Deleting…" harm go={go}>
+    <Ask title={`Delete ${item?.draft ? `${asset.name} · ${item.label ?? item.name}` : asset.name}?`} yes="Delete" busy="Deleting…" harm go={go}>
       {ways.length > 1 && (
         <div role="radiogroup" aria-label="What to delete" className="choices">
           {ways.map((one) => (

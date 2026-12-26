@@ -13,6 +13,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from ..game.made import LOG
 from ..project.delete import plan, plan_whole, seen_in, told, told_whole
 from ..scenes.pictures import FILE, place_of
 from ..scenes.scene import the_scene, the_state
@@ -228,6 +229,8 @@ def handler(canvas, hosts):
                 if not all_volumes(sounds := body.get("volumes")):
                     return self.refuse(400, "It needs how loud each sound is.")
                 return self.answer(canvas.undo.of(lambda: canvas.run("balance", "--", *(f"{name}={volume:g}" for name, volume in sounds.items()))))
+            if body.get("do") == "label":
+                return self.label(body)
             what, says, at = body.get("what"), body.get("says"), body.get("at")
             if not isinstance(what, str) or not REF.fullmatch(what):
                 return self.refuse(400, "It needs what's changed.")
@@ -240,6 +243,18 @@ def handler(canvas, hosts):
             else:
                 return self.refuse(400, "It needs what's changed in it.")
             self.answer(canvas.undo.of(lambda: canvas.run(*args)))
+
+        def label(self, body):
+            """Calls one version of an asset something else. It's only in the drafts' log, beside it."""
+            game, _ = canvas.now()
+            asset = next((a for a in game["assets"] if a["id"] == body.get("asset")), None)
+            item = next((i for i in asset["items"] if i["id"] == body.get("item") and "label" in i), None) if asset else None
+            if not item:
+                return self.refuse(404, "That version isn't there anymore.")
+            if not isinstance(to := body.get("to"), str):
+                return self.refuse(400, "It needs what it's called.")
+            log = canvas.root / Path(item["pick"]).parent / LOG
+            self.answer(canvas.undo.of(lambda: canvas.run("label", "--", item["pick"], to), also=[log]))
 
         def delete(self, what):
             """Says what would go with an object, a state or a scene and what uses it, or deletes an object with all of its assets."""

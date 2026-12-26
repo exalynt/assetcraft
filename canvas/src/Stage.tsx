@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Background, NodeToolbar, Position, ReactFlow, useViewportStore, type NodeChangeset, type OnNodeDrag } from "@xyflow/react";
 import { Details } from "./Details.tsx";
 import { Line } from "./kinds.tsx";
 import { edit } from "./editor.ts";
-import { deleteIt } from "./edits.ts";
+import { deleteIt, renameVersion } from "./edits.ts";
 import {
   HEAD,
   headsHere,
@@ -26,6 +26,7 @@ import { nodeTypes, type CardNode, type HeadingNode, type LinesNode, type ThingN
 import { Player } from "./Player.tsx";
 import { undo, useChosen } from "./scene.ts";
 import type { SceneNode } from "./SceneThing.tsx";
+import type { Entry } from "./types.ts";
 import { add, dragEnds, dragStarts, goToScene, moved, remove, set, skip, useCanvas, zoomBy, ZOOMS } from "./store.ts";
 import { wheelSteps } from "./zoom.ts";
 import { Tools } from "./Tools.tsx";
@@ -55,7 +56,7 @@ function nodeOf(one: Laid, picked: boolean, lit: boolean, twin: boolean, pulled:
   if (isWhole(thing)) return { ...base, type: "whole", data: { whole: thing, count, open, over, twin }, ariaLabel: `${thing.object.name}, an object` };
   // A name over a backdrop or a scene would be over the art too, so it's only there when it's pointed at.
   const named = !over;
-  const ariaLabel = `${thing.item.name}, ${thing.asset.type} of ${thing.object.name}${thing.item.draft ? ", a draft" : ""}`;
+  const ariaLabel = `${nameOf(thing)}, ${thing.asset.type} of ${thing.object.name}${thing.item.draft ? ", a draft" : ", published"}`;
   return { ...base, type: "thing", data: { entry: thing, named, twin }, ariaLabel };
 }
 
@@ -250,41 +251,104 @@ function Bar() {
   const things = useCanvas((s) => s.things);
   const dragging = useCanvas((s) => s.dragging);
   const scene = useChosen();
+  const [renaming, setRenaming] = useState<string | null>(null);
   const mine = selected.filter((path) => !isInside(path));
   const one = selected.length === 1 ? thingAt(things, selected[0]) : undefined;
+  const version = one && isEntry(one) && one.item.label ? one : undefined;
   return (
     <NodeToolbar nodeId={mine} isVisible={mine.length > 0 && !dragging} position={Position.Top} offset={12} className="bar" aria-label="Selected" role="group">
-      {one && hasEditor(one) && (
-        <button type="button" className="do yes" data-tip="Open it in the editor (double-click it)" onClick={() => edit(selected[0])}>
-          <Line name="drafts" size={17} />
-          Edit
-        </button>
-      )}
-      {scene && (
-        <button type="button" className="do" data-tip="Have it fill the view" onClick={() => goToScene(scene)}>
-          <Line name="search" size={16} />
-          Zoom to it
-        </button>
-      )}
-      <button type="button" className="do" data-tip="Remove from the canvas (Delete key)" onClick={() => remove(mine)}>
-        <Line name="remove" size={20} />
-        Remove
-      </button>
-      {/* Apart from Remove, and with no word, so that it's never clicked for it. */}
-      {one && (
+      {version && renaming === version.id ? (
+        <Relabel version={version} done={() => setRenaming(null)} />
+      ) : (
         <>
-          <span className="rule" />
-          <button
-            type="button"
-            className="do harms"
-            aria-label={`Delete ${isEntry(one) ? one.item.name : nameOf(one)}`}
-            data-tip={`Delete ${isEntry(one) ? one.item.name : nameOf(one)} from the project…`}
-            onClick={() => deleteIt(one)}
-          >
-            <Line name="trash" size={17} />
+          {one && hasEditor(one) && (
+            <button type="button" className="do yes" data-tip="Open it in the editor (double-click it)" onClick={() => edit(selected[0])}>
+              <Line name="drafts" size={17} />
+              Edit
+            </button>
+          )}
+          {scene && (
+            <button type="button" className="do" data-tip="Have it fill the view" onClick={() => goToScene(scene)}>
+              <Line name="search" size={16} />
+              Zoom to it
+            </button>
+          )}
+          {version && (
+            <button
+              type="button"
+              className="do"
+              data-tip="Call this version by what makes it different, which your agent calls it too"
+              onClick={() => setRenaming(version.id)}
+            >
+              <Line name="drafts" size={17} />
+              Rename
+            </button>
+          )}
+          <button type="button" className="do" data-tip="Remove from the canvas (Delete key)" onClick={() => remove(mine)}>
+            <Line name="remove" size={20} />
+            Remove
           </button>
+          {/* Apart from Remove, and with no word, so that it's never clicked for it. */}
+          {one && (
+            <>
+              <span className="rule" />
+              <button
+                type="button"
+                className="do harms"
+                aria-label={`Delete ${nameOf(one)}`}
+                data-tip={`Delete ${nameOf(one)} from the project…`}
+                onClick={() => deleteIt(one)}
+              >
+                <Line name="trash" size={17} />
+              </button>
+            </>
+          )}
         </>
       )}
     </NodeToolbar>
+  );
+}
+
+/* What a version is called, typed over. Another of the same asset is never called the same, and what assetcraft refuses stays to be changed. */
+function Relabel({ version, done }: { version: Entry; done: () => void }) {
+  const [wrong, setWrong] = useState("");
+  const busy = useRef(false);
+  const others = version.asset.items.filter((i) => i.id !== version.item.id && i.label).map((i) => i.label!.toLowerCase());
+  const end = async (to: string | null) => {
+    const label = to?.trim().replace(/\s+/g, " ") ?? "";
+    if (busy.current) return;
+    if (to === null || !label || label === version.item.label) return done();
+    if (others.includes(label.toLowerCase())) return setWrong(`Another version is called ${label} already.`);
+    busy.current = true;
+    const said = await renameVersion(version, label);
+    busy.current = false;
+    if (said.ok) done();
+    else setWrong(said.said);
+  };
+  return (
+    <span className="relabel">
+      <input
+        className="rename nodrag nopan"
+        aria-label={`What ${nameOf(version)} is called`}
+        aria-invalid={!!wrong}
+        defaultValue={version.item.label}
+        maxLength={40}
+        autoFocus
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={() => setWrong("")}
+        onBlur={(e) => void end(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") void end(e.currentTarget.value);
+          else if (e.key === "Escape") void end(null);
+          else return;
+          e.preventDefault();
+        }}
+      />
+      {wrong && (
+        <span className="wrong" role="alert">
+          {wrong}
+        </span>
+      )}
+    </span>
   );
 }

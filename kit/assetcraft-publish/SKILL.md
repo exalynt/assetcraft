@@ -20,7 +20,9 @@ assetcraft left                                                           # what
 assetcraft look troll/club                                                # for you: one picture of its versions and their frames. Also troll/clubbing or scene:pond-fight
 assetcraft link troll/club --board "Club swing"                          # for the user: on that board of the canvas, started if it isn't running. Also a version's file, troll/clubbing, troll or scene:pond-fight
 assetcraft publish troll/club                                             # an animation, an overlay or a sequence, by name. A newer one replaces the one before
-assetcraft publish .assetcraft/drafts/troll/roar-s2.mp3                   # a picture, an effect or a sound, by the version they picked
+assetcraft publish "troll/roar@low growl"                                 # a picture, an effect or a sound, by the version they picked: its label
+assetcraft publish .assetcraft/drafts/troll/roar-s2.mp3                   # or its file
+assetcraft label troll/roar@B "low growl"                                 # call a version what makes it different, which the board and show say too
 assetcraft publish troll --ready                                          # what the troll and its states have one draft of. Also a state's: troll/clubbing
 assetcraft publish scene:pond-fight --ready                               # what there's one draft of in a scene, whichever objects it belongs to
 assetcraft publish troll/club --to art/troll-club.webp                    # with a place of its own for the project's copy, which is remembered
@@ -29,7 +31,7 @@ assetcraft export                                                         # copy
 assetcraft show troll/club                                                # how the published one was made, and how to change it
 assetcraft remake troll/troll                                             # the large picture that a published one was made from, to change a part of it
 assetcraft clean troll/tongue --yes                                       # throw its drafts away. If it was published, it's that one again
-assetcraft clean .assetcraft/drafts/troll/roar-s2.mp3 --yes               # only this version
+assetcraft clean "troll/roar@short bark" --yes                           # only this version. Also its file
 assetcraft delete troll/tongue                                            # what would go if it left the project for good. --yes does it. object:troll is all of it
 assetcraft clean --comfyui --yes                                          # the copies ComfyUI keeps
 ```
@@ -42,6 +44,7 @@ assetcraft clean --comfyui --yes                                          # the 
 - **Before you ask, run `assetcraft link` with all that you're asking about, on the board you're working on with the user**, such as `assetcraft link troll/idle troll/roar --board "Troll idle options"`, and give the link it prints. Every option goes on the same board, in one link: never a link for each. Each round goes on the same board, by the same name. An asset that's on it already has its new versions there by itself, and running `link` with it again changes nothing. Start another board for something else.
 - **Give the link first, as a markdown link that says what's on the board**, such as `[the troll's idle options on the canvas](http://127.0.0.1:4747/#board:troll-idle-options)`, then what to look at there and what you're asking, and the files only after that, if at all. Never put a link together yourself, since the address isn't always the same.
 - **The canvas only shows things: the user picks by telling you**, such as which versions to keep, which to throw away and what to try again. Publish and throw away only what they said, as `assetcraft-publish` says.
+- **Call each version by its label**, as the board and `assetcraft show` have it, such as B or "big ears", and never by its seed, its file or where it is on the board. A new one is called a letter. Once you've looked at it, call it what makes it different, in a few words: `assetcraft label troll/idle@B "big ears"`. The user can rename one on the board too, so read the labels again with `assetcraft show` before you go on. `publish`, `clean`, `link` and `look` take one as `"<object>/<asset>@<label>"`, and the others take its file, which `assetcraft show` has beside its label.
 - Each command that makes a version, and `assetcraft look`, end with the link to the board that has it, or with the `assetcraft link` that puts it on one. Run that, and give the link.
 - **When the canvas isn't running, `link` starts it**, opened at that board in the user's browser. When it's running, the board opens beside the user's others, with a dot on its tab. Never run `assetcraft canvas` yourself, and never stop it: it stops by itself an hour after nobody has it open. When `link` says it wasn't started, give the user the command it says opens it.
 
@@ -64,7 +67,7 @@ assetcraft clean --comfyui --yes                                          # the 
 | "I want this on my other computer", "the others need it too" | **Publish it**, and tell them to commit and push it with `.assetcraft/`. Drafts never leave this computer |
 | "Clean up" | Go through the drafts with them: publish each, throw it away, or leave it |
 
-Liking one thing publishes that one, and not the rest. If it isn't clear which version they mean, ask.
+Liking one thing publishes that one, and not the rest. A version they name by its label is that one: publish it by its label. If it isn't clear which version they mean, ask.
 
 ## Letting the user see it all
 

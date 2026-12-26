@@ -3,13 +3,28 @@
 Every version you make is a draft, which stays on your computer. Publishing a version copies it to where your game loads it, stores it for
 git, and deletes the other versions. [In your game](in-your-game.md) explains how your code loads it.
 
+## Versions and their labels
+
+Each version of a picture, an effect or a sound gets a letter when it's made: A, B, C. It keeps that letter while other versions come and
+go. Once your agent has looked at a version, it renames it for what makes it different, such as "big ears". You can rename one too, on the
+canvas or with:
+
+```bash
+assetcraft label robot/boing@B "low"
+```
+
+The canvas, `assetcraft show` and `assetcraft look` show these labels, so you and your agent can use them to say which version you mean. A
+label is kept with the drafts on your computer, and is deleted with them. Git never has it. An animation, an overlay or a sequence has only
+one draft at a time, so it has no label.
+
 ## Publish
 
 When a version is good enough, tell your agent, or run:
 
 ```bash
 assetcraft publish robot/jump
-assetcraft publish .assetcraft/drafts/robot/boing-s2.mp3     # the second version of a sound
+assetcraft publish "robot/boing@low"                         # one version of a sound, by its label
+assetcraft publish .assetcraft/drafts/robot/boing-s2.mp3     # or by its file
 assetcraft publish robot --ready                             # everything of the robot that has exactly one draft
 assetcraft publish scene:rooftop-fight --ready               # the same, for everything in a scene
 ```
@@ -93,7 +108,7 @@ assetcraft clean                    # list all drafts, and assetcraft's files in
 assetcraft clean robot/jump         # list the drafts of one asset
 assetcraft clean robot/jump --yes   # delete them
 assetcraft clean robot --yes        # delete all of the robot's drafts
-assetcraft clean .assetcraft/drafts/robot/boing-s2.mp3 --yes   # delete one version
+assetcraft clean robot/boing@A --yes   # delete one version, by its label or its file
 assetcraft clean --comfyui --yes    # remove assetcraft's files and jobs from ComfyUI, for every project
 ```
 

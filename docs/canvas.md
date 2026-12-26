@@ -6,8 +6,8 @@
   [scene](#scenes) with its interface and music.
 - **Line up the pieces of a state.** In the [editor](#the-editor), put a kick's sparks on the boot and its sound on the frame that hits.
   Your game [reads those positions and times](in-your-game.md#play-a-state) from a file.
-- **Decide what to keep.** Each new version appears beside the one your game has now. Tell your agent which ones you like, and it
-  [publishes](publishing.md) those and throws the rest away.
+- **Decide what to keep.** Each new version appears beside the one your game has now, under its [label](publishing.md#versions-and-their-labels),
+  such as B or "big ears". Tell your agent which ones you like by their labels, and it [publishes](publishing.md) those and throws the rest away.
 
 You don't draw or publish here. To change the art itself, or to keep a version, ask your agent.
 
@@ -46,6 +46,8 @@ The canvas starts empty. Add things to it from the sidebar.
 - **Hear a sound** with the play button on it. Sounds have one everywhere they're listed, also in the details and in the editor.
 - **Jump to any part of a sound** by selecting it, and clicking or dragging along its wave in the details. The buttons below that go back and
   forward.
+- **Rename a version** with *Rename* over it, for what makes it different. Your agent calls it that too. The details say whether what you
+  selected is a draft, which is only on your computer, or what your project has.
 - **Delete** an asset, a state, a scene, or an object with all its assets. If you picked a draft, it asks whether to delete only that
   version, all the drafts, or the whole asset. If that deletes files, it lists them and asks first. Undo restores the docs, but not deleted files.
 

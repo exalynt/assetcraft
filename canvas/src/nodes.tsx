@@ -6,7 +6,7 @@ import { deleteIt } from "./edits.ts";
 import { Frames, Thumb, Wave } from "./Frames.tsx";
 import { Head as Along, HearIt } from "./HearIt.tsx";
 import { Icon, KINDS, Line } from "./kinds.tsx";
-import { hasEditor, inBox, isEntry, isScene, picOf, sizeOf, TILE, type Heading, type Laid, type Tree, type Way } from "./layout.ts";
+import { hasEditor, inBox, isEntry, isScene, nameOf, picOf, sizeOf, TILE, type Heading, type Laid, type Tree, type Way } from "./layout.ts";
 import { Look } from "./Look.tsx";
 import { Changed, Name, Title } from "./Name.tsx";
 import { SceneThing, StillScene } from "./SceneThing.tsx";
@@ -125,7 +125,7 @@ function SoundCard({ entry }: { entry: Entry }) {
   const playing = useCanvas((s) => s.playing === entry.id);
   return (
     <div className="card fill" style={{ "--color": KINDS[entry.asset.type].color } as CSSProperties}>
-      <button type="button" className="play nodrag" aria-label={`${playing ? "Stop" : "Play"} ${entry.item.name}`} onClick={() => play(entry)}>
+      <button type="button" className="play nodrag" aria-label={`${playing ? "Stop" : "Play"} ${nameOf(entry)}`} onClick={() => play(entry)}>
         <svg aria-hidden="true" viewBox="0 0 16 16">
           <path d={playing ? "M3 2h4v12H3zM9 2h4v12H9z" : "M3 1.5v13l11-6.5z"} />
         </svg>

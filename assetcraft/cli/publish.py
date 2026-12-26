@@ -2,6 +2,7 @@
 
   assetcraft publish <object>/<asset>                      an animation, overlay or sequence, or anything else there's one version of
   assetcraft publish <file in .assetcraft/drafts/>         that version of a picture, effect or sound
+  assetcraft publish "<object>/<asset>@<label>"            the same, by what it's called, such as "troll/roar@low growl"
   assetcraft publish .. --to art/troll-club.webp           and it's copied there, now and each time it's published
   assetcraft publish <object> --ready                      what it has one draft of, with what its states use. Also a state's, <object>/<state>
   assetcraft publish scene:<id> --ready                    what there's one draft of in that scene, whichever objects it belongs to
@@ -31,7 +32,8 @@ app = command.app()
 
 @app.command(help=command.text(__doc__))
 def publish_command(
-    what: Annotated[str | None, typer.Argument(help="<object>/<asset>, such as troll/club, or one of the files in .assetcraft/drafts/. "
+    what: Annotated[str | None, typer.Argument(help="<object>/<asset>, such as troll/club, one of the files in .assetcraft/drafts/, "
+                                                    "or one by its label, such as troll/club@B. "
                                                     "With --ready, an object, a state or a scene. Without it, lists everything", show_default=False)] = None,
     to: Annotated[str | None, typer.Option("--to", help="the file the project loads, if it isn't where `export` in the docs says. For an overlay on "
                                                         "several animations, with {move} in it. It's remembered")] = None,

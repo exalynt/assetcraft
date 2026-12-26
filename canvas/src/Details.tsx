@@ -4,7 +4,7 @@ import { Thumb } from "./Frames.tsx";
 import { turn, useGuides } from "./guides.ts";
 import { Listen } from "./HearIt.tsx";
 import { Icon, Line, oneOf } from "./kinds.tsx";
-import { idAt, isEntry, isScene, isSet, isState, isWhole, kindOf, nameOf } from "./layout.ts";
+import { idAt, isEntry, isScene, isSet, isState, isWhole, kindOf, nameOf, versionName } from "./layout.ts";
 import { percent, playsIn } from "./loud.ts";
 import { trackOf } from "./player.ts";
 import { ObjectDetails } from "./ObjectDetails.tsx";
@@ -101,11 +101,13 @@ function One({ entry }: { entry: Entry }) {
   const fits = n - item.off.length;
   return (
     <>
-      <h2>{item.name}</h2>
+      <span className={`status${item.draft ? " draft" : ""}`}>{item.draft ? "Draft" : "Published"}</span>
+      <h2>{nameOf(entry)}</h2>
       <p className="facts">
-        {sizeOf(entry)}, {item.draft ? "draft" : "published"}
+        {sizeOf(entry)}
         {item.sound && `, ${percent(loud)} in the sound balance`}
       </p>
+      <p className="soft">{standing(entry, versions)}</p>
       {item.sound && <Listen entry={entry} name={item.name} />}
       {(item.picture?.steps.length ?? 0) > 1 && <Watch key={entry.id} entry={entry} />}
       {asset.description && <p>{asset.description}</p>}
@@ -116,11 +118,15 @@ function One({ entry }: { entry: Entry }) {
               key={e.id}
               type="button"
               aria-pressed={e === entry}
-              data-tip={e.item.draft ? e.item.name : "The published one"}
+              aria-label={`${versionName(e)}${e.item.draft ? ", a draft" : ""}`}
+              data-tip={e.item.draft ? versionName(e) : "The published one"}
               onClick={() => goTo([e.id])}
             >
-              <Thumb entry={e} />
-              {!e.item.draft && <Line name="check" size={13} />}
+              <span className="pic">
+                <Thumb entry={e} />
+                {!e.item.draft && <Line name="check" size={13} />}
+              </span>
+              <span className="called">{versionName(e)}</span>
             </button>
           ))}
         </div>
@@ -134,6 +140,16 @@ function One({ entry }: { entry: Entry }) {
       {item.sound && <Plays asset={asset} loud={loud} />}
     </>
   );
+}
+
+/* Whether it's what the project has, or a draft that's only on this computer, and how many it's chosen from. */
+function standing({ item, asset }: Entry, versions: Entry[]) {
+  const drafts = versions.filter((e) => e.item.draft).length;
+  const published = asset.status === "published" || versions.some((e) => !e.item.draft);
+  const from = item.from ? ` Made from ${item.from}.` : "";
+  if (!item.draft) return `What the project has.${drafts ? ` There ${drafts === 1 ? "is a newer draft" : `are ${drafts} newer drafts`} of it.` : ""}`;
+  const which = drafts > 1 ? `One of ${drafts} versions to choose from` : "A draft";
+  return `${which}, only on this computer. ${published ? "The project has the published one until another is." : "Nothing of it is published yet."}${from}`;
 }
 
 /* An animation as it plays in the game, over and over until it's paused. A frame that's stepped to stays. */

@@ -213,6 +213,9 @@ def test_whatever_is_edited_is_written_and_undone(edited, written):
              {"do": "balance", "volumes": {"robot/beep": 0.45}},
              {"do": "rename", "what": "object:robot#sliding", "to": "object:robot#gliding"},
              {"do": "delete", "what": "scene:street"}]
+    sprite = edited.assets()["robot/robot"]
+    [second] = [i for i in sprite["items"] if i.get("label") == "B"]
+    edits.append({"do": "label", "asset": sprite["id"], "item": second["id"], "to": "tall"})
     was, done = docs_of(written), []
     for edit in edits:
         before = docs_of(written)
@@ -225,7 +228,8 @@ def test_whatever_is_edited_is_written_and_undone(edited, written):
 
 
 def docs_of(game):
-    return {p.name: p.read_text() for p in (game.root / ".assetcraft").rglob("*.md")}
+    """With the drafts' log, which has what each version is called."""
+    return {p.name: p.read_text() for p in [*(game.root / ".assetcraft").rglob("*.md"), *(game.root / ".assetcraft").rglob("prompts.jsonl")]}
 
 
 def test_what_somebody_else_changed_since_is_not_undone(edited, written):
@@ -255,12 +259,12 @@ def boards_of(canvas):
 
 
 def test_a_link_puts_anything_there_is_on_a_board_of_the_running_canvas(edited, written):
-    whats = "robot robot/slide object:robot#sliding scene:street .assetcraft/drafts/robot/robot-s2.png"
+    whats = "robot robot/slide object:robot#sliding scene:street .assetcraft/drafts/robot/robot-s2.png robot/robot@A"
     link = written.run(f'link {whats} --board "Robot options"').splitlines()[-1].split(": ")[-1]
     written.run('link robot/beep --board "Robot options"')
     [board] = [b for id, b in boards_of(edited).items() if id != "main"]
     assert link == f"{edited.url}/#board:robot-options" and (board["name"], board["fresh"]) == ("Robot options", True)
-    assert board["wants"] == ["robot", "robot/slide", "robot/sliding", "scene:street", "robot/robot@robot-s2", "robot/beep"]
+    assert board["wants"] == ["robot", "robot/slide", "robot/sliding", "scene:street", "robot/robot@robot-s2", "robot/robot@robot-s1", "robot/beep"]
 
 
 def test_looking_at_something_or_making_it_ends_with_the_link_to_its_board(canvas, game):

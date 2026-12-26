@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Edit, Edited } from "./api.ts";
 import { asset, CROAK, game, state, thingsOf, TOAD } from "./bog.ts";
-import { isScene } from "./layout.ts";
-import type { Game, Piece, State } from "./types.ts";
+import { isEntry, isScene } from "./layout.ts";
+import type { Entry, Game, Piece, State } from "./types.ts";
 
 const api = vi.hoisted(() => ({ edit: vi.fn(), undo: vi.fn(), getGame: vi.fn(), wouldDeleteWhole: vi.fn(), tune: vi.fn(), tryingState: vi.fn() }));
 vi.mock("./api.ts", () => api);
 vi.stubGlobal("window", Object.assign(globalThis, { innerWidth: 1000 }));
 const { editObject } = await import("./editor.ts");
-const { addPiece, deleteIt, deleteState, duplicate, moveState, newObject, removePiece, renameState, sayCues } = await import("./edits.ts");
+const { addPiece, deleteIt, deleteState, duplicate, moveState, newObject, removePiece, renameState, renameVersion, sayCues } = await import("./edits.ts");
 const { tryOut, undo, useScene } = await import("./scene.ts");
 const { nextUndo, set, useCanvas } = await import("./store.ts");
 
@@ -104,6 +104,17 @@ describe("a state", () => {
     await deleteState(CROAKING);
     expect(api.edit).not.toHaveBeenCalled();
     expect(now().asking).toEqual({ what: "used", state: CROAKING, scenes });
+  });
+});
+
+describe("a version of an asset", () => {
+  it("is called something else, which Undo takes back", async () => {
+    const draft = now().things.find((e) => isEntry(e) && e.item.draft) as Entry;
+    then(file);
+    await renameVersion(draft, "big ears");
+    expect(asked()).toEqual([{ do: "label", asset: draft.asset.id, item: draft.item.id, to: "big ears" }]);
+    undo();
+    await vi.waitFor(() => expect(api.undo).toHaveBeenCalledWith(7));
   });
 });
 

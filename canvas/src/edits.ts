@@ -9,7 +9,7 @@ import { isEntry, isState, isWhole } from "./layout.ts";
 import { have, inTurn, playedOf, useScene } from "./scene.ts";
 import { keepEdit, refreshed, set, tookOf, useCanvas, willBe } from "./store.ts";
 import { changeIn, withAct, withAdded, without, withoutPlaced, withPlaced, type Spot, type With } from "./scripting.ts";
-import type { Asset, GameObject, SaidAct, SaidAdded, SaidPlaced, Scene, SceneDoc, Script, State, Thing } from "./types.ts";
+import type { Asset, Entry, GameObject, SaidAct, SaidAdded, SaidPlaced, Scene, SceneDoc, Script, State, Thing } from "./types.ts";
 
 const now = useCanvas.getState;
 const objectRef = (id: string) => `object:${id}`;
@@ -102,6 +102,9 @@ export async function renameState(state: State, name: string) {
   if (!(await changed({ do: "rename", what: state.ref, to }, objectRef(state.object), [state.ref, to])).ok) return;
   if (isOpen(to)) have(to, useScene.getState().t, true);
 }
+
+/* Call a version of an asset something else, which the agent and the commands know it by too. */
+export const renameVersion = ({ asset, item }: Entry, to: string) => changed({ do: "label", asset: asset.id, item: item.id, to }, objectRef(asset.object));
 
 export const describeState = (state: State, description: string) =>
   changed({ do: "change", what: state.ref, says: { description: description || null } }, objectRef(state.object));

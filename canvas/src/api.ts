@@ -48,6 +48,8 @@ export type Edit =
   | { do: "new" | "change"; what: string; says: Record<string, unknown>; at?: number }
   | { do: "rename"; what: string; to: string }
   | { do: "delete"; what: string }
+  /* What one version of an asset is called, by the asset's ID and its own. */
+  | { do: "label"; asset: string; item: string; to: string }
   /* How loud sounds are in the sound balance, by <object>/<asset>. */
   | { do: "balance"; volumes: Record<string, number> };
 export type Edited = Said & { undo?: number | null };

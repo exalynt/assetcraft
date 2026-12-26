@@ -265,7 +265,7 @@ def clean_all(a):
     if a.object:
         root, have = repo(), objects(repo())
         for name in dict.fromkeys(a.object):
-            if Path(name).suffix:
+            if Path(name).suffix or "@" in name:
                 clean_version(root, name, a.yes)
                 continue
             object, _, what = name.partition("/")

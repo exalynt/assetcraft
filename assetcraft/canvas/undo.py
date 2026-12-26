@@ -1,4 +1,5 @@
-"""Takes back what was changed in the docs while the canvas is open. It's how they were before that, as long as nothing else changed them since."""
+"""Takes back what was changed in the docs while the canvas is open, and what a version is called. It's how they were before that, as long as nothing
+else changed them since."""
 import re
 import threading
 
@@ -14,14 +15,14 @@ class Undo:
     def __init__(self, root):
         self.root, self.lock, self.kept, self.last = root, threading.Lock(), {}, 0
 
-    def now(self):
-        return {path: path.read_bytes() for path in files(self.root)}
+    def now(self, also=()):
+        return {path: path.read_bytes() for path in [*files(self.root), *also] if path.is_file()}
 
-    def of(self, change):
-        """Make the change, and say what to call to undo it, if it changed anything."""
+    def of(self, change, also=()):
+        """Make the change, and say what to call to undo it, if it changed anything. `also` are files beside the docs that it can change."""
         with self.lock:
-            before = self.now()
-            said, after = change(), self.now()
+            before = self.now(also)
+            said, after = change(), self.now(also)
             files = {p: (before.get(p), after.get(p)) for p in {*before, *after} if before.get(p) != after.get(p)}
             if not said["ok"] or not files:
                 return {**said, "undo": None}
@@ -36,7 +37,7 @@ class Undo:
             files = self.kept.get(n) if isinstance(n, int) else None
             if not files:
                 return {"ok": False, "said": "That can't be undone anymore, since the canvas was started again."}
-            now = self.now()
+            now = self.now(files)
             if odd := [p for p, (_, after) in files.items() if not alike(now.get(p), after)]:
                 return {"ok": False, "said": f"{odd[0].name} was changed since, so that can't be undone here anymore."}
             for path, (before, _) in files.items():

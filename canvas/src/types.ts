@@ -13,6 +13,10 @@ export type Item = {
   file: string;
   stamp: string;
   draft: boolean;
+  /* A draft's, when it's one of several versions to choose from: what it's called, as the agent and the commands call it too, and what the
+  version it was made from is called, if that's still there. */
+  label?: string;
+  from?: string;
   picture?: Picture;
   sound?: Sound;
   colors: string[];

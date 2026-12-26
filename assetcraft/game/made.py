@@ -10,7 +10,7 @@ from PIL import Image
 from ..animation.takes import animations, takes
 from ..effects.own import CODES
 from ..shared.docs import LOGGED, TYPES_OF
-from ..shared.files import KINDS, NAME, digest, draft_folder_of, drafts_in, kept_here, repo, sources_in
+from ..shared.files import KINDS, NAME, digest, draft_folder_of, drafts_in, kept_here, log, repo, sources_in
 from ..shared.sizes import SCENES
 
 SOUNDS = ("sfx", "music", "voice", "sound")
@@ -18,6 +18,8 @@ PICTURES = (".png", ".webp", ".jpg", ".jpeg", ".gif")
 AUDIO = (".mp3", ".opus", ".ogg", ".flac", ".wav")
 LOG = "prompts.jsonl"
 NO_CODE = "That's an effect's code. Publish a preview of it, from `assetcraft effect preview`: its code is kept with it."
+# What a version can be called: a few words, but no / or @, which name it in `<object>/<asset>@<label>`, and not only a number, which is a frame.
+LABEL = re.compile(r"(?!\d+$)[^\s/@](?:[^/@\n]{0,38}[^\s/@])?")
 
 
 @dataclass(frozen=True)
@@ -61,7 +63,68 @@ def to_look_at(path, log_of):
     entry = log_of.get(path.name) or {}
     if not entry and path.stem.endswith("-sheet") and log_of.get(path.name.replace("-sheet.", "."), {}).get("kind") == "effect":
         return True
-    return bool(entry.get("preview") or entry.get("join") or entry.get("kind") == "scroll" or re.search(r"-choices(-\d+)?$", path.stem))
+    return only_shows(entry, path.stem)
+
+
+def only_shows(entry, stem):
+    return bool(entry.get("preview") or entry.get("join") or entry.get("kind") == "scroll" or re.search(r"-choices(-\d+)?$", stem))
+
+
+def what_of(entry, stem):
+    """The asset that a logged file is a version of."""
+    kind = LOGGED.get(entry["kind"], entry["kind"]) if "kind" in entry else None
+    # Before these had a `what`, the name of the file was all there was.
+    return entry.get("what") or re.sub(r"-\d+$" if kind == "effect" else r"-s\d+(-\d+)?$", "", stem)
+
+
+def letter(n):
+    """A, B, ... Z, AA, AB and so on."""
+    return (letter(n // 26 - 1) if n >= 26 else "") + chr(ord("A") + n % 26)
+
+
+def labels(folder):
+    """What each version is called, by its file's name: what it was called since, or else a letter by when it was first made, which it keeps,
+    so that the others keep theirs when one goes. Only the drafts' log has them, so they're of this computer, and go when the drafts do."""
+    path = folder / LOG
+    lines = [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.exists() else []
+    first, given, counted = {}, {}, {}
+    for e in lines:
+        if "label" in e and "for" in e:
+            given[e["for"]] = e["label"]
+        elif (name := e.get("file")) and name not in first and not e.get("stays") and not only_shows(e, Path(name).stem):
+            what = what_of(e, Path(name).stem)
+            first[name], counted[what] = letter(counted.get(what, 0)), counted.get(what, 0) + 1
+    return first | given
+
+
+def made_from_version(folder, name, log_of, names):
+    """The label of the other version of the same asset that this one was made from, such as one that was touched up, if it's still there."""
+    entry = log_of.get(name, {})
+    what = what_of(entry, Path(name).stem) if entry else None
+    for source in entry.get("from") or []:
+        path = (folder.parents[2] / str(source)).resolve()  # it's said from the project's folder, which a command runs in
+        other = path.name
+        if path.parent == folder.resolve() and other != name and other in names and path.is_file() and what_of(log_of.get(other, {}), Path(other).stem) == what:
+            return names[other]
+    return None
+
+
+def relabel(root, text, label):
+    """Call a version something else, which it's named by from then on, wherever it's shown."""
+    label = " ".join(label.split())
+    if not LABEL.fullmatch(label):
+        sys.exit("A label is a few words, up to 40 letters, without / or @, and not only a number, such as \"big ears\".")
+    item = find(root, text)
+    if item.kind in ("animation", "overlay", "sequence"):
+        sys.exit(f"{item} has only one draft at a time, so there's nothing to tell it from.")
+    folder = item.path.parent
+    names = labels(folder)
+    others = [i.path.name for i in items(root, item.object) if (i.kind, i.what) == (item.kind, item.what) and i.path and i.path != item.path]
+    if any(names.get(o, "").casefold() == label.casefold() for o in others):
+        sys.exit(f"Another version of {item.object}/{item.what} is called {label} already.")
+    if names.get(item.path.name) != label:
+        log(folder, {"for": item.path.name, "label": label})
+    print(f"{item.object}/{item.what}@{label}")
 
 
 def type_of(root, item):
@@ -98,9 +161,7 @@ def items(root, object):
         elif path.suffix in (".webp", ".json") and base in worn:
             kind, what = "overlay", worn[base]
         elif entry:
-            kind = LOGGED.get(entry["kind"], entry["kind"])
-            # Before these had a `what`, the name of the file was all there was.
-            what = entry.get("what") or re.sub(r"-\d+$" if kind == "effect" else r"-s\d+(-\d+)?$", "", path.stem)
+            kind, what = LOGGED.get(entry["kind"], entry["kind"]), what_of(entry, path.stem)
         elif path.suffix.lower() in PICTURES:
             # An animation that isn't from here, beside its sheet, is one thing.
             kind, what = "picture", base if (folder / f"{base}.webp").exists() else re.sub(r"-choices(-\d+)?$", "", path.stem)
@@ -130,8 +191,10 @@ def find(root, text, kind=None):
         if to_look_at(path, logged(path.parent)):
             sys.exit(f"{path.name} is only to look at. Publish the one it shows: `assetcraft show {item.object}/{item.what}` has its files.")
         return item
+    if "@" in text and NAME.fullmatch(text.partition("@")[0]):
+        return by_label(root, *text.partition("@")[::2], kind)
     if not NAME.fullmatch(text):
-        sys.exit(f"There's no file {text}. It's one of the drafts in .assetcraft/drafts/, or a name such as troll/club.")
+        sys.exit(f"There's no file {text}. It's one of the drafts in .assetcraft/drafts/, its <object>/<asset>@<label>, or a name such as troll/club.")
     object, what = text.split("/")
     hits = [i for i in items(root, object) if i.what == what and kind in (None, i.kind)]
     kinds = sorted({i.kind for i in hits})
@@ -148,5 +211,23 @@ def find(root, text, kind=None):
     if not files and any(i.path.suffix == ".js" for i in hits):
         sys.exit(NO_CODE)
     if len(files) != 1:
-        sys.exit(f"There are {len(files)} versions of {text}. Name the one that's published:\n  " + "\n  ".join(str(i.path.relative_to(root)) for i in files))
+        names = labels(drafts_in(root) / object)
+        sys.exit(f"There are {len(files)} versions of {text}. Name the one that's meant:\n  " +
+                 "\n  ".join(f"{text}@{names[i.path.name]}" if i.path.name in names else str(i.path.relative_to(root)) for i in files))
     return files[0]
+
+
+def by_label(root, name, label, kind=None):
+    """The version of an asset that's called this, or whose file is."""
+    object, what = name.split("/")
+    folder = drafts_in(root) / object
+    log_of, names = logged(folder), labels(folder)
+    hits = [i for i in items(root, object) if i.what == what and kind in (None, i.kind) and i.path and not to_look_at(i.path, log_of)
+            and i.path.suffix != ".js"]
+    if not hits:
+        sys.exit(f"{name} has no drafts. `assetcraft list` has what there is.")
+    said = " ".join(label.split()).casefold()
+    found = [i for i in hits if names.get(i.path.name, "").casefold() == said] or [i for i in hits if i.path.stem == label]
+    if len(found) != 1:
+        sys.exit(f"{name} has no version called {label}. There are: " + ", ".join(names.get(i.path.name, i.path.stem) for i in hits))
+    return found[0]
