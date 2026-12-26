@@ -179,6 +179,23 @@ Lines published before a change stay as they were. `voice-profile change` and `a
 each one again through the new filters. Everything a sound was made with is kept with it, filters too, so the same command makes the
 same file again.
 
+### Layers
+
+The `layer` filter puts another sound on one and makes a single file of the two: a droid's beeps between its words, a whir before a
+line, a hum under it, static under a radio call. It layers a sound you've published, or a `tone` made from numbers, and goes where you put
+it: `under` all of it, `before` or `after` it, at its `start` or `end`, in its `pauses`, or `at` set times. Because it's a filter, the
+order is yours: robot filters, then beeps, then a radio over all of it.
+
+```bash
+assetcraft filter line.mp3 --filter 'layer drone/beep,drone/beep-2 place=pauses gap=150'   # one of the two in each pause
+assetcraft filter line.mp3 --filter 'layer tone hz=110 ms=2000 wave=saw place=under mix=0.15 duck=0.7'   # a hum that dips under the words
+```
+
+With several sounds, each place gets one of them, picked by the line's words and seed, so lines differ and each one comes out the same
+again. A layered sound can't be deleted while a voice or a published sound uses it. When it's published again, `assetcraft show`
+gives the command that remakes the lines it's in. If the two sounds can play separately in your game, or one goes with an animation,
+a [state](format.md) keeps them as separate files instead.
+
 ## Loudness
 
 Every sound effect, spoken line and piece of music is made equally loud, at -23 LUFS, the level that European television uses. The models'

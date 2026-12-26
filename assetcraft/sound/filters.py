@@ -13,6 +13,8 @@ from math import ceil, log
 import numpy as np
 from scipy import signal
 
+from . import layers
+
 QUIET = 1e-3  # of its peak, -60 dB: where what rings on after a sound is cut
 LONGEST = 10.0  # seconds that it rings on at most
 FADE = 0.01  # seconds of the fade where it's cut while it still rings
@@ -282,6 +284,11 @@ FILTERS = {
     "speed": Filter(speed, "faster and higher, or slower and lower, by: a chipmunk, a slowed-down monster", {"by": (1.25, 0.25, 4.0), **mix(1.0)}),
     "pitch": Filter(pitch, "higher or lower by semitones, as long as it was: a giant, an imp", {"semitones": (-5.0, -24.0, 24.0), **mix(1.0)}),
     "reverse": Filter(reverse, "backwards: a spell, a ghost", mix(1.0)),
+    "layer": Filter(layers.layer, "another sound on it: tone, or one that's published, such as drone/beep, or several, which each place has "
+                    "one of. place is under all of it, before, after, at its start or end, in its pauses, or at= ms. mix is how loud it is beside "
+                    "the sound, gap the ms between them or the shortest pause, fade its fade in and out, and duck how much quieter it is while "
+                    "the sound is loud. A tone is hz, to another hz, for ms, as a sine, square, saw or triangle wave",
+                    {**layers.SETTINGS, **layers.TONE}),
     "vocoder": Filter(vocoder, "a buzzing tone at hz that says the words, in so many bands: a synth robot",
                       {"hz": (100.0, 20.0, 1000.0), "bands": (16, 4, 48), **mix(1.0)}),
 }
@@ -289,28 +296,33 @@ FILTERS = {
 
 # ---------------------------------------------------------------- what they're told, and what's kept of them
 
+def number(name, key, spec, given):
+    """One setting, as it's given or else at its default. ValueError for what isn't one."""
+    default, low, high = spec
+    value = given.get(key, default)
+    try:
+        number = float(value) if isinstance(value, (str, int, float)) and not isinstance(value, bool) else None
+    except ValueError:
+        number = None
+    if number is None or not low <= number <= high:
+        raise ValueError(f"{name}'s {key} is a number from {low:g} to {high:g}")
+    if isinstance(default, int):
+        if number != int(number):
+            raise ValueError(f"{name}'s {key} is a whole number")
+        number = int(number)
+    return number
+
+
 def full(name, given):
     """A filter with all of its settings, those that aren't given at their defaults. ValueError for one it doesn't have."""
     if name not in FILTERS:
         raise ValueError(f"there's no filter {name!r}. See: assetcraft filter --list")
+    if name == "layer":
+        return {name: layers.settled(given, number)}
     has = FILTERS[name].settings
     if wrong := sorted(set(given) - set(has)):
         raise ValueError(f"{name} has no {', '.join(wrong)}. It has {', '.join(has)}")
-    out = {}
-    for key, (default, low, high) in has.items():
-        value = given.get(key, default)
-        try:
-            number = float(value) if isinstance(value, (str, int, float)) and not isinstance(value, bool) else None
-        except ValueError:
-            number = None
-        if number is None or not low <= number <= high:
-            raise ValueError(f"{name}'s {key} is a number from {low:g} to {high:g}")
-        if isinstance(default, int):
-            if number != int(number):
-                raise ValueError(f"{name}'s {key} is a whole number")
-            number = int(number)
-        out[key] = number
-    return {name: out}
+    return {name: {key: number(name, key, spec, given) for key, spec in has.items()}}
 
 
 def parse(text):
@@ -319,6 +331,8 @@ def parse(text):
     if name == "none" and not pairs:
         return None
     given = {}
+    if name == "layer" and pairs and "=" not in pairs[0]:  # the sound it layers comes first
+        given["sound"] = pairs.pop(0)
     for pair in pairs:
         key, equals, value = pair.partition("=")
         if not equals or not key or not value:
@@ -348,18 +362,32 @@ def told(values):
 def said(step):
     """One filter as --filter takes it."""
     (name, settings), = step.items()
-    return " ".join([name, *(f"{k}={v:g}" for k, v in settings.items())])
+
+    def value(v):
+        return ",".join(map(value, v)) if isinstance(v, list) else v if isinstance(v, str) else f"{v:g}"
+    return " ".join([name, *(value(v) if k == "sound" else f"{k}={value(v)}" for k, v in settings.items() if k != "sha1")])
+
+
+def resolved(chain):
+    """The filters, with the sha1 of each sound that they layer. Each of those has to be published, for git to have it."""
+    try:
+        return layers.resolved(chain)
+    except ValueError as e:
+        sys.exit(str(e)[0].upper() + str(e)[1:] + ".")
 
 
 def options(chain):
     return " ".join(f"--filter {shlex.quote(said(step))}" for step in chain)
 
 
-def apply(sound, rate, chain):
-    """The sound through each filter, as loud at its peak as it was."""
+def apply(sound, rate, chain, key=""):
+    """The sound through each filter, as loud at its peak as it was. `key` chooses among the sounds that a layer has, such as a line's seed and words."""
     x, top = sound.astype(float), peak(sound)
     for step in chain:
         (name, settings), = step.items()
+        if name == "layer":  # which mixes itself, since it can make it longer at the start
+            x = layers.layer(x, rate, key, **settings)
+            continue
         settings = dict(settings)
         amount = settings.pop("mix")
         x = mixed(x, FILTERS[name].does(x, rate, **settings), amount)
@@ -370,8 +398,10 @@ def apply(sound, rate, chain):
 
 def listed():
     for name, f in FILTERS.items():
-        print(f"{name}: {f.what}")
-        print("  " + "  ".join(f"{k}={d:g} ({lo:g} to {hi:g})" for k, (d, lo, hi) in f.settings.items()))
+        print(f"{name}{' <tone, or <object>/<asset>,...>' if name == 'layer' else ''}: {f.what}")
+        words = [f"place={layers.PLACES[0]} ({', '.join(layers.PLACES)})", "at=MS,MS (with place=at)",
+                 f"wave={layers.WAVES[0]} ({', '.join(layers.WAVES)}, for a tone)"] if name == "layer" else []
+        print("  " + "  ".join([*words, *(f"{k}={d:g} ({lo:g} to {hi:g})" for k, (d, lo, hi) in f.settings.items())]))
 
 
 def filter_files(a):
@@ -381,7 +411,7 @@ def filter_files(a):
     from .samples import read, write
     if a.list:
         return listed()
-    chain = told(a.filter)
+    chain = resolved(told(a.filter))
     if not a.input:
         sys.exit("Give it the sounds to put through filters. To see them: assetcraft filter --list")
     if not chain:
@@ -397,7 +427,7 @@ def filter_files(a):
         made = generated_entry(path, ("sfx", "music", "voice", "sound")) or {}
         suffix = f".{a.format}" if a.format else path.suffix.lower() if path.suffix.lower() in (".mp3", ".opus", ".flac") else ".mp3"
         out = a.output or free_name(path.parent, f"{path.stem}-filtered", suffix)
-        through, kind = apply(sound, rate, chain), made.get("kind", "sound")
+        through, kind = apply(sound, rate, chain, key=f"{made.get('seed')}:{made.get('text')}" if made else path.stem), made.get("kind", "sound")
         if a.level is None:
             write(out, through, rate)
             how = ""

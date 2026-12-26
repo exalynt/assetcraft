@@ -102,6 +102,7 @@ Write what the skill that makes it needs, so it can go straight into the command
 | Variations of a sound that's heard over and over, such as a footstep | `assetcraft-sound-effects` | which sound, and how many. Only so that it isn't the same each time, never to have a new sound fit the others |
 | Spoken lines | `assetcraft-sound-voices` | the voice, and the words. A robot, a droid, a ghost or a giant is a plain voice in its manner, such as deep and deadpan, through filters that its voice keeps: say which |
 | A sound, a line or music as it's heard somewhere, such as over a radio, through a wall or in a cave | `assetcraft filter`, in `assetcraft-sound-effects` | which sounds, and where they're heard. Each one that's heard there goes through the same filters |
+| Beeps, whirs, clicks or a hum in one file with a line or a sound, such as a droid's beeps between its words | a `layer` filter, in `assetcraft-sound-voices` | the sound to layer, made and published first, or a tone, and where it goes: under all of it, before, after, or in its pauses. When it goes with an animation, a state is better |
 | Music | `assetcraft-sound-music` | where it plays, the style, the instruments, the mood, its tempo, its length, and whether it loops |
 
 What's needed around that makes nothing itself:

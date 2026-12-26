@@ -24,8 +24,9 @@ def voice(
     keep_loaded: Annotated[bool, typer.Option("--keep-loaded", help="keep the voice model in memory after this run")] = False,
     out: Out = None, n: N = 1, seed: Seed = 1, format: Format = "mp3", level: Level = LEVEL,
     filter: Annotated[list[str] | None, typer.Option("--filter", parser=command.parser(a_filter), metavar="'NAME SETTING=VALUE ...'",
-                                                     help="put it through a filter, after those of its voice profile. Give it again for each, "
-                                                          "in order. none: without the profile's this once. To see them: assetcraft filter --list",
+                                                     help="put it through a filter, such as 'lowpass hz=3400' or 'layer tone place=after', after those of "
+                                                          "its voice profile. Give it again for each, in order. none: without the profile's this once. "
+                                                          "To see them: assetcraft filter --list",
                                                      show_default=False)] = None,
 ):
     command.run(make_voice, locals())
@@ -40,7 +41,8 @@ def profile_create(
     filter: Filters = None,
 ):
     """Save a voice from a clip made by `voice --voice`. With --filter, every line made in it goes through those filters, such as a robot's
-    'ring hz=55 mix=0.85' and then 'comb ms=9 feedback=0.6'. The clip is kept without them, to be cloned."""
+    'ring hz=55 mix=0.85' and then 'comb ms=9 feedback=0.6', and a layer of beeps, as 'layer drone/beep place=pauses'. The clip is kept
+    without them, to be cloned."""
     command.run(create_profile, locals())
 
 

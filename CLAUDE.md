@@ -44,11 +44,15 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   - `like.py` makes variations of a sound effect, to have one that's heard often differ on purpose. It comes near that one sound and not near the rest of a set,
     so it's no way to keep an object's sounds consistent: the same words at the end of each prompt are, as the skill says. A sound it starts from can be no shorter than `LEAST`.
   - `level.py` measures how loud a sound is, and sets it. It knows nothing about what a sound is for: how
-    loud each one should be is the game's to say, in `project/balance.py`, so add no levels for kinds of sound, and no mixing.
+    loud each one should be is the game's to say, in `project/balance.py`, so add no levels for kinds of sound, and no mixing of the project's sounds
+    there. Putting one sound on another to make an asset of the two is a layer's, in `layers.py`.
   - `heard.py` says when a sound is first heard and when it's loudest, for `level` and `look`.
   - `filters.py` changes how a sound sounds, after it's made and before it's levelled: `--filter` on what makes a sound, `assetcraft filter`, and a voice's own.
     It knows no characters, only filters such as `ring` and `reverb`, and the skills say which make a robot or a radio, so add no presets. What's made keeps each
     filter with all of its settings, so the math of one that's there never changes: a better one is a new setting, whose default sounds as it did, or a new filter.
+  - `layers.py` is the `layer` filter, which puts another sound on one, in one file: a tone, or a sound that's published, so that git has it. What's made
+    keeps the sha1 of each, to tell when it was published again, and names it by `<object>/<asset>`, so `rename.py` changes it in the project's voices too, and
+    `delete.py` keeps what's layered. With several sounds, which one each place has goes by the line's words and seed, and never by chance.
 - `game/` settles on a draft in `publish.py`. The finished file goes in `.assetcraft/published/<object>/`, and what it's made from in
   `.assetcraft/sources/<object>/<kind>/<asset>/`, which `sources.py` reads and writes. `made.py` tells what a draft is by
   `prompts.jsonl`, so whatever makes a file there logs it, with `log` or `log_made`. It says what each version is called too, by `labels`: a letter

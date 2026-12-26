@@ -20,7 +20,7 @@ def save_audio(args, d, kind, stem, files, entry):
         else:
             sound, rate = samples.read_made(blob)
             if chain:
-                sound = filters.apply(sound, rate, chain)
+                sound = filters.apply(sound, rate, chain, key=f"{entry.get('seed')}:{entry.get('text')}")
             if args.level is None:
                 samples.write(p, sound, rate)
                 said = ""
@@ -32,8 +32,9 @@ def save_audio(args, d, kind, stem, files, entry):
 
 
 def through(args):
-    """What the entry says of the filters that the command line gives, without `none`."""
-    chain = [f for f in getattr(args, "filter", None) or [] if f]
+    """What the entry says of the filters that the command line gives, without `none`, with the sha1 of each sound that they layer."""
+    from . import filters
+    chain = filters.resolved(filters.told(getattr(args, "filter", None)))
     return {"filters": chain} if chain else {}
 
 
@@ -44,7 +45,7 @@ def make_sfx(args):
         path, made = like.original(args.like)
         text = text or made.get("text") or sys.exit(f"Nothing says how {args.like} was made, so say what it sounds like: assetcraft sfx \"...\" --like ...")
         (start, seconds), more = like.sent(path), like.said_of(path)
-    d, args.name = out_dir(args.name, args.out)
+    d, args.name, how = *out_dir(args.name, args.out), through(args)
     for i in range(args.n):
         seed = args.seed + i
         g = {
@@ -62,11 +63,11 @@ def make_sfx(args):
         }
         audio_out(g, "out", ["decode", 0])
         save_audio(args, d, "sfx", f"{args.name}-s{seed}", run(like.varied(g, start, seed) if start else g),
-                   {"text": text, "seed": seed, "duration": seconds, "model": SFX_MODEL, **more, **through(args)})
+                   {"text": text, "seed": seed, "duration": seconds, "model": SFX_MODEL, **more, **how})
 
 
 def make_music(args):
-    d, args.name = out_dir(args.name, args.out)
+    d, args.name, how = *out_dir(args.name, args.out), through(args)
     lyrics = Path(args.lyrics).read_text() if args.lyrics and Path(args.lyrics).is_file() else args.lyrics
     for i in range(args.n):
         seed = args.seed + i
@@ -90,7 +91,7 @@ def make_music(args):
         audio_out(g, "out", ["decode", 0])
         save_audio(args, d, "music", f"{args.name}-s{seed}", run(g),
                    {"text": args.text, "lyrics": lyrics, "bpm": args.bpm, "key": args.key, "seed": seed,
-                    "duration": args.duration, "model": MUSIC_MODEL, **through(args)})
+                    "duration": args.duration, "model": MUSIC_MODEL, **how})
 
 
 def encode_file(args):

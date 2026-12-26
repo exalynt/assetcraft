@@ -93,7 +93,7 @@ needs ComfyUI.
 
 **Voices are shared too.** When you publish the first line in a saved voice, assetcraft copies the voice to `.assetcraft/voices/` and adds
 its name to the object's file, as `voice`. New lines for that object then use the same voice, on any computer, through the same
-[filters](making.md#filters), if it has any. If you published lines
+[filters](making.md#filters), if it has any. A sound that a voice layers is published already, so git has that too. If you published lines
 before assetcraft did this, `assetcraft validate` tells you what to run. A clone of a real person's voice isn't copied by itself, since git
 keeps it for good. If they agree to that, run `assetcraft voice-profile keep <name>`.
 
@@ -125,7 +125,7 @@ assetcraft delete object:robot        # list what it would delete for the whole 
 ```
 
 This deletes the published file, what it was made from, its drafts, your project's copy and its entry in the docs. It refuses if a state,
-a scene or a sequence still uses the asset. It doesn't check your code, so do that first. Git still has everything you committed.
+a scene or a sequence still uses the asset, or a voice or a published sound has it [layered](making.md#layers) on it. It doesn't check your code, so do that first. Git still has everything you committed.
 
 ## Where files are stored
 

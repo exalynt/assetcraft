@@ -15,7 +15,7 @@ from ..shared.comfyui import CLONE_NODE, VOICE_NODE, run, upload_hashed
 from ..shared.docs import read
 from ..shared.files import HOME, digest, draft_folder_of, game_here, generated_entry, out_dir, size, sources_in, voices_in
 from ..shared.rewrite import write_data
-from . import filters
+from . import filters, layers
 from .audio import LEVEL, audio_out, audio_seconds
 from .generate import save_audio
 
@@ -36,7 +36,7 @@ def make_voice(args):
     elif prof and not args.profile:
         print(f"in the voice of object:{object}, {prof['name']!r}")
     own, plain = filters_of(prof) if prof else [], any(f is None for f in args.filter or [])
-    chain = ([] if plain else own) + filters.told(args.filter)
+    chain = filters.resolved(([] if plain else own) + filters.told(args.filter))
     if own and not plain:
         print(f"through the filters of {prof['name']!r}: {', '.join(map(filters.said, own))}")
     how = {**({"filters": chain} if chain else {}), **({"language": args.language} if args.language != "English" else {})}
@@ -103,7 +103,7 @@ def find_profile(name, root=None):
 def filters_of(prof):
     """The filters that every line in a saved voice goes through, with all of their settings."""
     try:
-        return filters.checked(prof.get("filters", []))
+        return layers.without_files(filters.checked(prof.get("filters", [])))
     except ValueError as e:
         sys.exit(f"The filters of the voice {prof['name']!r} can't be used: {e}. "
                  f"To give it others: assetcraft voice-profile change {slug(prof['name'])} --filter ...")
@@ -120,9 +120,15 @@ def made_through(step):
     if step.get("without_profile_filters"):
         return None
     try:
-        return filters.checked(step.get("profile_filters", []))
+        return layers.without_files(filters.checked(step.get("profile_filters", [])))
     except ValueError:
         return []
+
+
+def stale(step, now):
+    """Whether a line was made through other filters than its voice has now, or with what they layer as it was published before."""
+    had = made_through(step)
+    return had is not None and (had != now or bool(layers.changed(step.get("filters", [])[:len(had)])))
 
 
 def again(name, step, steps, prof):
@@ -147,7 +153,7 @@ def out_of_date(root, prof):
         record = json.loads(path.read_text())
         steps = record.get("recipe", [])
         step = next((s for s in steps if s.get("profile") and slug(s["profile"]) == slug(prof["name"])), None)
-        if step and (had := made_through(step)) is not None and had != now:
+        if step and stale(step, now):
             yield record["name"], again(record["name"], step, steps, prof)
 
 
@@ -202,9 +208,9 @@ def keep_for(root, steps, line):
             print(f"note: this line was made with another voice that was called {name!r} then, so the next ones will sound different. "
                   "To have them all in one voice, make this one again")
             continue
-        if prof and (had := made_through(step)) is not None and had != filters_of(prof):
-            print(f"note: this line was made through other filters than {name!r} has now. To make it again through those: "
-                  f"{again(line, step, steps, prof)}")
+        if prof and stale(step, filters_of(prof)):
+            print(f"note: this line was made through other filters than {name!r} has now, or what they layer was published again since. "
+                  f"To make it again through those: {again(line, step, steps, prof)}")
         if named(name, saved_in(voices_in(root))):
             continue
         by_hand = f"To put it in git all the same: assetcraft voice-profile keep {slug(name)}"
@@ -264,8 +270,9 @@ def create_profile(args):
     s = slug(args.name)
     audio_file = f"{s}{clip.suffix.lower()}"
     (VOICES / audio_file).write_bytes(clip.read_bytes())
+    chain = layers.without_files(filters.resolved(filters.told(args.filter)))
     meta = {"name": args.name, "transcript": transcript, "audio_file": audio_file,
-            "description": (entry or {}).get("voice"), **({"filters": chain} if (chain := filters.told(args.filter)) else {}), "source": str(clip.resolve()),
+            "description": (entry or {}).get("voice"), **({"filters": chain} if chain else {}), "source": str(clip.resolve()),
             "consented": bool(args.consented), "created": datetime.date.today().isoformat()}
     (VOICES / f"{s}.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(f"saved voice profile {args.name!r} to {VOICES / audio_file}" + (f", {secs:.1f}s" if secs else "") + (f", {through(meta)}" if chain else ""))
@@ -287,7 +294,7 @@ def show_profiles():
 def change_profile(args):
     """Give a saved voice other filters: the project's copy, for git, and this computer's."""
     root = project_here()
-    chain = filters.told(args.filter)
+    chain = layers.without_files(filters.resolved(filters.told(args.filter)))
     places = [p for p in (named(args.name, saved_in(voices_in(root))) if root else None, named(args.name, saved_in(VOICES))) if p]
     prof = places[0] if places else find_profile(args.name, root)
     for p in places:
@@ -299,7 +306,7 @@ def change_profile(args):
     print(f"{prof['name']!r} now goes {through({**prof, 'filters': chain}) or 'through no filters'}: {', and '.join(kept)}")
     stale = list(out_of_date(root, {**prof, "filters": chain})) if root else []
     if stale:
-        print("its published lines that were made through other filters, and how to make each again through these:")
+        print("its published lines that were made through other filters, or with sounds that were published again since, and how to make each again:")
     for name, command in stale:
         print(f"  {name}: {command}")
 

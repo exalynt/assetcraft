@@ -10,7 +10,9 @@ from ..game.sources import home_of, originals, records
 from ..scenes.script import ADD, ASSET, as_list, shown_in
 from ..scenes.states import all_states, states_of
 from ..shared.docs import drop_entry, read, value_of, with_field, write
-from ..shared.files import NAME, digest, repo, size
+from ..shared.files import NAME, digest, repo, size, voices_in
+from ..sound.layers import layered
+from ..sound.voices import saved_in
 from .assets import all_of
 from .change import parts_in, put, refuse_wrong
 
@@ -43,6 +45,12 @@ def used_by(root, docs, objects, x):
     for a in assets_in(root, objects, docs):
         if a["kind"] == "sequence" and x.name in a["from"]:
             yield f"object:{a['object']}#{a['name']}, a sequence"
+    for p in saved_in(voices_in(root)):
+        if x.name in layered(p.get("filters", [])):
+            yield f"the voice {p['name']}, which layers it"
+    for _, record in records(root):
+        if any(x.name in layered(step.get("filters", [])) for step in record.get("recipe", [])):
+            yield f"object:{record['name'].replace('/', '#')}, which was made with it layered on it"
 
 
 def worn_in(doc, x):

@@ -1,6 +1,6 @@
 ---
 name: assetcraft-sound-voices
-description: Make spoken lines for the characters or the narrator of a game, a video or any other project, for free on the user's own GPU through ComfyUI (Qwen3-TTS) - design a voice from a description, save it, say every line in that same voice, and put it through filters for a robot, a droid, a radio, a ghost, a giant or a cave - as MP3 files to play in VS Code. Use for any character voice, narrator, voice line or voice audition the user wants, also one that sounds like a machine or comes over a radio. For noises use assetcraft-sound-effects, and for music assetcraft-sound-music.
+description: Make spoken lines for the characters or the narrator of a game, a video or any other project, for free on the user's own GPU through ComfyUI (Qwen3-TTS) - design a voice from a description, save it, say every line in that same voice, put it through filters for a robot, a droid, a radio, a ghost, a giant or a cave, and layer beeps, a whir or a hum on it - as MP3 files to play in VS Code. Use for any character voice, narrator, voice line or voice audition the user wants, also one that sounds like a machine or comes over a radio. For noises use assetcraft-sound-effects, and for music assetcraft-sound-music.
 ---
 
 # Character voices
@@ -57,10 +57,30 @@ Where to start, which the user changes by ear:
 | A ghost | `tremolo hz=5 mix=0.4`, `reverb room=0.9 mix=0.5` |
 | An alien, a swarm, a hive mind | `chorus voices=4 depth=5`, `ring hz=30 mix=0.3` |
 | A glitching machine | `crush bits=6 hz=6000` |
+| A droid that beeps | the robot's, then `layer <object>/<beep> place=pauses gap=150` |
 
 - **Once a voice has other filters, the lines published in it stay as they were.** `voice-profile change` prints the command that makes each of them again through the new ones, and `assetcraft show <object>` says it too. Make them, and publish those the user picks, as `assetcraft-publish` says.
 - Never save a voice from a line that went through filters, since its clone would be poor: `voice-profile create` refuses one. Save it from the plain audition, and give it the filters.
 - A line comes out as loud as any other, whatever its filters. Echo and reverb make it longer, by what rings on after it.
+
+## Layers: beeps, whirs, a hum
+
+**A `layer` filter puts another sound on a line**: a droid's beeps between its words, a servo's whir before it, a hum under all of it, a chirp before a call on a radio. It goes where it's put among the other filters, so a robot's beeps can be put on before a radio's filters, and come over the radio with the words. A voice can have one too, and then every line in it has it.
+
+- **What it layers is a sound that's published**, `<object>/<asset>`, so that git has it, or a `tone` that's made from numbers. Make a beep or a whir with `assetcraft-sound-effects`, publish the one the user picks, and layer that. Give it several, as `drone/beep,drone/beep-2,drone/whir`, and each place has one of them, by the line's words and seed: lines differ, and each comes out the same again.
+- **`place`**: `under` all of it, over and over, `before` or `after` it, `gap` ms apart, which makes it longer, at its `start` or `end`, in its `pauses` of at least `gap` ms, or `at=500,1200` ms. `mix` is how loud it is beside the line, from 0 to 1, `duck` how much quieter it is while the line is loud, and `fade` its fade in and out, in ms.
+- **A tone** is `hz`, sliding `to` another for a chirp or a whir, for `ms`, as a `sine`, `square`, `saw` or `triangle` wave: `layer tone hz=1800 ms=60 wave=square`.
+
+```bash
+assetcraft voice-profile create "Drone" --from <pick> --filter 'ring hz=55 mix=0.85' --filter 'comb ms=9 feedback=0.6' \
+  --filter 'layer drone/beep,drone/beep-2 place=pauses gap=150'          # every line, with beeps between its words
+assetcraft filter .assetcraft/drafts/drone/hello-s1.mp3 --filter 'layer drone/whir place=before gap=50'   # another version of one line
+assetcraft voice "Over." --name pilot/over --filter 'layer tone hz=600 to=1400 ms=180 place=after gap=80'   # a chirp after it
+assetcraft voice "Hold still." --name drone/hold --filter 'layer tone hz=110 ms=2000 wave=saw place=under mix=0.15 duck=0.7 fade=150'   # a hum under it
+```
+
+- **When it goes with an animation, or the project plays two sounds at once, make it a state instead**, with `assetcraft-organize`: the voice and the beep are pieces of it, each in its own file, and the balance has each of them. A layer is for what the project plays as one file, such as a line in its dialogue, and for what has to follow the line itself, such as beeps between its words.
+- **Once what a voice layers is published again**, its published lines are as they were: `assetcraft show <object>` prints the command that makes each again. A sound that a voice or a published line layers can't be deleted.
 
 - **Publishing a line puts its voice in the project**, in `.assetcraft/voices/`, for git, with its filters, so that anyone can make the next line in it, and it sounds the same. A name that's taken there can't be given to another voice.
 - `voice-profile create` refuses a clip it didn't make. Never clone a real person's voice unless the user confirms that person agreed in writing; only then pass `--consented`.

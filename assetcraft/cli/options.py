@@ -31,8 +31,9 @@ def a_filter(text):
 
 
 Filters = Annotated[list[str] | None, typer.Option("--filter", parser=command.parser(a_filter), metavar="'NAME SETTING=VALUE ...'",
-                                                   help="put it through a filter, such as 'reverb room=0.8' or 'pitch semitones=-5', after it's made. "
-                                                        "Give it again for each filter, in the order they go on. To see them: assetcraft filter --list",
+                                                   help="put it through a filter, such as 'reverb room=0.8', 'pitch semitones=-5' or "
+                                                        "'layer drone/beep place=before', after it's made. Give it again for each filter, "
+                                                        "in the order they go on. To see them: assetcraft filter --list",
                                                    show_default=False)]
 Level = Annotated[float | None, typer.Option("--level", parser=command.parser(lufs), metavar="LUFS",
                                                 help=f"how loud it comes out, in LUFS (default: {LEVEL:g}, the same for every sound), or off, "

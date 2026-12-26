@@ -130,7 +130,7 @@ def show_voices(root, object, doc):
         prof = named(name, profiles(root))
         for line, command in out_of_date(root, prof) if prof else ():
             if line.startswith(f"{object}/"):
-                print(f"  {line} was made through other filters than {name} has now. To make it again: {command}")
+                print(f"  {line} was made through other filters than {name} has now, or what they layer was published again. To make it again: {command}")
 
 
 def show(a):

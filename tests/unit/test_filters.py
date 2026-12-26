@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from scipy import signal
 
-from assetcraft.sound import filters
+from assetcraft.sound import filters, layers
 
 RATE = 24000  # what Qwen3-TTS makes
 
@@ -35,7 +35,8 @@ def test_the_robot_that_was_picked_by_ear_sounds_as_it_did():
 @pytest.mark.parametrize("name", filters.FILTERS)
 def test_each_comes_out_the_same_again_and_as_loud_at_its_peak(name):
     stereo = np.repeat(word(), 2, axis=1) * [1, 0.5]
-    once, twice = (filters.apply(stereo, RATE, [filters.parse(name)]) for _ in range(2))
+    told = "layer tone" if name == "layer" else name
+    once, twice = (filters.apply(stereo, RATE, [filters.parse(told)]) for _ in range(2))
     assert np.array_equal(once, twice) and once.shape[1] == 2
     assert filters.peak(once) == pytest.approx(filters.peak(stereo))
 
@@ -73,6 +74,49 @@ def test_one_is_kept_with_all_of_its_settings():
     assert filters.parse(filters.said(filters.parse("eq db=-3 q=2"))) == filters.parse("eq db=-3 q=2")
 
 
+def line():
+    """Two words with a pause between them, from 0.8 to 1.3 s."""
+    quiet = np.zeros((RATE // 5, 1))
+    return np.concatenate([quiet, word(0.6), np.zeros((RATE // 2, 1)), word(0.6), quiet])
+
+
+def heard_at(sound, hertz=1000):
+    """From when to when a tone of that pitch is in it, in seconds, by 10 ms."""
+    parts = np.abs(np.fft.rfft(sound[:len(sound) // 240 * 240, 0].reshape(-1, 240), axis=1))[:, round(hertz / 100)]
+    on = np.flatnonzero(parts > parts.max() / 4)
+    return on[0] / 100, (on[-1] + 1) / 100
+
+
+@pytest.mark.parametrize("place, starts, ends, seconds", [
+    ("under", 0, 2.1, 2.1),
+    ("before", 0, 0.1, 2.4),
+    ("after", 2.3, 2.4, 2.4),
+    ("pauses", 1.0, 1.1, 2.1),
+    ("at at=300", 0.3, 0.4, 2.1),
+])
+def test_a_layer_is_heard_where_it_is_put(place, starts, ends, seconds):
+    out = filters.apply(line(), RATE, [filters.parse(f"layer tone ms=100 place={place}")])
+    assert heard_at(out) == pytest.approx((starts, ends), abs=0.02) and len(out) / RATE == pytest.approx(seconds, abs=0.01)
+
+
+def test_a_layer_that_ducks_is_quieter_while_the_sound_is_loud():
+    out = filters.apply(line(), RATE, [filters.parse("layer tone place=under mix=1 duck=1")]) - line()
+    under, between = (np.abs(out[round(t * RATE):round(t * RATE) + 240]).max() for t in (0.5, 1.05))
+    assert under < between / 10
+
+
+def test_each_place_has_one_of_the_sounds_by_its_key_the_same_each_time(monkeypatch):
+    monkeypatch.setattr(layers, "loaded", lambda name, rate, channels: layers.toned(rate, channels, "sine", 1000 if name == "a/beep" else 2000, 0, 100))
+    chain = [filters.full("layer", {"sound": "a/beep,a/other", "place": "before"})]
+    once, twice = ([filters.apply(line(), RATE, chain, key=f"1:line {n}") for n in range(8)] for _ in range(2))
+    assert all(np.array_equal(a, b) for a, b in zip(once, twice))
+
+    def which(sound):
+        first = np.abs(np.fft.rfft(sound[:2400, 0]))
+        return "a/beep" if first[100] > first[200] else "a/other"  # 1000 and 2000 Hz, in 10 Hz steps
+    assert {which(s) for s in once} == {"a/beep", "a/other"}
+
+
 @pytest.mark.parametrize("told", [
     pytest.param("wobble", id="no such filter"),
     pytest.param("ring speed=2", id="no such setting"),
@@ -83,6 +127,15 @@ def test_one_is_kept_with_all_of_its_settings():
     pytest.param("crush bits=4.5", id="not a whole number"),
     pytest.param("ring hz", id="a setting without a value"),
     pytest.param("", id="nothing"),
+    pytest.param("layer", id="a layer of nothing"),
+    pytest.param("layer beep", id="a layer of what isn't <object>/<asset>"),
+    pytest.param("layer tone,drone/beep", id="a tone among sounds"),
+    pytest.param("layer tone place=over", id="no such place"),
+    pytest.param("layer tone place=at", id="place=at without when"),
+    pytest.param("layer tone at=300", id="at= somewhere else"),
+    pytest.param("layer tone wave=noise", id="no such wave"),
+    pytest.param("layer drone/beep hz=440", id="a tone's setting on a sound"),
+    pytest.param("ring drone/beep", id="a sound on another filter"),
 ])
 def test_what_isnt_a_filter_is_refused(told):
     with pytest.raises(ValueError):

@@ -121,8 +121,12 @@ def test_one_that_nothing_speaks_in_can_go(shop):
 
 @pytest.fixture
 def drone(shop):
-    """A voice that every line in it goes through a robot's filters, and one line in it published."""
-    shop.run("voice-profile create Drone --from .assetcraft/drafts/wizard/audition-s1.mp3 --filter 'ring hz=55' --filter 'comb ms=9 feedback=0.6'")
+    """A voice that every line in it goes through a robot's filters, with one of two beeps before it, and one line in it published."""
+    for beep in ("beep", "chirp"):
+        shop.run(f'sfx "a short {beep}" --name wizard/{beep}')
+        shop.run(f"publish wizard/{beep}")
+    shop.run("voice-profile create Drone --from .assetcraft/drafts/wizard/audition-s1.mp3 --filter 'ring hz=55' --filter 'comb ms=9 feedback=0.6' "
+             "--filter 'layer wizard/beep,wizard/chirp place=before'")
     speak(shop, more="--profile drone")
     shop.run("publish wizard/hello")
     return shop
@@ -149,3 +153,26 @@ def test_a_voice_given_other_filters_says_how_to_make_its_published_lines_again(
     speak(drone, "new", "--profile drone")
     again = (drone.draft_folder("wizard") / "hello-s1.mp3").read_bytes()
     assert again == (drone.draft_folder("wizard") / "new-s1.mp3").read_bytes() and again != published.read_bytes()
+
+
+def test_a_line_whose_layer_was_published_again_says_how_to_make_it_again(drone):
+    drone.run('sfx "a longer beep" --name wizard/beep')
+    drone.run("publish wizard/beep")
+    drone.run(re.search(r"To make it again: assetcraft (voice .+)", drone.run("show wizard"))[1])
+    drone.run("publish wizard/hello")
+    assert "assetcraft voice" not in drone.run("show wizard")
+
+
+def test_a_sound_that_a_voice_layers_is_only_deleted_once_nothing_does(drone):
+    drone.run('sfx "a hum" --name wizard/hum')
+    drone.run("publish wizard/hum")
+    drone.run("delete wizard/hum --yes")
+    drone.refuses("delete wizard/chirp --yes")
+    assert (drone.root / ".assetcraft/published/wizard/chirp.mp3").is_file() and not (drone.root / ".assetcraft/published/wizard/hum.mp3").exists()
+
+
+def test_a_voice_layers_what_it_did_once_its_object_is_renamed(drone):
+    drone.run("rename object:wizard object:mage")
+    layer = json.loads(drone.read(".assetcraft/voices/drone.json"))["filters"][-1]["layer"]
+    assert layer["sound"] == ["mage/beep", "mage/chirp"]
+    drone.run('voice "Hello." --name mage/hello --profile drone')
