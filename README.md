@@ -73,7 +73,7 @@ includes a small player that works in any browser.
 | **Animations** | Attacks, walks, jumps and more from a single sprite, in about a minute each |
 | **Effects** | 244 ready-made ones, such as explosions, magic and weather, or new ones written for your game |
 | **Interface** | Buttons in all their states, and panels and bars that stretch |
-| **Sound** | Effects, voices that stay consistent across lines, and music that loops |
+| **Sound** | Effects, voices that stay consistent across lines, music that loops, and filters for a robot's voice, a radio or a cave |
 | **Extras from existing art** | Clothes and damage that move with a character, objects that break apart, and stages of damage |
 
 [What it can make](docs/making.md) has the details. If you don't know what a character or place needs, `/assetcraft-recommend` suggests

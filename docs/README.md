@@ -9,7 +9,7 @@
 
 - [The canvas, the editor and scenes](canvas.md): preview assets together, line up effects and sounds, and compare drafts
 - [Checking your work](checking.md): `assetcraft look` and `assetcraft left`
-- [What it can make](making.md): overlays, sequences, damage, imported art, menus, music, loudness and balance
+- [What it can make](making.md): overlays, sequences, damage, imported art, menus, music, filters, loudness and balance
 - [Publishing, sharing and cleaning up](publishing.md): what's kept, what's deleted, and where files are stored
 - [In your game](in-your-game.md): load the files in your code and play them
 - [Moving from an older version](upgrading.md)

@@ -1,6 +1,6 @@
 ---
 name: assetcraft-sound-voices
-description: Make spoken lines for the characters or the narrator of a game, a video or any other project, for free on the user's own GPU through ComfyUI (Qwen3-TTS) - design a voice from a description, save it, and say every line in that same voice - as MP3 files to play in VS Code. Use for any character voice, narrator, voice line or voice audition the user wants. For noises use assetcraft-sound-effects, and for music assetcraft-sound-music.
+description: Make spoken lines for the characters or the narrator of a game, a video or any other project, for free on the user's own GPU through ComfyUI (Qwen3-TTS) - design a voice from a description, save it, say every line in that same voice, and put it through filters for a robot, a droid, a radio, a ghost, a giant or a cave - as MP3 files to play in VS Code. Use for any character voice, narrator, voice line or voice audition the user wants, also one that sounds like a machine or comes over a radio. For noises use assetcraft-sound-effects, and for music assetcraft-sound-music.
 ---
 
 # Character voices
@@ -10,6 +10,7 @@ assetcraft voice "AUDITION TEXT, 12-20 s" --voice "warm, friendly female storyte
 assetcraft voice-profile create "Narrator" --from .assetcraft/drafts/narrator/audition-s2.mp3
 assetcraft change object:narrator '{voice: Narrator}'           # the narrator speaks in it from now on
 assetcraft voice "Congratulations!" "Try again!" --name narrator/lines      # in the object's own voice. --profile takes another
+assetcraft voice-profile create "Drone" --from <pick> --filter 'ring hz=55 mix=0.85' --filter 'comb ms=9 feedback=0.6'   # every line in it through a robot's filters
 assetcraft voice-profile list                       # or: voice-profile delete NAME
 assetcraft level .assetcraft/drafts/narrator/*.mp3             # how loud each one is
 assetcraft balance narrator/lines-1=0.8                        # how loud it is beside the project's other sounds. Without any, it lists them all
@@ -25,7 +26,43 @@ A `--voice` description gives a different-sounding speaker on every request, so 
 
 To fix one line, make it again with another `--seed`, or change its punctuation.
 
-- **Publishing a line puts its voice in the project**, in `.assetcraft/voices/`, for git, so that anyone can make the next line in it. A name that's taken there can't be given to another voice.
+## Filters: a robot, a radio, a cave
+
+The voice model can't sound like a machine, a radio or a giant: a description that asks for one comes out too human, or too strange. Design a plain voice in the manner the character needs, such as "deep, deadpan, monotone" for a robot, and put it through filters.
+
+- **What the character is goes on its voice**, so that every line has it: `voice-profile create ... --filter`, once for each filter, in the order they go on. Every line made in it goes through them, wherever it's made, and the clip itself is kept and cloned without them.
+- **Where it is goes on the line**: `--filter` on `voice` comes after its voice's own, such as a radio for the lines heard over one. `--filter none` leaves out its voice's own, this once.
+- **To try some on a line first**, put it through each with `assetcraft filter`, which makes another version of it in a second, without ComfyUI, and let the user hear them side by side on a board. Then give the voice the one they picked.
+
+```bash
+assetcraft voice "Incoming." --name drone/incoming --filter 'highpass hz=300' --filter 'lowpass hz=3400'   # through its voice's, then a radio's
+assetcraft filter .assetcraft/drafts/drone/incoming-s1.mp3 --filter 'reverb room=0.8'                     # another version of it, in a hall
+assetcraft voice-profile change drone --filter 'ring hz=35 mix=0.55' --filter 'comb ms=6 feedback=0.45'   # from now on
+assetcraft filter --list                                       # every filter, what it's for, and its settings
+```
+
+Where to start, which the user changes by ear:
+
+| For | Filters, in order |
+| --- | --- |
+| A robot, a droid | `ring hz=55 mix=0.85`, `comb ms=9 feedback=0.6`. Lighter: `ring hz=35 mix=0.55`, `comb ms=6 feedback=0.45` |
+| A synth robot | `vocoder hz=110` |
+| A radio, an intercom | `highpass hz=300`, `lowpass hz=3400`, `drive db=6`, `static mix=0.03` |
+| A phone | `highpass hz=400`, `lowpass hz=3000` |
+| Through a wall, under water | `lowpass hz=600` |
+| A loudspeaker, a stadium | `echo ms=250 feedback=0.3 mix=0.5`, `reverb room=0.7 mix=0.3` |
+| A cave, a hall, a god | `reverb room=0.85 mix=0.4` |
+| A giant | `pitch semitones=-7`, `reverb room=0.6 mix=0.2` |
+| An imp, a fairy | `pitch semitones=7` |
+| A ghost | `tremolo hz=5 mix=0.4`, `reverb room=0.9 mix=0.5` |
+| An alien, a swarm, a hive mind | `chorus voices=4 depth=5`, `ring hz=30 mix=0.3` |
+| A glitching machine | `crush bits=6 hz=6000` |
+
+- **Once a voice has other filters, the lines published in it stay as they were.** `voice-profile change` prints the command that makes each of them again through the new ones, and `assetcraft show <object>` says it too. Make them, and publish those the user picks, as `assetcraft-publish` says.
+- Never save a voice from a line that went through filters, since its clone would be poor: `voice-profile create` refuses one. Save it from the plain audition, and give it the filters.
+- A line comes out as loud as any other, whatever its filters. Echo and reverb make it longer, by what rings on after it.
+
+- **Publishing a line puts its voice in the project**, in `.assetcraft/voices/`, for git, with its filters, so that anyone can make the next line in it, and it sounds the same. A name that's taken there can't be given to another voice.
 - `voice-profile create` refuses a clip it didn't make. Never clone a real person's voice unless the user confirms that person agreed in writing; only then pass `--consented`.
 
 **Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Its `theme`, `sound` and `never` say what its characters can sound like. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.

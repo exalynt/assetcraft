@@ -152,13 +152,14 @@ Work on it as if it had never been finished: there's nothing to bring back first
 | What `assetcraft recolor` made | `assetcraft show` has its colors. Recolor the same picture again, under the same name |
 | What `assetcraft add` took in | Change it where it's from, and add it again under the same name |
 | A picture | `assetcraft remake` brings back the large picture it was made from, to change a part of that. A few pixels are for `assetcraft touchup`. Never use the finished one as a `--ref`: `assetcraft-pixel-generation` has the steps, under "Going on with a picture" |
-| A sound, music or a spoken line | `assetcraft show` has the words and the seed. Make more, under the same name |
+| A sound, music or a spoken line | `assetcraft show` has the words, the seed and the filters. Make more, under the same name |
 | A button, a panel or a layer of a background | `assetcraft remake` too, and `assetcraft show` has the options for the steps after that |
 
 - After an animation is changed and published, or a still picture that an overlay is on, `assetcraft overlay <object>` makes its overlays again, and those have to be published too. A sequence that plays it has to be made and published again as well.
 - A large picture that something was drawn from is kept on this computer only. `assetcraft remake` draws it again from its prompt and seed, and says whether it's the same. On another computer it can be a little different.
 - When a character's sprite or its `look` has changed, its animations are still as they were. `assetcraft show troll/club` says so under `note`, and what to do.
-- A spoken line needs its saved voice. Publishing one keeps the voice in `.assetcraft/voices/`, for git, and writes its name in the object's doc as `voice`, so that the next line can be made in it on any computer. Lines from before that: `assetcraft validate` says what to run. A real person's voice is never put there by itself. Ask the user whether that person agrees to their clip being in the repository, and only then run `assetcraft voice-profile keep <name>`.
+- A spoken line needs its saved voice. Publishing one keeps the voice in `.assetcraft/voices/`, with its filters, for git, and writes its name in the object's doc as `voice`, so that the next line can be made in it on any computer. Lines from before that: `assetcraft validate` says what to run. A real person's voice is never put there by itself. Ask the user whether that person agrees to their clip being in the repository, and only then run `assetcraft voice-profile keep <name>`.
+- When a voice is given other filters, with `voice-profile change`, its published lines are as they were. It prints the command that makes each again through the new ones, and `assetcraft show <object>` says it too. Make them, show them, and publish those the user picks.
 - **assetcraft keeps no older versions.** If they may want to go back to a published one, it has to be in git: say so before publishing over one that isn't committed, and leave the commit to them.
 
 ## Throwing away

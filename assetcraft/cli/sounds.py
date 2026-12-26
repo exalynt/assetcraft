@@ -6,7 +6,7 @@ import typer
 from ..sound.audio import LEVEL
 from ..sound.generate import encode_file, make_music, make_sfx
 from . import command
-from .options import Format, Level, N, Name, Out, Seed
+from .options import Filters, Format, Level, N, Name, Out, Seed
 
 app = command.app()
 
@@ -14,7 +14,7 @@ app = command.app()
 @app.command("sfx", help="Stable Audio 3 Small SFX")
 def sfx(
     name: Name, text: Annotated[str | None, typer.Argument(help="what makes the sound, what it does, and how it ends", show_default=False)] = None,
-    out: Out = None, n: N = 1, seed: Seed = 1, format: Format = "mp3", level: Level = LEVEL,
+    out: Out = None, n: N = 1, seed: Seed = 1, format: Format = "mp3", level: Level = LEVEL, filter: Filters = None,
     duration: Annotated[float | None, typer.Option("-d", "--duration", help="seconds, from 1 to 120 (default: 2)", show_default=False)] = None,
     like: Annotated[str | None, typer.Option("--like", metavar="SOUND", help="variations of this sound effect, a file or <object>/<asset>, for one that's "
                                              "heard often: the same sound, a little different. As long as that one, and in its words without others")] = None,
@@ -29,7 +29,7 @@ def sfx(
 @app.command("music", help="ACE-Step 1.5 Turbo")
 def music(
     text: Annotated[str, typer.Argument(help="style, instruments, mood", show_default=False)],
-    name: Name, out: Out = None, n: N = 1, seed: Seed = 1, format: Format = "mp3", level: Level = LEVEL,
+    name: Name, out: Out = None, n: N = 1, seed: Seed = 1, format: Format = "mp3", level: Level = LEVEL, filter: Filters = None,
     duration: Annotated[float, typer.Option("-d", "--duration", help="seconds")] = 30.0,
     lyrics: Annotated[str | None, typer.Option("--lyrics", help="lyrics text or a file of them; without, it's instrumental")] = None,
     bpm: Annotated[int, typer.Option("--bpm")] = 110,

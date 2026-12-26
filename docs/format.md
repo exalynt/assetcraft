@@ -171,7 +171,7 @@ An **object** also has:
 | Field | Is |
 | --- | --- |
 | `collections` | The collections it's in, as a list |
-| `voice` | The name of the saved voice it speaks in, as `assetcraft voice-profile list` shows it. `assetcraft voice` uses it for the object's lines. An object has one voice, so give a second speaker an object of its own |
+| `voice` | The name of the saved voice it speaks in, as `assetcraft voice-profile list` shows it. `assetcraft voice` uses it for the object's lines, through the voice's own [filters](making.md#filters), if it has any. An object has one voice, so give a second speaker an object of its own |
 | `assets` | Its assets, as a list |
 | `states` | The ways its assets are combined, as a list. See [States](#states) |
 

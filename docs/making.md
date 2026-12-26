@@ -151,6 +151,34 @@ These commands finish art and sounds that you already have:
 
 ![One drawing of a button as four states, each stretched to three widths](images/buttons.webp)
 
+## Filters
+
+Filters change how a sound sounds after it's made: a robot's voice, a radio, a phone, a wall, a cave, a giant, a ghost. They work on any sound,
+spoken line or piece of music, in the order you give them, and each has a `mix`, from 0 for none of it to 1 for all of it.
+
+```bash
+assetcraft filter --list                                                          # every filter, what it's for, and its settings
+assetcraft sfx "engine hum" --name ship/hum --filter 'lowpass hz=800'             # as it's made
+assetcraft filter .assetcraft/drafts/ship/hum-s1.mp3 --filter 'reverb room=0.8'   # another version of a sound you have
+```
+
+`assetcraft filter` needs no GPU, and makes another version of the same asset, so you can compare it with the one it came from on the
+canvas. It works on sounds from somewhere else too.
+
+**A voice can have filters of its own.** The voice model can't sound like a machine, but a plain, deadpan voice through a robot's filters can.
+Save the voice with them, and every line made in it goes through them, on any computer. The clip it's cloned from is kept without them.
+
+```bash
+assetcraft voice-profile create "Drone" --from audition-s2.mp3 --filter 'ring hz=55 mix=0.85' --filter 'comb ms=9 feedback=0.6'
+assetcraft voice "Target acquired." --name drone/target-acquired                  # through the voice's filters
+assetcraft voice "Incoming." --name drone/incoming --filter 'lowpass hz=3400'     # and then through another, this once
+assetcraft voice-profile change drone --filter 'ring hz=35 mix=0.55'              # from now on
+```
+
+Lines published before a change stay as they were. `voice-profile change` and `assetcraft show <object>` print the command that makes
+each one again through the new filters. Everything a sound was made with is kept with it, filters too, so the same command makes the
+same file again.
+
 ## Loudness
 
 Every sound effect, spoken line and piece of music is made equally loud, at -23 LUFS, the level that European television uses. The models'

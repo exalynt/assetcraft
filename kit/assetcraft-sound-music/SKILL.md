@@ -18,6 +18,7 @@ assetcraft status                                   # is ComfyUI up?
 - About 5 s for 20 s of music once loaded, in stereo at 48 kHz. Make one, then change it as the user says, unless they ask for several (`-n 3`).
 - Say where it plays, the style, the instruments and the mood. `--bpm` (default 110) and `--key` (default C major) steer it.
 - It doesn't always keep to `--bpm`, and often ends before `-d`, with silence after it.
+- **Music that plays in the world**, from a radio, a jukebox or the room next door, is made as it would sound in the room, and then put through filters: `--filter 'highpass hz=300' --filter 'lowpass hz=3400'` for a radio, `--filter 'lowpass hz=600'` through a wall. `assetcraft filter <file> --filter ...` does it to music there is, as another version of it. `assetcraft filter --list` has them all.
 
 ## Showing the user: always on the canvas
 

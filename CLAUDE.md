@@ -36,7 +36,8 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
 - `sound/` makes sounds and music in `generate.py`, and lines and saved voices in `voices.py`.
   - A saved voice is this computer's, in `HOME`, and a project has its own copy in `.assetcraft/voices/` of each that a published line is in, which goes first.
     `publish` puts it there, and its name in the object's doc as `voice`, but never a real person's by itself. A line's log has the sha1 of its clip,
-    so another voice that's given the same name later is never taken for it.
+    so another voice that's given the same name later is never taken for it. A voice can have filters, which every line made in it goes through, and its clip is
+    cloned without them. A line's log has the filters of its voice as `profile_filters`, so `voice-profile change` and `show` can tell what was made through others.
   - `samples.py` reads and writes a sound's samples. ComfyUI only hands
     over FLAC, from its temp folder, and the MP3 or Opus is made here, with PyAV, as ComfyUI would.
   - `loop.py` joins a sound's end to its start.
@@ -45,6 +46,9 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   - `level.py` measures how loud a sound is, and sets it. It knows nothing about what a sound is for: how
     loud each one should be is the game's to say, in `project/balance.py`, so add no levels for kinds of sound, and no mixing.
   - `heard.py` says when a sound is first heard and when it's loudest, for `level` and `look`.
+  - `filters.py` changes how a sound sounds, after it's made and before it's levelled: `--filter` on what makes a sound, `assetcraft filter`, and a voice's own.
+    It knows no characters, only filters such as `ring` and `reverb`, and the skills say which make a robot or a radio, so add no presets. What's made keeps each
+    filter with all of its settings, so the math of one that's there never changes: a better one is a new setting, whose default sounds as it did, or a new filter.
 - `game/` settles on a draft in `publish.py`. The finished file goes in `.assetcraft/published/<object>/`, and what it's made from in
   `.assetcraft/sources/<object>/<kind>/<asset>/`, which `sources.py` reads and writes. `made.py` tells what a draft is by
   `prompts.jsonl`, so whatever makes a file there logs it, with `log` or `log_made`. It says what each version is called too, by `labels`: a letter

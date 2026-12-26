@@ -224,6 +224,7 @@ assetcraft sequence robot-drops-arm.yaml
 
 # Sound
 assetcraft sfx "springy boing, then a light metal landing" --name robot/jump-sound -d 1.5
+assetcraft filter .assetcraft/drafts/robot/jump-sound-s1.mp3 --filter 'reverb room=0.8'
 assetcraft loop .assetcraft/drafts/swamp/theme-s1.mp3
 assetcraft level .assetcraft/drafts/swamp/*.mp3
 

@@ -1,6 +1,7 @@
 """Spoken lines from Qwen3-TTS, and the voices that are saved to be used again.
 
-A saved voice is a clip, and the words in it. It's saved on this computer, for any project, and a project keeps its own copy of each that something
+A saved voice is a clip, the words in it, and any filters that every line in it goes through, such as a robot's. The clip is cloned without them,
+and each line goes through them after it's spoken. It's saved on this computer, for any project, and a project keeps its own copy of each that something
 published speaks in, in .assetcraft/voices/, so that the next line can be made anywhere. The project's own goes before this computer's.
 """
 import datetime
@@ -14,7 +15,8 @@ from ..shared.comfyui import CLONE_NODE, VOICE_NODE, run, upload_hashed
 from ..shared.docs import read
 from ..shared.files import HOME, digest, draft_folder_of, game_here, generated_entry, out_dir, size, sources_in, voices_in
 from ..shared.rewrite import write_data
-from .audio import audio_out, audio_seconds
+from . import filters
+from .audio import LEVEL, audio_out, audio_seconds
 from .generate import save_audio
 
 VOICES = HOME / "voices"
@@ -33,6 +35,11 @@ def make_voice(args):
         print(f"note: object:{object} speaks in {own!r}, by its doc, and this is in {prof['name']!r}")
     elif prof and not args.profile:
         print(f"in the voice of object:{object}, {prof['name']!r}")
+    own, plain = filters_of(prof) if prof else [], any(f is None for f in args.filter or [])
+    chain = ([] if plain else own) + filters.told(args.filter)
+    if own and not plain:
+        print(f"through the filters of {prof['name']!r}: {', '.join(map(filters.said, own))}")
+    how = {**({"filters": chain} if chain else {}), **({"language": args.language} if args.language != "English" else {})}
     d, args.name = out_dir(args.name, args.out)
     if prof:
         ref_name = upload_hashed(prof["audio"], "voice")
@@ -47,10 +54,11 @@ def make_voice(args):
                  "tts": {"class_type": CLONE_NODE,
                          "inputs": {"target_text": text, "ref_audio": ["ref", 0], "ref_text": prof["transcript"],
                                     "x_vector_only": False, **common}}}
-            entry = {"text": text, "profile": prof["name"], "profile_sha1": digest(Path(prof["audio"])), "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-Base"}
+            entry = {"text": text, "profile": prof["name"], "profile_sha1": digest(Path(prof["audio"])), "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-Base",
+                     **({"profile_filters": own} if own and not plain else {}), **({"without_profile_filters": True} if own and plain else {}), **how}
         else:
             g = {"tts": {"class_type": VOICE_NODE, "inputs": {"text": text, "instruct": args.voice, **common}}}
-            entry = {"text": text, "voice": args.voice, "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-VoiceDesign"}
+            entry = {"text": text, "voice": args.voice, "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-VoiceDesign", **how}
         audio_out(g, "out", ["tts", 0])
         save_audio(args, d, "voice", stem, run(g), entry)
 
@@ -90,6 +98,57 @@ def named(name, those):
 def find_profile(name, root=None):
     places = f"{VOICES} or in the project" if root else VOICES
     return named(name, profiles(root)) or sys.exit(f"No voice profile named {name!r} in {places}. See: voice-profile list")
+
+
+def filters_of(prof):
+    """The filters that every line in a saved voice goes through, with all of their settings."""
+    try:
+        return filters.checked(prof.get("filters", []))
+    except ValueError as e:
+        sys.exit(f"The filters of the voice {prof['name']!r} can't be used: {e}. "
+                 f"To give it others: assetcraft voice-profile change {slug(prof['name'])} --filter ...")
+
+
+def through(prof):
+    """Its filters, in words, if it has any."""
+    chain = filters_of(prof)
+    return f"through {', '.join(map(filters.said, chain))}" if chain else ""
+
+
+def made_through(step):
+    """The filters of the voice that a line was made through, or None when it was made without them."""
+    if step.get("without_profile_filters"):
+        return None
+    try:
+        return filters.checked(step.get("profile_filters", []))
+    except ValueError:
+        return []
+
+
+def again(name, step, steps, prof):
+    """The command that makes a published line again, through the filters that its voice has now."""
+    line = ["assetcraft voice", shlex.quote(step["text"]), "--name", name, "--profile", slug(prof["name"]), "--seed", str(step["seed"])]
+    if step.get("language"):
+        line += ["--language", shlex.quote(step["language"])]
+    if (kind := Path(step.get("file", "")).suffix[1:]) and kind != "mp3":
+        line += ["--format", kind]
+    if (level := step.get("level", LEVEL)) != LEVEL:
+        line += ["--level", "off" if level is None else f"{level:g}"]
+    if extra := step.get("filters", [])[len(step.get("profile_filters", [])):]:
+        line.append(filters.options(extra))
+    then = f", and then what was done with it after that, which `assetcraft show {name}` says" if steps[0] is not step else ""
+    return " ".join(line) + then
+
+
+def out_of_date(root, prof):
+    """The published lines in this voice that weren't made through the filters it has now, each with the command that makes it again."""
+    now = filters_of(prof)
+    for path in sorted(sources_in(root).glob("*/voice/*/source.json")):
+        record = json.loads(path.read_text())
+        steps = record.get("recipe", [])
+        step = next((s for s in steps if s.get("profile") and slug(s["profile"]) == slug(prof["name"])), None)
+        if step and (had := made_through(step)) is not None and had != now:
+            yield record["name"], again(record["name"], step, steps, prof)
 
 
 def voice_of(doc):
@@ -134,14 +193,18 @@ def keep(root, prof):
     print(f"kept the voice {prof['name']!r}: {audio.relative_to(root)}, {size([audio])}, for git")
 
 
-def keep_for(root, steps):
+def keep_for(root, steps, line):
     """Have the project keep the voice that a line was made with, when it's published. What only the user can decide is said."""
-    for name, sha1 in {s["profile"]: s.get("profile_sha1") for s in steps if s.get("profile")}.items():
+    for step in {s["profile"]: s for s in steps if s.get("profile")}.values():
+        name, sha1 = step["profile"], step.get("profile_sha1")
         prof = named(name, profiles(root))
         if prof and sha1 and digest(Path(prof["audio"])) != sha1:
             print(f"note: this line was made with another voice that was called {name!r} then, so the next ones will sound different. "
                   "To have them all in one voice, make this one again")
             continue
+        if prof and (had := made_through(step)) is not None and had != filters_of(prof):
+            print(f"note: this line was made through other filters than {name!r} has now. To make it again through those: "
+                  f"{again(line, step, steps, prof)}")
         if named(name, saved_in(voices_in(root))):
             continue
         by_hand = f"To put it in git all the same: assetcraft voice-profile keep {slug(name)}"
@@ -182,6 +245,9 @@ def keep_profile(name):
 def create_profile(args):
     clip = Path(args.source)
     entry = generated_entry(clip, ("voice",))
+    if entry and entry.get("filters"):
+        sys.exit(f"{clip} went through filters, and a clone of it would be poor. Save the voice from the line as it was spoken, and give the "
+                 "voice those filters: voice-profile create ... --filter ...")
     if entry is None and not args.consented:
         sys.exit(f"{clip} isn't in a prompts.jsonl as made by the voice model here. Only clone voices made here, "
                  "or a real person's voice they've agreed to in writing (then pass --consented).")
@@ -199,10 +265,10 @@ def create_profile(args):
     audio_file = f"{s}{clip.suffix.lower()}"
     (VOICES / audio_file).write_bytes(clip.read_bytes())
     meta = {"name": args.name, "transcript": transcript, "audio_file": audio_file,
-            "description": (entry or {}).get("voice"), "source": str(clip.resolve()),
+            "description": (entry or {}).get("voice"), **({"filters": chain} if (chain := filters.told(args.filter)) else {}), "source": str(clip.resolve()),
             "consented": bool(args.consented), "created": datetime.date.today().isoformat()}
     (VOICES / f"{s}.json").write_text(json.dumps(meta, indent=2) + "\n")
-    print(f"saved voice profile {args.name!r} to {VOICES / audio_file}" + (f", {secs:.1f}s" if secs else ""))
+    print(f"saved voice profile {args.name!r} to {VOICES / audio_file}" + (f", {secs:.1f}s" if secs else "") + (f", {through(meta)}" if chain else ""))
     if root and (d := draft_folder_of(clip)) and (doc := read(root).object(d.name)) and slug(voice_of(doc) or "") != s:
         says = shlex.quote(json.dumps({"voice": args.name}, ensure_ascii=False))
         print(f"to have {doc.ref} speak in it from now on: assetcraft change {doc.ref} {says}")
@@ -212,9 +278,30 @@ def show_profiles():
     root = project_here()
     items = profiles(root)
     for p in items:
-        print(f"{p['name']}\t{p['audio']}\t{p.get('description') or ''}" + (f"\t{where(p['name'], root)}" if root else ""))
+        print(f"{p['name']}\t{p['audio']}\t{p.get('description') or ''}" + (f"\t{where(p['name'], root)}" if root else "")
+              + (f"\t{through(p)}" if p.get("filters") else ""))
     if not items:
         print(f"no voice profiles in {VOICES}")
+
+
+def change_profile(args):
+    """Give a saved voice other filters: the project's copy, for git, and this computer's."""
+    root = project_here()
+    chain = filters.told(args.filter)
+    places = [p for p in (named(args.name, saved_in(voices_in(root))) if root else None, named(args.name, saved_in(VOICES))) if p]
+    prof = places[0] if places else find_profile(args.name, root)
+    for p in places:
+        meta = Path(p["audio"]).with_name(f"{slug(p['name'])}.json")
+        said = {k: v for k, v in json.loads(meta.read_text()).items() if k != "filters"}
+        said = {**said, "filters": chain} if chain else said
+        meta.write_text(json.dumps(said, indent=2) + "\n")
+    kept = ["in the project, for git" if root and p["audio"].startswith(str(voices_in(root))) else "on this computer" for p in places]
+    print(f"{prof['name']!r} now goes {through({**prof, 'filters': chain}) or 'through no filters'}: {', and '.join(kept)}")
+    stale = list(out_of_date(root, {**prof, "filters": chain})) if root else []
+    if stale:
+        print("its published lines that were made through other filters, and how to make each again through these:")
+    for name, command in stale:
+        print(f"  {name}: {command}")
 
 
 def delete_profile(name):

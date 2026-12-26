@@ -117,3 +117,35 @@ def test_one_that_nothing_speaks_in_can_go(shop):
     shop.run("voice-profile keep wizard-voice")
     shop.run("voice-profile delete wizard-voice")
     assert not shop.files("voices")
+
+
+@pytest.fixture
+def drone(shop):
+    """A voice that every line in it goes through a robot's filters, and one line in it published."""
+    shop.run("voice-profile create Drone --from .assetcraft/drafts/wizard/audition-s1.mp3 --filter 'ring hz=55' --filter 'comb ms=9 feedback=0.6'")
+    speak(shop, more="--profile drone")
+    shop.run("publish wizard/hello")
+    return shop
+
+
+def test_a_line_through_its_voices_filters_is_made_again_the_same_on_another_computer(drone, tmp_path):
+    published = drone.root / next(iter(json.loads(drone.read(".assetcraft/sources/wizard/voice/hello/source.json"))["finished"]))
+    drone.commit()
+    there = drone.elsewhere(tmp_path / "there")
+    there.env["COMFYUI_URL"] = drone.env["COMFYUI_URL"]
+    speak(there, "hello", "--profile drone")
+    speak(there, "plain", "--profile drone --filter none")
+    assert (there.draft_folder("wizard") / "hello-s1.mp3").read_bytes() == published.read_bytes()
+    assert (there.draft_folder("wizard") / "plain-s1.mp3").read_bytes() != published.read_bytes()
+
+
+def test_a_voice_given_other_filters_says_how_to_make_its_published_lines_again(drone):
+    published = drone.root / next(iter(json.loads(drone.read(".assetcraft/sources/wizard/voice/hello/source.json"))["finished"]))
+    said = drone.run("voice-profile change drone --filter 'ring hz=35 mix=0.55'")
+    assert json.loads(drone.read(".assetcraft/voices/drone.json"))["filters"] == [{"ring": {"hz": 35, "mix": 0.55}}]
+    command = re.search(r"assetcraft (voice .+)", said)[1]
+    assert command in drone.run("show wizard")
+    drone.run(command)
+    speak(drone, "new", "--profile drone")
+    again = (drone.draft_folder("wizard") / "hello-s1.mp3").read_bytes()
+    assert again == (drone.draft_folder("wizard") / "new-s1.mp3").read_bytes() and again != published.read_bytes()

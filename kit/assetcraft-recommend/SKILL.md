@@ -100,7 +100,8 @@ Write what the skill that makes it needs, so it can go straight into the command
 | Several of the project's things together, to look at: a mock fight, a screen, a level's start | `assetcraft-scenes` | who's in it and where, what they do in order, how long, and which assets it uses. It makes nothing for the project |
 | A sound | `assetcraft-sound-effects` | what makes it, what it does in order, how it ends, its length, 1 s or more |
 | Variations of a sound that's heard over and over, such as a footstep | `assetcraft-sound-effects` | which sound, and how many. Only so that it isn't the same each time, never to have a new sound fit the others |
-| Spoken lines | `assetcraft-sound-voices` | the voice, and the words |
+| Spoken lines | `assetcraft-sound-voices` | the voice, and the words. A robot, a droid, a ghost or a giant is a plain voice in its manner, such as deep and deadpan, through filters that its voice keeps: say which |
+| A sound, a line or music as it's heard somewhere, such as over a radio, through a wall or in a cave | `assetcraft filter`, in `assetcraft-sound-effects` | which sounds, and where they're heard. Each one that's heard there goes through the same filters |
 | Music | `assetcraft-sound-music` | where it plays, the style, the instruments, the mood, its tempo, its length, and whether it loops |
 
 What's needed around that makes nothing itself:

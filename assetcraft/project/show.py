@@ -12,7 +12,7 @@ from ..scenes.script import objects_in, shown_in
 from ..scenes.states import all_states, states_of
 from ..shared.docs import HEX, STYLE
 from ..shared.files import repo
-from ..sound.voices import slug, spoken, voice_of
+from ..sound.voices import named, out_of_date, profiles, slug, spoken, through, voice_of
 from ..sound.voices import where as voice_is
 from .assets import NOT_PUBLISHED, STATUSES, all_of, details, versions
 
@@ -120,11 +120,17 @@ def show_voices(root, object, doc):
     """The saved voice that it speaks in, and any other that a published line of it is in."""
     own, others = voice_of(doc), spoken(root).get(object, [])
     if own:
-        print(f"voice:  {own}  ({doc.ref}), {voice_is(own, root) or NOWHERE}")
+        said = through(prof) if (prof := named(own, profiles(root))) else ""
+        print(f"voice:  {own}  ({doc.ref}), {voice_is(own, root) or NOWHERE}" + (f", {said}" if said else ""))
     for name in others:
         if not own or slug(name) != slug(own):
             why = "its doc names another" if own else "its doc names no `voice`"
             print(f"voice:  {name}, {voice_is(name, root) or NOWHERE}. Published lines are in it, and {why}")
+    for name in {slug(n): n for n in [*([own] if own else []), *others]}.values():
+        prof = named(name, profiles(root))
+        for line, command in out_of_date(root, prof) if prof else ():
+            if line.startswith(f"{object}/"):
+                print(f"  {line} was made through other filters than {name} has now. To make it again: {command}")
 
 
 def show(a):

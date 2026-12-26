@@ -9,20 +9,32 @@ from .audio import audio_out, audio_seconds
 
 
 def save_audio(args, d, kind, stem, files, entry):
-    from . import level, samples  # here, since they load scipy and av, which --help and status do without
+    """Each file that a model made, through the entry's filters and at the loudness asked for."""
+    from . import filters, level, samples  # here, since they load scipy and av, which --help and status do without
+    chain = entry.get("filters")
     for _, blob in files:
         p = free_name(d, stem, "." + args.format)
-        if args.level is None:
-            if args.format == "flac":
-                p.write_bytes(blob)
-            else:
-                samples.write(p, *samples.read_made(blob))
+        if args.level is None and args.format == "flac" and not chain:
+            p.write_bytes(blob)
             said = ""
         else:
-            said = level.save(p, blob, kind, args.level)
+            sound, rate = samples.read_made(blob)
+            if chain:
+                sound = filters.apply(sound, rate, chain)
+            if args.level is None:
+                samples.write(p, sound, rate)
+                said = ""
+            else:
+                said = level.save(p, sound, rate, kind, args.level)
         secs = audio_seconds(p)
         log(d, dict(entry, kind=kind, what=re.sub(r"-s\d+$", "", stem), file=p.name, seconds=round(secs, 2) if secs else None, level=args.level))
         print(p, ", ".join(filter(None, (f"{secs:.1f}s" if secs else "", said))))
+
+
+def through(args):
+    """What the entry says of the filters that the command line gives, without `none`."""
+    chain = [f for f in getattr(args, "filter", None) or [] if f]
+    return {"filters": chain} if chain else {}
 
 
 def make_sfx(args):
@@ -50,7 +62,7 @@ def make_sfx(args):
         }
         audio_out(g, "out", ["decode", 0])
         save_audio(args, d, "sfx", f"{args.name}-s{seed}", run(like.varied(g, start, seed) if start else g),
-                   {"text": text, "seed": seed, "duration": seconds, "model": SFX_MODEL, **more})
+                   {"text": text, "seed": seed, "duration": seconds, "model": SFX_MODEL, **more, **through(args)})
 
 
 def make_music(args):
@@ -78,7 +90,7 @@ def make_music(args):
         audio_out(g, "out", ["decode", 0])
         save_audio(args, d, "music", f"{args.name}-s{seed}", run(g),
                    {"text": args.text, "lyrics": lyrics, "bpm": args.bpm, "key": args.key, "seed": seed,
-                    "duration": args.duration, "model": MUSIC_MODEL})
+                    "duration": args.duration, "model": MUSIC_MODEL, **through(args)})
 
 
 def encode_file(args):

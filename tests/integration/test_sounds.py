@@ -49,3 +49,13 @@ def test_one_of_a_draft(step, speaker):
     step.run('sfx "a hiss" --name robot/hiss')
     step.run("sfx --like robot/hiss --name robot/hiss-2")
     assert speaker.asked[-1]["pos"]["inputs"]["text"] == "a hiss"
+
+
+def test_a_sound_put_through_filters_is_another_version_of_it(game, speaker):
+    game.env["COMFYUI_URL"] = f"http://{speaker.address}"
+    game.run('sfx "a hiss" --name robot/hiss')
+    made = game.run("filter .assetcraft/drafts/robot/hiss-s1.mp3 --filter reverse --filter 'reverb room=0.8'").split()[0]
+    game.run("publish robot/hiss@B")
+    recipe = json.loads(game.read(".assetcraft/sources/robot/sfx/hiss/source.json"))["recipe"]
+    assert made.endswith("hiss-s1-filtered.mp3") and [list(f) for s in recipe for f in s.get("filters", [])] == [["reverse"], ["reverb"]]
+    assert recipe[1]["text"] == "a hiss"

@@ -7,7 +7,7 @@ from scipy import signal
 from ..shared.files import free_name, generated_entry, log_made
 from .audio import SOUNDS
 from .heard import heard, said
-from .samples import read, read_made, write
+from .samples import read, write
 
 PEAK = -1.0  # dB that no peak goes over, since an MP3's come out a little higher than they went in
 MOMENT = 0.4  # seconds that loudness is measured over
@@ -125,9 +125,8 @@ def by_moment(kind, seconds):
     return kind == "sfx" or kind not in ("music", "voice") and seconds <= SHORT
 
 
-def save(path, flac, kind, to):
-    """Writes the FLAC of what a model made, at this loudness, and returns what to say of it."""
-    sound, rate = read_made(flac)
+def save(path, sound, rate, kind, to):
+    """Writes what was made at this loudness, and returns what to say of it."""
     loud = loudness(sound, rate, by_moment(kind, len(sound) / rate))
     if loud is None:
         gain, told = 0, "silent"

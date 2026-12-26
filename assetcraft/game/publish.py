@@ -202,7 +202,7 @@ def publish(root, a):
     gone, stay, room = remove(root, going)
     list_in_doc(root, item.object, name, kind)
     if item.kind == "voice":
-        keep_for(root, record["recipe"])
+        keep_for(root, record["recipe"], record["name"])
         say_voice(root, item.object, record["recipe"])
     if item.kind == "picture" and (old := overlays.on_another(item.object, name)):
         print(f"for {name} as it was before: {', '.join(old)}. Run `assetcraft overlay {item.object}`, and publish what it makes")
