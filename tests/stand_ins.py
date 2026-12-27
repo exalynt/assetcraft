@@ -149,11 +149,12 @@ class Painter(ComfyUI):
 
 class Speaker(ComfyUI):
     """One that speaks, as Qwen3-TTS does, and makes sound effects: a tone of its own for each voice or sound that it's told of or given.
-    It keeps what it was asked."""
+    It keeps what it was asked, and counts how often it loaded the voice model, which it keeps, as the node does, by the attention
+    that it picked: "auto" picks "sdpa", and isn't "sdpa" the next time."""
 
     def __init__(self):
         super().__init__()
-        self.asked, self.sent = [], {}
+        self.asked, self.sent, self.loads, self.loaded = [], {}, 0, None
 
     def post(self, path, body):
         if path == "/upload/image":
@@ -162,6 +163,11 @@ class Speaker(ComfyUI):
             return {"name": name}
         if path == "/prompt":
             self.asked.append(body["prompt"])
+            if "tts" in body["prompt"]:
+                told = body["prompt"]["tts"]["inputs"]
+                if self.loaded != told["attention"]:
+                    self.loads += 1
+                self.loaded = None if told["unload_model_after_generate"] else "sdpa"
             return {"prompt_id": str(len(self.asked) - 1)}
         return super().post(path, body)
 

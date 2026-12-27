@@ -47,8 +47,9 @@ def make_voice(args):
     for k, (line, text, seed) in enumerate(jobs):
         stem = f"{args.name}{f'-{line}' if len(args.text) > 1 else ''}-s{seed}"
         last = k == len(jobs) - 1 and not args.keep_loaded
+        # Not "auto": the node keeps the model by what that picked, and throws it away when it's told "auto" again.
         common = {"model_choice": "1.7B", "device": "auto", "precision": "bf16", "language": args.language,
-                  "seed": seed, "attention": "auto", "unload_model_after_generate": last}
+                  "seed": seed, "attention": "sdpa", "unload_model_after_generate": last}
         if prof:
             g = {"ref": {"class_type": "LoadAudio", "inputs": {"audio": ref_name}},
                  "tts": {"class_type": CLONE_NODE,

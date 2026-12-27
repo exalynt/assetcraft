@@ -53,6 +53,12 @@ def test_a_line_is_in_the_voice_that_its_object_has(shop, speaker):
     assert speaker.asked[-1]["tts"]["inputs"]["ref_text"] == "Welcome, traveller."
 
 
+def test_the_voice_model_loads_once_for_all_the_lines_of_a_run(shop, speaker):
+    loads = speaker.loads
+    shop.run('voice "One." "Two." --profile wizard-voice -n 2 --name wizard/lines')
+    assert speaker.loads == loads + 1
+
+
 def test_publishing_a_line_keeps_its_voice_and_says_whose_it_is(shop):
     speak(shop, more="--profile wizard-voice")
     assert not shop.files("voices")
