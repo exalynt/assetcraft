@@ -149,12 +149,12 @@ class Painter(ComfyUI):
 
 class Speaker(ComfyUI):
     """One that speaks, as Qwen3-TTS does, and makes sound effects: a tone of its own for each voice or sound that it's told of or given.
-    It keeps what it was asked, and counts how often it loaded the voice model, which it keeps, as the node does, by the attention
-    that it picked: "auto" picks "sdpa", and isn't "sdpa" the next time."""
+    It keeps what it was asked, how many jobs it had been sent each time it was asked whether one was done, and how often it loaded
+    the voice model, which it keeps, as the node does, by the attention that it picked: "auto" picks "sdpa", and isn't "sdpa" the next time."""
 
     def __init__(self):
         super().__init__()
-        self.asked, self.sent, self.loads, self.loaded = [], {}, 0, None
+        self.asked, self.sent, self.loads, self.loaded, self.waited = [], {}, 0, None, []
 
     def post(self, path, body):
         if path == "/upload/image":
@@ -174,6 +174,7 @@ class Speaker(ComfyUI):
     def get(self, path, query):
         if path.startswith("/history/"):
             id = path.rpartition("/")[2]
+            self.waited.append(len(self.asked))
             return {id: {"status": {"completed": True}, "outputs": {"out": {"audio": [{"filename": f"{id}.flac", "type": "temp"}]}}}}
         if path == "/view":
             graph = self.asked[int(query["filename"].partition(".")[0])]

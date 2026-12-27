@@ -162,7 +162,7 @@ def replay(step, root, to):
         mask = step.get("keep_mask")
         draw = drawer(step["prompt"], w, h, step["lora"], [path(r) for r in step.get("refs") or []], step.get("keep_box"), mask and path(mask),
                       step.get("threshold", THRESHOLD))
-        return draw(step["seed"]).save(to)
+        return next(draw([step["seed"]])).save(to)
     if step["kind"] == "cutout":
         return cut_out(path(step["from"][0])).save(to)
     if step["kind"] == "repeat":

@@ -11,13 +11,13 @@ import shlex
 import sys
 from pathlib import Path
 
-from ..shared.comfyui import CLONE_NODE, VOICE_NODE, run, upload_hashed
+from ..shared.comfyui import CLONE_NODE, VOICE_NODE, upload_hashed
 from ..shared.docs import read
 from ..shared.files import HOME, digest, draft_folder_of, game_here, generated_entry, out_dir, size, sources_in, voices_in
 from ..shared.rewrite import write_data
 from . import filters, layers
 from .audio import LEVEL, audio_out, audio_seconds
-from .generate import save_audio
+from .generate import saved
 
 VOICES = HOME / "voices"
 MOST = 1_000_000  # bytes of a clip that publishing puts in git by itself
@@ -43,7 +43,7 @@ def make_voice(args):
     d, args.name = out_dir(args.name, args.out)
     if prof:
         ref_name = upload_hashed(prof["audio"], "voice")
-    jobs = [(line, t, args.seed + i) for line, t in enumerate(args.text, 1) for i in range(args.n)]
+    jobs, made = [(line, t, args.seed + i) for line, t in enumerate(args.text, 1) for i in range(args.n)], []
     for k, (line, text, seed) in enumerate(jobs):
         stem = f"{args.name}{f'-{line}' if len(args.text) > 1 else ''}-s{seed}"
         last = k == len(jobs) - 1 and not args.keep_loaded
@@ -61,7 +61,8 @@ def make_voice(args):
             g = {"tts": {"class_type": VOICE_NODE, "inputs": {"text": text, "instruct": args.voice, **common}}}
             entry = {"text": text, "voice": args.voice, "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-VoiceDesign", **how}
         audio_out(g, "out", ["tts", 0])
-        save_audio(args, d, "voice", stem, run(g), entry)
+        made.append((g, stem, entry))
+    saved(args, d, "voice", made)
 
 
 # ---------------------------------------------------------------- saved voices

@@ -132,10 +132,38 @@ def upload_hashed(path, prefix):
 
 def run(graph, timeout=1800):
     """Queue a workflow (API format), wait for it, and return the bytes of every file it output."""
+    return next(run_all([graph], timeout))
+
+
+def run_all(graphs, timeout=1800):
+    """Queue every workflow at once, and yield the files of each in turn as it's done.
+
+    ComfyUI runs what it's sent in turn, so they run one after the other, with what they load kept loaded, even while something
+    else sends it jobs. What isn't done when this stops, by an error or by being stopped, is taken off its queue."""
+    pids = []
+    try:
+        for graph in graphs:
+            pids.append(queue(graph))
+        for i, pid in enumerate(pids):
+            files, pids[i] = result(pid, timeout), None
+            yield files
+    finally:
+        if left := [pid for pid in pids if pid]:
+            try:
+                call("/queue", {"delete": left})
+            except (Exception, SystemExit):  # it goes on with them, as it would have with one
+                pass
+
+
+def queue(graph):
     res = json.loads(call("/prompt", {"prompt": graph, "client_id": JOB + str(uuid.uuid4())}))
     if res.get("node_errors"):
         sys.exit(f"ComfyUI refused the workflow: {json.dumps(res['node_errors'])[:2000]}")
-    pid = res["prompt_id"]
+    return res["prompt_id"]
+
+
+def result(pid, timeout):
+    """Its files once it's done. The time it may take counts from when this starts to wait, once the one before it is done."""
     start = time.time()
     while True:
         try:

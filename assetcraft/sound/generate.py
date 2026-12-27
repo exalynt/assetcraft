@@ -3,7 +3,7 @@ import re
 import sys
 from pathlib import Path
 
-from ..shared.comfyui import MUSIC_MODEL, SFX_MODEL, SFX_TEXT, run
+from ..shared.comfyui import MUSIC_MODEL, SFX_MODEL, SFX_TEXT, run_all
 from ..shared.files import free_name, generated_entry, log, log_made, out_dir
 from .audio import audio_out, audio_seconds
 
@@ -31,6 +31,12 @@ def save_audio(args, d, kind, stem, files, entry):
         print(p, ", ".join(filter(None, (f"{secs:.1f}s" if secs else "", said))))
 
 
+def saved(args, d, kind, made):
+    """Each request in `made`, with the name and the entry of what it makes, all queued at once, and saved as each is done."""
+    for (_, stem, entry), files in zip(made, run_all(g for g, _, _ in made)):
+        save_audio(args, d, kind, stem, files, entry)
+
+
 def through(args):
     """What the entry says of the filters that the command line gives, without `none`, with the sha1 of each sound that they layer."""
     from . import filters
@@ -46,6 +52,7 @@ def make_sfx(args):
         text = text or made.get("text") or sys.exit(f"Nothing says how {args.like} was made, so say what it sounds like: assetcraft sfx \"...\" --like ...")
         (start, seconds), more = like.sent(path), like.said_of(path)
     d, args.name, how = *out_dir(args.name, args.out), through(args)
+    made = []
     for i in range(args.n):
         seed = args.seed + i
         g = {
@@ -62,13 +69,15 @@ def make_sfx(args):
             "decode": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["sample", 0], "vae": ["ckpt", 2]}},
         }
         audio_out(g, "out", ["decode", 0])
-        save_audio(args, d, "sfx", f"{args.name}-s{seed}", run(like.varied(g, start, seed) if start else g),
-                   {"text": text, "seed": seed, "duration": seconds, "model": SFX_MODEL, **more, **how})
+        made.append((like.varied(g, start, seed) if start else g, f"{args.name}-s{seed}",
+                     {"text": text, "seed": seed, "duration": seconds, "model": SFX_MODEL, **more, **how}))
+    saved(args, d, "sfx", made)
 
 
 def make_music(args):
     d, args.name, how = *out_dir(args.name, args.out), through(args)
     lyrics = Path(args.lyrics).read_text() if args.lyrics and Path(args.lyrics).is_file() else args.lyrics
+    made = []
     for i in range(args.n):
         seed = args.seed + i
         g = {
@@ -89,9 +98,9 @@ def make_music(args):
             "decode": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["sample", 0], "vae": ["ckpt", 2]}},
         }
         audio_out(g, "out", ["decode", 0])
-        save_audio(args, d, "music", f"{args.name}-s{seed}", run(g),
-                   {"text": args.text, "lyrics": lyrics, "bpm": args.bpm, "key": args.key, "seed": seed,
-                    "duration": args.duration, "model": MUSIC_MODEL, **how})
+        made.append((g, f"{args.name}-s{seed}", {"text": args.text, "lyrics": lyrics, "bpm": args.bpm, "key": args.key, "seed": seed,
+                                                 "duration": args.duration, "model": MUSIC_MODEL, **how}))
+    saved(args, d, "music", made)
 
 
 def encode_file(args):

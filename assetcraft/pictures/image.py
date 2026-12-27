@@ -2,7 +2,7 @@
 import io
 import sys
 
-from ..shared.comfyui import FLUX_MODEL, FLUX_TEXT, FLUX_VAE, LORA, run, upload_hashed
+from ..shared.comfyui import FLUX_MODEL, FLUX_TEXT, FLUX_VAE, LORA, run_all, upload_hashed
 from ..shared.files import free_name, log, out_dir
 
 THRESHOLD = 40  # how much a pixel has to change to be taken from an edit, with --keep-box or --keep-mask
@@ -57,7 +57,8 @@ def flux_graph(prompt, w, h, seed, lora, ref_names):
 
 
 def drawer(prompt, w, h, lora, refs, keep_box=None, keep_mask=None, threshold=THRESHOLD):
-    """What draws it for a seed. The same words, size, seed and references make the same picture again, which `assetcraft remake` counts on."""
+    """What draws it for each seed it's given, all queued at once. The same words, size, seed and references make the same picture again,
+    which `assetcraft remake` counts on."""
     from PIL import Image
 
     names, base, keep = [upload_hashed(r, "ref") for r in refs], None, None
@@ -72,9 +73,10 @@ def drawer(prompt, w, h, lora, refs, keep_box=None, keep_mask=None, threshold=TH
             keep = Image.new("L", base.size, 0)
             keep.paste(255, (x, y, x + bw, y + bh))
 
-    def draw(seed):
-        img = Image.open(io.BytesIO(run(flux_graph(prompt, w, h, seed, lora, names))[0][1]))
-        return img if keep is None else keep_changes(img, base, keep, threshold)
+    def draw(seeds):
+        for files in run_all(flux_graph(prompt, w, h, seed, lora, names) for seed in seeds):
+            img = Image.open(io.BytesIO(files[0][1]))
+            yield img if keep is None else keep_changes(img, base, keep, threshold)
     return draw
 
 
@@ -96,10 +98,8 @@ def make_images(args):
     w, h = round16(w), round16(h)
     draw = drawer(args.prompt, w, h, args.lora, args.ref, args.keep_box, args.keep_mask, args.threshold)
 
-    paths = []
-    for i in range(args.n):
-        seed = args.seed + i
-        img = draw(seed)
+    paths, seeds = [], [args.seed + i for i in range(args.n)]
+    for seed, img in zip(seeds, draw(seeds)):
         p = free_name(d, f"{args.name}-s{seed}", ".png")
         img.save(p)
         paths.append(p)

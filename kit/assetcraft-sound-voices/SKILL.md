@@ -22,7 +22,7 @@ A `--voice` description gives a different-sounding speaker on every request, so 
 1. **See whether it has a voice already**: `assetcraft show <object>` says it under `voice`, and then every line is in that one, so go to step 4, or to step 3 when it adds that the doc names no `voice`. Never pick another from `voice-profile list` because its name fits, or design a new one, unless the user asks for another voice. If it has none, make 2 or 3 auditions, each 12-20 s of speech in the character's manner (6-30 s clones best), and let the user pick.
 2. `voice-profile create "<Character>" --from <pick>`. It reads the words from `prompts.jsonl`, and copies the clip to `~/.local/share/assetcraft/voices/`, so the auditions can go afterwards.
 3. Have the object speak in it, with the `assetcraft change` command that this prints. With no doc yet, use `--profile <Character>` for the first lines, and publishing one writes it.
-4. Make every line without `--voice` or `--profile`, several in one run, since the model takes 10-30 s to load and unloads itself at the end. `--keep-loaded` keeps it for the next run. Files are `<asset>-<line>-s<seed>.mp3`.
+4. Make every line without `--voice` or `--profile`, several in one run, since the model takes 10-30 s to load and unloads itself at the end. `--keep-loaded` keeps it for the next run. A saved voice and a `--voice` description are two models, and only one stays loaded, so make the auditions together, and then the lines. Files are `<asset>-<line>-s<seed>.mp3`.
 
 To fix one line, make it again with another `--seed`, or change its punctuation.
 
@@ -121,7 +121,7 @@ Every line comes out equally loud, a whisper as much as a shout, at -23 LUFS, an
 
 ## ComfyUI
 
-It runs on the user's own GPU, in their ComfyUI, on this computer unless `assetcraft connect` says where else. If `status` can't reach it, ask the user to start it, or where it is. `docs/comfyui.md` in the assetcraft repository has its setup and models. If another program, such as LM Studio, has a model on the GPU, ask before making anything; `assetcraft unload` frees it.
+It runs on the user's own GPU, in their ComfyUI, on this computer unless `assetcraft connect` says where else. If `status` can't reach it, ask the user to start it, or where it is. `docs/comfyui.md` in the assetcraft repository has its setup and models. If another program, such as LM Studio, has a model on the GPU, ask before making anything; `assetcraft unload` frees it. ComfyUI does one job at a time, and each time it's given one for another model than the last, it loads that one, which takes seconds. So make all of one kind together, such as every line and then every picture, rather than a line and a picture for each character in turn, and give each command all that it's to make at once: what one command sends runs together, even while something else is using ComfyUI.
 
 ## License
 

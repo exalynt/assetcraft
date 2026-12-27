@@ -80,6 +80,9 @@ code on ComfyUI's computer, so read the changes before you update it.
 ## Day to day
 
 - **See progress** in the Logs panel of ComfyUI's window, with Ctrl+`.
+- **Make one kind at a time.** ComfyUI does one job at a time, and loads another model whenever a job needs one that the last didn't.
+  Each command sends all it makes at once, so those run together even while something else sends jobs, but one command after
+  another of a different kind, or two agents at once, still switch between models.
 - **Free the GPU** with `assetcraft unload`. Otherwise, models stay loaded until something else needs the memory.
 - **Free disk space** with `assetcraft clean --comfyui`, which lists assetcraft's files in ComfyUI. Add `--yes` to remove them and their
   jobs. ComfyUI also empties its `temp` folder, where they're stored, whenever it starts or stops. Older versions of assetcraft left files

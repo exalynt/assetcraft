@@ -201,7 +201,7 @@ Use the skill in the table for each item, and follow it: this one only says what
 1. **The sprite**, if there's none, or the first layer, button or panel, which the others take their colors from. The user approves it before anything is made from it.
 2. **Animations**, one at a time, showing each as it's done. Those that others build on come first.
 3. **Effects, overlays and sequences**, once the animation they go with is approved, since they follow its frames. A sequence with no animation in it can come sooner.
-4. **Sounds** don't wait for anything, so make them while the user looks at something else, but never two jobs at once. Two or three versions of each.
+4. **Sounds** don't wait for anything, so make them while the user looks at something else, but never two jobs at once, and all of one kind together, such as every effect and then every line, since ComfyUI loads another model each time the kind changes. Two or three versions of each.
 5. **See it together**: once there are a few, give the user the link to the object on the canvas, `assetcraft link <object> --board "<object>"`, which shows all of it beside what the project has. When two or more of them belong to one moment, such as an attack, its hit and its sound, offer to put them together as a state of the object, with `assetcraft-organize`: that's the best way to judge timing, size and volume. Add the `cues` it needs to the attacks' entries. For several objects together, offer a scene, with `assetcraft-scenes`.
 
 Check `assetcraft status` before the first one. Nothing is published before they approve it, with `assetcraft-publish`, and none of the code marked `needs code` gets written, until the user says so.

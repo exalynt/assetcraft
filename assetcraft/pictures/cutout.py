@@ -3,31 +3,37 @@ import io
 import sys
 from pathlib import Path
 
-from ..shared.comfyui import CUTOUT_MODEL, run, upload_hashed
+from ..shared.comfyui import CUTOUT_MODEL, run_all, upload_hashed
 from ..shared.files import log_made
 
 
 def cut_out_all(args):
-    for src, dst in zip(args.input, outputs_for(args.input, args.output, "-cut")):
-        cut_out(src).save(dst)
+    for src, dst, img in zip(args.input, outputs_for(args.input, args.output, "-cut"), cut_out_each(args.input)):
+        img.save(dst)
         log_made(dst, {"kind": "cutout", "from": [str(src)]})
         print(dst)
 
 
 def cut_out(path):
     """The image with its background made transparent by BiRefNet, with soft edges."""
+    return next(cut_out_each([path]))
+
+
+def cut_out_each(paths):
+    """Each of them cut out, all queued at once."""
     from PIL import Image
 
-    _, blob = run({
+    graphs = [{
         "image": {"class_type": "LoadImage", "inputs": {"image": upload_hashed(path, "cut")}},
         "model": {"class_type": "LoadBackgroundRemovalModel", "inputs": {"bg_removal_name": CUTOUT_MODEL}},
         "mask": {"class_type": "RemoveBackground", "inputs": {"bg_removal_model": ["model", 0], "image": ["image", 0]}},
         "asimage": {"class_type": "MaskToImage", "inputs": {"mask": ["mask", 0]}},
         "out": {"class_type": "PreviewImage", "inputs": {"images": ["asimage", 0]}},
-    })[0]
-    img = Image.open(path).convert("RGBA")
-    img.putalpha(Image.open(io.BytesIO(blob)).convert("L").resize(img.size))
-    return img
+    } for path in paths]
+    for path, files in zip(paths, run_all(graphs)):
+        img = Image.open(path).convert("RGBA")
+        img.putalpha(Image.open(io.BytesIO(files[0][1])).convert("L").resize(img.size))
+        yield img
 
 
 def outputs_for(inputs, output, suffix):
