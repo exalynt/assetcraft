@@ -132,6 +132,8 @@ def out_dir(name, out=None):
 
 
 def free_name(d, stem, ext):
+    """A file that's free to write in d. Makers take a while, and another command may have cleared the empty folder meanwhile, so it's made again here."""
+    d.mkdir(parents=True, exist_ok=True)
     p = d / f"{stem}{ext}"
     i = 2
     while p.exists():

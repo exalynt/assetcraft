@@ -93,12 +93,16 @@ def used_in(root, folder, going):
 
 
 def remove(root, going):
-    """Delete these drafts. One that another draft is made from stays until that one is done, without being a draft itself."""
+    """Delete these drafts. One that another draft is made from stays until that one is done, without being a draft itself.
+    Only the objects they are of are touched: another's folder may be empty because something is being made in it."""
     folders = [d for d in drafts_in(root).glob("*") if d.is_dir()]
+    going = list(going)
+    works = [drafts_in(root), *(kept_here(kind, root) for kind in ("takes", "overlays", "touchups"))]
+    mine = [d for d in folders if any(place(p).is_relative_to(w / d.name) for p in going for w in works)]
     named = {place(i.path): i for d in folders for i in items(root, d.name) if i.path}
     going = {place(p) for p in going if p.exists()}
     asked = set(going)
-    for d in folders:
+    for d in mine:
         log_of = logged(d)
         going |= {place(p) for p in d.iterdir() if p.is_file() and stays_for_others(d, p, log_of)}
     used = set().union(*(used_in(root, d, going) for d in folders))
@@ -115,7 +119,7 @@ def remove(root, going):
         if entry:
             with (path.parent / LOG).open("a") as f:
                 f.write(json.dumps({**entry, "stays": digest(path)}) + "\n")
-    for d in folders:
+    for d in mine:
         tidy(root, d)
     return [p for p in gone if p in asked], stay, room
 

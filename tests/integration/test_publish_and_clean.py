@@ -181,3 +181,24 @@ def test_one_that_is_used_is_not_deleted_and_neither_is_a_copy_that_was_changed(
     troll.run("delete troll/club --yes")
     assert troll.read("art/club.webp") == "mine" and "troll/club" not in troll.states()
     assert "{id: thud, type: sfx}" in troll.read(".assetcraft/objects/troll.md"), "it doesn't go with what's gone anymore"
+
+
+def test_another_objects_empty_folder_and_files_are_left_alone(growls):
+    """Something that's being made leaves its folder empty for a while, and a publish or a clean elsewhere must not take it."""
+    growls.made("shop", "theme.mp3", b"theme", kind="music", what="theme")
+    growls.draft_folder("voiced").mkdir()
+    growls.draft_folder("empty-subs").mkdir()
+    (growls.draft_folder("empty-subs") / "codes").mkdir()
+    growls.run("publish .assetcraft/drafts/troll/growl-s2.mp3 --to art/growl.mp3")
+    assert growls.draft_folder("voiced").is_dir() and growls.draft_folder("empty-subs").is_dir()
+    assert growls.drafts() == ["shop/prompts.jsonl", "shop/theme.mp3"]
+    growls.made("troll", "growl-s3.mp3", b"growl 3", kind="sfx", what="growl", text="a growl", seed=3)
+    growls.run("clean troll --yes")
+    assert growls.draft_folder("voiced").is_dir() and (growls.draft_folder("empty-subs") / "codes").is_dir()
+    assert not growls.draft_folder("troll").exists() and growls.drafts() == ["shop/prompts.jsonl", "shop/theme.mp3"]
+
+
+def test_a_maker_makes_its_folder_again_when_it_was_cleared(tmp_path):
+    from assetcraft.shared.files import free_name
+    folder = tmp_path / "drafts" / "troll"
+    assert free_name(folder, "growl-s1", ".mp3") == folder / "growl-s1.mp3" and folder.is_dir()
