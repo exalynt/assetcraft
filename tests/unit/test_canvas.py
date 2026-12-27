@@ -1,12 +1,14 @@
-"""Which port a project's canvas gets, what's on its boards, when it stops by itself, and when it starts again."""
+"""Which port a project's canvas gets, what's on its boards, when it stops by itself, when it starts again, and what it keeps of each file between starts."""
 import json
 import os
 from pathlib import Path
 
+import numpy as np
 import pytest
 
-from assetcraft.canvas import boards, link
+from assetcraft.canvas import boards, link, shown
 from assetcraft.canvas.server import SETTLED, UNSEEN, Code, Seen, ports_for
+from assetcraft.sound.samples import write
 
 PORT = link.PORTS[0]
 
@@ -116,3 +118,21 @@ def test_it_starts_again_once_assetcraft_has_changed_and_stays_the_same_for_a_mo
     assert not seen.changed()
     now[0] += SETTLED
     assert seen.changed()
+
+
+def test_a_sound_is_decoded_again_at_the_next_start_only_once_it_was_made_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(shown, "HOME", tmp_path / "home")
+    monkeypatch.setattr(shown, "KNOWN", {})
+    (tmp_path / ".assetcraft" / "drafts").mkdir(parents=True)
+    croak, hop = tmp_path / "croak.mp3", tmp_path / "hop.mp3"
+    for path in (croak, hop):
+        write(path, np.zeros((24000, 1)), 24000)
+    assert [shown.shown(p)["sound"]["seconds"] for p in (croak, hop)] == [1, 1]
+    shown.keep(tmp_path, ["croak.mp3", "hop.mp3"])
+    shown.KNOWN.clear()  # as it is when the canvas starts again
+    write(hop, np.zeros((48000, 1)), 24000)
+    shown.recall(tmp_path)
+    decoded = []
+    monkeypatch.setattr(shown, "sound_of", lambda p: decoded.append(p.name) or (2, []))
+    assert [shown.shown(p)["sound"]["seconds"] for p in (croak, hop)] == [1, 2]
+    assert decoded == ["hop.mp3"]

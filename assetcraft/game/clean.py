@@ -12,7 +12,7 @@ from ..animation import overlays
 from ..shared.comfyui import JOB, call
 from ..shared.files import HOME, NAME, digest, drafts_in, is_file, kept_here, repo, size, sources_in
 from .made import LOG, drop_codes, find, items, logged, overlays_of, stays_for_others, to_look_at
-from .sources import drafts_of, is_published
+from .sources import drafts_of, is_published, kept_code
 
 MADE_FROM = ("from", "refs", "keep_mask", "palette", "on")  # what names files in prompts.jsonl
 # The names `upload_hashed` gives. `encode` is from an older assetcraft.
@@ -250,7 +250,8 @@ def clean_comfyui(yes):
 # ---------------------------------------------------------------- everything there is
 
 def show_all(root):
-    found = {object: drafts for object in objects(root) if (drafts := drafts_of(root, object))}
+    codes = kept_code(root)
+    found = {object: drafts for object in objects(root) if (drafts := drafts_of(root, object, codes))}
     for object, drafts in found.items():
         paths = [p for kind, what in drafts for p in files_of(root, object, kind, what)]
         print(f"{object}: {', '.join(f'{kind} {what}' for kind, what in drafts)}, {size(files_in(paths))}")

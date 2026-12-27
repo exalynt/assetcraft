@@ -5,7 +5,7 @@ from pathlib import Path
 from ..animation.takes import takes
 from ..game.export import exports_of
 from ..game.made import Item, labels, logged, to_look_at, type_of
-from ..game.sources import drafts_of, home_of, originals, records
+from ..game.sources import drafts_of, home_of, kept_code, originals, records
 from ..scenes.script import KINDS, spot
 from ..shared.docs import SOUNDS, TYPES_OF, Doc, read, related
 from ..shared.files import HOME, drafts_in, is_file, kept_here, sources_in
@@ -91,13 +91,14 @@ def objects_of(root, docs):
     """Every object that these docs or the files say there is."""
     folders = [d for place in (drafts_in(root), sources_in(root), kept_here("takes", root)) if place.is_dir() for d in place.iterdir() if d.is_dir()]
     ids = {d.id for d in docs.of("object")} | {d.name for d in folders}
-    found = [Object(id, docs.object(id), assets_of(root, docs, id)) for id in sorted(ids)]
+    codes = kept_code(root)
+    found = [Object(id, docs.object(id), assets_of(root, docs, id, codes)) for id in sorted(ids)]
     return [o for o in found if o.doc or o.assets]
 
 
-def assets_of(root, docs, id):
+def assets_of(root, docs, id, codes=None):
     doc, made = docs.object(id), {}
-    for (kind, what), paths in drafts_of(root, id).items():
+    for (kind, what), paths in drafts_of(root, id, codes).items():
         item = Item(id, kind, what, next((p for p in paths if p.suffix != ".js"), None))
         type = type_of(root, item) if item.path or kind != "picture" else "sprite"
         made[kind, what] = Asset(id, what, type, kind, drafts=paths)

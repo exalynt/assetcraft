@@ -1,13 +1,13 @@
 """How one file is shown: a sheet at its true size with the time of each frame, or a sound with its waveform."""
 import json
-from functools import lru_cache
+import os
 
 import numpy as np
 from PIL import Image
 
 from ..animation.takes import TICK, kept_order
 from ..game.made import AUDIO, PICTURES
-from ..shared.files import kept_here
+from ..shared.files import HOME, kept_here, name_here
 from ..shared.sizes import SIZES
 from ..sound.samples import read
 
@@ -16,8 +16,48 @@ BARS = 60  # in a waveform
 REST = 600  # ms that something which plays once stays still before it plays again, so each time is clear
 
 
-@lru_cache(4096)
-def picture_of(path, _stamp):
+KNOWN = {}  # what's worked out of each file that's shown, by its path: its time and size then, and what it was
+WRITTEN = {}  # what was last kept of KNOWN, by the file it's kept in
+
+
+def known_file(root):
+    """Where the canvas keeps KNOWN between one start and the next, since it takes seconds to decode each sound again."""
+    return HOME / "canvas" / f"{name_here(root)}.shown.json"
+
+
+def recall(root):
+    try:
+        KNOWN.update(said := json.loads(known_file(root).read_text()))
+        WRITTEN[known_file(root)] = said
+    except (OSError, ValueError):  # there's none yet, or it was being written
+        pass
+
+
+def keep(root, files):
+    """What's known of these files, and of no others, for the next start. What's known of the others is forgotten."""
+    said = {name: KNOWN[name] for name in sorted(str(root / f) for f in files) if name in KNOWN}
+    KNOWN.clear()
+    KNOWN.update(said)
+    path = known_file(root)
+    if WRITTEN.get(path) == said:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.with_suffix(".new").write_text(json.dumps(said))
+    os.replace(path.with_suffix(".new"), path)
+    WRITTEN[path] = said
+
+
+def worked_out(path, work):
+    """What `work` says of a file, worked out again only once it changed."""
+    at = path.stat()
+    stamp, had = [at.st_mtime_ns, at.st_size], KNOWN.get(str(path))
+    if had and had[0] == stamp:
+        return had[1]
+    KNOWN[str(path)] = [stamp, found := list(work(path))]
+    return found
+
+
+def picture_of(path):
     """Its size and its colors, the most used first."""
     a = np.asarray(Image.open(path).convert("RGBA"))
     rgb = a[a[..., 3] >= 128][:, :3].astype(np.uint32)
@@ -26,8 +66,7 @@ def picture_of(path, _stamp):
     return a.shape[1], a.shape[0], colors
 
 
-@lru_cache(4096)
-def sound_of(path, _stamp):
+def sound_of(path):
     sound, rate = read(path)
     parts = np.array_split(np.abs(sound).max(1), BARS)
     tops = np.array([p.max() if len(p) else 0 for p in parts])
@@ -101,13 +140,12 @@ def guessed(width, height, fps):
 
 def shown(path, facts=None):
     """What the page needs to show a file, or None for one it can't. `facts` can be a function of the picture's size."""
-    stamp = path.stat().st_mtime_ns
     if path.suffix.lower() in AUDIO:
-        seconds, wave = sound_of(path, stamp)
+        seconds, wave = worked_out(path, sound_of)
         return {"sound": {"seconds": seconds, "wave": wave}, "colors": []}
     if path.suffix.lower() not in PICTURES:
         return None
-    width, height, colors = picture_of(path, stamp)
+    width, height, colors = worked_out(path, picture_of)
     facts = facts(width, height) if callable(facts) else facts
     if facts and (width < facts["w"] or height < facts["h"]):
         facts = None  # it isn't the sheet that these are for

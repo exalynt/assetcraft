@@ -24,6 +24,7 @@ from ..shared.files import repo
 from . import boards
 from .game import game_of, stamp_of
 from .link import PORTS, STARTING, address, boards_file, browse, is_free, others, remember, remembered, running, running_at, show_on, spot_of
+from .shown import keep, recall
 from .undo import Undo
 
 APP = Path(__file__).resolve().with_name("app")
@@ -108,9 +109,12 @@ class Canvas:
         with self.lock:
             stamp = stamp_of(self.root)
             if stamp != self.stamp:
+                if self.game is None:
+                    recall(self.root)
                 self.game = game_of(self.root)
                 self.files = {i["file"] for a in self.game["assets"] for i in a["items"]}
                 self.stamp = stamp
+                keep(self.root, self.files)
             return self.game, self.stamped(stamp)
 
     def stamped(self, stamp):

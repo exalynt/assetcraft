@@ -35,12 +35,19 @@ def originals(root, object, what):
     return kept_here("originals", root) / object / what
 
 
-def drafts_of(root, object):
-    """What's being worked on, by kind and name, with its files."""
-    found, codes = {}, {digest(p) for folder, _ in records(root) for p in folder.rglob("*.js")}
+def kept_code(root):
+    """The sha1 of each effect's code that's kept with whatever was published that uses it."""
+    return {digest(p) for record in sources_in(root).glob("*/*/*/source.json") for p in record.parent.rglob("*.js")}
+
+
+def drafts_of(root, object, codes=None):
+    """What's being worked on, by kind and name, with its files. `codes` is what `kept_code` says, when that's known already."""
+    found = {}
     for i in items(root, object):
-        if i.path and i.path.suffix == ".js" and digest(i.path) in codes:  # an effect's code is kept with whatever was published that uses it
-            continue
+        if i.path and i.path.suffix == ".js":
+            codes = kept_code(root) if codes is None else codes
+            if digest(i.path) in codes:  # an effect's code is kept with whatever was published that uses it
+                continue
         found.setdefault((i.kind, i.what), []).extend([i.path] if i.path else [])
     return found
 

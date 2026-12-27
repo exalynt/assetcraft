@@ -29,6 +29,7 @@ LOGGED = dict.fromkeys(("image", "pixelate", "cutout", "touchup", "cut", "repeat
 
 ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
+LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)  # the same, in C where PyYAML has libyaml: a game's docs are read again whenever anything changes
 FRONT = re.compile(r"\A\ufeff?---[ \t]*\r?\n(.*?)^---[ \t]*\r?$", re.S | re.M)
 
 
@@ -102,7 +103,7 @@ def read(root):
         if not front or not re.search(r"^assetcraft[ \t]*:", front[1], re.M):
             continue  # a Markdown file of some other kind
         try:
-            data = yaml.safe_load(front[1])
+            data = yaml.load(front[1], Loader=LOADER)
         except yaml.YAMLError as e:
             mark = getattr(e, "problem_mark", None)
             docs.wrong.append((path, f"its frontmatter isn't YAML: {getattr(e, 'problem', None) or e}" + (f", in line {mark.line + 2}" if mark else "")))
