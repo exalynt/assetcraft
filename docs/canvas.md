@@ -100,6 +100,9 @@ is running.
 If the canvas isn't running, `assetcraft link` starts it in the background, and opens it in your browser at that board. A canvas that starts like this stops by itself an hour after it was last open in your browser. A tab that's open but hidden counts as
 open. When it stops, a page that's still open picks up again by itself once the canvas is back. Your agent never stops the canvas.
 
+Once assetcraft is updated, or its code changes in the repository of an editable install, the canvas starts again with the new code by itself, at the same
+address, and a page that's open shows what that one says. One that's been started with `assetcraft canvas` does too.
+
 To never have it start by itself, as on a computer without a browser, set `ASSETCRAFT_CANVAS=off`. Then
 `assetcraft canvas --show wrecker/heavy` opens it at a board with that asset on it.
 

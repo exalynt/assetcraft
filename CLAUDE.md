@@ -178,7 +178,8 @@ The README only introduces assetcraft, so what something does in detail goes in 
   suggest a paid or cloud service.
 - Skills are for any game, so nothing about one project goes in them.
 - An agent never runs `assetcraft canvas`, and never stops it. `link` starts it when it isn't running, and one started that way stops by itself an hour after
-  nobody has it open, by `Seen` in `canvas/server.py`. Whatever an agent shows the user goes on a board of its own, named for what they're working on, and the link is to that board: every skill
+  nobody has it open, by `Seen` in `canvas/server.py`. Any canvas starts again by itself in its own process, at the same port, once assetcraft's code has changed, by `Code` there,
+  since what the page gets comes from the code that it started with. Whatever an agent shows the user goes on a board of its own, named for what they're working on, and the link is to that board: every skill
   says so in the same words, and every command that makes a version ends with the link to the board that has it, by `told` in `cli/__init__.py`. Nothing an agent does changes the user's own boards.
   `ASSETCRAFT_CANVAS=off` has nothing start it, and the tests' games have it.
 - A skill's name starts with `assetcraft-`, in its folder and its `name:`.

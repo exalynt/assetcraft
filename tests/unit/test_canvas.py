@@ -1,11 +1,12 @@
-"""Which port a project's canvas gets, what's on its boards, and when it stops by itself."""
+"""Which port a project's canvas gets, what's on its boards, when it stops by itself, and when it starts again."""
 import json
+import os
 from pathlib import Path
 
 import pytest
 
 from assetcraft.canvas import boards, link
-from assetcraft.canvas.server import UNSEEN, Seen, ports_for
+from assetcraft.canvas.server import SETTLED, UNSEEN, Code, Seen, ports_for
 
 PORT = link.PORTS[0]
 
@@ -97,3 +98,21 @@ def test_one_started_by_itself_stops_only_once_nobody_has_had_it_open_for_an_hou
     assert not seen.gone()
     now[0] += 1
     assert seen.gone()
+
+
+def test_it_starts_again_once_assetcraft_has_changed_and_stays_the_same_for_a_moment(tmp_path):
+    code, now = tmp_path / "assetcraft", [0.0]
+    (code / "canvas").mkdir(parents=True)
+    (code / "canvas" / "game.py").write_text("A = 1\n")
+    seen = Code(code, clock=lambda: now[0])
+    (code / "canvas" / "app.js").write_text("built")  # only its Python is run by the server
+    now[0] += SETTLED
+    assert not seen.changed()
+    (code / "canvas" / "game.py").write_text("A = 2\n")
+    os.utime(code / "canvas" / "game.py", ns=(1, 1))
+    assert not seen.changed()
+    now[0] += SETTLED - 1
+    (code / "canvas" / "label.py").write_text("")  # it's still being changed
+    assert not seen.changed()
+    now[0] += SETTLED
+    assert seen.changed()

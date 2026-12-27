@@ -5,6 +5,7 @@ What's put on one goes by the names that `look` takes: `toad`, `toad/croak`, `to
 and `scene:pond`. `look` and what makes a version link to the board that has it already.
 
 When it isn't running, `link` starts it in the background, and that one stops by itself once nobody has had it open for an hour.
+Any canvas starts again by itself once assetcraft's code changes, at the same port, as server.py says.
 Nothing here stops it: only the user does. ASSETCRAFT_CANVAS=off has nothing start it, as on a computer with no browser."""
 import json
 import os

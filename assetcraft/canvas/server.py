@@ -27,8 +27,10 @@ from .link import PORTS, STARTING, address, boards_file, browse, is_free, others
 from .undo import Undo
 
 APP = Path(__file__).resolve().with_name("app")
+CODE = Path(__file__).resolve().parents[1]  # assetcraft's own, which a canvas that's running has as it was when it started
 LOOK = 1.0  # seconds between two looks at whether something changed
 UNSEEN = 3600  # seconds that nobody has had it open, for one that was started by itself to stop
+SETTLED = 3  # seconds that assetcraft's code has stayed the same, once it's changed, for it to be done being changed or installed
 MOST = 10_000_000  # bytes that the page can send
 REF = re.compile(r"scene:[a-z0-9-]+|object:[a-z0-9-]+(#[a-z0-9-]+)?")
 SOUND = re.compile(r"[a-z0-9-]+/[a-z0-9-]+")
@@ -52,11 +54,48 @@ class Seen:
             return not self.watching and self.clock() - self.at > UNSEEN
 
 
+def code_of(folder):
+    """Different whenever assetcraft's code has changed: once it's updated, or in the repository of an editable install."""
+    found = []
+    for at, _, names in os.walk(folder):
+        for name in names:
+            if name.endswith(".py"):
+                try:
+                    found.append((os.path.join(at, name), os.stat(os.path.join(at, name)).st_mtime_ns))
+                except OSError:  # it's just being replaced
+                    continue
+    return hash(tuple(sorted(found)))
+
+
+class Code:
+    """Whether assetcraft's code is another than the canvas runs, so that it starts again with it: what the page gets comes from that code."""
+
+    def __init__(self, folder=CODE, clock=time.monotonic):
+        self.folder, self.clock = folder, clock
+        self.ran = self.now = code_of(folder)
+        self.at = clock()
+
+    def changed(self):
+        """Once it has changed, and stayed the same for SETTLED seconds since."""
+        now = code_of(self.folder)
+        if now != self.now:
+            self.now, self.at = now, self.clock()
+        return now != self.ran and self.clock() - self.at >= SETTLED
+
+    def works(self):
+        """Whether the canvas can start with it. If it can't, it's broken while it's being worked on, and the next change is waited for."""
+        if subprocess.run([sys.executable, "-c", "import assetcraft.cli, assetcraft.canvas.server"], capture_output=True).returncode == 0:
+            return True
+        self.ran = self.now
+        return False
+
+
 class Canvas:
     """One game, as it was when somebody last looked."""
 
     def __init__(self, root):
         self.root, self.lock, self.stamp, self.game, self.files = root, threading.Lock(), None, None, set()
+        self.since = str(time.time_ns())  # so that a page that was open reads the game again once it has started again
         self.seen = Seen()
         self.undo = Undo(root)
         self.layout = boards_file(root)
@@ -72,7 +111,11 @@ class Canvas:
                 self.game = game_of(self.root)
                 self.files = {i["file"] for a in self.game["assets"] for i in a["items"]}
                 self.stamp = stamp
-            return self.game, str(stamp)
+            return self.game, self.stamped(stamp)
+
+    def stamped(self, stamp):
+        """The stamp that the page gets."""
+        return f"{stamp}.{self.since}"
 
     def run(self, *args):
         """An assetcraft command of its own, so that it does exactly what it does in a terminal."""
@@ -121,7 +164,8 @@ def handler(canvas, hosts):
                 return self.answer({"ok": True})
             if path.startswith("/file/"):
                 name = path.removeprefix("/file/")
-                canvas.now()
+                if name not in canvas.files and not DRAWN.fullmatch(name):  # one the page knows of needs no look at every file, so a scene's come at once
+                    canvas.now()
                 if name not in canvas.files and not DRAWN.fullmatch(name) or not (file := place_of(canvas.root, name)).is_file():
                     return self.refuse(404, "There's no such file on the canvas.")
                 return self.answer(file.read_bytes(), mimetypes.guess_type(name)[0] or "application/octet-stream", keep="?" in self.path)
@@ -141,7 +185,7 @@ def handler(canvas, hosts):
             canvas.seen.here(1)
             try:
                 while True:
-                    stamp = str(stamp_of(canvas.root))
+                    stamp = canvas.stamped(stamp_of(canvas.root))
                     # A line that says nothing finds out whether the page is still there.
                     said = f"data: {stamp}\n\n" if stamp != last else ": still here\n\n"
                     if canvas.boards.version != version:  # what's on them, from a command or another tab
@@ -376,6 +420,15 @@ def stops_unseen(game, server):
     server.shutdown()
 
 
+def stops_for_new_code(server, again):
+    """Once assetcraft's code has changed, to start again with it at the same port, so that its links and a page that's open go on working."""
+    code = Code()
+    while not (code.changed() and code.works()):
+        time.sleep(LOOK * 5)
+    again.set()
+    server.shutdown()
+
+
 def canvas(a):
     if a.project:
         if not a.project.is_dir():
@@ -400,6 +453,8 @@ def canvas(a):
         browse(url)
     if not server:
         return
+    again = threading.Event()
+    threading.Thread(target=stops_for_new_code, args=(server, again), daemon=True).start()
     if a.by_itself:
         threading.Thread(target=stops_unseen, args=(game, server), daemon=True).start()
     else:
@@ -410,3 +465,6 @@ def canvas(a):
         print()
     finally:
         server.server_close()
+    if again.is_set():  # in this process, so that it's still the one that was started, in the terminal or in the background
+        print("assetcraft has changed, so the canvas starts again with it.", flush=True)
+        os.execv(sys.executable, [sys.executable, "-m", "assetcraft", "canvas", "--no-open", "--port", str(port), *(["--by-itself"] if a.by_itself else [])])
