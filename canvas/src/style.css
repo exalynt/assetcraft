@@ -289,7 +289,7 @@ p {
 }
 .closed {
   left: 50%;
-  bottom: 84px;
+  bottom: 148px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -944,7 +944,7 @@ canvas.fill {
   top: 16px;
   z-index: 7;
   width: min(300px, calc(100% - 32px)); /* with the room around it, as DETAILS in store.ts */
-  max-height: calc(100% - 100px);
+  max-height: calc(100% - 168px); /* it's only there with something selected, so the dock is as high as it gets */
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1211,6 +1211,9 @@ canvas.fill {
 .thing:is(.picked, .twin) {
   outline-color: var(--blue);
 }
+.thing.picked {
+  outline-width: calc(4px / var(--zoom));
+}
 /* A scene, an object or a state. Its edge takes no room, so that the picture in it stays on whole pixels. */
 .thing.boxed {
   border-radius: 10px;
@@ -1233,7 +1236,9 @@ canvas.fill {
   background: transparent;
 }
 .thing.boxed.picked {
-  box-shadow: inset 0 0 0 max(2px, 2px / var(--zoom)) var(--blue);
+  box-shadow:
+    0 0 0 calc(2px / var(--zoom)) var(--blue),
+    inset 0 0 0 max(2px, 2px / var(--zoom)) var(--blue);
 }
 .title {
   position: absolute;
@@ -1488,17 +1493,7 @@ canvas.fill {
     width: 100%;
   }
 }
-.bar {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid #2f4360;
-  border-radius: 10px;
-  background: var(--raised);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
-}
-/* What a version is called, typed over in the bar, with what's wrong with it under it. */
+/* What a version is called, typed over in the dock, with what's wrong with it over it. */
 .relabel {
   position: relative;
   display: flex;
@@ -1522,7 +1517,7 @@ canvas.fill {
 }
 .relabel .wrong {
   position: absolute;
-  top: calc(100% + 8px);
+  bottom: calc(100% + 16px);
   left: 0;
   width: max-content;
   max-width: 320px;
@@ -1532,22 +1527,182 @@ canvas.fill {
   color: #ffd4d0;
   font-size: 13px;
 }
-.tools {
+/* The tools, and over them what's selected, which is lighter than anything on the canvas, with the same line around it as that has there. */
+.dock {
   position: absolute;
   left: 50%;
   bottom: 14px;
   z-index: 6;
   max-width: calc(100% - 16px);
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--raised);
   box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
   transform: translateX(-50%);
+}
+.dock.has {
+  width: min(1060px, 100% - 16px);
+  border: 2px solid var(--blue);
+  border-radius: 14px;
+  box-shadow: 0 10px 34px rgb(0 0 0 / 70%);
+  container-type: inline-size;
+}
+/* What's on the canvas is darker behind it. */
+.shade {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
+  height: 190px;
+  background: linear-gradient(to top, rgb(4 8 15 / 85%), transparent);
+  pointer-events: none;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  gap: 2px;
+  padding: 4px;
+  overflow-x: auto;
+}
+/* It can come up right under the pointer, so for a moment it lets the second click of a double-click through to what was selected with the first. */
+.at-hand {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  border-radius: 11px 11px 0 0;
+  background: #213a66;
+  animation: lets-through 0.5s;
+}
+@keyframes lets-through {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+.at-hand > .pic {
+  height: 44px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--back);
+}
+.called-so {
+  flex: 0 1 auto;
+  min-width: 90px;
+  max-width: 220px;
+  padding: 0 8px 0 6px;
+}
+.called-so > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.called-so strong {
+  font-size: 15px;
+  line-height: 20px;
+}
+.called-so small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #c3d0e4;
+  font-size: 12.5px;
+}
+.at-hand .room {
+  flex: 1;
+}
+.at-hand .rule {
+  height: 26px;
+  background: #4a6a9e;
+}
+.at-hand :is(.tool, .do) {
+  flex: none;
+}
+.at-hand :is(.tool, .do):hover:not(:disabled) {
+  background: #2f4f86;
+}
+.at-hand .do {
+  height: 38px;
+}
+.at-hand .do .icon {
+  color: inherit;
+}
+.at-hand .do .name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.at-hand .do.yes {
+  background: #37588f;
+}
+.at-hand .do.yes:hover:not(:disabled) {
+  background: #4468a6;
+}
+.at-hand .harms {
+  color: #ffb3b9;
+}
+/* Play is the brightest there is in it. */
+.at-hand :is(.tool.big, .hear-it) {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #8fb8ff;
+  color: #07101f;
+}
+.at-hand :is(.tool.big, .hear-it):hover:not(:disabled) {
+  background: #b3cfff;
+  color: #07101f;
+}
+.at-hand .tool.big .icon {
+  width: 26px;
+  height: 26px;
+}
+.at-hand .hear-it svg {
+  width: 16px;
+}
+.at-hand .hear {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.at-hand .hear .heard {
+  height: 40px;
+}
+.at-hand .hear small {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.at-hand .says {
+  color: #c3d0e4;
+}
+.at-hand .steps i {
+  background: #8ba4c9;
+}
+.at-hand :is(.hint, .cannot) {
+  flex: 1;
+  min-width: 0;
+  max-height: 52px;
+  overflow: auto;
+  color: #dbe5f5;
+  text-align: left;
+}
+.at-hand .cannot {
+  color: #fdd2a4;
+}
+@container (max-width: 860px) {
+  .at-hand > .pic {
+    display: none;
+  }
+}
+@container (max-width: 720px) {
+  .at-hand .controls .zoom,
+  .at-hand .says {
+    display: none;
+  }
 }
 .switch {
   display: flex;
@@ -1652,14 +1807,9 @@ canvas.fill {
 .around.hint {
   outline: calc(1.5px / var(--zoom)) dashed #dbe7ff;
 }
-.player {
-  padding: 6px 12px 6px 6px;
-  border: 1px solid #2f4360;
-  border-radius: 10px;
-  background: var(--raised);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
-}
 .controls {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -1707,7 +1857,7 @@ canvas.fill {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.player .zoom {
+.controls .zoom {
   min-width: 84px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -1724,9 +1874,6 @@ canvas.fill {
   background: #2b1c0e;
   color: #fdd2a4;
   overflow-wrap: anywhere;
-}
-.player .cannot {
-  margin: 2px 0 8px;
 }
 .cannot ul,
 .notes {

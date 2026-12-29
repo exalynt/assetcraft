@@ -44,6 +44,7 @@ import type { Asset, AssetType, Entry, Game, GameObject, Item, Ref, Scene, Stood
 /* What it goes to by itself. Only whole steps, so that a pixel of the art is as large as the one beside it. Zooming by hand goes by the smaller ones in zoom.ts. */
 export const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4, 6, 8];
 const BAR = 64; // screen pixels at the bottom, where the tools are
+const SELECTED = 66; // and over those, what can be done with what's selected
 const DETAILS = 332; // screen pixels at the right, where the details are. As in style.css
 const PAST = 60;
 
@@ -161,10 +162,13 @@ const now = useCanvas.getState;
 
 // ---------------------------------------------------------------- the view
 
-/* What's free of the canvas: it goes under the tools, and under the details of what's selected when there's room for those beside it, unless they're minimized. */
+/* What's free of the canvas: it goes under the dock, and under the details of what's selected when there's room for those beside it, unless they're minimized. */
 const size = () => {
   const [wide, high] = [now().stage?.clientWidth || 1100, now().stage?.clientHeight || 800];
-  return { w: now().selected.length && useGuides.getState().details && wide >= 820 ? wide - DETAILS : wide, h: high - BAR };
+  return {
+    w: now().selected.length && useGuides.getState().details && wide >= 820 ? wide - DETAILS : wide,
+    h: high - BAR - (now().selected.length ? SELECTED : 0),
+  };
 };
 
 /* What's in sight, in the game's own pixels. */
@@ -207,7 +211,7 @@ export function fit(home = 0) {
   look(Math.max(16, (w - box.w * zoom) / 2) - box.x * zoom, Math.max(12, (h - box.h * zoom) / 2) - box.y * zoom, zoom);
 }
 
-const AROUND = { above: 60, below: 110 }; // screen pixels, for what can be done with a scene, and what plays it
+const AROUND = { above: 24, below: 24 }; // screen pixels
 
 /* Go to this scene or state, putting it on if it isn't, and have it fill the view. */
 export function goToScene(id: string) {

@@ -41,12 +41,14 @@ The canvas starts empty. Add things to it from the sidebar.
   everywhere it appears, and the sidebar opens to it. *Fold all*, at the top of the sidebar, closes its list again.
 - **Minimize the details** with the button at their top right, to see more of the canvas. They stay that way, showing only the name of
   whatever you select, until you maximize them.
+- **Do something with what's selected** at the bottom, right over the tools: play it, edit it, remove it from the canvas or delete it. It's
+  always there, however far you zoom out.
 - **Edit a scene or an object** with *Edit* or a double-click. Double-clicking a state or an asset opens its object at that point. While
   the editor is open, clicking something in the sidebar opens it in the editor: an asset or a state in its object's.
 - **Hear a sound** with the play button on it. Sounds have one everywhere they're listed, also in the details and in the editor.
 - **Jump to any part of a sound** by selecting it, and clicking or dragging along its wave in the details. The buttons below that go back and
   forward.
-- **Rename a version** with *Rename* over it, for what makes it different. Your agent calls it that too. The details say whether what you
+- **Rename a version** with *Rename* at the bottom, for what makes it different. Your agent calls it that too. The details say whether what you
   selected is a draft, which is only on your computer, or what your project has.
 - **Delete** an asset, a state, a scene, or an object with all its assets. If you picked a draft, it asks whether to delete only that
   version, all the drafts, or the whole asset. If that deletes files, it lists them and asks first. Undo restores the docs, but not deleted files.
@@ -58,6 +60,7 @@ beside the other versions if those are on the canvas.
 | --- | --- |
 | Ctrl+Z | Undoes a change |
 | Ctrl and the mouse wheel | Zooms |
+| Space | Plays the scene or the state that's selected, or pauses it |
 | Shift and drag | Selects several things |
 | Left and right arrow | Skip back and forward 5 seconds in the sound that's playing, or a tenth of a short one |
 
@@ -202,7 +205,7 @@ script:
 
 Open one with `assetcraft canvas --scene <id>`, or add it from the sidebar. Select it, and then:
 
-- **Play it** with the bar below it, or drag the bar to any moment. It keeps playing while you select other things. Scenes and states play
+- **Play it** at the bottom of the canvas, or with Space, or drag the bar there to any moment. It keeps playing while you select other things. Scenes and states play
   the newest versions.
 - **Click something in it** to see its states, animations, damage, effects and sounds. You can try another version, mirror it or add
   damage. These experiments aren't saved.

@@ -1,42 +1,24 @@
-/* What plays a scene or a state, right under it on the canvas. It stays the same size at any zoom. */
+/* What plays a scene or a state, in the dock and in the editor. */
 import { useEffect, useEffectEvent, type ReactNode } from "react";
-import { NodeToolbar, Position, useViewportStore } from "@xyflow/react";
 import { Line } from "./kinds.tsx";
-import { isInside, isScene, isState, laid } from "./layout.ts";
+import { isState } from "./layout.ts";
 import { clock } from "./player.ts";
 import { hear, nudge, pause, play, scrub, seek, stop, undo, usePlayed, useScene } from "./scene.ts";
 import { nextUndo, useCanvas } from "./store.ts";
-import type { Script } from "./types.ts";
+import type { Script, Stood } from "./types.ts";
 
-/* It's there for the scene that's selected, and for one that goes on playing while something else is. */
-export function Player() {
-  const id = useScene((s) => s.id);
-  const path = useScene((s) => s.path);
-  const chosen = useCanvas((s) => s.selected.length === 1 && s.selected[0] === path);
-  const playing = useScene((s) => s.playing);
+/* All of what plays this one, in the dock. */
+export function Player({ stood }: { stood: Stood }) {
   const wrong = useScene((s) => s.wrong);
-  const dragging = useCanvas((s) => s.dragging);
-  const stood = useCanvas((s) => laid(s.things, s.layout).things.find((one) => one.path === path)?.thing);
-  const played = usePlayed(id);
-  const zoom = useViewportStore((s) => s.transform[2]);
-  if (!path || isInside(path) || !stood || !isScene(stood)) return null;
-  const width = Math.min(760, Math.max(480, stood.w * zoom));
-  return (
-    <NodeToolbar nodeId={path} isVisible={(chosen || playing) && !dragging} position={Position.Bottom} offset={32} className="nopan nowheel">
-      <div className="player" role="group" aria-label={`Play ${stood.scene.name}`} style={{ width }}>
-        {wrong && (
-          <p role="alert" className="cannot">
-            {wrong}
-          </p>
-        )}
-        {played?.script ? (
-          <Controls script={played.script} still={isState(stood.scene) ? "Play it to hear it too." : "It's where it starts. Drag things in it to move them."} />
-        ) : (
-          <p className="hint">Nothing happens in it yet. Its steps say what does, which its editor has.</p>
-        )}
-      </div>
-    </NodeToolbar>
-  );
+  const played = usePlayed(stood.scene.ref);
+  if (wrong)
+    return (
+      <p role="alert" className="cannot">
+        {wrong}
+      </p>
+    );
+  if (!played?.script) return <p className="hint">Nothing happens in it yet. Its steps say what does, which its editor has.</p>;
+  return <Controls script={played.script} still={isState(stood.scene) ? "Play it to hear it too." : "It's where it starts. Drag things in it to move them."} />;
 }
 
 function Controls({ script, still }: { script: Script; still: string }) {
