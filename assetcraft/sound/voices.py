@@ -144,7 +144,7 @@ def again(name, step, steps, prof):
         line += ["--level", "off" if level is None else f"{level:g}"]
     if extra := step.get("filters", [])[len(step.get("profile_filters", [])):]:
         line.append(filters.options(extra))
-    then = f", and then what was done with it after that, which `assetcraft show {name}` says" if steps[0] is not step else ""
+    then = f", and then what was done with it after that, which `assetcraft show {name}` says" if steps[0] is not step or "cut" in step else ""
     return " ".join(line) + then
 
 
@@ -154,7 +154,7 @@ def out_of_date(root, prof):
     for path in sorted(sources_in(root).glob("*/voice/*/source.json")):
         record = json.loads(path.read_text())
         steps = record.get("recipe", [])
-        step = next((s for s in steps if s.get("profile") and slug(s["profile"]) == slug(prof["name"])), None)
+        step = next((s for s in reversed(steps) if s.get("profile") and slug(s["profile"]) == slug(prof["name"])), None)
         if step and stale(step, now):
             yield record["name"], again(record["name"], step, steps, prof)
 
@@ -259,6 +259,8 @@ def create_profile(args):
     if entry is None and not args.consented:
         sys.exit(f"{clip} isn't in a prompts.jsonl as made by the voice model here. Only clone voices made here, "
                  "or a real person's voice they've agreed to in writing (then pass --consented).")
+    if entry and entry.get("cut") and not args.transcript:
+        sys.exit(f"{clip} is a part of a line, so pass --transcript: the exact words that are left in it.")
     transcript = args.transcript or (entry or {}).get("text")
     if not transcript:
         sys.exit("Pass --transcript: the exact words spoken in the clip.")

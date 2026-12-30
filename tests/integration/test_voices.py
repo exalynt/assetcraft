@@ -162,6 +162,36 @@ def test_a_voice_given_other_filters_says_how_to_make_its_published_lines_again(
     assert again == (drone.draft_folder("wizard") / "new-s1.mp3").read_bytes() and again != published.read_bytes()
 
 
+def test_a_part_of_a_line_is_another_version_of_it_and_is_published_with_how_it_was_made(drone):
+    speak(drone, more="--profile drone")
+    line = drone.draft_folder("wizard") / "hello-s1.mp3"
+    whole, command = line.read_bytes(), "cut .assetcraft/drafts/wizard/hello-s1.mp3 --from 500 --to 740 --fade 10,10"
+    made, second = (drone.run(command).split()[0] for _ in range(2))
+    assert made.endswith("hello-s1-cut.mp3") and second != made and line.read_bytes() == whole
+    drone.refuses(f"{command} -o {made}")
+    drone.run(f"publish {made}")
+    record = json.loads(drone.read(".assetcraft/sources/wizard/voice/hello/source.json"))
+    part, spoken = record["recipe"]
+    assert part["cut"] == [500, 740] and part["fade"] == [10, 10] and part["from"] == ["hello-s1.mp3"] and "hello-s1.mp3" in record["files"]
+    assert all(part[key] == spoken[key] for key in ("what", "kind", "text", "profile", "seed", "filters"))
+    said = drone.run("voice-profile change drone --filter 'ring hz=35 mix=0.55'")
+    assert "and then" in re.search(r"assetcraft voice .+", said)[0]
+
+    shorter = drone.run(f"cut {next(iter(record['finished']))} --to 100").split()[0]
+    assert (drone.root / shorter).parent == drone.draft_folder("wizard")
+    drone.run(f"publish {shorter}")
+    again = json.loads(drone.read(".assetcraft/sources/wizard/voice/hello/source.json"))["recipe"][0]
+    assert again["cut"] == [0, 100] and all(again[key] == spoken[key] for key in ("what", "kind", "text", "profile", "seed", "filters"))
+    assert "and then" in re.search(r"assetcraft voice .+", drone.run("show wizard"))[0]
+
+
+def test_a_voice_is_saved_from_a_part_of_a_line_only_with_the_words_in_it(shop):
+    shop.run("cut .assetcraft/drafts/wizard/audition-s1.mp3 --to 1200")
+    command = "voice-profile create Short --from .assetcraft/drafts/wizard/audition-s1-cut.mp3"
+    shop.refuses(command)
+    shop.run(f"{command} --transcript Welcome")
+
+
 def test_a_line_whose_layer_was_published_again_says_how_to_make_it_again(drone):
     drone.run('sfx "a longer beep" --name wizard/beep')
     drone.run("publish wizard/beep")

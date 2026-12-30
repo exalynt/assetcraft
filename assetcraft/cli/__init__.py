@@ -27,6 +27,7 @@ OWN = {
     "damage": "damage a still sprite in stages, and say where it broke",
     "add": "take in a finished picture or sheet that was made somewhere else",
     "loop": "make music or ambience repeat without a gap",
+    "cut": "keep a part of a sound, such as one word of a line, as another version of it",
     "level": "say how loud sounds are, or make a copy louder or quieter",
     "filter": "change how a sound sounds, a robot's voice, a radio's, a cave's, or layer beeps, a whir or a hum on it",
     "balance": "how loud the project's sounds are beside each other, wherever they're played",

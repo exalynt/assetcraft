@@ -53,7 +53,7 @@ def how_made(path):
     for file in sources_in(root).glob(f"{path.parent.name}/*/*/source.json"):
         record = json.loads(file.read_text())
         if record["finished"].get(path.relative_to(root).as_posix()) == digest(path):
-            return {"kind": record["kind"], "text": next((s["text"] for s in record.get("recipe", []) if s.get("text")), None)}
+            return {**next((s for s in record.get("recipe", []) if s.get("text")), {}), "kind": record["kind"], "what": file.parent.name}
     return {}
 
 

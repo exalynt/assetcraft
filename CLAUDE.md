@@ -41,6 +41,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   - `samples.py` reads and writes a sound's samples. ComfyUI only hands
     over FLAC, from its temp folder, and the MP3 or Opus is made here, with PyAV, as ComfyUI would.
   - `loop.py` joins a sound's end to its start.
+  - `cut.py` keeps a part of a sound. Its log has the words, the voice and the seed of the sound it's from, so whatever looks for how a line was spoken goes by the last step that has them.
   - `like.py` makes variations of a sound effect, to have one that's heard often differ on purpose. It comes near that one sound and not near the rest of a set,
     so it's no way to keep an object's sounds consistent: the same words at the end of each prompt are, as the skill says. A sound it starts from can be no shorter than `LEAST`.
   - `level.py` measures how loud a sound is, and sets it. It knows nothing about what a sound is for: how

@@ -151,6 +151,22 @@ These commands finish art and sounds that you already have:
 
 ![One drawing of a button as four states, each stretched to three widths](images/buttons.webp)
 
+## Cut a sound
+
+`assetcraft cut` keeps a part of a sound, such as one word of a line, a hit without the silence before it, or a piece of music that ends
+sooner. It needs no GPU, and works on sounds from somewhere else too.
+
+```bash
+assetcraft level .assetcraft/drafts/guide/hello-s1.mp3                                       # when it's heard, among other things
+assetcraft cut .assetcraft/drafts/guide/hello-s1.mp3 --from 665 --to 1420 --fade 10,10       # makes hello-s1-cut.mp3
+```
+
+- Times are in milliseconds from the start of the sound. Without `--from` it's kept from its start, and without `--to` up to its end.
+- `--fade` is how long it fades in and out, 5 ms each by default, so the cut doesn't click. Use `0,5` for a hit that starts at once.
+- What it makes is another version of the same asset, as loud as everything else, even when it's only a tenth of a second. Compare the two
+  on the canvas, and publish the one you want.
+- The original file is never changed. A cut of a published sound is a new draft of it. When you publish a cut, what it was cut from and where are kept with it.
+
 ## Filters
 
 Filters change how a sound sounds after it's made: a robot's voice, a radio, a phone, a wall, a cave, a giant, a ghost. They work on any sound,

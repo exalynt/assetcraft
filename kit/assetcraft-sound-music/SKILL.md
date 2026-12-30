@@ -10,6 +10,7 @@ assetcraft music "cozy fantasy shop, acoustic guitar and flute, calm" --name sho
 assetcraft music "..." --name shop/theme --lyrics lyrics.txt     # sung. Without it, instrumental
 assetcraft loop .assetcraft/drafts/shop/theme-s1.mp3           # theme-s1-loop.mp3, which the code repeats, and -loop-join.mp3 to hear the join
 assetcraft loop .assetcraft/drafts/shop/theme-s1.mp3 --pick 2  # the next best place to join it
+assetcraft cut .assetcraft/drafts/shop/theme-s1.mp3 --to 8000 --fade 0,1500   # only its first 8 s, fading out, theme-s1-cut.mp3. For what plays once
 assetcraft level .assetcraft/drafts/shop/*.mp3                 # how loud each one is
 assetcraft balance shop/theme=0.4                              # how loud it is beside the project's other sounds. Without any, it lists them all
 assetcraft status                                   # is ComfyUI up?

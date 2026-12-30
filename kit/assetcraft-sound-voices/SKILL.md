@@ -12,6 +12,7 @@ assetcraft change object:narrator '{voice: Narrator}'           # the narrator s
 assetcraft voice "Congratulations!" "Try again!" --name narrator/lines      # in the object's own voice. --profile takes another
 assetcraft voice-profile create "Drone" --from <pick> --filter 'ring hz=55 mix=0.85' --filter 'comb ms=9 feedback=0.6'   # every line in it through a robot's filters
 assetcraft voice-profile list                       # or: voice-profile delete NAME
+assetcraft cut .assetcraft/drafts/narrator/hello-s1.mp3 --from 665 --to 1420 --fade 10,10   # only that part of a line, in ms, hello-s1-cut.mp3
 assetcraft level .assetcraft/drafts/narrator/*.mp3             # how loud each one is
 assetcraft balance narrator/lines-1=0.8                        # how loud it is beside the project's other sounds. Without any, it lists them all
 assetcraft status                                   # is ComfyUI up?
@@ -25,6 +26,8 @@ A `--voice` description gives a different-sounding speaker on every request, so 
 4. Make every line without `--voice` or `--profile`, several in one run, since the model takes 10-30 s to load and unloads itself at the end. `--keep-loaded` keeps it for the next run. A saved voice and a `--voice` description are two models, and only one stays loaded, so make the auditions together, and then the lines. Files are `<asset>-<line>-s<seed>.mp3`.
 
 To fix one line, make it again with another `--seed`, or change its punctuation.
+
+**To keep only a part of one**, such as one word, or the line without a breath or silence around it, cut it: `assetcraft cut <file> --from MS --to MS` makes another version of the same line, as loud as the rest, and the whole one stays. `assetcraft level <file>` says from when to when it's heard, and `assetcraft look` shows its wave. Neither says where a word starts, so when that isn't plain from the pauses, make a few cuts and let the user pick by ear.
 
 ## Filters: a robot, a radio, a cave
 
