@@ -9,3 +9,6 @@ description: >-
   those.
 uses: [concept:draft]
 ---
+
+It's about what can't be had back. The game maker can take a state out at once
+where Undo brings it back, since no file goes with it.

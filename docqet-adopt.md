@@ -192,46 +192,41 @@ Left out, and why:
 
 ## 5. States and scenes
 
-The features are 22 and 23 on the map. Proposed, and nothing of it is written yet. From the deep pass at 89e12ce.
+The features are 22 and 23 on the map. Confirmed and written, with alpha for all four. The docs in `docqet/` have the wording. From the deep pass at 89e12ce.
 
-Feature 22 would solve 35, and 23 would solve 30, each through both of its capabilities. The area is 4, written with them.
+Feature 22 solves 35, and 23 solves 30. The area, 4, is written with them.
 
-Capabilities, all used by 28 and 29, with alpha as the proposed level: the main ways through are tested and CI runs them, but what a state and a scene can say grew lately (commit 7c86452).
+Capabilities, all used by 28 and 29, with alpha as their level: the main ways through are tested and CI runs them, but what a state and a scene can say grew lately (commit 7c86452).
 
-81. proposed: capability:put-together-state, Put a movement's effects and sounds together. An animation or a picture is put together with the effects and sounds that go with it, from any object, as one state. In 22. Follows 47, 86, 87, 88. From `docs/canvas.md:112-185`, `tests/unit/test_states.py`.
-82. proposed: capability:line-up-state, Line up a state's effects and sounds. When, where and how loud each piece comes on is changed, and every scene with that state shows it so. In 22. Follows 85, 87, 88. From `assetcraft/scenes/tune.py`, `tests/integration/test_scenes.py:79`.
-83. proposed: capability:stage-scene, Stage a moment of the project. It's said what's in it, where each thing stands and what each does, step by step. In 23. Follows 85 to 88. From `docs/format.md`, under Scenes, `tests/unit/test_scenes.py`.
-84. proposed: capability:play-scene, Play a scene. It's played with its sounds or stopped at any moment, and other versions are tried in it without changing what's written. In 23. Follows 46, 86. From `docs/canvas.md:187`, `tests/integration/test_canvas.py:125`.
+81. confirmed: capability:put-together-state, Put a movement's effects and sounds together. An animation or a picture is put together with the effects and sounds that go with it, from any object, as one state. In 22. Follows 47, 86, 87, 88. From `docs/canvas.md:112-185`, `tests/unit/test_states.py`.
+82. confirmed: capability:line-up-state, Line up a state's effects and sounds. When, where and how loud each piece comes on is changed, and every scene with that state shows it so. In 22. Follows 85, 87, 88. From `assetcraft/scenes/tune.py`, `tests/integration/test_scenes.py:79`.
+83. confirmed: capability:stage-scene, Stage a moment of the project. It's said what's in it, where each thing stands and what each does, step by step. In 23. Follows 85 to 88. From `docs/format.md`, under Scenes, `tests/unit/test_scenes.py`.
+84. confirmed: capability:play-scene, Play a scene. It's played with its sounds or stopped at any moment, and other versions are tried in it without changing what's written. In 23. Follows 46, 86. From `docs/canvas.md:187`, `tests/integration/test_canvas.py:125`.
 
 Rules, all product:
 
-85. proposed: rule:waiting-moves-with-its-moment, What waits for a cue stays with it. It still comes at the cue after the movement is retimed or the cue is moved. From `docs/canvas.md`, under The editor, `tests/unit/test_states.py:209`.
-86. proposed: rule:unmade-asset-is-no-mistake, An asset that isn't made yet can already be used. In a state or a scene, it's shown as an outline with its name. From `docs/canvas.md`, under The scene editor, `tests/integration/test_scenes.py:128`.
-87. proposed: rule:breaking-change-refused, A change that would break a state or a scene is refused. Nothing is written, and what's in the way is said. An edit by hand isn't stopped, only reported. From `docs/canvas.md`, under Manage states, `assetcraft/project/change.py:131`, `tests/unit/test_changes.py`. Not held everywhere: see the bugs below.
-88. proposed: rule:doc-change-keeps-the-rest, A change to a doc leaves the rest of it as it was, with people's notes and layout. Direction will follow it too. From `docs/canvas.md`, under Manage states, `tests/integration/test_scenes.py:79`.
+85. confirmed: rule:waiting-moves-with-its-moment, What waits for a cue stays with it. It still comes at the cue after the movement is retimed or the cue is moved. From `docs/canvas.md`, under The editor, `tests/unit/test_states.py:209`.
+86. confirmed: rule:unmade-asset-is-no-mistake, An asset that isn't made yet can already be used. In a state or a scene, it's shown as an outline with its name. From `docs/canvas.md`, under The scene editor, `tests/integration/test_scenes.py:128`.
+87. confirmed: rule:breaking-change-refused, A change that would break a state or a scene is refused. Nothing is written, and what's in the way is said. An edit by hand isn't stopped, only reported. From `docs/canvas.md`, under Manage states, `assetcraft/project/change.py:131`, `tests/unit/test_changes.py`.
+88. confirmed: rule:doc-change-keeps-the-rest, A change to a doc leaves the rest of it as it was, with people's notes and layout. Direction will follow it too. From `docs/canvas.md`, under Manage states, `tests/integration/test_scenes.py:79`.
 
 Concepts:
 
-89. proposed: concept:state, State. An object's assets put together as they're seen and heard at once, such as a kick with its crash and its spark. Not a draft or published, and not a sequence, which is one animation.
-90. proposed: concept:scene, Scene. A moment of the project staged with several things in it, to see and hear them together. Not a game engine's scene: the project never loads it.
-91. proposed: concept:cue, Cue. A named moment in a movement, such as the hit, that effects and sounds can wait for. Its number counts the drawings, and not the sheet's frames.
+89. confirmed: concept:state, State. An object's assets put together as they're seen and heard at once, such as a kick with its crash and its spark. Not a draft or published, and not a sequence, which is one animation.
+90. confirmed: concept:scene, Scene. A moment of the project staged with several things in it, to see and hear them together. Not a game engine's scene: the project never loads it.
+91. confirmed: concept:cue, Cue. A named moment in a movement, such as the hit, that effects and sounds can wait for. Its number counts the drawings, and not the sheet's frames.
 
 Gap:
 
-92. proposed: gap:cue-fits-one-version, A cue fits only one version of a movement, on 82. While a movement is made again, its hit can be on another drawing, so the effects come at the wrong moment in the draft or in what's published. Inconvenient, possible, some. From `kit/assetcraft-organize/SKILL.md:180`, `assetcraft/canvas/game.py:126`.
+92. confirmed: gap:cue-fits-one-version, A cue fits only one version of a movement, on 82. While a movement is made again, its hit can be on another drawing, so the effects come at the wrong moment in the draft or in what's published. Inconvenient, possible, some. From `kit/assetcraft-organize/SKILL.md:180`, `assetcraft/canvas/game.py:126`.
 
 Tradeoff:
 
-93. proposed: tradeoff:nothing-in-a-scene-reacts, Nothing in a scene reacts, on 83. Benefit: it shows exactly what was said, for any kind of project, which is a guess. Drawback: how something feels to play can't be tried. From `kit/assetcraft-scenes/SKILL.md:12`, `CLAUDE.md`, under `scenes/`.
+93. confirmed: tradeoff:nothing-in-a-scene-reacts, Nothing in a scene reacts, on 83. Benefit: it shows exactly what was said, for any kind of project, which is a guess. Drawback: how something feels to play can't be tried. From `kit/assetcraft-scenes/SKILL.md:12`, `CLAUDE.md`, under `scenes/`.
 
 A change to what's declared:
 
-94. proposed: rule:nothing-deleted-without-a-yes is about what can't be undone. On the canvas, a state goes at once, and Undo brings it back.
-
-Open questions:
-
-- F1. Should a piece that starts after the first one is over be heard in a scene, as it is by itself and in the project's code?
-- F2. Should the bugs "from States and scenes" below be fixed now?
+94. confirmed: rule:nothing-deleted-without-a-yes is about what can't be undone. On the canvas, a state goes at once, and Undo brings it back.
 
 ## 6. Canvas and close looks
 
@@ -278,7 +273,12 @@ Answered with batch 4:
 - E1. Answered: leaving scenes out of what code is told is settled, so 79 is a tradeoff.
 - E2. Answered: the five bugs found with Handoff were fixed.
 
-Next: answers to batch 5, then batch 6. Delivery is done. After Review, Art, Sound and Direction are left.
+Answered with batch 5:
+
+- F1. Answered: a piece that starts after the first one is over is heard in a scene too.
+- F2. Answered: the four bugs found with States and scenes were fixed.
+
+Next: show batch 6. Delivery is done. After Review, Art, Sound and Direction are left.
 
 For later batches:
 
@@ -288,13 +288,6 @@ For later batches:
 - B6. Lyrics are always sent as English, while speech takes other languages. A gap, or a choice? `assetcraft/sound/generate.py:89`.
 
 ## Suspected bugs
-
-From States and scenes. The first three were run in a test project, and the others read:
-
-- `assetcraft scene tune` writes a cue past the movement's last frame, which breaks the state. `change` refuses the same value (`assetcraft/scenes/tune.py:57`).
-- A piece that starts after the first one is over is heard in the state and given to code, but left out of a scene without a word (`assetcraft/scenes/timeline.py`, `times_of`).
-- A sound among a scene's objects is silent when the scene has no `script`, though `docs/format.md:357` says that it plays all the time.
-- The canvas deletes a scene, which is a file, without asking, though `docs/canvas.md` says it asks when files go. Undo has it back only until the canvas starts again (`canvas/src/edits.ts`, `deleteIt`).
 
 From Canvas and close looks. The first two were run by the reviewer, and the others read:
 
