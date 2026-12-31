@@ -218,9 +218,12 @@ def tell(what):
 def told(root, spots):
     """The link to the board that has these, or how to put them on one."""
     names = " ".join(shlex.quote(s) for s in spots)
-    board = next(filter(None, (boards.with_it(boards.read(boards_file(root)), s) for s in spots)), None)
+    saved = boards.read(boards_file(root))
+    board = boards.with_it(saved, *spots)
     if not board:
-        print(f"for the user: `assetcraft link {names} --board <name>` puts {'them' if len(spots) > 1 else 'it'} on a board for them, "
+        some = next(filter(None, (boards.with_it(saved, s) for s in spots)), None)  # where some of them are, to go on with
+        name = shlex.quote(some["name"]) if some else "<name>"
+        print(f"for the user: `assetcraft link {names} --board {name}` puts {'them' if len(spots) > 1 else 'it'} on a board for them, "
               "named for what you're working on with them.")
     elif port := running_at(root):
         print(f"for the user, on the board {board['name']}: {address(port, board['id'])}")

@@ -296,6 +296,9 @@ def test_a_state_undone_on_the_canvas_is_as_it_was(stated, inside):
     undo, before = Undo(stated.root), states(stated)
     did = undo.of(lambda: {"ok": bool(stated.run("scene tune toad/hopping croak.volume=1"))})
     assert states(stated) != before
+    another = Undo(stated.root)  # the canvas started again, with the page still open
+    louder = another.of(lambda: {"ok": bool(stated.run("scene tune toad/hopping croak.volume=0.5"))})
+    assert not another.back(did["undo"])["ok"] and another.back(louder["undo"])["ok"]
     assert undo.back(did["undo"])["ok"] and states(stated) == before
 
 

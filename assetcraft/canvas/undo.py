@@ -2,6 +2,7 @@
 else changed them since."""
 import re
 import threading
+import time
 
 import yaml
 
@@ -13,7 +14,9 @@ MOST = 200  # changes that it keeps
 
 class Undo:
     def __init__(self, root):
-        self.root, self.lock, self.kept, self.last = root, threading.Lock(), {}, 0
+        self.root, self.lock, self.kept = root, threading.Lock(), {}
+        # Its numbers go on from the time, so that a page that was open before the canvas started again never takes back another change by an old one.
+        self.first = self.last = int(time.time() * 1000)
 
     def now(self, also=()):
         return {path: path.read_bytes() for path in [*files(self.root), *also] if path.is_file()}
@@ -36,7 +39,8 @@ class Undo:
         with self.lock:
             files = self.kept.get(n) if isinstance(n, int) else None
             if not files:
-                return {"ok": False, "said": "That can't be undone anymore, since the canvas was started again."}
+                before = isinstance(n, int) and n <= self.first
+                return {"ok": False, "said": "That can't be undone anymore" + (", since the canvas was started again." if before else ".")}
             now = self.now(files)
             if odd := [p for p, (_, after) in files.items() if not alike(now.get(p), after)]:
                 return {"ok": False, "said": f"{odd[0].name} was changed since, so that can't be undone here anymore."}

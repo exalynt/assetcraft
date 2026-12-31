@@ -86,6 +86,9 @@ def test_what_is_made_goes_to_the_board_it_was_last_shown_on():
     boards.show(saved, "Pond", ["scene:pond"])
     assert [boards.with_it(saved, spot)["name"] for spot in ("troll/idle", "troll/roar", "scene:pond")] == ["Troll", "Troll", "Pond"]
     assert boards.with_it(saved, "toad/croak") is None
+    boards.show(saved, "Both", ["troll/idle", "scene:pond"])
+    boards.show(saved, "Idle", ["troll/idle"])
+    assert boards.with_it(saved, "troll/idle", "scene:pond")["name"] == "Both" and boards.with_it(saved, "troll/idle", "toad/croak") is None
 
 
 def test_boards_go_in_the_order_the_page_has_them_and_one_it_does_not_know_yet_stays_last():

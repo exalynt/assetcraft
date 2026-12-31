@@ -107,11 +107,13 @@ def close(saved, id):
     saved["boards"] = [b for b in saved["boards"] if b["id"] != id or id == MAIN]
 
 
-def with_it(saved, spot):
-    """The board that this was last shown on, by a link to it, to its asset or to its object. None when it's on none."""
-    asset = spot.partition("@")[0]
-    object = asset.partition("/")[0]
-    has = [b for b in saved["boards"] if any(s.partition("@")[0] in (asset, object) for s in b.get("shown", []))]
+def with_it(saved, *spots):
+    """The board that this was last shown on, or all of these, by a link to each, to its asset or to its object. None when there's none."""
+    def on(board, spot):
+        asset = spot.partition("@")[0]
+        return any(s.partition("@")[0] in (asset, asset.partition("/")[0]) for s in board.get("shown", []))
+
+    has = [b for b in saved["boards"] if all(on(b, spot) for spot in spots)]
     return max(has, key=lambda b: b.get("at", 0), default=None)
 
 

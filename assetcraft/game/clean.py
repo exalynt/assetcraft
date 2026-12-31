@@ -196,7 +196,8 @@ def clean_version(root, text, yes):
         return clean(root, item.object, (item.what, item.kind), yes)
     going = [item.path, item.path.with_name(f"{item.path.stem}-sheet.webp"), HOME / "previews" / f"{item.object}-{item.path.stem}-frames.png"]
     going = [p for p in going if p.exists()]
-    print(f"{item.object}: {show(root, going)}, {size(files_in(going))}\n  still to choose from: {show(root, others)}")
+    print(f"{item.object}: {show(root, going)}, {size(files_in(going))}\n  gone for good, since it isn't published\n"
+          f"  still to choose from: {show(root, others)}")
     if yes:
         _, stay, _ = remove(root, going)
         print("deleted it" + (", but for what another draft is made from" if stay else ""))

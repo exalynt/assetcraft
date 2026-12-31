@@ -112,6 +112,14 @@ def test_each_version_keeps_its_label_when_another_goes(tmp_path):
     assert labels(tmp_path) == {"growl-s1.mp3": "A", "growl-s2.mp3": "B", "roar-s1.mp3": "A", "growl-s3.mp3": "low growl"}
 
 
+def test_a_new_version_never_gets_a_label_that_another_has(tmp_path):
+    lines = [{"file": "growl-s1.mp3", "what": "growl"}, {"file": "growl-s2.mp3", "what": "growl"}, {"for": "growl-s2.mp3", "label": "c"},
+             {"file": "roar-s1.mp3", "what": "roar"}, {"file": "growl-s3.mp3", "what": "growl"}, {"for": "growl-s2.mp3", "label": "low growl"},
+             {"file": "growl-s4.mp3", "what": "growl"}]
+    (tmp_path / "prompts.jsonl").write_text("".join(json.dumps(e) + "\n" for e in lines))
+    assert labels(tmp_path) == {"growl-s1.mp3": "A", "growl-s2.mp3": "low growl", "roar-s1.mp3": "A", "growl-s3.mp3": "D", "growl-s4.mp3": "E"}
+
+
 @pytest.mark.parametrize("text, fits", [
     pytest.param("big ears", True, id="a few words"),
     pytest.param("v1.5", True, id="with a dot"),

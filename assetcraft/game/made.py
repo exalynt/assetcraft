@@ -85,16 +85,20 @@ def letter(n):
 
 def labels(folder):
     """What each version is called, by its file's name: what it was called since, or else a letter by when it was first made, which it keeps,
-    so that the others keep theirs when one goes. Only the drafts' log has them, so they're of this computer, and go when the drafts do."""
+    so that the others keep theirs when one goes. A letter that another is called by then is left out. Only the drafts' log has them, so they're
+    of this computer, and go when the drafts do."""
     path = folder / LOG
     lines = [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.exists() else []
-    first, given, counted = {}, {}, {}
+    first, given, counted, asset = {}, {}, {}, {}
     for e in lines:
         if "label" in e and "for" in e:
             given[e["for"]] = e["label"]
         elif (name := e.get("file")) and name not in first and not e.get("stays") and not only_shows(e, Path(name).stem):
-            what = what_of(e, Path(name).stem)
-            first[name], counted[what] = letter(counted.get(what, 0)), counted.get(what, 0) + 1
+            what = asset[name] = what_of(e, Path(name).stem)
+            taken, n = {label.casefold() for file, label in given.items() if asset.get(file) == what}, counted.get(what, 0)
+            while letter(n).casefold() in taken:
+                n += 1
+            first[name], counted[what] = letter(n), n + 1
     return first | given
 
 
