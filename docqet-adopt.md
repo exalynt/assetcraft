@@ -2,7 +2,7 @@
 
 - Scope: the whole repository
 - Started: 2026-12-31
-- Reviewed at: c013f6c
+- Reviewed at: d6ada54
 
 Proposals made by an agent from the code, tests and docs. Nothing here is
 declared until it's written as a Docqet doc. Edit freely: change an item's
@@ -145,6 +145,56 @@ Problems, both felt by 28:
 66. confirmed: problem:project-too-large-to-share, "Project too large to share". Every version of every picture and sound stays in the project's history, so it gets slow to copy. Solved by 58 and 59. From `docs/publishing.md:176`.
 67. confirmed: problem:too-many-small-files, "Hundreds of files to load". My project has hundreds of small sounds, and each one is loaded by itself, so it starts slowly. Solved by 60. From `docs/in-your-game.md:148`, commit 75bb759.
 
+## 4. Handoff
+
+The feature is 26 on the map. Proposed, and nothing of it is written yet. From the deep pass at d6ada54.
+
+Problem, felt by 28:
+
+69. proposed: problem:code-out-of-step-with-art, "Old numbers in the code". I make a picture or a sound again and its frames and times change, but my project's code still has the old numbers, so it plays wrong. Inferred from `docs/format.md:493`, `docs/in-your-game.md:50`.
+
+The feature would solve 69 and 35, both through 71.
+
+Capabilities, both used by 29, with alpha as the proposed level: the main ways through are tested and CI runs them, but what the code is given still grows.
+
+70. proposed: capability:copy-published-assets, Copy published assets into the project. The agent puts each published asset where the project loads it from, and again each time a new version is published. Follows 47, 49, 64, 74. Its body: the place is said once for all, or for a group, an object or one asset, more folders can have copies, and each copy is the published file unchanged. Takes in 61. From `assetcraft/game/export.py`, `tests/integration/test_export.py`.
+71. proposed: capability:describe-assets-for-code, Tell the project's code how to play them. The agent has the project's code told where each published asset is, how it plays and how each state goes together, so that no number is copied by hand. Follows 49, 72, 73. Its body: it's kept up to date by itself, storage has one of its own, and the loudness it gives is the one to play at. From `assetcraft/project/manifest.py`, `tests/integration/test_manifest.py`.
+
+Rules, all product:
+
+72. proposed: rule:code-told-only-what-project-has, Code is only told of what the project has. What it's told fits the copies that are there, never a draft or a newer version, and is the same on every computer. From `docs/format.md:551`, `tests/integration/test_manifest.py:85`.
+73. proposed: rule:state-given-whole, A state is given to code whole or not at all. While a piece isn't published or its copy is old, the state stays as it was, or is left out when that no longer fits, and the piece it waits for is named. From `docs/format.md:549`, `tests/integration/test_manifest.py:167,211,228`.
+74. proposed: rule:assets-never-share-a-place, Two assets never go to one place. A place that another asset has is refused. From `assetcraft/game/export.py:142-151`, `tests/integration/test_export.py:150`.
+
+Concepts:
+
+75. proposed: concept:manifest, Manifest. The description of the published assets and states that the project's code reads. People never edit it. From `docs/format.md:491`.
+76. proposed: concept:project-copy, Project copy. The copy of a published asset that the project loads. From `docs/in-your-game.md:12-30`.
+
+Gap:
+
+77. proposed: gap:larger-sequence-not-placed-for-code, Code can't tell where a character stands in a larger sequence, on 71. Inconvenient, possible, few. From `docs/in-your-game.md:201`. The docs point to a command for it that doesn't say it either, which was run on the example.
+
+Tradeoffs:
+
+78. proposed: tradeoff:project-copies-not-packed, Small sounds aren't joined in the project's own copies, on 70. Benefit: each copy is the published file. Drawback: a project with hundreds of sounds joins them in its own build. From `docs/in-your-game.md:146-153`.
+79. proposed: tradeoff:scenes-not-given-to-code, Code isn't given scenes, on 71. Benefit: who does what, and when, is the project's to decide. Drawback: a scene has to be built again by hand in the project's code. From `kit/assetcraft-scenes/SKILL.md`, under "Now make it work like this in the game".
+
+A change to what's declared:
+
+80. proposed: rule:one-place-holds-up-no-other says that it's "published all the same" whatever place fails. When the project's own copy was changed by hand, nothing is published at all, on purpose. Say that it's about the places beside the project's own.
+
+Left out, and why:
+
+- The loudness in a state already has the balance in it, as a rule: it's how 71 says things, so it's in its body.
+- A copy is the published file to the byte, as a rule: in the body of 70.
+- Cue, as a concept: waits for States.
+
+Open questions:
+
+- E1. Is leaving scenes out settled (79), or still to come? Then it's a gap.
+- E2. Should the bugs marked "from Handoff" below be fixed now?
+
 ## Questions
 
 Answered with the map and batch 1:
@@ -168,7 +218,7 @@ Answered with batch 3:
 - D1. Answered: not used with a real bucket yet, so prototype.
 - D2. Answered: 43 and 44 solve problem:tries-piling-up, and 52 solves problem:existing-art-left-out.
 
-Next: the batch on Handoff, the rest of Delivery.
+Next: answers to batch 4, Handoff, which is the rest of Delivery.
 
 For later batches:
 
@@ -179,7 +229,15 @@ For later batches:
 
 ## Suspected bugs
 
-Each was read in the code, and none was run.
+From Handoff. The first four were run in a test project, and the fifth on the example:
+
+- `assetcraft show --json`, for an asset or a state, gives the project's old copy with the new version's frames, after publishing with `--no-export`. The manifest gets this right (`assetcraft/project/show.py`, `copies_of`).
+- A state that waits for a piece keeps a sound's old loudness in the manifest after the balance is changed, while the sound's own entry has the new one (`assetcraft/project/manifest.py`, `states_told`).
+- A folder in `destinations` that can't be made, such as one under a file, ends `publish` with a traceback. The asset is published by then, but not cleared of its other versions, and later places get nothing (`assetcraft/game/export.py`, `to_others`; `to_folder` was only read).
+- An animation and a sound with one name: only the one in the doc is in the manifest. Publishing says to rename the other, but not that code doesn't get it (`assetcraft/project/manifest.py`, `assets_told`).
+- `docs/in-your-game.md:202` says that `assetcraft show wrecker/destroyed --json` has `own`. It doesn't (`assetcraft/project/show.py`, `built`).
+
+The rest were read in the code, and none was run.
 
 - Recoloring a published sheet loses how it's cut and timed, though the help says a sheet stays a sheet: only a draft's log is read (`assetcraft/pictures/recolor.py:31,46`).
 - Converting a sound to the kind it already is writes over the file itself (`assetcraft/sound/generate.py:106-108`).
