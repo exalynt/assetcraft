@@ -265,6 +265,7 @@ def test_a_link_puts_anything_there_is_on_a_board_of_the_running_canvas(edited, 
     [board] = [b for id, b in boards_of(edited).items() if id != "main"]
     assert link == f"{edited.url}/#board:robot-options" and (board["name"], board["fresh"]) == ("Robot options", True)
     assert board["wants"] == ["robot", "robot/slide", "robot/sliding", "scene:street", "robot/robot@robot-s2", "robot/robot@robot-s1", "robot/beep"]
+    assert written.run("link").splitlines()[-1].endswith(f": {edited.url}/") and len(boards_of(edited)) == 2  # as it is, and no board for nothing
 
 
 def test_looking_at_something_or_making_it_ends_with_the_link_to_its_board(canvas, game):

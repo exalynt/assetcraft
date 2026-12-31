@@ -15,7 +15,7 @@ vi.stubGlobal("history", { replaceState: (_: unknown, __: string, to: string) =>
 vi.stubGlobal("sessionStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
 vi.stubGlobal("requestAnimationFrame", () => 0);
 vi.stubGlobal("matchMedia", () => ({ matches: true }));
-const { bringBack, came, closeBoards, moveBoard, newBoard, opened, renameBoard, toBoard } = await import("./boards.ts");
+const { bringBack, came, closeBoards, idOf, moveBoard, newBoard, opened, renameBoard, toBoard } = await import("./boards.ts");
 const { editObject } = await import("./editor.ts");
 const { add, set, useCanvas } = await import("./store.ts");
 const now = useCanvas.getState;
@@ -80,13 +80,19 @@ describe("boards", () => {
     expect([ids(), now().board, now().renaming]).toEqual([["main", "a", "board", "b", "c"], "board", "board"]);
     expect(api.saveBoard).toHaveBeenCalledWith(expect.objectContaining({ id: "board", name: "Board", start: true, after: "a" }));
   });
-  it("close, with the one beside it opened, and come back where they were", () => {
+  it("have the same ID for a name as assetcraft gives it", () => {
+    const names = ["ボス", "敵", "Boss", "Pokémon", "Poke\u0301mon"];
+    expect(names.map(idOf)).toEqual(["30dc-30b9", "6575", "boss", "pok-e9-mon", "pok-e9-mon"]); // as test_canvas.py has them
+  });
+  it("close, with the one beside it opened, and come back where they were, with what was shown on them", () => {
+    const b = board("b", { shown: ["toad/croak"], at: 2 });
+    set({ boards: now().boards.map((one) => (one.id === "b" ? b : one)) });
     toBoard("b");
     closeBoards(["b"]);
     expect([ids(), now().board, api.closeBoard.mock.calls]).toEqual([["main", "a", "c"], "c", [["b"]]]);
     bringBack();
     expect([ids(), now().board]).toEqual([["main", "a", "b", "c"], "b"]);
-    expect(api.saveBoard).toHaveBeenCalledWith(expect.objectContaining({ id: "b", start: true, after: "a" }));
+    expect(api.saveBoard).toHaveBeenCalledWith(expect.objectContaining({ id: "b", start: true, after: "a", shown: ["toad/croak"], at: 2 }));
   });
   it("aren't had back by what assetcraft said of them before they were closed", async () => {
     toBoard("a");

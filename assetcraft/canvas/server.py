@@ -255,7 +255,9 @@ def handler(canvas, hosts):
                 name, wants = body.get("board"), body.get("wants")
                 if not isinstance(name, str) or not name.strip() or not isinstance(wants, list) or not all(isinstance(w, str) for w in wants):
                     return self.refuse(400, "It needs the board's name, and what's shown on it.")
-                return self.answer({"ok": True, "id": canvas.boards.change(lambda saved: boards.show(saved, name.strip(), wants))})
+                named = body.get("named") is not False
+                board = canvas.boards.change(lambda saved: boards.board_of(saved, boards.show(saved, name.strip(), wants, named)))
+                return self.answer({"ok": True, "id": board["id"], "name": board["name"]})
             if self.path == "/api/order-boards":
                 if not isinstance(ids := body.get("ids"), list) or not all(isinstance(id, str) for id in ids):
                     return self.refuse(400, "It needs the boards in their order.")
@@ -266,7 +268,8 @@ def handler(canvas, hosts):
             if self.path == "/api/close-board":
                 canvas.boards.change(lambda saved: boards.close(saved, body["id"]))
                 return self.answer({"ok": True})
-            if "name" in body and not (isinstance(body["name"], str) and body["name"].strip()) or not isinstance(body.get("took", []), list):
+            if "name" in body and not (isinstance(body["name"], str) and body["name"].strip()) or not all(
+                    isinstance(body.get(key, []), list) for key in ("took", "wants", "shown")) or not isinstance(body.get("at", 0), int):
                 return self.refuse(400, "That isn't a board.")
             there = canvas.boards.change(lambda saved: boards.saved_by_page(saved, body))
             self.answer({"ok": True, "there": there})
@@ -448,7 +451,12 @@ def canvas(a):
     server, port = served(game, a.port)
     remember(root, port)  # before anybody knows the address
     name = a.scene or a.state or a.show
-    board = "" if not spot else game.boards.change(lambda saved: boards.show(saved, name, [spot])) if server else show_on(port, name, [spot])
+    if not spot:
+        board = ""
+    elif server:
+        board = game.boards.change(lambda saved: boards.show(saved, name, [spot], named=False))
+    else:
+        board = show_on(port, name, [spot], named=False)["id"]
     url = address(port, board)
     print(f"{root.name}'s canvas{'' if server else ', which is open already'}: {url}", flush=True)
     if server:  # the first time takes the longest, so it's begun before the page asks

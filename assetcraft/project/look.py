@@ -46,6 +46,15 @@ def few(what, most):
     return what if len(what) <= most else [what[round(i * (len(what) - 1) / (most - 1))] for i in range(most)]
 
 
+def telling(steps, most):
+    """No more than so many frames, from first to last, and always each that has a cue, since that's what they're looked at for."""
+    cued = {n for n, (_, _, _, cues) in steps if cues}
+    rest = [s for s in steps if s[0] not in cued]
+    room = max(0, most - len(cued))
+    kept = cued | {n for n, _ in (few(rest, room) if room > 1 else rest[:room])}
+    return [s for s in steps if s[0] in kept]
+
+
 def cut(sheet, p, cell):
     x, y = cell % p["cols"] * p["w"], cell // p["cols"] * p["h"]
     return sheet.crop((x, y, x + p["w"], y + p["h"]))
@@ -76,7 +85,7 @@ def cells_of(root, item, most, frame=None, under=None, first=0, spots=None):
     if frame is not None:
         steps = [s for s in steps if s[1][0] == frame]
     out = []
-    for n, (number, cell, ms, cues) in few(steps, most):
+    for n, (number, cell, ms, cues) in telling(steps, most):
         picture = cut(sheet, p, cell + first)
         if below:
             back = Image.new("RGBA", picture.size)
@@ -189,10 +198,14 @@ def timing(root, one, scene):
             continue
         cue, at = min(cues, key=lambda c: abs(c[1] - loudest))
         if LATE < abs(loudest - at) <= 300:
-            more = -found["loudest"]
-            after = f"{cue} {'-' if more < 0 else '+'} {abs(more)}" if more else cue
-            yield f"  that's {abs(loudest - at)} ms {'after' if loudest > at else 'before'} {cue}. If it should be loudest right then: " \
-                  f"assetcraft scene tune {one.name} {p['key']}.after='{after}'"
+            off = f"  that's {abs(loudest - at)} ms {'after' if loudest > at else 'before'} {cue}. "
+            if (early := found["loudest"] - at) > 0:  # nothing comes before the state starts
+                yield f"{off}Even at the state's start it's {early} ms late, so if it should be loudest right then, its own first {early} ms have to go: " \
+                      f"assetcraft cut {p['file']} --from {early}"
+                yield f"  and then, with that version: assetcraft scene tune {one.name} {p['key']}.after='{f'{cue} - {at}' if at else cue}'"
+                continue
+            after = f"{cue} - {found['loudest']}" if found["loudest"] else cue
+            yield f"{off}If it should be loudest right then: assetcraft scene tune {one.name} {p['key']}.after='{after}'"
 
 
 def overview(assets):

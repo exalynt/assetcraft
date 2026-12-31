@@ -80,7 +80,7 @@ to it.
 ## Links from your agent
 
 Your agent keeps what it's working on with you on a board of its own, and gives you the link to that board. It never changes your own
-boards. A board it opens while you're working appears as a new tab with a dot, and your view stays where it is:
+boards, unless it's told to by a board's name. A board it opens while you're working appears as a new tab with a dot, and your view stays where it is:
 
 ```text
 $ assetcraft link wrecker/idle wrecker/heavy --board "Wrecker idle options"

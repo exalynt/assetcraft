@@ -122,26 +122,28 @@ def start(root):
     return None
 
 
-def show_on(port, name, wants):
-    """Has the canvas put these on the board by that name. Returns its ID."""
-    ask = urllib.request.Request(address(port) + "api/show", json.dumps({"board": name, "wants": wants}).encode(), {"Content-Type": "application/json"})
+def show_on(port, name, wants, named):
+    """Has the canvas put these on the board by that name, as `show` in boards.py does. Returns its ID and its name."""
+    what = json.dumps({"board": name, "wants": wants, "named": named}).encode()
+    ask = urllib.request.Request(address(port) + "api/show", what, {"Content-Type": "application/json"})
     with urllib.request.urlopen(ask, timeout=STARTING) as r:
-        return json.loads(r.read())["id"]
+        return json.loads(r.read())
 
 
-def put_on(root, name, wants):
-    """The address of the board by that name, with these on it, and whether the canvas was started for it, and opened at it then. None when
-    it isn't running and can't be."""
+def put_on(root, name, wants, named):
+    """The address of the board by that name, with these on it, the name it has, and whether the canvas was started for it, and opened at it
+    then. Without a name it's the canvas as it is. The address is None when it isn't running and can't be."""
     port, started = running_at(root), False
     if not port:
         port = start(root)
         started = bool(port)
     if not port:
-        return None, False
-    url = address(port, show_on(port, name, wants))
+        return None, name, False
+    board = show_on(port, name, wants, named) if name else {"id": "", "name": ""}
+    url = address(port, board["id"])
     if started:
         browse(url)
-    return url, started
+    return url, board["name"], started
 
 
 # ---------------------------------------------------------------- what it goes to
@@ -194,15 +196,14 @@ def asset_of(objects, file):
 
 def link(a):
     root = repo()
-    spots = [spot_of(root, what) for what in a.what or ["project"]]
-    name = a.board or ", ".join(a.what or ["the project"])
-    url, started = put_on(root, name, [s for s in spots if s])
+    spots = [s for s in (spot_of(root, what) for what in a.what or ["project"]) if s]
+    url, name, started = put_on(root, a.board or (", ".join(a.what) if spots else ""), spots, named=bool(a.board))
     if not url:
         print("The canvas isn't running, and wasn't started, so there's no link. The user can open it with: assetcraft canvas")
         return
     if started:
         print(STARTED)
-    print(f"on the board {name}: {url}")
+    print(f"on the board {name}: {url}" if name else f"the canvas as it is: {url}")
 
 
 def tell(what):

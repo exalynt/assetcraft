@@ -32,7 +32,7 @@ def robot(game: Game):
     game.run("publish robot/slide")
     game.run("animate retime robot/slide --speed 0.5")
     sound = np.zeros((22050, 1))
-    sound[4410:8820, 0] = np.sin(np.arange(4410) / 5) * 0.5
+    sound[4410:8820, 0] = np.sin(np.arange(4410) / 5) * np.linspace(0.5, 0, 4410)
     write(game.root / "clang.mp3", sound, 44100)
     game.made("robot", "clang.mp3", (game.root / "clang.mp3").read_bytes(), kind="sfx", what="clang", text="a clang")
     return game
@@ -69,6 +69,15 @@ def test_what_it_suggests_has_the_sound_loudest_right_then(robot):
     said, _ = looked(robot, "robot/sliding")
     robot.run(re.search(r"assetcraft (scene tune .+)", said)[1])
     assert "scene tune" not in looked(robot, "robot/sliding")[0]
+
+
+def test_a_sound_too_slow_for_its_cue_is_cut_and_then_loudest_right_then(robot):
+    robot.write(".assetcraft/objects/robot.md", DOC.replace("stop: 3", "stop: 0"))
+    said, _ = looked(robot, "robot/sliding")
+    for line in re.findall(r"assetcraft ((?:cut|scene tune) .+)", said):
+        robot.run(line)
+    said, _ = looked(robot, "robot/sliding")
+    assert "assetcraft cut" not in said and "scene tune" not in said
 
 
 def test_a_sound_and_a_whole_object_are_a_picture_too(robot):

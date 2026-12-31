@@ -6,8 +6,9 @@ export type Refused = { ok: false; said: string };
 export type View = { x: number; y: number; zoom: number };
 /* What's on one board, as it's kept. `wants` is what a command showed on it, by the names that `assetcraft look` takes, which isn't on it yet,
 and `fresh` says that nobody has looked at it since. */
-export type Board = { id: string; name: string; layout?: Layout; view?: View; wants?: string[]; fresh?: boolean };
-/* `took` is what was put on of what it wanted, `seen` that it was looked at, and `start` that it's new, beside the one `after` it. */
+export type Board = { id: string; name: string; layout?: Layout; view?: View; wants?: string[]; fresh?: boolean; shown?: string[]; at?: number };
+/* `took` is what was put on of what it wanted, `seen` that it was looked at, and `start` that it's new, beside the one `after` it. What commands `shown` on it, and
+`at` which of their turns, are assetcraft's own, and only said for one that's brought back. */
 export type BoardSaved = Partial<Board> & { id: string; took?: string[]; seen?: boolean; start?: boolean; after?: string };
 
 async function get<T>(path: string): Promise<T> {

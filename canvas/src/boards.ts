@@ -13,10 +13,12 @@ const now = useCanvas.getState;
 /* The board that's always there, first, and called Main, as assetcraft/canvas/boards.py has it. It's never closed, renamed or moved. */
 export const MAIN = "main";
 
-/* As assetcraft/canvas/boards.py has it: the same name is the same board. */
+/* As assetcraft/canvas/boards.py has it: the same name is the same board, and a character that an address can't have is in it by its number. */
 export const idOf = (name: string) =>
   name
+    .normalize("NFC")
     .toLowerCase()
+    .replace(/[\u0080-\u{10ffff}]/gu, (c) => `-${c.codePointAt(0)!.toString(16)}-`)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "board";
 
@@ -167,7 +169,7 @@ export function closeBoards(all: string[]) {
   for (const id of ids) void api.closeBoard(id).catch(() => {});
 }
 
-/* What was closed last, back where it was. */
+/* What was closed last, back where it was, with what commands showed on it, so that what they make next goes on it again. */
 export function bringBack() {
   const { closed } = now();
   if (!closed) return;

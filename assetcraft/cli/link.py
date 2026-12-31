@@ -9,7 +9,8 @@
   assetcraft link scene:pond-fight      a scene
   assetcraft link troll                 an object, open to all it has
 
-What's on the user's own boards is never changed, but for one that's named. Another link with the same --board goes to the same board, and
+What's on the user's own boards is never changed, but for one that --board names: a board that's only called after what's on it gets a number
+when the user has one by that name. Another link with the same --board goes to the same board, and
 an asset that's on it already shows its new versions there by itself. The board opens beside the user's others, which stay as they are.
 
 When the canvas isn't running, this starts it in the background, opened in the user's browser at that board, and that one stops by itself an

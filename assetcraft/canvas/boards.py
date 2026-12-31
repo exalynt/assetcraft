@@ -7,14 +7,16 @@ Whatever is shown on a board is in its `shown` too, so that what's made of it la
 import json
 import re
 import threading
+import unicodedata
 
 FIRST = "Main"  # the board that's always there, first, and has what a canvas from before there were boards had on it
 MAIN = "main"
 
 
 def id_of(name):
-    """The same name is the same board."""
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "board"
+    """The same name is the same board. A character that an address can't have is in it by its number, so that two names in Japanese differ."""
+    plain = re.sub(r"[^\x00-\x7f]", lambda c: f"-{ord(c[0]):x}-", unicodedata.normalize("NFC", name).lower())
+    return re.sub(r"[^a-z0-9]+", "-", plain).strip("-") or "board"
 
 
 def read(path):
@@ -47,12 +49,22 @@ def board_of(saved, id):
     return next((b for b in saved["boards"] if b["id"] == id), None)
 
 
-def show(saved, name, wants):
-    """Puts these on the board by that name, which is started when there's none, and marks it for the user to see. Returns its ID."""
+def called(saved, name):
+    """The board by that name, also as the user renamed it."""
     id = id_of(name)
-    board = board_of(saved, id) or next((b for b in saved["boards"] if id_of(b.get("name", "")) == id), None)  # as the user renamed it
+    return board_of(saved, id) or next((b for b in saved["boards"] if id_of(b.get("name", "")) == id), None)
+
+
+def show(saved, name, wants, named=True):
+    """Puts these on the board by that name, which is started when there's none, and marks it for the user to see. Returns its ID.
+    When nobody `named` it, and it's only called after what's on it, the user's own board by that name is left alone, for the first of
+    "<name> 2", "<name> 3" and on that isn't theirs. What a command has shown something on has `shown`."""
+    base, n = name, 1
+    while (board := called(saved, name)) and not named and "shown" not in board:
+        n += 1
+        name = f"{base} {n}"
     if not board:
-        board = {"id": id, "name": name}
+        board = {"id": id_of(name), "name": name}
         saved["boards"].append(board)
     board["wants"] = list(dict.fromkeys([*board.get("wants", []), *wants]))
     board["shown"] = list(dict.fromkeys([*board.get("shown", []), *wants]))
@@ -63,12 +75,13 @@ def show(saved, name, wants):
 
 def saved_by_page(saved, body):
     """What the page says of one board: its name, layout and view, what it has taken of what was waiting, and that it's been seen. A board
-    that's gone since, as when another tab closed it, only comes back when the page starts it. Returns whether it's there."""
+    that's gone since, as when another tab closed it, only comes back when the page starts it, with what the page still knows was shown on it.
+    Returns whether it's there."""
     board = board_of(saved, body["id"])
     if not board:
         if not body.get("start"):
             return False
-        board = {"id": body["id"]}
+        board = {"id": body["id"], **{key: body[key] for key in ("wants", "shown", "at") if key in body}}
         at = body.get("after")
         place = next((n + 1 for n, b in enumerate(saved["boards"]) if b["id"] == at), len(saved["boards"]))
         saved["boards"].insert(place, board)

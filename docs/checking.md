@@ -37,13 +37,17 @@ The picture shows the published version first, then the drafts, with the hit in 
 ### Is the sound on time?
 
 Many sounds start quietly, so a sound that starts on the hit seems late. For a state, `look` finds when each sound is loudest, compares
-that with the cues, and prints a command to fix it:
+that with the cues, and prints what fixes it:
 
 ```text
 $ assetcraft look volt/shooting
 shoot-sound comes at 0 ms, is first heard at 249, and is loudest at 294
-  that's 46 ms after shoot.fire. If it should be loudest right then: assetcraft scene tune volt/shooting shoot-sound.after='shoot.fire - 294'
+  that's 46 ms after shoot.fire. Even at the state's start it's 46 ms late, so if it should be loudest right then, its own first 46 ms have to go: assetcraft cut .assetcraft/published/volt/shoot-sound.mp3 --from 46
+  and then, with that version: assetcraft scene tune volt/shooting shoot-sound.after='shoot.fire - 248'
 ```
+
+Here the shot comes so soon that the sound can't start early enough, so a part of it has to go first. With a later hit, it's only the
+`scene tune` command.
 
 This is only a suggestion. A sound that builds up, such as a cannon charging, may be right as it is. Listen to it on the canvas before you
 decide.

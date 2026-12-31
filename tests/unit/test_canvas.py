@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from assetcraft.canvas import boards, link, shown
-from assetcraft.canvas.server import SETTLED, UNSEEN, Code, Seen, ports_for
+from assetcraft.canvas.server import BOARD, SETTLED, UNSEEN, Code, Seen, ports_for
 from assetcraft.sound.samples import write
 
 PORT = link.PORTS[0]
@@ -54,6 +54,22 @@ def test_a_board_that_was_closed_comes_back_only_when_the_page_starts_it():
     assert boards.saved_by_page(saved, {"id": "toad", "name": "Toad", "start": True}) and [b["id"] for b in saved["boards"]] == ["main", "toad"]
 
 
+def test_what_is_made_goes_on_a_board_that_was_closed_and_brought_back():
+    saved = boards.read(Path("nowhere"))
+    boards.show(saved, "Toad", ["toad/croak"])
+    was = dict(boards.board_of(saved, "toad"))
+    boards.close(saved, "toad")
+    boards.saved_by_page(saved, {**was, "start": True})
+    back = boards.with_it(saved, "toad/croak")
+    assert (back["shown"], back["wants"], back["at"]) == (was["shown"], was["wants"], was["at"])
+
+
+def test_names_that_differ_only_in_letters_an_address_cannot_have_are_different_boards():
+    ids = [boards.id_of(name) for name in ("ボス", "敵", "Boss", "Pokémon", "Poke\u0301mon")]
+    assert ids == ["30dc-30b9", "6575", "boss", "pok-e9-mon", "pok-e9-mon"]  # as boards.test.ts has them
+    assert all(BOARD.fullmatch(id) for id in ids)
+
+
 def test_main_is_always_there_first_and_called_main(tmp_path):
     path = tmp_path / "pond.json"
     path.write_text(json.dumps({"boards": [{"id": "toad", "name": "Toad"}, {"id": "main", "name": "Mine"}]}))
@@ -83,6 +99,13 @@ def test_a_board_that_the_user_renamed_is_found_by_its_new_name():
     saved = boards.read(Path("nowhere"))
     boards.saved_by_page(saved, {"id": "board-2", "name": "Troll", "start": True})
     assert boards.show(saved, "troll", ["troll/idle"]) == "board-2" and len(saved["boards"]) == 2
+
+
+def test_the_users_own_board_is_only_used_when_it_is_named():
+    saved = boards.read(Path("nowhere"))
+    boards.saved_by_page(saved, {"id": "troll", "name": "Troll", "start": True})
+    assert [boards.show(saved, "troll", ["troll"], named=False) for _ in range(2)] == ["troll-2", "troll-2"]
+    assert "shown" not in boards.board_of(saved, "troll") and boards.show(saved, "troll", ["troll"]) == "troll"
 
 
 def test_one_started_by_itself_stops_only_once_nobody_has_had_it_open_for_an_hour():
