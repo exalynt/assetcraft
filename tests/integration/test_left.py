@@ -43,6 +43,7 @@ def names(those):
     return [x["name"] for x in those]
 
 
+# docqet:verifies capability:see-what-is-left
 def test_it_has_what_there_is_nothing_of_what_to_pick_and_what_is_ready(robot):
     found = left(robot, "robot")
     assert (names(found["nothing"]), names(found["pick"]), names(found["ready"])) == (["robot/beep"], ["robot/robot"], ["robot/slide", "robot/dirt"])

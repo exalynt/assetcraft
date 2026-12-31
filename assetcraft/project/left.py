@@ -24,6 +24,7 @@ HOW = {"missing": "published, and not where the project loads it from yet", "old
        "changed": "changed in the project since it was copied there, so it stays as it is"}
 
 
+# docqet:implements capability:see-what-is-left
 def left(a):
     root = repo()
     docs, objects = all_of(root)
@@ -65,6 +66,7 @@ def left_of(root, docs, objects, what):
     return out
 
 
+# docqet:gap gap:no-left-for-a-group
 def scope(root, docs, objects, states, what):
     """What it's about: the names of its assets, the drafts that no doc has, the names of its states, and the docs that say so. `files` is None for all."""
     if what == "project":

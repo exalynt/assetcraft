@@ -83,6 +83,7 @@ class Docs:
         """Those it's in, in the order that it names them."""
         return [c for ref in (doc.refs("collections") if doc else []) if (c := self.all.get(ref)) and c.type == "collection"]
 
+    # docqet:implements rule:nearer-adds-to-wider
     def over(self, doc):
         """All that says how an object looks, moves and sounds, from the widest to the nearest: the project, its collections, and itself."""
         return [d for d in (self.project, *self.collections_of(doc), doc) if d]

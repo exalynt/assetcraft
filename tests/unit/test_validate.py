@@ -41,6 +41,7 @@ CHANGED = {
 }
 
 
+# docqet:verifies capability:check-descriptions
 @pytest.mark.parametrize("data, change", CHANGED.values(), ids=CHANGED)
 def test_one_thing_that_is_wrong_is_found(data, change):
     assert len(wrong(data | change)) == 1

@@ -31,6 +31,7 @@ def fields(text):
     return said
 
 
+# docqet:implements capability:describe-project
 def new(a):
     root = repo()
     docs, (kind, _, id) = read(root), a.what.partition(":")
@@ -70,6 +71,7 @@ def new_part(root, docs, a):
     print(f"{doc.path.relative_to(root)}: {id} is one of its {key}")
 
 
+# docqet:implements capability:describe-project
 def change(a):
     root = repo()
     docs = read(root)

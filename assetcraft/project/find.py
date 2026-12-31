@@ -55,6 +55,7 @@ class Finder:
         said = "\n".join(t for t in texts if t).casefold()
         return all(w in said for w in self.words)
 
+    # docqet:implements capability:find-asset
     def found(self, assets, *about):
         """Those that have every word, with what was found in each. `about` is what goes for all of them. Those with the words in a row come first."""
         hits = [(x, texts) for x in assets if self.has(x.name, x.type, *about, *(texts := self.texts(x)))]
@@ -78,6 +79,7 @@ def room_for(lists, everything=False):
     return min(MOST, max(LEAST, ROOM // len(lists)))
 
 
+# docqet:implements rule:short-list-says-so
 def few(assets, most):
     """Those to print, in their order: the ones that something is still to be done with go before those that are published."""
     if most is None or len(assets) <= most:

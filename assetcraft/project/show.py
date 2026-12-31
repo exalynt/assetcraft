@@ -50,6 +50,7 @@ def where(root, docs, asset):
     return ", ".join(name + (f" ({SAID[how]})" if how in SAID else "") for name, how in out["to"].items())
 
 
+# docqet:implements capability:find-asset
 def list_all(a):
     root = repo()
     docs, objects = all_of(root)
@@ -108,6 +109,7 @@ def list_all(a):
         print(f"\n{len(docs.wrong)} of its docs can't be read. Run: assetcraft validate")
 
 
+# docqet:implements rule:short-list-says-so
 def how_to_find(object=None):
     """What to run when a list was too long to print."""
     of = f" {object}" if object else ""
@@ -135,6 +137,8 @@ def palette(value):
     return ",".join(colors) if all(isinstance(c, str) and HEX.fullmatch(c) for c in colors) else str(colors[0])
 
 
+# docqet:implements capability:learn-what-fits rule:nearer-adds-to-wider
+# docqet:gap gap:fit-is-not-checked
 def show_style(over):
     """What everything has to fit, line by line, from the widest to the nearest."""
     for key in STYLE:

@@ -21,6 +21,7 @@ from .manifest import checked, without, wrong_place
 REF = re.compile(r"(collection|object):([a-z0-9-]+)(#([a-z0-9-]+))?")
 
 
+# docqet:implements capability:check-descriptions
 def validate(a):
     root = repo()
     docs, objects = all_of(root)

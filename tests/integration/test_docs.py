@@ -54,6 +54,7 @@ def test_a_project_is_started_once(bog):
     assert bog.read(PROJECT) == before
 
 
+# docqet:verifies capability:learn-what-fits
 def test_show_has_what_is_written_under_all_that_an_object_belongs_to(bog):
     bog.write(PROJECT, bog.read(PROJECT) + "A pixel is 3 on the screen.\n")
     bog.write(".assetcraft/any/where/1.md", SWAMP + "Frogs are 64 wide.\n")
@@ -63,6 +64,7 @@ def test_show_has_what_is_written_under_all_that_an_object_belongs_to(bog):
     assert [d["notes"] for d in json.loads(bog.run("show toad --json"))["over"]] == ["A pixel is 3 on the screen.", "Frogs are 64 wide."]
 
 
+# docqet:verifies rule:status-told-by-files
 def test_whether_it_is_published_is_told_by_the_files_and_never_written_in_the_doc(bog):
     assert bog.states() == {"toad/idle": "not published", "toad/croak": "not published"}
     croaks(bog)
@@ -84,6 +86,7 @@ def test_one_that_is_published_stays_so_while_newer_versions_are_tried(bog):
     assert "croak" not in bog.run('list --status "not published"')
 
 
+# docqet:verifies capability:find-asset
 def test_an_asset_is_found_by_the_words_it_was_made_with(bog):
     croaks(bog)
     bog.made("newt", "hiss.mp3", b"hiss", kind="sfx", what="hiss", text="a wet hiss, close and dry")
@@ -95,6 +98,7 @@ def test_an_asset_is_found_by_the_words_it_was_made_with(bog):
     bog.refuses("list frog")
 
 
+# docqet:verifies capability:rename-in-project
 def test_an_id_is_renamed_everywhere(bog):
     croaks(bog)
     bog.run("publish .assetcraft/drafts/toad/croak-s2.mp3 --to art/toad/croak.mp3")

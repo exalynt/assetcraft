@@ -19,6 +19,7 @@ def test_a_list_has_room_for(sizes, most):
     assert room_for(lists) == most and room_for(lists, everything=True) is None
 
 
+# docqet:verifies rule:short-list-says-so
 def test_what_is_still_to_be_done_is_printed_first():
     assets = published(9)
     assets[7].published = None

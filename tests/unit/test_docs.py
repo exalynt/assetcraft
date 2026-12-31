@@ -69,6 +69,7 @@ def test_other_markdown_is_left_alone(tmp_path, name, text):
     assert not found.all and not found.wrong
 
 
+# docqet:verifies rule:nearer-adds-to-wider
 def test_what_an_object_has_to_fit_goes_from_the_widest_to_the_nearest(tmp_path):
     write(tmp_path, "project.md", "---\nassetcraft: project\nname: Bog\n---\n")
     write(tmp_path, "swamp.md", doc("collection", "swamp"))

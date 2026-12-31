@@ -14,6 +14,7 @@ from ..shared.files import drafts_in, kept_here, published_in, repo, sources_in,
 from ..shared.kept import named_again, naming
 
 
+# docqet:implements capability:rename-in-project
 def rename(a):
     root = repo()
     docs = read(root)
@@ -66,6 +67,8 @@ def say_in_docs(root, pattern, new):
     return changed
 
 
+# docqet:implements capability:rename-in-project
+# docqet:gap gap:asset-cannot-be-renamed
 def rename_state(root, docs, old, new):
     (object, _, was), (to, _, id) = old.partition("#"), new.partition("#")
     doc = docs.all.get(object)

@@ -29,6 +29,7 @@ class Asset:
     def name(self):
         return f"{self.object}/{self.id}"
 
+    # docqet:implements rule:status-told-by-files
     @property
     def status(self):
         """What the files on this computer say. Drafts of it can be on another one, so with nothing here all that's known is that it isn't published."""

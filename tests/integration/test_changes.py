@@ -17,6 +17,7 @@ def game(game: Game):
     return game
 
 
+# docqet:verifies capability:describe-project
 def test_an_object_is_started_and_filled_in(game):
     game.run("new object:lamp '{name: Lamp, description: It glows., collections: []}'")
     assert "description: It glows." in game.read(".assetcraft/objects/lamp.md")
