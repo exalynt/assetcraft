@@ -42,6 +42,7 @@ describe("what a link is to", () => {
   });
 });
 
+// docqet:verifies capability:show-work-on-board
 describe("putting it on the board", () => {
   it("puts it on the canvas, and selects the draft", () => {
     follow(["toad/croak"]);

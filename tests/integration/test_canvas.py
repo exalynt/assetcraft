@@ -62,6 +62,7 @@ def canvas(game):
     opened.process.wait(10)
 
 
+# docqet:verifies capability:compare-assets-on-boards
 def test_it_has_each_asset_as_the_game_would_show_it(canvas):
     assets = canvas.assets()
     assert {k: a["status"] for k, a in assets.items()} == {"robot/robot": "draft", "robot/slide": "draft", "robot/beep": "draft"}
@@ -89,6 +90,7 @@ def test_it_gives_only_what_is_on_it_and_its_own_page(canvas, game):
         assert canvas.refuses(canvas.get, path) == 404
 
 
+# docqet:verifies rule:only-this-computer-uses-the-canvas
 def test_another_site_gets_nothing(canvas):
     assert canvas.refuses(canvas.get, "/api/game", Host="evil.example") == 403
     assert canvas.refuses(canvas.get, "/api/game", Origin="http://evil.example") == 403
@@ -258,6 +260,7 @@ def boards_of(canvas):
     return {b["id"]: b for b in json.loads(canvas.get("/api/boards"))["boards"]}
 
 
+# docqet:verifies capability:show-work-on-board
 def test_a_link_puts_anything_there_is_on_a_board_of_the_running_canvas(edited, written):
     whats = "robot robot/slide object:robot#sliding scene:street .assetcraft/drafts/robot/robot-s2.png robot/robot@A"
     link = written.run(f'link {whats} --board "Robot options"').splitlines()[-1].split(": ")[-1]
@@ -268,6 +271,7 @@ def test_a_link_puts_anything_there_is_on_a_board_of_the_running_canvas(edited, 
     assert written.run("link").splitlines()[-1].endswith(f": {edited.url}/") and len(boards_of(edited)) == 2  # as it is, and no board for nothing
 
 
+# docqet:verifies capability:show-work-on-board
 def test_looking_at_something_or_making_it_ends_with_the_link_to_its_board(canvas, game):
     game.run('link robot/slide --board "Slides"')
     said = f"for the user, on the board Slides: {canvas.url}/#board:slides"
@@ -296,6 +300,7 @@ def test_nothing_starts_it_when_it_is_off_and_what_is_made_says_how_to_have_the_
     assert not game.kept_here("canvas").with_suffix(".port").exists()
 
 
+# docqet:verifies rule:board-links-keep-working
 def test_it_has_the_same_address_the_next_time(game):
     port = str(20000 + os.getpid() % 10000)  # none that the system gives out by itself, which another test could get in between
     first = Open(game, "--port", port)

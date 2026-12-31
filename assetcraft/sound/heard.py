@@ -9,6 +9,7 @@ PART = 0.005  # seconds that each part of it is measured over
 STARTS, ENDS = -30, -40  # dB under its loudest part that it can first, and still, be heard at
 
 
+# docqet:implements capability:check-sound-timing
 def heard(sound, rate):
     """When it starts to be heard, when it's loudest and when it's over, in ms. None for silence."""
     long = max(1, round(PART * rate))

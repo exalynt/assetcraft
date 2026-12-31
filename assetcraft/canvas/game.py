@@ -210,6 +210,8 @@ def scene_of(root, doc, stock, states):
             "uses": sorted(objects_in(doc, states)), "newest": played(root, doc, stock, states)}
 
 
+# docqet:implements capability:compare-assets-on-boards
+# docqet:tradeoff tradeoff:nothing-published-on-canvas
 def game_of(root):
     docs, objects = all_of(root)
     out = {"name": docs.project.name if docs.project else root.name,

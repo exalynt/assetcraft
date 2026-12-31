@@ -34,6 +34,7 @@ beforeEach(() => {
   set({ boards: [board("main"), board("a"), board("b"), board("c")], board: "", away: {}, closed: null, renaming: null });
 });
 
+// docqet:verifies capability:compare-assets-on-boards
 describe("a board", () => {
   it("is what the address says, or else the one this tab had open, or the first", () => {
     address.hash = "#board:b";

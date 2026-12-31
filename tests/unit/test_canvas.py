@@ -19,6 +19,7 @@ def projects(tmp_path, monkeypatch):
     return tmp_path / "pond", tmp_path / "street"
 
 
+# docqet:verifies rule:board-links-keep-working
 def test_a_project_keeps_its_port_and_another_takes_that_only_when_there_is_no_other(projects):
     pond, street = projects
     link.remember(pond, PORT)
@@ -95,12 +96,14 @@ def test_boards_go_in_the_order_the_page_has_them_and_one_it_does_not_know_yet_s
     assert [b["id"] for b in saved["boards"]] == ["pond", "main", "toad", "newt"]
 
 
+# docqet:verifies rule:board-links-keep-working
 def test_a_board_that_the_user_renamed_is_found_by_its_new_name():
     saved = boards.read(Path("nowhere"))
     boards.saved_by_page(saved, {"id": "board-2", "name": "Troll", "start": True})
     assert boards.show(saved, "troll", ["troll/idle"]) == "board-2" and len(saved["boards"]) == 2
 
 
+# docqet:verifies rule:agent-leaves-own-boards-alone
 def test_the_users_own_board_is_only_used_when_it_is_named():
     saved = boards.read(Path("nowhere"))
     boards.saved_by_page(saved, {"id": "troll", "name": "Troll", "start": True})

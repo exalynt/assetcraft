@@ -52,6 +52,7 @@ function reopen(editing: Editing) {
 }
 
 /* Open this board, as it was left. Returns whether there's one like that. */
+// docqet:implements capability:compare-assets-on-boards
 export function toBoard(id: string): boolean {
   const board = now().boards.find((b) => b.id === id);
   if (!board) return false;

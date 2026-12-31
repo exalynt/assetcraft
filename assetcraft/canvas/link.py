@@ -38,6 +38,7 @@ def port_file(root):
     return HOME / "canvas" / f"{name_here(root)}.port"
 
 
+# docqet:implements rule:board-links-keep-working
 def remember(root, port):
     """So that a link from before still works when it's started again, and is never another project's."""
     path = port_file(root)
@@ -194,6 +195,7 @@ def asset_of(objects, file):
 
 # ---------------------------------------------------------------- saying it
 
+# docqet:implements capability:show-work-on-board
 def link(a):
     root = repo()
     spots = [s for s in (spot_of(root, what) for what in a.what or ["project"]) if s]

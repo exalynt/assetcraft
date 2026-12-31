@@ -2,7 +2,7 @@
 
 - Scope: the whole repository
 - Started: 2026-12-31
-- Reviewed at: 89e12ce
+- Reviewed at: fb39fae
 
 Proposals made by an agent from the code, tests and docs. Nothing here is
 declared until it's written as a Docqet doc. Edit freely: change an item's
@@ -230,41 +230,36 @@ A change to what's declared:
 
 ## 6. Canvas and close looks
 
-The features are 21 and 24 on the map. Proposed, and nothing of it is written yet. From the deep pass at 89e12ce.
+The features are 21 and 24 on the map. Confirmed and written, with alpha for all four. The docs in `docqet/` have the wording. From the deep pass at 89e12ce.
 
-Feature 21 would solve 30 and 31, and 24 would solve 40 and 35.
+Feature 21 solves 30 and 31, and 24 solves 40 and 35.
 
-Capabilities, with alpha as the proposed level: the main ways through are tested and CI runs them, but boards are new.
+Capabilities, with alpha as their level: the main ways through are tested and CI runs them, but boards are new.
 
-95. proposed: capability:compare-assets-on-boards, Compare assets side by side. Used by 28, in 21. Follows 49, 99. From `docs/canvas.md:20-62`, `tests/integration/test_canvas.py`.
-96. proposed: capability:show-work-on-board, Show work on a board. The agent puts what it's asking about on a board, and gives the game maker the link to it. Used by 29, in 21. Follows 99 to 101. From `docs/canvas.md:71-95`.
-97. proposed: capability:look-closely, Look closely at what was made. One enlarged picture of an asset, a state, a scene or an object, with its frames numbered. Used by 29, in 24. Follows 102. From `docs/checking.md:12-40`, `tests/integration/test_look.py`.
-98. proposed: capability:check-sound-timing, Check when a sound is heard. When each sound of a state is first heard and loudest, and how far that is from the cue. Used by 29, in 24. From `docs/checking.md`, under Is the sound on time, `tests/unit/test_heard.py`.
+95. confirmed: capability:compare-assets-on-boards, Compare assets side by side. Used by 28, in 21. Follows 49, 99. From `docs/canvas.md:20-62`, `tests/integration/test_canvas.py`.
+96. confirmed: capability:show-work-on-board, Show work on a board. The agent puts what it's asking about on a board, and gives the game maker the link to it. Used by 29, in 21. Follows 99 to 101. From `docs/canvas.md:71-95`.
+97. confirmed: capability:look-closely, Look closely at what was made. One enlarged picture of an asset, a state, a scene or an object, with its frames numbered. Used by 29, in 24. Follows 102. From `docs/checking.md:12-40`, `tests/integration/test_look.py`.
+98. confirmed: capability:check-sound-timing, Check when a sound is heard. When each sound of a state is first heard and loudest, and how far that is from the cue. Used by 29, in 24. From `docs/checking.md`, under Is the sound on time, `tests/unit/test_heard.py`.
 
 Rules, all product:
 
-99. proposed: rule:only-this-computer-uses-the-canvas, Only this computer can use the canvas. No other computer and no website can see or change the project through it. From `assetcraft/canvas/server.py:148`, `tests/integration/test_canvas.py:84,92`.
-100. proposed: rule:agent-leaves-own-boards-alone, An agent leaves the user's own boards alone, but for one that it names. From `docs/canvas.md:74`. Not held everywhere: see the bugs below.
-101. proposed: rule:board-links-keep-working, A link to a board goes on working, after it's renamed and after the canvas starts again. From `docs/canvas.md:87`, `tests/unit/test_canvas.py:22,82`.
-102. proposed: rule:close-look-numbers-can-be-used, A number read off a close look is the one to give back. Frames and places are counted as a change takes them. From `docs/checking.md`, `tests/integration/test_look.py:59`.
+99. confirmed: rule:only-this-computer-uses-the-canvas, Only this computer can use the canvas. No other computer and no website can see or change the project through it. From `assetcraft/canvas/server.py:148`, `tests/integration/test_canvas.py:84,92`.
+100. confirmed: rule:agent-leaves-own-boards-alone, An agent leaves the user's own boards alone, but for one that it names. From `docs/canvas.md:74`.
+101. confirmed: rule:board-links-keep-working, A link to a board goes on working, after it's renamed and after the canvas starts again. From `docs/canvas.md:87`, `tests/unit/test_canvas.py:22,82`.
+102. confirmed: rule:close-look-numbers-can-be-used, A number read off a close look is the one to give back. Frames and places are counted as a change takes them. From `docs/checking.md`, `tests/integration/test_look.py:59`.
 
 Concept:
 
-103. proposed: concept:board, Board. A named arrangement of things on the canvas, which a link can lead to. Kept on one computer, and never in the project. Not a scene, which plays.
+103. confirmed: concept:board, Board. A named arrangement of things on the canvas, which a link can lead to. Kept on one computer, and never in the project. Not a scene, which plays.
 
 Gap:
 
-104. proposed: gap:moved-view-shifts-places, Places are off once a scene's view has moved, on 97. Inconvenient, possible, few, and it affects 102. From `kit/assetcraft-scenes/SKILL.md:160`.
+104. confirmed: gap:moved-view-shifts-places, Places are off once a scene's view has moved, on 97. Inconvenient, possible, few, and it affects 102. From `kit/assetcraft-scenes/SKILL.md:160`.
 
 Tradeoffs:
 
-105. proposed: tradeoff:nothing-published-on-canvas, Nothing is published on the canvas, on 95. Benefit: one way to publish, with the agent's checks, which is a guess. Drawback: the versions to keep have to be said to the agent. From `docs/canvas.md:13`.
-106. proposed: tradeoff:close-look-skips-frames, A close look leaves out frames of a long animation, on 97. Benefit: each one is large enough to read. Drawback: a fault in one that's left out isn't seen. From `assetcraft/project/look.py:28,44`.
-
-Open questions:
-
-- G1. Why is nothing published on the canvas (105)?
-- G2. Should the bugs "from Canvas and close looks" below be fixed now?
+105. confirmed: tradeoff:nothing-published-on-canvas, Nothing is published on the canvas, on 95. Benefit: one way to publish, with the agent's checks. Drawback: the versions to keep have to be said to the agent. From `docs/canvas.md:13`.
+106. confirmed: tradeoff:close-look-skips-frames, A close look leaves out frames of a long animation, on 97. Benefit: each one is large enough to read. Drawback: a fault in one that's left out isn't seen. From `assetcraft/project/look.py:28,44`.
 
 ## Questions
 
@@ -299,7 +294,12 @@ Answered with batch 5:
 - F1. Answered: a piece that starts after the first one is over is heard in a scene too.
 - F2. Answered: the four bugs found with States and scenes were fixed.
 
-Next: answers to batch 6. Delivery is done. After Review, Art, Sound and Direction are left.
+Answered with batch 6:
+
+- G1. Answered: so that there's one way to publish, with the agent's checks.
+- G2. Answered: the six bugs found with Canvas and close looks were fixed.
+
+Next: batch 7. Delivery and Review are done. Art, Sound and Direction are left.
 
 For later batches:
 
@@ -310,16 +310,7 @@ For later batches:
 
 ## Suspected bugs
 
-From Canvas and close looks. The first two were run by the reviewer, and the others read:
-
-- The change that `look` suggests for a late sound does nothing when the cue comes sooner than the sound is loudest, since nothing starts before its state. The example in `docs/checking.md:45` is one of those (`assetcraft/project/look.py:193`).
-- Board names without a letter from a to z or a number are all one board, called Board (`assetcraft/canvas/boards.py`, `id_of`).
-- Without `--board`, `link troll` goes to a board that the user named Troll (`assetcraft/canvas/link.py`, `link`).
-- A cue on a frame that a close look leaves out isn't shown (`assetcraft/project/look.py`, `few`).
-- A board that's closed and brought back with Undo gets no links to what's made later (`assetcraft/canvas/boards.py`, `saved_by_page`).
-- `link` with nothing to show makes an empty board, though its help says that it's the canvas as it is (`assetcraft/canvas/link.py`, `link`).
-
-The rest were read in the code, and none was run.
+They were read in the code, and none was run.
 
 - Recoloring a published sheet loses how it's cut and timed, though the help says a sheet stays a sheet: only a draft's log is read (`assetcraft/pictures/recolor.py:31,46`).
 - Converting a sound to the kind it already is writes over the file itself (`assetcraft/sound/generate.py:106-108`).

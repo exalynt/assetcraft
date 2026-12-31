@@ -120,6 +120,7 @@ def cues_of(cues, facts, steps):
     return found
 
 
+# docqet:implements rule:close-look-numbers-can-be-used
 def numbers_of(facts, steps):
     """What a doc calls each frame that's shown, which is what a cue names it by. See `cues_of`."""
     if tick := facts.get("tick"):

@@ -145,6 +145,7 @@ def handler(canvas, hosts):
             self.close_connection = True
             self.answer({"ok": False, "said": why}, code=code)
 
+        # docqet:implements rule:only-this-computer-uses-the-canvas
         def ours(self):
             """Another site's page can reach this computer too, so only this one's is answered."""
             origin = self.headers.get("Origin")
@@ -384,12 +385,14 @@ def settings_of(over):
                 yield f"{key}.{field}{name}={said.lower() if isinstance(one, bool) else said}"
 
 
+# docqet:implements rule:board-links-keep-working
 def ports_for(root):
     """The one it had the last time comes first, so that links to it still work, and those that links to other projects have come last."""
     theirs = others(root)
     return list(dict.fromkeys([*filter(None, [remembered(root)]), *(p for p in PORTS if p not in theirs), *PORTS]))
 
 
+# docqet:implements rule:only-this-computer-uses-the-canvas
 def served(canvas, port):
     """The server, at the port that's asked for, or at the first of ours that's free. Or the port where this game's canvas is open already."""
     if port is None and (at := running_at(canvas.root)):

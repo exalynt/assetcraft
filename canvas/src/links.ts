@@ -48,6 +48,7 @@ const idsOf = (goal: Goal) => ("play" in goal ? [goal.play] : "object" in goal ?
 const goalsOf = (tos: string[]) => tos.map((to) => goalOf(useCanvas.getState().things, to));
 
 /* Put these on the board that's open. One is gone to, and several are put on together. */
+// docqet:implements capability:show-work-on-board
 export function follow(tos: string[]) {
   const goals = goalsOf(tos);
   const found = goals.filter((goal): goal is Goal => !!goal);

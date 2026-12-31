@@ -49,12 +49,14 @@ def board_of(saved, id):
     return next((b for b in saved["boards"] if b["id"] == id), None)
 
 
+# docqet:implements rule:board-links-keep-working
 def called(saved, name):
     """The board by that name, also as the user renamed it."""
     id = id_of(name)
     return board_of(saved, id) or next((b for b in saved["boards"] if id_of(b.get("name", "")) == id), None)
 
 
+# docqet:implements capability:show-work-on-board rule:agent-leaves-own-boards-alone
 def show(saved, name, wants, named=True):
     """Puts these on the board by that name, which is started when there's none, and marks it for the user to see. Returns its ID.
     When nobody `named` it, and it's only called after what's on it, the user's own board by that name is left alone, for the first of
@@ -73,6 +75,7 @@ def show(saved, name, wants, named=True):
     return board["id"]
 
 
+# docqet:implements capability:compare-assets-on-boards
 def saved_by_page(saved, body):
     """What the page says of one board: its name, layout and view, what it has taken of what was waiting, and that it's been seen. A board
     that's gone since, as when another tab closed it, only comes back when the page starts it, with what the page still knows was shown on it.

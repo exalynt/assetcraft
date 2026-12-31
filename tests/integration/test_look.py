@@ -44,6 +44,7 @@ def looked(game, line):
     return said, pixels(re.search(r"look at: (.+?\.png)", said)[1])
 
 
+# docqet:verifies capability:look-closely
 def test_an_asset_has_the_published_one_and_the_draft_enlarged(robot):
     said, page = looked(robot, "robot/slide")
     assert (page[..., :3] == (190, 120, 60)).all(2).sum() > 8 * 20 * 32  # both, four frames each, several times as large
@@ -60,6 +61,7 @@ def test_one_frame_is_by_its_number(robot):
     assert looked(robot, "robot/slide --frame 3 --mark 20,30")[1].size
 
 
+# docqet:verifies capability:check-sound-timing
 def test_a_state_says_when_its_sound_is_really_heard(robot):
     said, _ = looked(robot, "robot/sliding")
     assert "assetcraft scene tune robot/sliding clang.after='slide.stop - " in said
@@ -71,6 +73,7 @@ def test_what_it_suggests_has_the_sound_loudest_right_then(robot):
     assert "scene tune" not in looked(robot, "robot/sliding")[0]
 
 
+# docqet:verifies capability:check-sound-timing
 def test_a_sound_too_slow_for_its_cue_is_cut_and_then_loudest_right_then(robot):
     robot.write(".assetcraft/objects/robot.md", DOC.replace("stop: 3", "stop: 0"))
     said, _ = looked(robot, "robot/sliding")

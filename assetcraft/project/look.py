@@ -46,6 +46,7 @@ def few(what, most):
     return what if len(what) <= most else [what[round(i * (len(what) - 1) / (most - 1))] for i in range(most)]
 
 
+# docqet:tradeoff tradeoff:close-look-skips-frames
 def telling(steps, most):
     """No more than so many frames, from first to last, and always each that has a cue, since that's what they're looked at for."""
     cued = {n for n, (_, _, _, cues) in steps if cues}
@@ -185,6 +186,7 @@ def moments(root, one, a):
     return groups, [*timing(root, one, scene), *(f"note: {n}" for n in scene["notes"])]
 
 
+# docqet:implements capability:check-sound-timing
 def timing(root, one, scene):
     """When each sound of a state is really heard, beside the cues of what it goes with."""
     pieces = scene.get("pieces") or []
@@ -317,6 +319,8 @@ def drawn(where, wide, high, zoom, back, grid, mark):
     return page
 
 
+# docqet:implements rule:close-look-numbers-can-be-used
+# docqet:gap gap:moved-view-shifts-places
 def lines_on(draw, cell, x, y, w, h, zoom):
     """A line at every tenth pixel, with its number as a command takes it."""
     every = next(e for e in (10, 20, 50, 100, 1000) if e * zoom >= 24)
@@ -367,6 +371,7 @@ def waves(root, items):
 
 # ---------------------------------------------------------------- which it is
 
+# docqet:implements capability:look-closely
 def look(a):
     root = repo()
     docs, objects = all_of(root)
