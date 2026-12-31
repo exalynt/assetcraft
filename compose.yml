@@ -29,7 +29,7 @@ services:
   # has no volume: every preview sends everything again.
   docqet:
     # The docqet commit to preview with. Install the same one.
-    image: ghcr.io/docqet/docqet:f4072c23ade6cffc41683a20ba7d088ac6b703cf
+    image: ghcr.io/docqet/docqet:b4feaaee11195e4d369a7ab68a518b413e6d15cc
     environment:
       MIGRATE: "true"
       # Beside the ports that our other repositories publish: 8080 to 8081 and
