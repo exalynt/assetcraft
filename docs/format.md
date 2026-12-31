@@ -296,9 +296,10 @@ Your code can read states from the [manifest](#what-the-projects-code-needs-to-k
 
 | Field | Is |
 | --- | --- |
-| `file` | The file to load: your project's own copy, if it has one |
+| `file` | The file to load: your project's own copy, if it has one of this version. Otherwise it's in `.assetcraft/`, so run `assetcraft export` |
 | `sheet` | The frame's width and height, the number of columns, whether it loops, and `frames`: each step's frame and duration in ms. Effects also have an `origin` |
 | `cues` | The frame and time in ms of each cue |
+| `own` | Where the object's own frame is in a larger one, such as a sequence's: its left, top, width and height |
 | `starts`, `lasts` | When it starts, from the start of the state, and how long it lasts, in ms |
 | `on_frame` | The first piece's frame when it starts |
 | `place` | Its position in the first piece's frame. For a piece that follows a spot, where that spot is when the piece starts, including its `offset` |
@@ -549,6 +550,8 @@ others have:
 - **States are complete or left out.** If a piece isn't published, or your project's copy of it is outdated, the state keeps its previous
   version. If there's no previous version that still fits, the state is left out. `validate` and `export` name the piece.
 - **It only describes files your project has**, exactly as they are. It never includes drafts, and is the same on every computer.
+- **Each name is in it once.** If an animation and a sound share one, only the one in the object's doc is there, and `validate` says so. Give
+  the other a name of its own.
 - **It never overwrites a file that assetcraft didn't create.**
 
 ## Commands

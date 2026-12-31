@@ -51,7 +51,7 @@ def validate(a):
     stale, late = checked(root, docs, objects)
     for manifest, _ in stale:
         notes.append((manifest, "the manifest isn't what's published anymore, or isn't there yet. Run: assetcraft export"))
-    notes += [(docs.object(name.partition("/")[0]).path, said) for name, said in zip(late, without(late))]
+    notes += [((docs.object(name.partition("/")[0]) or docs.project).path, said) for name, said in zip(late, without(late))]
     for path in files(root):
         if path not in {d.path for d in docs.all.values()} | {p for p, _ in docs.wrong}:
             notes.append((path, "isn't one of the docs, since it doesn't start with `assetcraft:` and a type in its frontmatter"))

@@ -58,6 +58,7 @@ def inside(monkeypatch):
     repo.cache_clear()
 
 
+# docqet:verifies capability:describe-assets-for-code
 def test_it_has_what_code_needs_of_each_and_nothing_wrong_with_it(pond):
     assets = said(pond)
     assert list(assets) == ["crate/damaged", "toad/croak", "toad/hop"]
@@ -82,11 +83,17 @@ def test_it_goes_along_when_an_asset_is_renamed_retimed_or_deleted(pond):
     assert said(pond)["frog/hop"]["file"] == "frog/hop.webp" and "toad/hop" not in said(pond)
 
 
+# docqet:verifies rule:code-told-only-what-project-has
 def test_it_says_what_the_project_has_and_not_what_is_newer(pond):
     before = said(pond)["crate/damaged"]
     pond.run("damage crate.png --name crate/damaged --seed 2")
     pond.run("publish crate/damaged --no-export")
-    assert said(pond)["crate/damaged"] == before
+    pond.run("animate retime toad/hop --drop 1")
+    hop = said(pond)["toad/hop"]
+    pond.run("publish toad/hop --no-export")
+    assert said(pond)["crate/damaged"] == before and said(pond)["toad/hop"] == hop
+    shown = json.loads(pond.run("show toad/hop --json --published"))[0]["files"][0]
+    assert shown["file"] == ".assetcraft/published/toad/hop.webp" and shown["sheet"] != hop["sheet"], "never the old file with the new one's frames"
     pond.run("export")
     assert said(pond)["crate/damaged"] != before
 
@@ -122,6 +129,13 @@ def test_an_overlay_has_a_file_for_each_animation_and_a_spot_only_its_points(pon
     assert mud["versions"][0] == 0 and len(mud["versions"]) == 2
 
 
+def test_a_sound_with_an_animations_name_is_said_to_be_left_out(pond):
+    pond.made("toad", "hop-s1.mp3", b"hop", kind="sfx", what="hop", text="hop", seed=1)
+    pond.run("publish toad/hop --kind sfx")
+    assert said(pond)["toad/hop"]["type"] == "animation" and "manifest" in pond.run("validate")
+
+
+# docqet:verifies rule:hand-changes-not-lost scope:capability:describe-assets-for-code
 def test_a_file_of_the_users_is_never_written_over(pond):
     pond.write("package.json", "{}")
     pond.replace(".assetcraft/project.md", "^manifest: .*", "manifest: package.json")
@@ -164,6 +178,7 @@ def states(game):
     return json.loads(game.read(PLACE))["states"]
 
 
+# docqet:verifies capability:describe-assets-for-code rule:state-given-whole
 def test_a_state_is_in_it_once_all_its_pieces_are(stated):
     stated.run("export")
     assert states(stated) == {} and "toad/hopping" in stated.run("validate")
@@ -225,6 +240,7 @@ def test_a_state_goes_by_the_frames_that_the_project_has(stated):
     assert state["pieces"][2]["lasts"] == 270
 
 
+# docqet:verifies rule:state-given-whole
 def test_a_new_piece_that_isnt_published_leaves_the_state_as_the_project_has_it(stated):
     stated.run("publish crate/puff")
     before = states(stated)
@@ -232,6 +248,10 @@ def test_a_new_piece_that_isnt_published_leaves_the_state_as_the_project_has_it(
     stated.made("toad", "splat-s1.mp3", b"splat", kind="sfx", what="splat", text="splat", seed=1)
     stated.run("change object:toad#hopping '{pieces: [{shows: object:toad#hop}, {shows: object:toad#splat}]}'")
     assert states(stated) == before and "toad/hopping" in stated.run("validate")
+    stated.run("balance toad/croak=0.6")
+    assert states(stated)["toad/hopping"]["pieces"][1]["volume"] == 0.3, "as loud as the balance has it, all the same"
+    stated.run("balance toad/croak=1")
+    assert states(stated) == before
 
 
 def test_what_follows_a_spot_names_it_and_a_loop_says_what_comes_in_each_round(stated):

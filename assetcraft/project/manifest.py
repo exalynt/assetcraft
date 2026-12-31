@@ -29,6 +29,7 @@ FIRST = '{\n "assetcraft": "manifest"'
 OURS = re.compile(r'\s*\{\s*"assetcraft"\s*:\s*"manifest"')  # it's not the project's own, also laid out by a formatter, or with a conflict of git's further on
 
 
+# docqet:implements rule:hand-changes-not-lost
 def wrong_place(root, text):
     """What's wrong with a `manifest`."""
     if not isinstance(text, str) or not text.strip():
@@ -44,36 +45,42 @@ def wrong_place(root, text):
 
 
 def told(root, docs, objects, dest):
-    """What it should say, and of each state that isn't in it as its doc has it now, why."""
+    """What it should say, and why of each state that isn't in it as its doc has it now, and of each asset that another's name keeps out."""
     path = root / dest.manifest
     try:
         before = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         before = {}
     before = {key: before.get(key) or {} for key in ("assets", "states")}
-    assets, newest = assets_told(root, docs, objects, dest, before["assets"])
+    assets, newest, hidden = assets_told(root, docs, objects, dest, before["assets"])
     states, late = states_told(root, docs, objects, assets, newest, before, dest)
-    return {"assets": dict(sorted(assets.items())), "states": dict(sorted(states.items()))}, late
+    return {"assets": dict(sorted(assets.items())), "states": dict(sorted(states.items()))}, late | hidden
 
 
+# docqet:implements rule:code-told-only-what-project-has
 def assets_told(root, docs, objects, dest, before):
-    """Each asset that there's a copy of, by its name, and the names of those whose copy is the version that's published."""
-    out, newest = {}, set()
+    """Each asset that there's a copy of, by its name, the names of those whose copy is the version that's published, and those that have the name of
+    one that's in it."""
+    out, newest, hidden = {}, set(), {}
     for o in objects:
         moves = {d.name: animation_facts(d) for d in homes(root, o.id, "animation", "settings.json")}
         for x in sorted((x for x in o.assets if x.published), key=lambda x: not x.entry):  # when two have one name, it's the one in the doc
             copies = exports_of(root, docs, x.published, dest)["to"]
-            if x.name in out or not copies:
+            if not copies:
+                continue
+            if x.name in out:
+                hidden[f"{x.name}, the {x.type},"] = f"{out[x.name]['type']} {x.name} is in it by that name. Give one of them another"
                 continue
             # What it says of a file is worked out from the finished one, which git may leave out.
             if all(how == "same" for how in copies.values()) and all((root / f).is_file() for f in x.files):
                 out[x.name] = facts_of(root, docs, x, moves, dest)
                 newest.add(x.name)
             elif x.name in before:  # the project still has the one from before
-                out[x.name] = before[x.name]
-    return out, newest
+                out[x.name] = with_volume(before[x.name], x.volume)
+    return out, newest, hidden
 
 
+# docqet:implements rule:state-given-whole
 def states_told(root, docs, objects, assets, newest, before, dest):
     """Each state, by its name, with what `show --json --published` says of how its pieces go together. It's all of one or nothing of it: when a piece
     isn't there as it's published, the state is as it was before, as long as the project still has all of that."""
@@ -100,8 +107,18 @@ def states_told(root, docs, objects, assets, newest, before, dest):
     for name in late:
         if (old := before["states"].get(name)) and all(
                 a in assets and but_said(assets[a]) == but_said(before["assets"].get(a)) for a in assets_of_state(old)):
-            found[name] = old
+            found[name] = old | {"pieces": [as_loud(p, before["assets"].get(p["asset"]) or {}, assets[p["asset"]]) for p in old["pieces"]]}
     return found, late
+
+
+def with_volume(said, volume):
+    return {k: v for k, v in said.items() if k != "volume"} | ({"volume": volume} if volume != 1 else {})
+
+
+def as_loud(piece, before, now):
+    """A piece of a state that's as it was before, with its sound as loud as the balance has it now. At 0, what the state said of it is lost."""
+    was, volume = before.get("volume", 1), now.get("volume", 1)
+    return piece if was == volume else with_volume(piece, round((piece.get("volume", 1) / was if was else 1) * volume, 3))
 
 
 def state_facts(state, told, assets):
@@ -135,6 +152,7 @@ def files_at(root, docs, record, dest):
             for name, finished in places(root, record, pattern_of(docs, record, dest)[0]).items()}
 
 
+# docqet:gap gap:larger-sequence-not-placed-for-code
 def facts_of(root, docs, x, moves, dest):
     """All that code needs of one asset, as `show --json` says it, with its files as `files_at` has them."""
     to = files_at(root, docs, x.published, dest)
@@ -178,7 +196,8 @@ def text_of(said):
 
 
 def checked(root, docs, objects):
-    """Each manifest that doesn't say what it should: its path and what that is. And why each state isn't in one as its doc has it."""
+    """Each manifest that doesn't say what it should: its path and what that is. And why each state isn't in one as its doc has it, or an asset
+    isn't at all."""
     stale, why = [], {}
     for dest in destinations(docs):
         if not dest.manifest or wrong_place(root, dest.manifest):
@@ -202,12 +221,13 @@ def says(path, now):
 
 
 def without(late):
-    """What to say of those states."""
+    """What to say of those."""
     return [f"{name} is as it was before in the manifest: {why}" if there else f"{name} isn't in the manifest: {why}" for name, (why, there) in late.items()]
 
 
+# docqet:implements capability:describe-assets-for-code
 def write_manifest(asked=False):
-    """After anything that changes what they say. A project that has none is left alone. When it's `asked` for, it also says which states are
+    """After anything that changes what they say. A project that has none is left alone. When it's `asked` for, it also says what's
     missing when there's nothing to write."""
     root = repo()
     docs, objects = all_of(root)

@@ -12,7 +12,7 @@ from ..scenes.states import all_states, states_of
 from ..shared.bucket import address
 from ..shared.destinations import destinations
 from ..shared.docs import HEX, STYLE
-from ..shared.files import repo
+from ..shared.files import digest, repo
 from ..shared.kept import FOLDERS, LOCAL, home_of
 from ..sound.voices import named, out_of_date, profiles, slug, spoken, through, voice_of
 from ..sound.voices import where as voice_is
@@ -285,21 +285,25 @@ def show_scene(root, doc, as_json):
     print(f"\n{doc.path.relative_to(root)}")
 
 
+# docqet:implements rule:code-told-only-what-project-has
 def copies_of(root, docs, assets):
-    """The project's copy of each finished file that has one, which is what its code loads."""
+    """The project's copy of each finished file that has one, which is what its code loads. One that's from another version isn't it: the frames and
+    times that are said beside it are those of what's published."""
     out = {}
     for x in assets:
         if x.published and (pattern := pattern_of(docs, x.published)[0]):
             try:
-                out |= {finished: to for to, finished in places(root, x.published, pattern).items() if (root / to).is_file()}
+                out |= {finished: to for to, finished in places(root, x.published, pattern).items()
+                        if (root / to).is_file() and digest(root / to) == x.published["finished"][finished]}
             except Wrong:
                 pass  # `where` says so
     return out
 
 
 def built(item, copies):
-    """What code needs to show one file of an asset: the project's copy, how its sheet is cut, and which of its frames each cue is."""
-    out = {"file": copies.get(item["file"], item["file"]), "draft": item["draft"], **{k: item[k] for k in ("label", "from", "on") if k in item}}
+    """What code needs to show one file of an asset: the project's copy, how its sheet is cut, which of its frames each cue is, and where the
+    object's own frame is in a larger one."""
+    out = {"file": copies.get(item["file"], item["file"]), "draft": item["draft"], **{k: item[k] for k in ("label", "from", "on", "own") if k in item}}
     if not (p := item.get("picture")) or not p["steps"]:
         return out
     frames = [list(s) for s in p["steps"]]
@@ -348,6 +352,7 @@ def how_it_goes(state, n, told, frames, balance=1):
     return out
 
 
+# docqet:implements capability:describe-assets-for-code
 def pieces_told(root, docs, objects, state, out):
     """A state's pieces, each with what code needs for it. All frames are counted from 0 in the sheet, and places are in the first piece's own frame."""
     told = out.get("pieces", [])

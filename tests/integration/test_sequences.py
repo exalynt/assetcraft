@@ -43,6 +43,8 @@ def test_it_turns_drifts_and_glows_on_a_sheet_of_its_own(game):
     game.run("publish crate/breaks")
     game.run("publish crate/breaks-glow")
     assert json.loads(game.read("assets.json"))["assets"]["crate/breaks-glow"]["over"] == "crate/breaks"
+    own = json.loads(game.run("show crate/breaks --json --published"))[0]["files"][0]["own"]
+    assert own == main["sheet"]["own"] and own[2:] == [64, 64], "where the crate's own frame is in the larger one"
 
 
 def test_a_path_and_a_throw_are_one_too_many(game):

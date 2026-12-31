@@ -197,7 +197,7 @@ Once the user is happy with a state and wants it in the project, build it from t
 
 The first piece leads:
 
-- **`file`** is what to load: the project's own copy. If it's in `.assetcraft/`, there's none yet, so see `assetcraft-publish` for `export`.
+- **`file`** is what to load: the project's own copy. If it's in `.assetcraft/`, there's none yet or it's from another version, so see `assetcraft-publish` for `export`.
 - **`sheet`** has the size of a frame, how many are in a row, whether it loops, and `frames`: each step of it, as its frame and its ms. Use those times, and not one frame rate for all.
 - **`on_frame`** is the frame of the first piece that this one starts on. Start it when that frame is shown, rather than by a timer, so that it stays right when the game slows down. When `starts` is between two frames, wait for the rest of it. `cues` has the frame of each cue, for what the state doesn't have, such as when a hit counts.
 - **`lasts`** is for how many ms, or until the first piece is over when there's none. In a state that loops, a piece with **`each_round`** comes again in every round, and any other goes on and on by itself.

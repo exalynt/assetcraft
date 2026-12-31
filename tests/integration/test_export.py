@@ -59,6 +59,7 @@ def test_a_place_for_one_asset_needs_no_doc(unwritten):
     assert unwritten.read("here.mp3") == "growl 1"
 
 
+# docqet:verifies capability:copy-published-assets
 def test_what_is_published_goes_where_the_project_says(troll):
     says(troll, "public/{object}/{asset}")
     troll.run("export")
@@ -124,6 +125,24 @@ def test_a_copy_that_was_changed_is_only_replaced_when_told_to(troll):
     troll.refuses("export --replace")  # it's for one asset
 
 
+# docqet:verifies rule:one-place-holds-up-no-other scope:capability:copy-published-assets
+def test_a_folder_that_cannot_be_made_holds_nothing_else_up(troll):
+    troll.write("README", "It is.")
+    growls(troll, 2)
+    others = "destinations:\n  - {id: bad, path: 'README/{object}/{asset}'}\n  - {id: site, path: 'site/{object}-{asset}'}\n"
+    says(troll, "public/{object}/{asset}", more=others)
+    troll.run("publish troll/growl")
+    assert troll.read(GROWL) == troll.read("site/troll-growl.mp3") == "growl 2" and not troll.drafts()
+    (troll.root / "site/troll-growl.mp3").unlink()
+    troll.refuses("export")
+    assert troll.read("site/troll-growl.mp3") == "growl 2"
+    says(troll, "README/{object}/{asset}")
+    growls(troll, 3)
+    troll.run("publish troll/growl")
+    assert troll.files("published") == ["troll/growl.mp3"] and not troll.drafts()
+
+
+# docqet:verifies rule:nothing-deleted-without-a-yes scope:capability:copy-published-assets
 def test_when_the_place_changes_the_old_copy_goes_only_with_yes(troll):
     says(troll, "public/{object}/{asset}")
     troll.run("export")
@@ -147,6 +166,7 @@ def test_a_copy_that_was_changed_there_is_never_lost(troll):
     assert troll.read(GROWL) == "mine"
 
 
+# docqet:verifies rule:assets-never-share-a-place
 def test_two_assets_never_go_to_one_place(troll):
     troll.made("troll", "roar.mp3", b"roar", kind="sfx", what="roar")
     troll.run("export troll/growl --to a.mp3")

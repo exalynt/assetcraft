@@ -211,9 +211,13 @@ def say_exported(root, docs, record, to, a):
     """Copy it to where the project loads it, unless that's not wanted or nothing says where."""
     if to:
         old = [p for p in copies(record) if p not in to and (root / p).is_file()]
-        copy_out(root, record, to)
-        write_record(root, record)
-        print("in the project:", ", ".join(to))
+        try:
+            copy_out(root, record, to)
+            write_record(root, record)
+            print("in the project:", ", ".join(to))
+        except Wrong as e:
+            old = []
+            print(f"NOT in the project: {e}. To copy it there: assetcraft export {record['name']}")
         if old:
             print(f"still at {', '.join(old)} too, from before. `assetcraft export {record['name']} --yes` deletes that")
     elif a.no_export and any(says != "same" for says in exports_of(root, docs, record)["to"].values()):

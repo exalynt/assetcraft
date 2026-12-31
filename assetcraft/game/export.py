@@ -139,6 +139,7 @@ def exports_of(root, docs, record, dest=OWN):
     return {"to": says, "left": [p for p in had if p not in to and (root / p).is_file()], "wrong": None}
 
 
+# docqet:implements rule:assets-never-share-a-place
 def plan(root, docs, record, others, made=None, replace=False, dest=OWN):
     """Where its files go, checked, with nothing written yet. `made` has the finished files that aren't in their place yet. With `replace`, it can be
     over a file that can't be had back."""
@@ -157,14 +158,18 @@ def plan(root, docs, record, others, made=None, replace=False, dest=OWN):
 
 
 def copy_out(root, record, to, where=LOCAL):
-    """Put the copies there, and write down in the record what went where. Returns those that changed anything."""
+    """Put the copies there, and write down in the record what went where. Returns those that changed anything. A place that can't be written to is
+    `Wrong`, as any other that can't be."""
     had, new = copies(record, where), {}
     changed = []
     for name, finished in to.items():
         path, new[name] = root / name, digest(root / finished)
         if not path.is_file() or digest(path) != new[name]:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(root / finished, path)
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(root / finished, path)
+            except OSError as e:
+                raise Wrong(f"{name} can't be written: {e.strerror}") from e
             changed.append(name)
     with_copies(record, new | {name: sha1 for name, sha1 in had.items() if name not in new and (root / name).is_file()}, where)
     return changed
@@ -210,6 +215,7 @@ def wanted(root, docs, texts, kind):
     return list({key_of(r): r for r in found}.values())
 
 
+# docqet:implements capability:copy-published-assets
 def export(a):
     """To each destination by itself, so that what's wrong with one keeps nothing from the others."""
     root = repo()
@@ -299,6 +305,7 @@ def to_folder(root, docs, dest, found, a, alone):
         print("not exported, since nothing says where to:", ", ".join(unsaid))
 
 
+# docqet:implements capability:copy-published-assets rule:one-place-holds-up-no-other
 def to_others(root, docs, record):
     """Send one that was just published to the destinations beside the project's own. It's published whatever comes of that."""
     for dest in destinations(docs)[1:]:

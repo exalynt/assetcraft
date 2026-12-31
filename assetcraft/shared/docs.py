@@ -273,7 +273,7 @@ def list_in_doc(root, object, id, type):
     if entry_of(doc, id, type):
         return
     if other := entry_of(doc, id):
-        return print(f"note: object:{object}#{id} is {a(other.get('type'))} in {doc.path.relative_to(root)}, so this {type} isn't in it. "
+        return print(f"note: object:{object}#{id} is {a(other.get('type'))} in {doc.path.relative_to(root)}, so this {type} isn't in it, nor in a manifest. "
                      f"Give it a name of its own, such as {id}-{type}")
     add_entry(doc, id, type)
 
