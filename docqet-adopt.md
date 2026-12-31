@@ -2,7 +2,7 @@
 
 - Scope: the whole repository
 - Started: 2026-12-31
-- Reviewed at: d6ada54
+- Reviewed at: 89e12ce
 
 Proposals made by an agent from the code, tests and docs. Nothing here is
 declared until it's written as a Docqet doc. Edit freely: change an item's
@@ -190,6 +190,66 @@ Left out, and why:
 - A copy is the published file to the byte, as a rule: in the body of 70.
 - Cue, as a concept: waits for States.
 
+## 5. States and scenes
+
+The features are 22 and 23 on the map. Proposed, and nothing of it is written yet. From the deep pass at 89e12ce.
+
+Feature 22 would solve 35, and 23 would solve 30, each through both of its capabilities. The area is 4, written with them.
+
+Capabilities, all used by 28 and 29, with alpha as the proposed level: the main ways through are tested and CI runs them, but what a state and a scene can say grew lately (commit 7c86452).
+
+81. proposed: capability:put-together-state, Put a movement's effects and sounds together. An animation or a picture is put together with the effects and sounds that go with it, from any object, as one state. In 22. Follows 47, 86, 87, 88. From `docs/canvas.md:112-185`, `tests/unit/test_states.py`.
+82. proposed: capability:line-up-state, Line up a state's effects and sounds. When, where and how loud each piece comes on is changed, and every scene with that state shows it so. In 22. Follows 85, 87, 88. From `assetcraft/scenes/tune.py`, `tests/integration/test_scenes.py:79`.
+83. proposed: capability:stage-scene, Stage a moment of the project. It's said what's in it, where each thing stands and what each does, step by step. In 23. Follows 85 to 88. From `docs/format.md`, under Scenes, `tests/unit/test_scenes.py`.
+84. proposed: capability:play-scene, Play a scene. It's played with its sounds or stopped at any moment, and other versions are tried in it without changing what's written. In 23. Follows 46, 86. From `docs/canvas.md:187`, `tests/integration/test_canvas.py:125`.
+
+Rules, all product:
+
+85. proposed: rule:waiting-moves-with-its-moment, What waits for a cue stays with it. It still comes at the cue after the movement is retimed or the cue is moved. From `docs/canvas.md`, under The editor, `tests/unit/test_states.py:209`.
+86. proposed: rule:unmade-asset-is-no-mistake, An asset that isn't made yet can already be used. In a state or a scene, it's shown as an outline with its name. From `docs/canvas.md`, under The scene editor, `tests/integration/test_scenes.py:128`.
+87. proposed: rule:breaking-change-refused, A change that would break a state or a scene is refused. Nothing is written, and what's in the way is said. An edit by hand isn't stopped, only reported. From `docs/canvas.md`, under Manage states, `assetcraft/project/change.py:131`, `tests/unit/test_changes.py`. Not held everywhere: see the bugs below.
+88. proposed: rule:doc-change-keeps-the-rest, A change to a doc leaves the rest of it as it was, with people's notes and layout. Direction will follow it too. From `docs/canvas.md`, under Manage states, `tests/integration/test_scenes.py:79`.
+
+Concepts:
+
+89. proposed: concept:state, State. An object's assets put together as they're seen and heard at once, such as a kick with its crash and its spark. Not a draft or published, and not a sequence, which is one animation.
+90. proposed: concept:scene, Scene. A moment of the project staged with several things in it, to see and hear them together. Not a game engine's scene: the project never loads it.
+91. proposed: concept:cue, Cue. A named moment in a movement, such as the hit, that effects and sounds can wait for. Its number counts the drawings, and not the sheet's frames.
+
+Gap:
+
+92. proposed: gap:cue-fits-one-version, A cue fits only one version of a movement, on 82. While a movement is made again, its hit can be on another drawing, so the effects come at the wrong moment in the draft or in what's published. Inconvenient, possible, some. From `kit/assetcraft-organize/SKILL.md:180`, `assetcraft/canvas/game.py:126`.
+
+Tradeoff:
+
+93. proposed: tradeoff:nothing-in-a-scene-reacts, Nothing in a scene reacts, on 83. Benefit: it shows exactly what was said, for any kind of project, which is a guess. Drawback: how something feels to play can't be tried. From `kit/assetcraft-scenes/SKILL.md:12`, `CLAUDE.md`, under `scenes/`.
+
+A change to what's declared:
+
+94. proposed: rule:nothing-deleted-without-a-yes is about what can't be undone. On the canvas, a state goes at once, and Undo brings it back.
+
+Open questions:
+
+- F1. Should a piece that starts after the first one is over be heard in a scene, as it is by itself and in the project's code?
+- F2. Should the bugs "from States and scenes" below be fixed now?
+
+## 6. Canvas and close looks
+
+The features are 21 and 24 on the map. From the deep pass at 89e12ce, and not shown to the user yet.
+
+95. to show: capability:compare-assets-on-boards, used by 28, in 21. From `docs/canvas.md:20-62`.
+96. to show: capability:show-work-on-board, used by 29, in 21. From `docs/canvas.md:71-95`.
+97. to show: capability:look-closely, used by 29, in 24. From `docs/checking.md:12-40`.
+98. to show: capability:check-sound-timing, used by 29, in 24. From `docs/checking.md`, under Is the sound on time.
+99. to show: rule:only-this-computer-uses-the-canvas. From `assetcraft/canvas/server.py:148`, `tests/integration/test_canvas.py:84,92`.
+100. to show: rule:agent-leaves-own-boards-alone. From `docs/canvas.md:74`. Not held everywhere: see the bugs below.
+101. to show: rule:board-links-keep-working. From `docs/canvas.md:87`, `tests/unit/test_canvas.py:22,82`.
+102. to show: rule:close-look-numbers-can-be-used, the numbers and places in a close look are those that a change takes. From `docs/checking.md`, `tests/integration/test_look.py:59`.
+103. to show: concept:board.
+104. to show: a gap on 97: once a scene's view has moved, places read off a close look are off by as much. From `kit/assetcraft-scenes/SKILL.md:160`.
+105. to show: tradeoff, nothing is published on the canvas, on 95. From `docs/canvas.md:13`. Its benefit isn't said anywhere.
+106. to show: tradeoff, a close look has only some frames of a long animation, on 97. From `assetcraft/project/look.py:28,44`.
+
 ## Questions
 
 Answered with the map and batch 1:
@@ -218,7 +278,7 @@ Answered with batch 4:
 - E1. Answered: leaving scenes out of what code is told is settled, so 79 is a tradeoff.
 - E2. Answered: the five bugs found with Handoff were fixed.
 
-Next: Delivery is done. Art, Sound, Direction and Review are left.
+Next: answers to batch 5, then batch 6. Delivery is done. After Review, Art, Sound and Direction are left.
 
 For later batches:
 
@@ -229,7 +289,23 @@ For later batches:
 
 ## Suspected bugs
 
-Each was read in the code, and none was run.
+From States and scenes. The first three were run in a test project, and the others read:
+
+- `assetcraft scene tune` writes a cue past the movement's last frame, which breaks the state. `change` refuses the same value (`assetcraft/scenes/tune.py:57`).
+- A piece that starts after the first one is over is heard in the state and given to code, but left out of a scene without a word (`assetcraft/scenes/timeline.py`, `times_of`).
+- A sound among a scene's objects is silent when the scene has no `script`, though `docs/format.md:357` says that it plays all the time.
+- The canvas deletes a scene, which is a file, without asking, though `docs/canvas.md` says it asks when files go. Undo has it back only until the canvas starts again (`canvas/src/edits.ts`, `deleteIt`).
+
+From Canvas and close looks. The first two were run by the reviewer, and the others read:
+
+- The change that `look` suggests for a late sound does nothing when the cue comes sooner than the sound is loudest, since nothing starts before its state. The example in `docs/checking.md:45` is one of those (`assetcraft/project/look.py:193`).
+- Board names without a letter from a to z or a number are all one board, called Board (`assetcraft/canvas/boards.py`, `id_of`).
+- Without `--board`, `link troll` goes to a board that the user named Troll (`assetcraft/canvas/link.py`, `link`).
+- A cue on a frame that a close look leaves out isn't shown (`assetcraft/project/look.py`, `few`).
+- A board that's closed and brought back with Undo gets no links to what's made later (`assetcraft/canvas/boards.py`, `saved_by_page`).
+- `link` with nothing to show makes an empty board, though its help says that it's the canvas as it is (`assetcraft/canvas/link.py`, `link`).
+
+The rest were read in the code, and none was run.
 
 - Recoloring a published sheet loses how it's cut and timed, though the help says a sheet stays a sheet: only a draft's log is read (`assetcraft/pictures/recolor.py:31,46`).
 - Converting a sound to the kind it already is writes over the file itself (`assetcraft/sound/generate.py:106-108`).
