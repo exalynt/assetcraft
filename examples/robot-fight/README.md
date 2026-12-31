@@ -41,6 +41,16 @@ python3 -m http.server -d web 8000     # then open http://localhost:8000
 
 [play.js](web/play.js) is about 120 lines, and you can copy it. [In your game](../../docs/in-your-game.md) explains how it works.
 
+### Fewer files to load
+
+```bash
+node build.mjs                         # Node.js 20.11 or newer
+python3 -m http.server -d build 8000
+```
+
+[build.mjs](build.mjs) makes `build/`, a copy of `web/` with each object's small sounds joined into packs. The page plays the same from either.
+[Many small sounds](../../docs/in-your-game.md#many-small-sounds) explains when that's worth it.
+
 ## Files
 
 | | |
@@ -51,3 +61,4 @@ python3 -m http.server -d web 8000     # then open http://localhost:8000
 | `.assetcraft/published/`, `.assetcraft/sources/` | The finished files, and what they were made from |
 | `.assetcraft/voices/` | The voices of Volt and the announcer, for making more lines |
 | `web/` | The web player, with its own copies of the files |
+| [build.mjs](build.mjs) | Makes `build/`, with the sounds in packs. Git ignores what it makes |

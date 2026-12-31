@@ -1,16 +1,30 @@
 // Plays the states in assets.json, which assetcraft writes. There isn't a frame size, a time or a place in this code:
 // it's all in that file, so when a kick is retimed or its spark is moved, and it's published, this plays it right.
 
-const pictures = {}, spots = {};
+const pictures = {}, spots = {}, sounds = {}, files = {};
 let assets, states;
+
+// Browsers play nothing before the first click. What would have been heard until then is left out, and not played late.
+const speakers = new AudioContext();
+let allowed = false;
+addEventListener("click", () => { allowed = true; speakers.resume(); }, { capture: true });
 
 export async function load(file) {
   const base = new URL(file, location);
   ({ assets, states } = await (await fetch(base)).json());
   for (const asset of Object.values(assets)) {
-    for (const key of ["file", "points"]) if (asset[key]) asset[key] = new URL(asset[key], base).href;
+    for (const key of ["file", "points", "pack"]) if (asset[key]) asset[key] = new URL(asset[key], base).href;
   }
   return { assets, states };
+}
+
+/** A sound, from its own file or from the pack it's in, which is only loaded once. */
+async function soundOf({ file, pack, at = 0, bytes }) {
+  const from = pack ?? file;
+  files[from] ??= fetch(from).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${from}: ${r.status}`))));
+  const all = await files[from].catch((e) => { delete files[from]; throw e; }); // so that it's tried again the next time
+  if (!pack) delete files[from];
+  return speakers.decodeAudioData(all.slice(at, bytes && at + bytes));
 }
 
 /** What a state needs, before it's drawn for the first time. */
@@ -22,6 +36,7 @@ export async function ready(name) {
       await picture.decode();
       pictures[asset] = picture;
     }
+    if (!assets[asset].sheet && (assets[asset].file || assets[asset].pack)) sounds[asset] ??= await soundOf(assets[asset]);
     if (follows && !spots[follows]) spots[follows] = await (await fetch(assets[follows].points)).json();
   }
 }
@@ -91,13 +106,13 @@ export function draw(ctx, name, ms, x, y, flip = false) {
 export function sound(name, before, now) {
   const state = states[name];
   for (const piece of state.pieces) {
-    if (assets[piece.asset].sheet || !assets[piece.asset].file) continue;
+    if (!sounds[piece.asset] || !allowed) continue;
     const { starts = 0 } = piece;
     const times = (ms) => (ms < starts ? 0 : piece.each_round ? 1 + Math.floor((ms - starts) / state.ms) : 1);
     if (times(now) > times(before)) {
-      const audio = new Audio(assets[piece.asset].file);
-      audio.volume = piece.volume ?? 1;
-      audio.play();
+      const source = new AudioBufferSourceNode(speakers, { buffer: sounds[piece.asset] });
+      source.connect(new GainNode(speakers, { gain: piece.volume ?? 1 })).connect(speakers.destination);
+      source.start();
     }
   }
 }

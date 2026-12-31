@@ -161,7 +161,7 @@ leaves the rest of the file as it was: `with_field` in `shared/docs.py` writes o
 worked out from the files isn't a field. A collection is whatever the user divides the game up by, and no code knows what.
 
 The README only introduces assetcraft, so what something does in detail goes in the page of `docs/` that's for it, which `docs/README.md` lists. `docs/images/` has their pictures, all of them from
-`examples/robot-fight`, so make those again when what they show has changed. That example's `web/play.js` is what `docs/in-your-game.md` explains, so change the two together.
+`examples/robot-fight`, so make those again when what they show has changed. That example's `web/play.js` and `build.mjs`, which joins small sounds into packs, are what `docs/in-your-game.md` explains, so change them together.
 
 ## Rules
 

@@ -6,7 +6,8 @@ writes that code, including your agent.
 1. [Choose where the files go](#choose-where-the-files-go)
 2. [Read sizes and times from the manifest](#read-sizes-and-times-from-the-manifest)
 3. [Play a state](#play-a-state)
-4. [When something changes](#when-something-changes)
+4. [Play the sounds](#play-the-sounds)
+5. [When something changes](#when-something-changes)
 
 ## Choose where the files go
 
@@ -140,6 +141,45 @@ const { file, volume = 1 } = assets["arena/theme"];
 ```
 
 A piece of a state has its own `volume`, with the balance already in it, so use only that one. Your players' volume settings come on top.
+
+### Many small sounds
+
+A game with hundreds of spoken lines has hundreds of small files to upload and load. Your build can join them into a few packs. A pack is
+only the sound files one after another, unchanged. With under a hundred sounds, you don't need this.
+
+[The example's build.mjs](../examples/robot-fight/build.mjs) does it, and you can copy it into your own build. It leaves your project's files
+as they are, and makes a copy of the manifest for the build, in which a packed sound has these instead of `file`:
+
+```json
+"volt/heavy-sound": {"type": "sfx", "pack": "packs/volt-3f9c2a71d0.bin", "at": 89732, "bytes": 32296}
+```
+
+- `pack` is the file it's in, relative to the manifest.
+- `at` is where the sound starts in it, in bytes, and `bytes` is how long it is.
+
+Load a pack once, and take each sound out of it with the browser's Web Audio:
+
+```js
+const speakers = new AudioContext(), packs = {};
+
+/** Returns a sound, ready to play. */
+async function soundOf({ pack, at, bytes }) {
+  packs[pack] ??= fetch(new URL(pack, manifestUrl)).then((r) => r.arrayBuffer());
+  return speakers.decodeAudioData((await packs[pack]).slice(at, at + bytes));
+}
+
+const source = new AudioBufferSourceNode(speakers, { buffer: await soundOf(assets["volt/heavy-sound"]) });
+source.connect(speakers.destination);
+source.start();
+```
+
+- **Each object has its own packs, of up to 1 MB.** Players only load those of the characters they meet, and a new line for one changes no
+  other's.
+- **Decode a sound shortly before you need it, not all of them at once.** Decoded, a sound takes many times the memory of its MP3.
+- **Leave music and long sounds as files**, and play them with `new Audio(file)`, which starts before all of it is loaded. The script packs
+  only sound effects and voices of up to 200 KB.
+- **Browsers play nothing until the player clicks or presses a key.** Call `speakers.resume()` then.
+- **Don't commit the packs.** The build makes them again. A pack that changes gets a new name, so browsers can keep each one for good.
 
 ## When something changes
 
