@@ -110,6 +110,7 @@ def test_not_exported_the_project_keeps_the_one_it_has(troll):
     assert troll.read(GROWL) == "growl 2"
 
 
+# docqet:verifies rule:hand-changes-not-lost scope:capability:publish-asset
 def test_a_copy_that_was_changed_is_only_replaced_when_told_to(troll):
     says(troll, "public/{object}/{asset}")
     troll.run("export")

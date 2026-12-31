@@ -187,6 +187,7 @@ def placed_before(large, settings, plain, name):
 
 # ---------------------------------------------------------------- the commands
 
+# docqet:implements capability:change-published-asset rule:published-asset-can-be-remade
 def remake(a):
     """The large picture that a published one was made from, to change a part of it."""
     from PIL import Image
@@ -219,6 +220,7 @@ def remake(a):
     print(f"and from that, {back.name} as before, by {last['kind']}: `assetcraft show {back.name}` has its settings")
 
 
+# docqet:implements rule:partial-change-keeps-the-rest
 def pixelate_like(a):
     """Pixelate changed versions of a published one's large picture, to line up with it."""
     pixelate_onto(a, Back(repo(), a.like).like())

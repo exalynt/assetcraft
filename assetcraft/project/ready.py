@@ -63,6 +63,7 @@ def seen_in(root, scene, states):
     return names
 
 
+# docqet:implements capability:publish-asset rule:several-versions-need-one-named
 def publish_ready(a):
     root = repo()
     ready, choose, left = what_is_ready(root, a.what)

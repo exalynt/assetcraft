@@ -73,6 +73,7 @@ def test_published_only_what_they_are_made_from_is_left(published):
     assert not [p for p in kept if str(published.home.parent).encode() in p.read_bytes()], "no path of this computer"
 
 
+# docqet:verifies rule:drafts-change-nothing-published
 def test_worked_on_it_has_a_newer_draft_and_nothing_else_does(elsewhere):
     elsewhere.run("animate retime robot/slide --speed 1")
     assert elsewhere.states() == dict.fromkeys(SIX, "published")
@@ -83,6 +84,7 @@ def test_worked_on_it_has_a_newer_draft_and_nothing_else_does(elsewhere):
     assert not elsewhere.changes() and "slide" not in elsewhere.run("list --status draft")
 
 
+# docqet:verifies rule:published-asset-can-be-remade
 def test_published_as_it_is_it_is_the_same_one(elsewhere):
     elsewhere.run("animate retime robot/slide --speed 1")
     elsewhere.run("publish robot/slide")

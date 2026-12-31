@@ -113,6 +113,7 @@ def picture_suffix(to, before, own):
     return next((s for s in asked if s in (".png", ".webp")), ".png")
 
 
+# docqet:implements capability:publish-asset rule:published-asset-can-be-remade
 def publish(root, a):
     item = find(root, a.what, a.kind)
     name = a.name or item.what
@@ -188,6 +189,7 @@ def publish(root, a):
     going = [item.path] if name != item.what else [*files_of(root, item.object, item.kind, item.what), *drawn_for(root, item, record)]
     # Code that was changed since the picked one was made isn't a version of it, but the start of another.
     going = [p for p in going if p.suffix != ".js" or any(digest(p) == digest(q) for q in sources_of(root, record).rglob("*.js"))]
+    # docqet:tradeoff tradeoff:other-versions-go-at-once
     gone, stay, room = remove(root, going)
     list_in_doc(root, item.object, name, kind)
     if item.kind == "voice":

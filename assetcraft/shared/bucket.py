@@ -92,6 +92,7 @@ class Bucket:
     def ask(self, method, key, headers=None, body=b""):
         return ask(method, self.start + quote(key, safe="/-_.~"), headers, body, self.keys, self.region)
 
+    # docqet:implements rule:hosted-files-never-change
     def put(self, key, data, sure=False):
         """Put it there, unless it's there already. Nothing is ever written over. With `sure`, one that's there is read, to see that it's the same."""
         status, headers, _ = self.ask("HEAD", key)

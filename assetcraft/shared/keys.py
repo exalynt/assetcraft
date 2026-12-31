@@ -69,6 +69,7 @@ def missing(dest):
     return f"there are no keys for it here. The user can run `assetcraft login {dest.id}`, or set {' and '.join(names_of(dest.id)[:2])}"
 
 
+# docqet:implements rule:storage-keys-never-in-the-project
 def save(dest, keys):
     """Save them, or with None, take out what's saved. Returns whether there was anything."""
     all = saved()

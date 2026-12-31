@@ -107,6 +107,8 @@ def may_go(root, path):
     return path.is_relative_to(top) and not {".git", ".assetcraft"} & set(path.relative_to(top).parts)
 
 
+# docqet:implements rule:hand-changes-not-lost
+# docqet:gap gap:uncommitted-version-replaced-silently
 def replaceable(root, name, new, before):
     """Never write over something that can't be had back: it's new, it's the one that was put there before, or git has it."""
     path = root / name

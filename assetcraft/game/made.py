@@ -179,6 +179,7 @@ def items(root, object):
     return found
 
 
+# docqet:implements rule:several-versions-need-one-named
 def find(root, text, kind=None):
     """The one asset that's meant, by its name or by one of its files."""
     path = Path(text)

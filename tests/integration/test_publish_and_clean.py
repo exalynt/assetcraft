@@ -12,6 +12,7 @@ def growls(game):
     return game
 
 
+# docqet:verifies capability:publish-asset rule:several-versions-need-one-named
 def test_publishing_one_deletes_the_others(growls):
     growls.refuses("publish troll/growl --to art/growl.mp3")
     assert len(growls.drafts()) == 3, "nobody said which of the two"
@@ -48,12 +49,14 @@ def test_git_leaves_the_drafts_out_and_keeps_what_a_published_one_is_made_from(g
     assert len([line for line in growls.changes(".assetcraft") if "/published/" in line or "/sources/" in line]) == 2
 
 
+# docqet:verifies rule:hand-changes-not-lost scope:capability:publish-asset
 def test_a_file_that_git_does_not_have_is_never_written_over(growls):
     growls.write("art/mine.mp3", "mine")
     growls.refuses("publish .assetcraft/drafts/troll/growl-s1.mp3 --to art/mine.mp3")
     assert growls.read("art/mine.mp3") == "mine" and not growls.files("published")
 
 
+# docqet:verifies rule:nothing-deleted-without-a-yes scope:capability:discard-drafts
 def test_clean_only_says_what_would_go_until_yes(growls):
     growls.run("clean troll/growl")
     assert len(growls.drafts()) == 3
@@ -76,6 +79,7 @@ def test_clean_of_one_object_leaves_everything_else(game):
     assert (game.root / "robot.png").stat().st_size and game.read("art/stays.txt") == "art"
 
 
+# docqet:verifies capability:discard-drafts
 def test_one_version_is_thrown_away_and_the_others_stay(growls):
     file = ".assetcraft/drafts/troll/growl-s1.mp3"
     growls.run(f"clean {file}")
@@ -119,6 +123,7 @@ def troll(growls):
     return growls
 
 
+# docqet:verifies capability:publish-asset rule:several-versions-need-one-named
 def test_all_that_is_ready_is_published_and_the_rest_is_left(troll):
     troll.run("publish troll --ready")
     assert troll.states() == {"troll/club": "published", "troll/thud": "published", "troll/growl": "draft", "troll/sketch": "draft"}
@@ -162,6 +167,7 @@ def test_a_spot_that_something_follows_is_published_with_it(troll):
     assert troll.files("published") == ["troll/club.webp", "troll/hand.json", "troll/spark.png", "troll/thud.mp3"]
 
 
+# docqet:verifies capability:delete-asset rule:nothing-deleted-without-a-yes scope:capability:delete-asset
 def test_an_asset_is_deleted_with_all_there_is_of_it(troll):
     troll.replace(".assetcraft/objects/troll.md", "      - {shows: object:troll#thud}\n", "")
     troll.run("publish troll/thud --to art/thud.mp3")
@@ -173,6 +179,7 @@ def test_an_asset_is_deleted_with_all_there_is_of_it(troll):
     troll.run("validate")
 
 
+# docqet:verifies rule:asset-in-use-not-deleted rule:hand-changes-not-lost scope:capability:delete-asset
 def test_one_that_is_used_is_not_deleted_and_neither_is_a_copy_that_was_changed(troll):
     troll.refuses("delete troll/club --yes")
     troll.write(".assetcraft/objects/troll.md", TROLL.split("states:")[0] + "---\n")

@@ -1,0 +1,8 @@
+# The agent kit's skill, written by docqet kit. Its examples aren't this project's.
+/.claude/skills/docqet-docs-maintain/**/*.md
+/.claude/skills/docqet-docs-shape/**/*.md
+/.claude/skills/docqet-project-adopt/**/*.md
+/.claude/skills/docqet-gap-resolve/**/*.md
+/.claude/skills/docqet-tradeoff-evaluate/**/*.md
+/.claude/skills/docqet-decision-make/**/*.md
+/.claude/skills/docqet-updates-draft/**/*.md

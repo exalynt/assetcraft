@@ -1,0 +1,192 @@
+# Adopting Docqet
+
+- Scope: the whole repository
+- Started: 2026-12-31
+- Reviewed at: c013f6c
+
+Proposals made by an agent from the code, tests and docs. Nothing here is
+declared until it's written as a Docqet doc. Edit freely: change an item's
+state or wording, or answer a question under it.
+
+## Map
+
+Confirmed as the map to work from. Each area and feature is written once the capabilities in it are confirmed.
+
+Areas:
+
+1. confirmed: area:art, Art. Pictures, animations and effects, made or changed. From `README.md:68-77`, `docs/making.md:7-16`.
+2. confirmed: area:sound, Sound. Sound effects, music and speech, made, changed and balanced. From `README.md:76`, `assetcraft/sound/__init__.py:1`.
+3. confirmed: area:direction, Direction. What the art and sound should be, and what's still missing. From `docs/workflow.md:15-27`.
+4. confirmed: area:review, Review. Seeing and hearing things together before settling on them. From `README.md:36-46`, `docs/canvas.md:3-10`.
+5. confirmed: area:delivery, Delivery. Keeping what's chosen, and getting it to where the project loads it. From `docs/publishing.md:3`, `docs/in-your-game.md:3`.
+
+Features, each with the problems below that it seems to solve:
+
+6. confirmed: feature:pictures, Pictures, in Art. Characters, items and backgrounds as true pixel art, with recoloring and stages of damage. Solves 31, 32. From `README.md:72`, `assetcraft/cli/pictures.py:26-80`.
+7. confirmed: feature:interface-art, Interface art, in Art. Buttons in all their states, and panels that stretch. Solves 32. From `assetcraft/cli/ui.py:1-8`.
+8. confirmed: feature:animations, Animations, in Art. Movement from one sprite, retimed and touched up without making it again. Solves 33, 34. From `assetcraft/cli/animate.py:1-89`, `assetcraft/cli/parts.py:1-20`.
+9. confirmed: feature:overlays, Overlays, in Art. Clothes, gear and marks that move with a character. From `assetcraft/cli/overlay.py:1-13`.
+10. confirmed: feature:sequences, Sequences, in Art. Several things on one timeline, made into one animation. From `assetcraft/cli/sequence.py:1-5`.
+11. confirmed: feature:visual-effects, Visual effects, in Art. Explosions, magic and weather, ready-made or the project's own. From `assetcraft/cli/effect.py:1-73`.
+12. confirmed: feature:code-drawn-art, Code-drawn art, in Art. Art that the project's own code draws, kept with that code. From `assetcraft/cli/draw.py:1-14`.
+13. confirmed: feature:sound-effects, Sound effects, in Sound. Noises from a description, and variations of one. From `assetcraft/cli/sounds.py:14-26`.
+14. confirmed: feature:music, Music, in Sound. Pieces that loop without a gap. From `assetcraft/cli/sounds.py:29-38`.
+15. confirmed: feature:voices, Voices, in Sound. Lines spoken in a saved voice. From `assetcraft/cli/voices.py:1-71`.
+16. confirmed: feature:sound-editing, Sound editing, in Sound. Cutting, filtering and layering a finished sound. From `docs/making.md:154-229`.
+17. confirmed: feature:sound-balance, Sound balance, in Sound. How loud each sound is beside the others. Solves 36. From `assetcraft/cli/balance.py:1-9`.
+18. confirmed: feature:project-guide, Project guide, in Direction. The theme, look and rules that everything made has to fit. Solves 31. From `docs/workflow.md:15-27`.
+19. confirmed: feature:asset-catalog, Asset catalog, in Direction. Every asset, whether it's published, and what's left to do. Solves 39. From `assetcraft/project/find.py:1`, `assetcraft/project/left.py:1-3`.
+20. confirmed: feature:recommendations, Recommendations, in Direction. What a character or place could use, to pick from. Solves 37. From `docs/workflow.md:174-187`.
+21. confirmed: feature:canvas, Canvas, in Review. Everything side by side at true size, on boards that can be linked to. Solves 30. From `docs/canvas.md:1-110`.
+22. confirmed: feature:states, States, in Review. An animation, its effects and its sounds, lined up as one thing. Solves 35. From `docs/canvas.md:112-185`.
+23. confirmed: feature:scenes, Scenes, in Review. A moment of the project played with several things in it. Solves 30. From `docs/canvas.md:187`.
+24. confirmed: feature:close-looks, Close looks, in Review. One enlarged picture of how something moves or when it sounds, for an agent to check. Solves 40. From `docs/checking.md:1-96`.
+25. confirmed: feature:publishing, Publishing, in Delivery. Choosing a version, clearing the others, and going on with it later. Solves 34, 38. From `docs/publishing.md:6-91`.
+26. confirmed: feature:handoff, Handoff, in Delivery. The files, timings and states that the project's code loads. From `docs/in-your-game.md:12-103`.
+27. confirmed: feature:asset-hosting, Asset hosting, in Delivery. Sending published files to storage of the user's own, and getting them back. From `docs/publishing.md`, `assetcraft/game/upload.py:1-9`.
+
+Proposed to write nothing for, as areas or features:
+
+- Installing for agents, and checking what's missing: a step before using it. Raised as question A5.
+- Boards and links: capabilities of the canvas.
+- Taking in art made elsewhere, versions and their names, and changing a published asset: capabilities of Publishing.
+- Rigs and touching up: capabilities of Animations. Backdrops, damage and recoloring: capabilities of Pictures.
+
+## 1. Personas and problems
+
+Confirmed and written. The docs in `docqet/` have the wording, with nothing that only holds for games but the persona.
+
+28. confirmed: persona:game-maker, "Theo" (invented). Makes a game with a coding agent, and judges the art and sound without making them by hand. Has a strong GPU. From `README.md:5,84,96-97`. Image: https://randomuser.me/api/portraits/men/75.jpg
+29. confirmed: persona:coding-agent, "Pixel" (invented). A coding agent that makes, checks and publishes art and sound when asked. From `docs/checking.md:12`, `docs/in-your-game.md:3-4`. Image: https://api.dicebear.com/9.x/bottts/svg?seed=Pixel
+30. confirmed: problem:art-clashes-in-place, "Good art wrong in place". A sprite that looks good alone looks wrong in my game: the hero disappears into the floor, or the music doesn't suit the place. Felt by 28. From `README.md:38-40`.
+31. confirmed: problem:mismatched-set, "Art that doesn't match". Each piece looks fine, but the tenth enemy doesn't look like it belongs with the first. Felt by 28. Inferred from `README.md:45-46`.
+32. confirmed: problem:generated-art-not-usable, "Generated art not game-ready". A picture from a model has blurry pixels, too many colors and an odd size, so I can't put it in a game as it is. Felt by 28. Inferred from `README.md:94-95`.
+33. confirmed: problem:characters-change-shape, "Characters changing between poses". When a character is drawn again in another pose, its hand or its size comes out different. Felt by 28. From `docs/animation.md:99`, `docs/workflow.md:88`.
+34. confirmed: problem:small-change-starts-over, "Small changes starting over". I want one thing different, now or months later, and all of it comes out different. Felt by 28. From `kit/assetcraft-pixel-generation/SKILL.md:73`, and inferred from `README.md:95`.
+35. confirmed: problem:hits-out-of-step, "Hits out of step". The crash comes a moment late, or the sparks are beside the boot, so a hit feels weak. Felt by 28. From `docs/canvas.md:133`, `docs/checking.md:39`.
+36. confirmed: problem:sounds-unevenly-loud, "Footsteps loud as explosions". Sounds from different places are nowhere near as loud as they should be beside each other. Felt by 28. From `docs/making.md:217-218,233`.
+37. confirmed: problem:unsure-what-is-needed, "Unsure what's needed". I have a character, and don't know which movements, effects and sounds it should have. Felt by 28. From `README.md:79`.
+38. confirmed: problem:tries-cost-money, "Every try costing money". Getting art right takes many tries, and each one uses up credits. Felt by 28. Inferred from `README.md:6,92`.
+39. confirmed: problem:too-much-to-read, "Too many assets to read". A project has more art and sound than I can read through, so I miss what's there. Felt by 29. From commit afd2f8f.
+40. confirmed: problem:cannot-watch-or-listen, "Can't watch or listen". I only see still pictures and hear nothing, so I can't tell whether a movement or a sound came out right. Felt by 29. From `docs/checking.md:12`, `docs/workflow.md:98`.
+
+Left out, and why: too many small files to load, and a repository that grows too large (`docs/in-your-game.md:148`, `docs/publishing.md:157`). Both may be real, and wait for the deep pass on Delivery.
+
+## 2. Publishing
+
+Confirmed and written, with alpha for all five. The docs in `docqet/` have the wording. Two gaps came with it, from C2 and C3: gap:uncommitted-version-replaced-silently and gap:overlaid-asset-can-be-deleted.
+
+From the deep pass on Publishing. Its area and feature are written with it.
+
+Capabilities, each with alpha as its proposed level: the main ways through are tested and CI runs them, but how sources are kept has just changed in a way that breaks older projects (`docs/upgrading.md:3-15`), and nothing here shows how much it's used.
+
+41. confirmed: capability:publish-asset, Publish the chosen version. The version that was picked becomes the one the project has, kept with what it was made from, and the other versions go. Several assets can be published at once when each has only one version. Used by 29. Follows 46 to 49. Its body: versions are named by a letter or a few words, so that both know which is meant, and one that would add more than 1 MB is only published once that's confirmed. From `assetcraft/game/publish.py:116`, `assetcraft/project/ready.py:66`.
+42. confirmed: capability:change-published-asset, Change a published asset. A new version is made from what a published one was made from, months later or on another computer. Used by 29. Follows 45, 46, 50. From `docs/publishing.md:38-65`, `assetcraft/game/remake.py:190`.
+43. confirmed: capability:discard-drafts, Throw drafts away. One version, an asset's drafts, or all of an object's go, and what's published stays. Used by 28 and 29. Follows 46, 47. From `assetcraft/game/clean.py:153,185`.
+44. confirmed: capability:delete-asset, Delete an asset. It's taken out of the project, with its drafts and what it was made from. Used by 28 and 29. Follows 47, 49, 51. From `assetcraft/project/delete.py:247`.
+52. confirmed: capability:add-outside-art, Take in art made elsewhere. A finished picture or sheet comes in exactly as it is, to be published like the rest. Used by 29. Follows none. From `assetcraft/pictures/add.py:52`, `kit/assetcraft-publish/SKILL.md:151-164`.
+
+Rules, all product:
+
+45. confirmed: rule:published-asset-can-be-remade, A published asset can be worked on from what the project shares. Published again unchanged, it's the same. Large originals are the exception, by choice: 55. From `CLAUDE.md`, under `game/`, and `tests/e2e/test_life_of_an_asset.py:86`.
+46. confirmed: rule:drafts-change-nothing-published, A draft never changes what the project has. The published version stays until another is published. From `docs/publishing.md:40-41`, `tests/e2e/test_life_of_an_asset.py:76`.
+47. confirmed: rule:nothing-deleted-without-a-yes, Nothing is deleted without a yes. It's said first what would go. Publishing a version is a yes for the other versions of that asset, and only those. From `CLAUDE.md`, under Rules, and `docs/publishing.md:176`.
+48. confirmed: rule:several-versions-need-one-named, One of several versions is only published when it's named. Publishing many at once leaves those with several. From `docs/publishing.md:32`, `tests/integration/test_publish_and_clean.py:15,122`.
+49. confirmed: rule:hand-changes-not-lost, A file changed by hand is never overwritten or deleted without asking, unless it can be had back. From `assetcraft/game/export.py:110-117`, `tests/integration/test_publish_and_clean.py:51,176`.
+50. confirmed: rule:partial-change-keeps-the-rest, Changing part of a published picture leaves every other pixel as it was, those fixed by hand too. From `docs/publishing.md:61-62`, `tests/integration/test_remake.py:91,122,173`.
+51. confirmed: rule:asset-in-use-not-deleted, An asset that's in use can't be deleted. In use means that a state, a scene, a sequence, a voice or another sound needs it. The project's own code isn't checked. From `docs/publishing.md:198-200`, `tests/integration/test_publish_and_clean.py:176`.
+
+Concepts:
+
+53. confirmed: concept:draft, Draft. One version of an asset that's being tried, only on the computer that made it. From `docs/format.md:419-432`.
+54. confirmed: concept:published-asset, Published asset. The version that was settled on, kept with what it was made from. It isn't final, and it's only shared once it's committed and pushed. From `docs/publishing.md:38-41,95`.
+
+Tradeoffs:
+
+55. confirmed: tradeoff:large-originals-stay-local, Large originals aren't shared, on 42. Benefit: an asset adds a few KB to the project. Drawback: drawn again on another computer, one can come out slightly different. From `docs/publishing.md:67-69`.
+56. confirmed: tradeoff:other-versions-go-at-once, Publishing clears the other versions, on 41. Benefit: one version is left, and nothing has to be tidied, which is a guess (C1). Drawback: one that was cleared by mistake can't be had back. From `assetcraft/cli/publish.py:15`.
+57. confirmed: tradeoff:no-history-of-its-own, Older published versions aren't kept, on 41. Benefit: git has the only history. Drawback: one that was never committed is gone once it's replaced. From `docs/publishing.md:35-36`.
+
+Left out, and why:
+
+- Naming a version, as a capability: a step toward publishing, so it's in the body of 41.
+- The 1 MB limit, as a rule: another number would do as well, so it's in the body of 41. No test covers it.
+- Version, as a concept: it's in 53.
+- A real person's voice never being shared unasked: waits for Voices.
+- tries-cost-money, as solved by this: making things here is what costs nothing.
+
+## 3. Asset hosting
+
+Confirmed and written, all three as prototypes. The docs in `docqet/` have the wording.
+
+The feature is 27 on the map. It rests on commit c013f6c.
+
+58. confirmed: capability:host-published-assets, Send published assets to storage. The agent sends each published asset to storage of the user's own, where the finished project loads it from. Used by 29. Follows 62 to 64. Its body: the user gives the keys for it once on each computer. From `assetcraft/game/upload.py`, `docs/publishing.md`, `tests/integration/test_destinations.py:60`.
+59. confirmed: capability:restore-published-files, Get published files back. Those that aren't on this computer come back from storage, or it's checked that all of them could. Used by 29. Follows 65. From `assetcraft/game/pull.py`, `tests/integration/test_destinations.py:82,102`.
+60. confirmed: capability:pack-small-sounds, Join small sounds into packs. Hundreds of small sounds are loaded as a few files. Used by 29. Follows 62. From `assetcraft/game/upload.py`, under packs, `tests/integration/test_destinations.py:112`.
+
+Level: prototype, since none has been used with a real bucket yet.
+
+61. moved: delivering to several folders is for the batch on Handoff.
+
+Rules, all product:
+
+62. confirmed: rule:hosted-files-never-change, What's in storage is never overwritten or deleted. A project that's already released goes on loading what it was built with. From `assetcraft/game/upload.py:3-4`, `docs/publishing.md`. Settles B2.
+63. confirmed: rule:storage-keys-never-in-the-project, Storage keys are never kept in the project, or shown. From `CLAUDE.md`, under Rules, `assetcraft/shared/keys.py:1`.
+64. confirmed: rule:one-place-holds-up-no-other, A place that can't be reached holds up no other. The asset is published all the same, and goes to the rest. From `docs/publishing.md`, `tests/integration/test_destinations.py:71`.
+65. confirmed: rule:restored-files-are-the-published-ones, A file that's brought back is the one that was published, and one that's here is never touched. From `assetcraft/game/pull.py`, `assetcraft/cli/pull.py`.
+
+Problems, both felt by 28:
+
+66. confirmed: problem:project-too-large-to-share, "Project too large to share". Every version of every picture and sound stays in the project's history, so it gets slow to copy. Solved by 58 and 59. From `docs/publishing.md:176`.
+67. confirmed: problem:too-many-small-files, "Hundreds of files to load". My project has hundreds of small sounds, and each one is loaded by itself, so it starts slowly. Solved by 60. From `docs/in-your-game.md:148`, commit 75bb759.
+
+## Questions
+
+Answered with the map and batch 1:
+
+- A1. Answered: the game maker is the only person for now, and nothing in the docs only holds for games.
+- A2. Answered: the coding agent is a persona.
+- A3. Answered: several people could share a project, but not yet. No persona for it.
+- A4. Answered: 31, 32, 34 and 38 are real pains.
+- A5. Answered: installing it for agents is no feature.
+- Deep pass: Publishing goes first.
+
+Answered with batch 2:
+
+- C1. Answered: so that one version is left, and nothing has to be tidied.
+- C2. Answered: yes, a gap on 41.
+- C3. Answered: it should be refused, a gap on 44.
+- C4. Answered: alpha for all five.
+
+Answered with batch 3:
+
+- D1. Answered: not used with a real bucket yet, so prototype.
+- D2. Answered: 43 and 44 solve problem:tries-piling-up, and 52 solves problem:existing-art-left-out.
+
+Next: the batch on Handoff, the rest of Delivery.
+
+For later batches:
+
+- B1. Is a real person's written agreement before their voice is cloned the team's own rule, or from a law or a model's terms? `assetcraft/sound/voices.py:259-261`, `kit/assetcraft-sound-voices/SKILL.md:89`.
+- B3. Are the missing tilesets and characters in eight directions gaps, or left out by choice? `README.md:88`.
+- B4. Does generated sound have to keep to Stability's revenue limit, and has registration been checked? `docs/comfyui.md:58`.
+- B6. Lyrics are always sent as English, while speech takes other languages. A gap, or a choice? `assetcraft/sound/generate.py:89`.
+
+## Suspected bugs
+
+Each was read in the code, and none was run.
+
+- Recoloring a published sheet loses how it's cut and timed, though the help says a sheet stays a sheet: only a draft's log is read (`assetcraft/pictures/recolor.py:31,46`).
+- Converting a sound to the kind it already is writes over the file itself (`assetcraft/sound/generate.py:106-108`).
+- Only a width, or only a height, is ignored without a word when there's a reference picture (`assetcraft/pictures/image.py:88-90`).
+- A repeating background is written over whatever is at the output that's named (`assetcraft/pictures/backdrop.py:64`).
+- Undo blames a restart of the canvas also when a change was only dropped after 200 newer ones (`assetcraft/canvas/undo.py:39`).
+- After several assets are made at once, the link is to the first board that has any one of them (`assetcraft/canvas/link.py:215-218`).
+- Two versions can have the same name: letters go by how many were made, whatever the others were renamed to. With A and B, and B renamed to C, the next is C too, and neither can be named by it (`assetcraft/game/made.py:86-98,232`).
+- Throwing one of several versions away doesn't say that it's gone for good, though `docs/publishing.md:187` says so (`assetcraft/game/clean.py:185-201`).
+
+Docs that contradict each other:
+
+- `docs/animation.md:77` says a sequence only makes quarter turns. `docs/making.md:62` says any angle.
+- `README.md:135` says all the models allow commercial use. `docs/comfyui.md:54-55` has two files whose license isn't confirmed.

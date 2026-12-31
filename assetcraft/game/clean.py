@@ -150,6 +150,7 @@ def objects(root):
     return sorted({d.name for place in places if place.is_dir() for d in place.iterdir() if d.is_dir() and not d.is_symlink()})
 
 
+# docqet:implements capability:discard-drafts rule:nothing-deleted-without-a-yes scope:capability:discard-drafts
 def clean(root, object, wanted, yes):
     """Throw drafts away: one asset's, or all of an object's. What's published stays, and is what there is again."""
     drafts = drafts_of(root, object)
@@ -182,6 +183,7 @@ def clean(root, object, wanted, yes):
     print("deleted them" + (f", but for {show(root, stay)}, which another draft is made from" if stay else ""))
 
 
+# docqet:implements capability:discard-drafts rule:nothing-deleted-without-a-yes scope:capability:discard-drafts
 def clean_version(root, text, yes):
     """Throw away one of the versions there are to choose from. The last one is all of the asset's drafts."""
     item = find(root, text)

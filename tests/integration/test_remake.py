@@ -88,6 +88,7 @@ class TestTheLargePicture:
         assert (elsewhere.draft_folder("robot") / "idea-s2.png").read_bytes() == before
 
 class TestAChange:
+    # docqet:verifies capability:change-published-asset rule:partial-change-keeps-the-rest
     def test_only_what_changed_is_different(self, remade):
         remade.run(EDIT + BOX)
         remade.run(LIKE)
@@ -119,6 +120,7 @@ class TestAChange:
                    f"--like robot/robot{each}")
         assert {"robot/robot-s1.png", "robot/robot-s2.png"} <= set(remade.drafts())
 
+    # docqet:verifies rule:partial-change-keeps-the-rest
     def test_again_and_again_without_a_loss(self, published, painter, tmp_path):
         """Three changes to one place, each on another computer, and the rest is still what was first published."""
         game, first = published.elsewhere(tmp_path / "0"), pixels(published.root / SPRITE)
@@ -170,6 +172,7 @@ class TestTouchUp:
         assert int(changed(remade, ".assetcraft/drafts/robot/robot-touched.png", pixels(remade.root / file)).sum()) == 1
         assert len(json.loads(remade.run("show robot/robot --json"))[0]["drafts"]) == 2, "the one it's from is still there to choose"
 
+    # docqet:verifies rule:partial-change-keeps-the-rest
     def test_a_published_one_stays_changed_through_the_next_change(self, elsewhere, tmp_path):
         """What was fixed by hand isn't in the large picture, so it would be lost with the next thing that's drawn."""
         elsewhere.run("touchup robot/robot")

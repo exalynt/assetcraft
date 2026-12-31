@@ -19,6 +19,7 @@ def shed(game):
     return game
 
 
+# docqet:verifies capability:add-outside-art
 def test_a_still_picture_is_a_draft_like_any_other(shed):
     shed.run("add sign.png --name shop/sign")
     assert shed.drafts() == ["shop/prompts.jsonl", "shop/sign.png"]
@@ -27,6 +28,7 @@ def test_a_still_picture_is_a_draft_like_any_other(shed):
     assert (shed.root / "art/sign.png").read_bytes() == (shed.root / "sign.png").read_bytes()
 
 
+# docqet:verifies capability:add-outside-art
 def test_code_gets_how_a_sheet_is_cut_and_timed(shed):
     shed.run(BOOM)
     shed.run("publish effects/boom --to art/boom.webp")

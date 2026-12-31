@@ -1,0 +1,10 @@
+# Marks this folder as a Docqet project.
+project:
+  id: assetcraft
+  name: assetcraft
+# Where its files can be read at a commit, so the preview can link to and show
+# the code each annotation is on. The repository is public, so the browser can
+# read raw files straight from GitHub.
+source:
+  view: https://github.com/exalynt/assetcraft/blob/{commit}/{path}#L{line}-L{end}
+  raw: https://raw.githubusercontent.com/exalynt/assetcraft/{commit}/{path}

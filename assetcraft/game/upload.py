@@ -44,6 +44,7 @@ def each(those, do):
     return done, wrong[0] if wrong else None
 
 
+# docqet:implements capability:host-published-assets
 def send(root, dest, those, sure=False):
     """Put the files of these assets there: each its record, and the finished file of each key. With `sure`, also ask for those that were put there
     before, and read them. Returns how many are new there, and what's wrong, or None."""
@@ -87,6 +88,7 @@ def to_pack(root, dest, object):
     return sorted(loose, key=lambda one: key_of(one[0]))
 
 
+# docqet:implements capability:pack-small-sounds
 def pack(root, dest, objects):
     """Put the small sounds of these objects in packs there. Returns how many packs are new, and what's wrong, or None."""
     packs, start = {}, dest.path.partition("{")[0].rpartition("/")[0]

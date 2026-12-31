@@ -31,6 +31,8 @@ def the_asset(objects, text, kind):
     return found[0] if found else sys.exit(f"There's no {name}. `assetcraft list` has what there is.")
 
 
+# docqet:implements rule:asset-in-use-not-deleted
+# docqet:gap gap:overlaid-asset-can-be-deleted
 def used_by(root, docs, objects, x):
     """What would be broken without it: the states and scenes that show it, that something follows it in or wears it in, and the sequences that play it."""
     ref = f"object:{x.object}#{x.id}"
@@ -220,6 +222,7 @@ def told_whole(root, plan):
         yield "GIT DOESN'T HAVE all of it as it is now, so there would be no way back to it. Commit it first to keep one"
 
 
+# docqet:implements capability:delete-asset rule:nothing-deleted-without-a-yes scope:capability:delete-asset
 def delete_whole(root, ref, yes):
     found = plan_whole(root, ref)
     if found["uses"]:
@@ -244,6 +247,7 @@ def delete_whole(root, ref, yes):
     print("deleted it" + (f", but for {show(root, stay)}, which another draft is made from" if stay else ""))
 
 
+# docqet:implements capability:delete-asset rule:nothing-deleted-without-a-yes scope:capability:delete-asset
 def delete_asset(root, a):
     found = plan(root, a.asset, a.kind)
     x = found["asset"]

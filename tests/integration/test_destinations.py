@@ -57,6 +57,7 @@ def loaded(address):
         return r.read().decode()
 
 
+# docqet:verifies capability:host-published-assets rule:hosted-files-never-change scope:capability:host-published-assets
 def test_what_is_published_goes_everywhere_and_an_older_version_stays_in_the_bucket(bog):
     croaks(bog, "low")
     assert bog.read("art/toad/croak.mp3") == bog.read("site/toad-croak.mp3") == "low"
@@ -68,6 +69,7 @@ def test_what_is_published_goes_everywhere_and_an_older_version_stays_in_the_buc
     bog.run("validate")
 
 
+# docqet:verifies rule:one-place-holds-up-no-other
 def test_a_bucket_that_cannot_be_had_holds_nothing_else_up_and_export_goes_on(bog):
     without = dict.fromkeys(KEYS, "")
     bog.made("toad", "croak-s1.mp3", b"low", kind="sfx", what="croak", text="low", seed=1)
@@ -79,6 +81,7 @@ def test_a_bucket_that_cannot_be_had_holds_nothing_else_up_and_export_goes_on(bo
     assert loaded(said(bog)["file"]) == "low"
 
 
+# docqet:verifies capability:restore-published-files
 def test_what_git_leaves_out_is_had_back_on_another_computer(bog, tmp_path):
     goes_to(bog, bog.cdn)
     croaks(bog, "low")
@@ -109,6 +112,7 @@ def test_a_file_that_the_bucket_has_lost_is_found_and_sent_again(bog):
     assert loaded(said(bog)["file"]) == "low"
 
 
+# docqet:verifies capability:restore-published-files rule:hosted-files-never-change scope:capability:host-published-assets
 def test_one_that_is_damaged_there_is_found_and_only_sent_again_once_it_is_gone(bog):
     croaks(bog, "low")
     at = f"{AT}/assetcraft/{bog.place}/toad/{said(bog)['file'].rpartition('/')[2]}"
@@ -125,6 +129,7 @@ def test_one_that_is_damaged_there_is_found_and_only_sent_again_once_it_is_gone(
     assert loaded(at) == "low"
 
 
+# docqet:verifies capability:pack-small-sounds
 def test_small_sounds_are_in_packs_once_they_are_exported(bog):
     def heard(name):
         its = said(bog, name)

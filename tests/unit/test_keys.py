@@ -31,6 +31,7 @@ def test_saved_keys_are_for_that_bucket_wherever_it_is_used():
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows keeps a user's own folder to that user")
+# docqet:verifies rule:storage-keys-never-in-the-project
 def test_only_this_user_can_read_what_is_saved():
     keys.save(CDN, keys.Keys("me", "secret"))
     assert keys.SAVED.stat().st_mode & 0o777 == 0o600 and [p.name for p in keys.SAVED.parent.iterdir()] == ["keys.json"]
@@ -46,6 +47,7 @@ def test_the_environment_goes_first(monkeypatch):
     assert keys.keys_of(CDN) == keys.Keys("ci", "its secret", "a token")
 
 
+# docqet:verifies rule:storage-keys-never-in-the-project
 def test_a_secret_is_never_shown_with_its_keys():
     assert "hidden" not in repr(keys.Keys("me", "hidden", "hidden too"))
 

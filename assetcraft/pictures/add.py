@@ -49,6 +49,7 @@ def place_for(d, stem, end, picture):
     return to
 
 
+# docqet:implements capability:add-outside-art
 def add(a):
     if a.picture.suffix.lower() not in ENDINGS:
         sys.exit(f"{a.picture} isn't a .png or a .webp.")

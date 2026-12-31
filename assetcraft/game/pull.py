@@ -20,6 +20,7 @@ def how(data, sha1):
     return "missing" if data is None else "same" if right(data, sha1) else "changed"
 
 
+# docqet:implements capability:restore-published-files rule:restored-files-are-the-published-ones
 def pull(a):
     """Get the published files that aren't on this computer from wherever they went. With `check`, only see that every one can be had."""
     root = repo()
@@ -75,6 +76,7 @@ def pull(a):
         sys.exit("\n".join([*wrongs, f"Still not here: {files_told(left)}. If git has it, take it from there, or publish it again."]))
 
 
+# docqet:implements capability:restore-published-files
 def check(want, buckets):
     """Whether each bucket has every published file, by getting them all. It writes nothing."""
     if not buckets:
