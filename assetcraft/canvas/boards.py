@@ -5,18 +5,17 @@ The page puts things on a board and saves it. A command only says what's to go o
 `toad/croak` or `scene:pond`, and canvas/src/links.ts puts those on once the board is open, since only the page knows where there's room.
 Whatever is shown on a board is in its `shown` too, so that what's made of it later is linked to that board."""
 import json
-import re
 import threading
-import unicodedata
+
+from ..shared.files import plain
 
 FIRST = "Main"  # the board that's always there, first, and has what a canvas from before there were boards had on it
 MAIN = "main"
 
 
 def id_of(name):
-    """The same name is the same board. A character that an address can't have is in it by its number, so that two names in Japanese differ."""
-    plain = re.sub(r"[^\x00-\x7f]", lambda c: f"-{ord(c[0]):x}-", unicodedata.normalize("NFC", name).lower())
-    return re.sub(r"[^a-z0-9]+", "-", plain).strip("-") or "board"
+    """The same name is the same board."""
+    return plain(name) or "board"
 
 
 def read(path):

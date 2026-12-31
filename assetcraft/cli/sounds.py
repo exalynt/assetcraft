@@ -42,6 +42,7 @@ def music(
 def encode(
     input: Annotated[str, typer.Argument(show_default=False)],
     format: Annotated[Literal["mp3", "opus", "flac"], typer.Option("--format")] = "mp3",
-    output: Annotated[str | None, typer.Option("-o", "--output", help="default: the input with the new extension")] = None,
+    output: Annotated[str | None, typer.Option("-o", "--output", help="default: the input with the new extension, and for one that's "
+                                                                       "published, among the drafts. It never writes over a file")] = None,
 ):
     command.run(encode_file, locals())

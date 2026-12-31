@@ -407,7 +407,8 @@ def listed():
 def filter_files(a):
     from ..shared.files import free_name, generated_entry, log_made
     from . import level
-    from .audio import SOUNDS, audio_seconds
+    from .audio import SOUNDS, audio_seconds, folder_for
+    from .like import how_made
     from .samples import read, write
     if a.list:
         return listed()
@@ -424,9 +425,9 @@ def filter_files(a):
         sys.exit(f"{', '.join(wrong)}: not a sound here.")
     for path in a.input:
         sound, rate = read(path)
-        made = generated_entry(path, ("sfx", "music", "voice", "sound")) or {}
+        made = generated_entry(path, ("sfx", "music", "voice", "sound")) or how_made(path.resolve())
         suffix = f".{a.format}" if a.format else path.suffix.lower() if path.suffix.lower() in (".mp3", ".opus", ".flac") else ".mp3"
-        out = a.output or free_name(path.parent, f"{path.stem}-filtered", suffix)
+        out = a.output or free_name(folder_for(path), f"{path.stem}-filtered", suffix)
         through, kind = apply(sound, rate, chain, key=f"{made.get('seed')}:{made.get('text')}" if made else path.stem), made.get("kind", "sound")
         if a.level is None:
             write(out, through, rate)

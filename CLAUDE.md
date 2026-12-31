@@ -40,7 +40,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   `own.py` is for those a game has of its own, `<object>/<effect>.js` among the drafts, or with what's published. What's made with one keeps a copy of its code.
 - `sound/` makes sounds and music in `generate.py`, and lines and saved voices in `voices.py`.
   - A saved voice is this computer's, in `HOME`, and a project has its own copy in `.assetcraft/voices/` of each that a published line is in, which goes first.
-    `publish` puts it there, and its name in the object's doc as `voice`, but never a real person's by itself. A line's log has the sha1 of its clip,
+    `publish` puts it there, and its name in the object's doc as `voice`, but never a real person's by itself, nor one that was saved from a line in theirs: a line's log says so, as `consented`. A line's log has the sha1 of its clip,
     so another voice that's given the same name later is never taken for it. A voice can have filters, which every line made in it goes through, and its clip is
     cloned without them. A line's log has the filters of its voice as `profile_filters`, so `voice-profile change` and `show` can tell what was made through others.
   - `samples.py` reads and writes a sound's samples. ComfyUI only hands

@@ -102,7 +102,7 @@ needs ComfyUI.
 its name to the object's file, as `voice`. New lines for that object then use the same voice, on any computer, through the same
 [filters](making.md#filters), if it has any. A sound that a voice layers is published already, so git has that too. If you published lines
 before assetcraft did this, `assetcraft validate` tells you what to run. A clone of a real person's voice isn't copied by itself, since git
-keeps it for good. If they agree to that, run `assetcraft voice-profile keep <name>`.
+keeps it for good, and neither is a voice saved from a line in that one. If they agree to that, run `assetcraft voice-profile keep <name>`.
 
 Drafts and large pictures stay on the computer that made them, and so do saved voices that no published line uses. An asset that's in the
 docs but has no files on this computer is listed as `not published`. Someone else may have drafts of it.

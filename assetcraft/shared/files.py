@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 # What's kept between runs: saved voices, each clip Wan made, and pages of frames for an agent to look at.
@@ -138,6 +139,13 @@ def out_dir(name, out=None):
     d = Path(out)
     d.mkdir(parents=True, exist_ok=True)
     return d, what
+
+
+def plain(name):
+    """A name in only a to z, 0 to 9 and dashes, for a file or an address. Any other letter is in it by its number, so that two names in
+    Japanese differ. "" for one with nothing to go by."""
+    spelled = re.sub(r"[^\x00-\x7f]", lambda c: f"-{ord(c[0]):x}-", unicodedata.normalize("NFC", name).lower())
+    return re.sub(r"[^a-z0-9]+", "-", spelled).strip("-")
 
 
 def free_name(d, stem, ext):

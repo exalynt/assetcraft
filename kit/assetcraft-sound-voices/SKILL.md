@@ -86,7 +86,7 @@ assetcraft voice "Hold still." --name drone/hold --filter 'layer tone hz=110 ms=
 - **Once what a voice layers is published again**, its published lines are as they were: `assetcraft show <object>` prints the command that makes each again. A sound that a voice or a published line layers can't be deleted.
 
 - **Publishing a line puts its voice in the project**, in `.assetcraft/voices/`, for git, with its filters, so that anyone can make the next line in it, and it sounds the same. A name that's taken there can't be given to another voice.
-- `voice-profile create` refuses a clip it didn't make. Never clone a real person's voice unless the user confirms that person agreed in writing; only then pass `--consented`.
+- `voice-profile create` refuses a clip it didn't make. Never clone a real person's voice unless the user confirms that person agreed in writing; only then pass `--consented`. A voice that's saved from a line in theirs is theirs too.
 
 **Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. When it has many assets, only some are printed, and `assetcraft list toad --find "<words>"` finds any other. Its `theme`, `sound` and `never` say what its characters can sound like. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 

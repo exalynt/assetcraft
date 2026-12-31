@@ -5,7 +5,7 @@ from pathlib import Path
 
 from ..shared.comfyui import MUSIC_MODEL, SFX_MODEL, SFX_TEXT, run_all
 from ..shared.files import free_name, generated_entry, log, log_made, out_dir
-from .audio import audio_out, audio_seconds
+from .audio import audio_out, audio_seconds, folder_for
 
 
 def save_audio(args, d, kind, stem, files, entry):
@@ -104,10 +104,19 @@ def make_music(args):
 
 
 def encode_file(args):
+    from ..game.made import what_of  # here, since publishing uses this folder
     from . import samples
-    src = Path(args.input)
-    dest = Path(args.output) if args.output else src.with_suffix("." + args.format)
-    samples.write(dest, *samples.read(src), args.format)
+    from .like import how_made
+    src, suffix = Path(args.input), "." + args.format
+    if args.output and Path(args.output).exists():
+        sys.exit(f"{args.output} is there already. This never writes over a file.")
+    if not args.output and src.suffix.lower() == suffix:
+        sys.exit(f"{src} is {args.format} already. For another copy of it, say where with -o.")
+    sound = samples.read(src)
+    dest = Path(args.output) if args.output else free_name(folder_for(src), src.stem, suffix)
+    samples.write(dest, *sound, args.format)
     if made := generated_entry(src):
-        log_made(dest, {**made, "what": dest.stem})
+        log_made(dest, {**made, "what": what_of(made, src.stem)})
+    elif made := how_made(src.resolve()):
+        log_made(dest, {"kind": made["kind"], "what": what_of(made, src.stem), "from": [str(src)]})
     print(dest)

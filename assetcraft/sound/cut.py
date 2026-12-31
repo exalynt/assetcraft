@@ -3,16 +3,16 @@ import sys
 
 import numpy as np
 
-from ..shared.files import drafts_in, free_name, generated_entry, log_made
-from .audio import SOUNDS
+from ..shared.files import free_name, generated_entry, log_made
+from .audio import SOUNDS, folder_for
 from .level import save
 from .like import how_made
 from .samples import read, write
 
 MADE = (".mp3", ".opus", ".flac")
 # What the log says of the sound that's true of a part of it too, besides its kind and its asset. How the whole was put together, such as a loop, isn't.
-KEPT = ("text", "lyrics", "voice", "profile", "profile_sha1", "profile_filters", "without_profile_filters", "language", "filters", "seed", "model",
-        "bpm", "key")
+KEPT = ("text", "lyrics", "voice", "profile", "profile_sha1", "consented", "profile_filters", "without_profile_filters", "language", "filters", "seed",
+        "model", "bpm", "key")
 
 
 def span(start, end, seconds):
@@ -35,12 +35,6 @@ def part(sound, rate, start, end, fade):
     if away:
         out[-away:] *= np.linspace(0, 1, away, endpoint=False)[::-1, None]
     return out
-
-
-def folder_for(path):
-    """Beside it, but for one that's published: a new version of that is a draft."""
-    path = path.resolve()
-    return drafts_in(path.parents[3]) / path.parent.name if path.parts[-4:-2] == (".assetcraft", "published") else path.parent
 
 
 def cut_file(a):

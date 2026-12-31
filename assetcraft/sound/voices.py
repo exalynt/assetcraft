@@ -6,14 +6,13 @@ published speaks in, in .assetcraft/voices/, so that the next line can be made a
 """
 import datetime
 import json
-import re
 import shlex
 import sys
 from pathlib import Path
 
 from ..shared.comfyui import CLONE_NODE, VOICE_NODE, upload_hashed
 from ..shared.docs import read
-from ..shared.files import HOME, digest, draft_folder_of, game_here, generated_entry, out_dir, size, voices_in
+from ..shared.files import HOME, digest, draft_folder_of, game_here, generated_entry, out_dir, plain, size, voices_in
 from ..shared.kept import records
 from ..shared.rewrite import write_data
 from . import filters, layers
@@ -56,7 +55,8 @@ def make_voice(args):
                  "tts": {"class_type": CLONE_NODE,
                          "inputs": {"target_text": text, "ref_audio": ["ref", 0], "ref_text": prof["transcript"],
                                     "x_vector_only": False, **common}}}
-            entry = {"text": text, "profile": prof["name"], "profile_sha1": digest(Path(prof["audio"])), "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-Base",
+            entry = {"text": text, "profile": prof["name"], "profile_sha1": digest(Path(prof["audio"])), "consented": bool(prof.get("consented")),
+                     "seed": seed, "model": "Qwen3-TTS-12Hz-1.7B-Base",
                      **({"profile_filters": own} if own and not plain else {}), **({"without_profile_filters": True} if own and plain else {}), **how}
         else:
             g = {"tts": {"class_type": VOICE_NODE, "inputs": {"text": text, "instruct": args.voice, **common}}}
@@ -69,7 +69,7 @@ def make_voice(args):
 # ---------------------------------------------------------------- saved voices
 
 def slug(name):
-    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return plain(name)
 
 
 def project_here():
@@ -82,7 +82,7 @@ def saved_in(folder):
     out = []
     for meta in sorted(folder.glob("*.json")):
         p = json.loads(meta.read_text())
-        p["audio"] = str(meta.with_name(p["audio_file"]))
+        p["audio"], p["meta"] = str(meta.with_name(p["audio_file"])), str(meta)
         out.append(p)
     return out
 
@@ -196,7 +196,7 @@ def keep(root, prof):
     s = slug(prof["name"])
     audio = folder / f"{s}{clip.suffix}"
     audio.write_bytes(clip.read_bytes())
-    meta = {k: v for k, v in prof.items() if k not in ("audio", "source")} | {"audio_file": audio.name}
+    meta = {k: v for k, v in prof.items() if k not in ("audio", "meta", "source")} | {"audio_file": audio.name}
     (folder / f"{s}.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(f"kept the voice {prof['name']!r}: {audio.relative_to(root)}, {size([audio])}, for git")
 
@@ -250,21 +250,47 @@ def keep_profile(name):
     keep(root, find_profile(name))
 
 
+def steps_of(clip):
+    """What the log says of how a spoken line came to be, the last step first, through each file that it's from."""
+    steps, path, seen = [], clip, set()
+    while path not in seen and (entry := generated_entry(path, ("voice",))):
+        steps, seen = [*steps, entry], {*seen, path}
+        path = next((path.parent / Path(f).name for f in entry.get("from", [])), path)
+    return steps
+
+
+def of_a_person(steps, root):
+    """Whether a line was spoken in a real person's voice, so that a voice saved from it is theirs too. None when nothing says."""
+    if not any(s.get("text") for s in steps):
+        return None
+    said = next((s for s in steps if s.get("profile")), None)
+    if not said or "consented" in said:
+        return bool(said and said["consented"])
+    those = [p for p in [*(saved_in(voices_in(root)) if root else []), *saved_in(VOICES)] if digest(Path(p["audio"])) == said.get("profile_sha1")]
+    return any(p.get("consented") for p in those) if those else None
+
+
 def create_profile(args):
-    clip = Path(args.source)
-    entry = generated_entry(clip, ("voice",))
-    if entry and entry.get("filters"):
+    if not slug(args.name):
+        sys.exit(f"{args.name!r} has no letter or number to call a voice by.")
+    clip, root = Path(args.source), project_here()
+    steps = steps_of(clip)
+    entry = next((s for s in steps if s.get("text")), None)
+    if any(s.get("filters") for s in steps):
         sys.exit(f"{clip} went through filters, and a clone of it would be poor. Save the voice from the line as it was spoken, and give the "
                  "voice those filters: voice-profile create ... --filter ...")
     if entry is None and not args.consented:
         sys.exit(f"{clip} isn't in a prompts.jsonl as made by the voice model here. Only clone voices made here, "
                  "or a real person's voice they've agreed to in writing (then pass --consented).")
-    if entry and entry.get("cut") and not args.transcript:
+    person = args.consented or of_a_person(steps, root)
+    if person is None:
+        sys.exit(f"Nothing here says anymore whose voice {clip} is in. If it's a real person's, and they've agreed to it in writing, pass --consented. "
+                 "If not, save the voice from its audition.")
+    if any(s.get("cut") for s in steps) and not args.transcript:
         sys.exit(f"{clip} is a part of a line, so pass --transcript: the exact words that are left in it.")
     transcript = args.transcript or (entry or {}).get("text")
     if not transcript:
         sys.exit("Pass --transcript: the exact words spoken in the clip.")
-    root = project_here()
     if named(args.name, profiles(root)):
         sys.exit(f"A voice profile named {args.name!r} exists already; delete it first or pick another name.")
     secs = audio_seconds(clip)
@@ -277,7 +303,7 @@ def create_profile(args):
     chain = layers.without_files(filters.resolved(filters.told(args.filter)))
     meta = {"name": args.name, "transcript": transcript, "audio_file": audio_file,
             "description": (entry or {}).get("voice"), **({"filters": chain} if chain else {}), "source": str(clip.resolve()),
-            "consented": bool(args.consented), "created": datetime.date.today().isoformat()}
+            "consented": person, "created": datetime.date.today().isoformat()}
     (VOICES / f"{s}.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(f"saved voice profile {args.name!r} to {VOICES / audio_file}" + (f", {secs:.1f}s" if secs else "") + (f", {through(meta)}" if chain else ""))
     if root and (d := draft_folder_of(clip)) and (doc := read(root).object(d.name)) and slug(voice_of(doc) or "") != s:
@@ -302,7 +328,7 @@ def change_profile(args):
     places = [p for p in (named(args.name, saved_in(voices_in(root))) if root else None, named(args.name, saved_in(VOICES))) if p]
     prof = places[0] if places else find_profile(args.name, root)
     for p in places:
-        meta = Path(p["audio"]).with_name(f"{slug(p['name'])}.json")
+        meta = Path(p["meta"])
         said = {k: v for k, v in json.loads(meta.read_text()).items() if k != "filters"}
         said = {**said, "filters": chain} if chain else said
         meta.write_text(json.dumps(said, indent=2) + "\n")
@@ -324,7 +350,7 @@ def delete_profile(name):
     gone = [p for p in (named(name, saved_in(VOICES)), None if users else kept) if p]
     for p in gone:
         Path(p["audio"]).unlink(missing_ok=True)
-        Path(p["audio"]).with_name(f"{slug(p['name'])}.json").unlink(missing_ok=True)
+        Path(p["meta"]).unlink(missing_ok=True)
     if gone:
         print("deleted voice profile", prof["name"])
     if kept and users:

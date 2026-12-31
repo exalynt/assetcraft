@@ -59,3 +59,23 @@ def test_a_sound_put_through_filters_is_another_version_of_it(game, speaker):
     recipe = game.record("robot/hiss", "sfx")["recipe"]
     assert made.endswith("hiss-s1-filtered.mp3") and [list(f) for s in recipe for f in s.get("filters", [])] == [["reverse"], ["reverb"]]
     assert recipe[1]["text"] == "a hiss"
+
+
+def test_every_other_version_of_a_published_sound_is_a_draft_of_it(step):
+    sound = ".assetcraft/published/robot/step.mp3"
+    for line in (f"filter {sound} --filter reverse", f"level {sound} --to -30", f"encode {sound} --format opus"):
+        step.run(line)
+    assert [p.name for p in (step.root / sound).parent.iterdir()] == ["step.mp3"]
+    [asset] = json.loads(step.run("show robot/step --json"))
+    assert (asset["type"], len(list(step.draft_folder("robot").glob("step*")))) == ("sfx", 3)
+
+
+def test_changing_a_sound_never_writes_over_a_file(step):
+    (step.root / "mine.mp3").write_bytes((step.root / ".assetcraft/published/robot/step.mp3").read_bytes())
+    step.run("encode mine.mp3 --format flac")
+    was = (step.root / "mine.mp3").read_bytes()
+    step.refuses("encode mine.mp3")
+    step.refuses("encode mine.flac -o mine.mp3")
+    step.run("encode mine.flac")
+    step.refuses("loop mine.flac -o mine.mp3")
+    assert (step.root / "mine.mp3").read_bytes() == was and (step.root / "mine-2.mp3").is_file()

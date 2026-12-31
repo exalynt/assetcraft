@@ -2,6 +2,8 @@
 import argparse
 from pathlib import Path
 
+from ..shared.files import drafts_in
+
 # How loud every sound, spoken line and piece of music is made, in LUFS. Any higher, and short sharp ones, such as a click, clip before they get there.
 LEVEL = -23.0
 SOUNDS = (".mp3", ".opus", ".ogg", ".flac", ".wav")
@@ -14,6 +16,12 @@ def lufs(text):
     if not -60 <= float(text) <= -5:
         raise argparse.ArgumentTypeError("it's from -60 to -5")
     return float(text)
+
+
+def folder_for(path):
+    """Where another version of this sound goes: beside it, but for one that's published, a new version of which is a draft."""
+    path = path.resolve()
+    return drafts_in(path.parents[3]) / path.parent.name if path.parts[-4:-2] == (".assetcraft", "published") else path.parent
 
 
 def audio_out(graph, node_id, audio_ref):

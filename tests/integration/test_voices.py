@@ -110,6 +110,31 @@ def test_a_real_persons_voice_is_only_shared_when_that_is_asked_for(shop):
     assert shop.files("voices") == ["me.json", "me.mp3"]
 
 
+def test_a_voice_saved_from_a_line_in_a_real_persons_is_theirs_too(shop):
+    shutil.copy(shop.draft_folder("wizard") / "audition-s1.mp3", shop.root / "me.mp3")
+    shop.run('voice-profile create "Me" --from me.mp3 --transcript "Welcome." --consented')
+    speak(shop, more="--profile me")
+    shop.run("cut .assetcraft/drafts/wizard/hello-s1.mp3 --to 1200")
+    shop.run("level .assetcraft/drafts/wizard/hello-s1-cut.mp3 --to -30")
+    shop.run('voice-profile create "Again" --from .assetcraft/drafts/wizard/hello-s1-cut-level.mp3 --transcript "Hello."')
+    speak(shop, "bye", "--profile again")
+    shop.run("publish wizard/bye")
+    assert not shop.files("voices")
+    shop.run("level .assetcraft/published/wizard/bye.mp3 --to -30")  # nothing beside it says whose voice it's in
+    shop.refuses('voice-profile create "Third" --from .assetcraft/drafts/wizard/bye-level.mp3 --transcript "Hello."')
+
+
+def test_two_names_in_another_script_are_two_voices(shop, speaker):
+    shop.run('voice "Hm." --voice "a young man" --name wizard/other')
+    shop.run('voice-profile create "ボス" --from .assetcraft/drafts/wizard/audition-s1.mp3')
+    shop.refuses('voice "Hello." --name wizard/hello --profile 敵')
+    shop.run('voice-profile create "敵" --from .assetcraft/drafts/wizard/other-s1.mp3')
+    speak(shop, more="--profile 敵")
+    assert speaker.asked[-1]["tts"]["inputs"]["ref_text"] == "Hm."
+    shop.run("voice-profile delete ボス")
+    speak(shop, "bye", "--profile 敵")
+
+
 def test_validate_says_what_an_older_project_lacks(shop):
     speak(shop, more="--profile wizard-voice")
     shop.run("publish wizard/hello")
@@ -190,6 +215,12 @@ def test_a_voice_is_saved_from_a_part_of_a_line_only_with_the_words_in_it(shop):
     command = "voice-profile create Short --from .assetcraft/drafts/wizard/audition-s1-cut.mp3"
     shop.refuses(command)
     shop.run(f"{command} --transcript Welcome")
+
+
+def test_a_voice_is_never_saved_from_a_copy_of_a_line_that_went_through_filters(drone):
+    speak(drone, more="--profile drone")
+    drone.run("level .assetcraft/drafts/wizard/hello-s1.mp3 --to -30")
+    drone.refuses('voice-profile create Bad --from .assetcraft/drafts/wizard/hello-s1-level.mp3 --transcript "Hello."')
 
 
 def test_a_line_whose_layer_was_published_again_says_how_to_make_it_again(drone):

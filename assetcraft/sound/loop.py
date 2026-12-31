@@ -5,7 +5,8 @@ import numpy as np
 from scipy import signal
 
 from ..shared.files import free_name, generated_entry, log_made
-from .audio import SOUNDS
+from .audio import SOUNDS, folder_for
+from .like import how_made
 from .samples import read, write
 
 HOP = 1024  # samples from one look at the sound to the next, about 20 ms
@@ -80,7 +81,9 @@ def joined(sound, first, second, fade):
 def make_loop(a):
     if not a.input.is_file() or a.input.suffix.lower() not in SOUNDS:
         sys.exit(f"{a.input} isn't a sound here.")
-    made = generated_entry(a.input) or {}
+    if a.output and (a.output.exists() or a.output.suffix.lower() not in (".mp3", ".opus", ".flac")):
+        sys.exit("-o is an .mp3, .opus or .flac file that isn't there yet. This never writes over a file.")
+    made = generated_entry(a.input) or how_made(a.input.resolve())
     fade = a.fade if a.fade is not None else 1.5 if made.get("kind") == "sfx" else 0.25
 
     sound, rate = read(a.input)
@@ -104,9 +107,7 @@ def make_loop(a):
     loop = joined(sound, first, second, round(fade * rate))
 
     suffix = f".{a.format}" if a.format else a.input.suffix.lower() if a.input.suffix.lower() in (".mp3", ".opus", ".flac") else ".mp3"
-    if a.output and a.output.suffix.lower() not in (".mp3", ".opus", ".flac"):
-        sys.exit("-o is an .mp3, .opus or .flac file.")
-    out = a.output or free_name(a.input.parent, f"{a.input.stem}-loop", suffix)
+    out = a.output or free_name(folder_for(a.input), f"{a.input.stem}-loop", suffix)
     join = free_name(out.parent, f"{out.stem}-join", ".mp3")
     write(out, loop, rate)
     edge = min(round(EDGE * rate), len(loop) // 2)

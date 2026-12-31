@@ -5,8 +5,9 @@ import numpy as np
 from scipy import signal
 
 from ..shared.files import free_name, generated_entry, log_made
-from .audio import SOUNDS
+from .audio import SOUNDS, folder_for
 from .heard import heard, said
+from .like import how_made
 from .samples import read, write
 
 PEAK = -1.0  # dB that no peak goes over, since an MP3's come out a little higher than they went in
@@ -146,7 +147,7 @@ def measure(a):
         sys.exit(f"{', '.join(wrong)}: not a sound here.")
     for path in a.input:
         sound, rate = read(path)
-        made = generated_entry(path) or {}
+        made = generated_entry(path) or how_made(path.resolve())
         moment = a.by == "moment" if a.by else by_moment(made.get("kind"), len(sound) / rate)
         loud, top, how = loudness(sound, rate, moment), peak(sound), "loudest moment" if moment else "all of it"
         if loud is None:
@@ -157,7 +158,7 @@ def measure(a):
             continue
         gain, held = gain_for(loud, top, a.to)
         suffix = path.suffix.lower() if path.suffix.lower() in (".mp3", ".opus", ".flac") else ".mp3"
-        out = a.output or free_name(path.parent, f"{path.stem}-level", suffix)
+        out = a.output or free_name(folder_for(path), f"{path.stem}-level", suffix)
         if out.suffix.lower() not in (".mp3", ".opus", ".flac"):
             sys.exit("-o is an .mp3, .opus or .flac file.")
         blob = None
