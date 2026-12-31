@@ -6,7 +6,9 @@ import pytest
 import yaml
 from street import ROBOT_MD, STREET
 
-from assetcraft.project.validate import wrong_in
+from assetcraft.game.export import keys_in
+from assetcraft.project.validate import place_notes, wrong_in
+from assetcraft.shared.destinations import destinations
 from assetcraft.shared.docs import Doc, Docs
 
 ROBOT, SCENE = (yaml.safe_load(text.split("---\n")[1]) for text in (ROBOT_MD, STREET))
@@ -106,3 +108,16 @@ def test_a_manifest_cannot_go_everywhere(tmp_path, monkeypatch, place):
     (tmp_path / "package.json").write_text("{}")
     assert not wrong(BOG | {"manifest": "src/art/assets.json"}, tmp_path)
     assert len(wrong(BOG | {"manifest": place}, tmp_path)) == 1
+
+
+@pytest.mark.parametrize("sent, notes", [((), 1), (("sfx",), 1), (("animation",), 1), (("sfx", "animation"), 0)])
+def test_an_animation_and_its_sound_of_one_name_are_each_looked_for(monkeypatch, sent, notes):
+    monkeypatch.setattr("assetcraft.project.validate.ignored", lambda root, names: set())
+    data = BOG | {"destinations": [CDN]}
+    docs = Docs(Path("/not/here"), {"project": Doc(Path("project.md"), "project", data)})
+    published = []
+    for kind, file in (("animation", "hop.webp"), ("sfx", "hop.mp3")):
+        record = {"kind": kind, "name": "toad/hop", "finished": {f"toad/{file}": "a" * 40}}
+        keys = keys_in(destinations(docs)[1], record)
+        published.append(record | {"exported": {"cdn": dict.fromkeys(keys, "a" * 40)} if kind in sent else {}})
+    assert len(place_notes(Path("/not/here"), docs, published)) == notes

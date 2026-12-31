@@ -46,7 +46,7 @@ def each(those, do):
 
 def send(root, dest, those, sure=False):
     """Put the files of these assets there: each its record, and the finished file of each key. With `sure`, also ask for those that were put there
-    before. Returns how many are new there, and what's wrong, or None."""
+    before, and read them. Returns how many are new there, and what's wrong, or None."""
     files = {}
     for record, to in those:
         had = copies(record, dest.id)
@@ -59,7 +59,7 @@ def send(root, dest, those, sure=False):
         bucket = bucket_of(dest)
     except Failed as e:
         return 0, str(e)
-    done, wrong = each(files, lambda key: bucket.put(key, files[key].read_bytes()))
+    done, wrong = each(files, lambda key: bucket.put(key, files[key].read_bytes(), sure))
     there = [(record, {"exported": {key: record["finished"][finished] for key, finished in to.items()}})
              for record, to in those if all(key in done or key not in files for key in to)]
     went(root, dest.id, [(r, new) for r, new in there if copies(r, dest.id) != new["exported"]])

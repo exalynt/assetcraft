@@ -178,6 +178,7 @@ buckets:
 
 1. Send everything to a bucket with `assetcraft export`. Two buckets are safer, since git won't have a copy anymore.
 2. Run `assetcraft pull --check`. It downloads every published file from each bucket, and checks that it's identical.
+   If one is damaged, delete it in the bucket and run `assetcraft export --again`, since assetcraft never overwrites a file there.
 3. Add `.assetcraft/published/` to `.gitignore`, and your project's copies too if you like. Run `git rm -r --cached` on those folders, and commit.
 
 On another computer, get them back with:

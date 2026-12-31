@@ -92,12 +92,12 @@ class Bucket:
     def ask(self, method, key, headers=None, body=b""):
         return ask(method, self.start + quote(key, safe="/-_.~"), headers, body, self.keys, self.region)
 
-    def put(self, key, data):
-        """Put it there, unless it's there already. Nothing is ever written over."""
+    def put(self, key, data, sure=False):
+        """Put it there, unless it's there already. Nothing is ever written over. With `sure`, one that's there is read, to see that it's the same."""
         status, headers, _ = self.ask("HEAD", key)
         if status == 200:
-            if int(headers.get("Content-Length") or 0) != len(data):
-                raise Failed(f"{key} is there already, and isn't the same")
+            if int(headers.get("Content-Length") or 0) != len(data) or sure and self.get(key) != data:
+                raise Failed(f"{key} is there already, and isn't the same. Nothing there is written over, so delete it there first, and run this again")
             return False
         # Any other answer isn't known to mean that it isn't there: a key that may not list what's in a bucket gets a 403 for that too.
         more = {"x-amz-acl": "public-read"} if self.dest.public else {}

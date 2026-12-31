@@ -587,7 +587,7 @@ Every command has `--help`. None of these needs a GPU.
 | --- | --- |
 | `assetcraft add sign.png --name shop/sign` | Imports a finished picture as a draft. For a sheet, add `--frame 48x32 --ms 90` |
 | `assetcraft publish toad --ready` | Publishes every asset that has exactly one draft, for an object and the assets its states use, a state, or a scene |
-| `assetcraft export` | Copies published assets to your project. Also takes an asset, an object or a collection. For one asset, `--replace` overwrites a copy that was changed by hand. `--again` also sends what a bucket has lost |
+| `assetcraft export` | Copies published assets to your project. Also takes an asset, an object or a collection. For one asset, `--replace` overwrites a copy that was changed by hand. `--again` also sends what a bucket has lost, and says what's damaged there |
 | `assetcraft login cdn` | Saves the keys of a bucket on your computer. `assetcraft logout cdn` deletes them |
 | `assetcraft pull` | Gets published files that aren't on this computer from your project's copies or a bucket. `--check` only checks that every bucket has all of them |
 | `assetcraft clean <file> --yes` | Deletes one draft in `.assetcraft/drafts/`. With an asset or an object, deletes all its drafts |

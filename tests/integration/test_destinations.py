@@ -109,6 +109,22 @@ def test_a_file_that_the_bucket_has_lost_is_found_and_sent_again(bog):
     assert loaded(said(bog)["file"]) == "low"
 
 
+def test_one_that_is_damaged_there_is_found_and_only_sent_again_once_it_is_gone(bog):
+    croaks(bog, "low")
+    at = f"{AT}/assetcraft/{bog.place}/toad/{said(bog)['file'].rpartition('/')[2]}"
+
+    def ask(method, data=None):
+        urllib.request.urlopen(urllib.request.Request(at, data=data, method=method), timeout=30).close()
+    ask("PUT", b"LOW")  # as long as it was
+    bog.refuses("pull --check")
+    bog.refuses("export --again")
+    assert loaded(at) == "LOW", "nothing there is ever written over"
+    ask("DELETE")
+    bog.run("export --again")
+    bog.run("pull --check")
+    assert loaded(at) == "low"
+
+
 def test_small_sounds_are_in_packs_once_they_are_exported(bog):
     def heard(name):
         its = said(bog, name)

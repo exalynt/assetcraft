@@ -16,6 +16,10 @@ def right(data, sha1):
     return data is not None and hashlib.sha1(data).hexdigest() == sha1
 
 
+def how(data, sha1):
+    return "missing" if data is None else "same" if right(data, sha1) else "changed"
+
+
 def pull(a):
     """Get the published files that aren't on this computer from wherever they went. With `check`, only see that every one can be had."""
     root = repo()
@@ -80,13 +84,17 @@ def check(want, buckets):
         keys = {f: key for f, (sha1, r) in want.items() for key, its in copies(r, dest.id).items() if its == sha1}
         try:
             get = getter(dest)
-            done, wrong = each(keys, lambda f, get=get, keys=keys: right(get(keys[f]), want[f][0]))
+            done, wrong = each(keys, lambda f, get=get, keys=keys: how(get(keys[f]), want[f][0]))
         except Failed as e:
             done, wrong = {}, str(e)
-        print(f"{dest.id}: {sum(done.values())} of {len(want)} published files are there, and the same")
+        print(f"{dest.id}: {sum(is_ == 'same' for is_ in done.values())} of {len(want)} published files are there, and the same")
         if wrong:
             bad.append(f"{dest.id}: {wrong}")
-        elif lost := [f for f in want if not done.get(f)]:
+            continue
+        if odd := [keys[f] for f in want if done.get(f) == "changed"]:
+            bad.append(f"in {dest.id}, but not the same: {files_told(odd)}. Nothing there is written over, so delete it there, and then run: "
+                       "assetcraft export --again")
+        if lost := [f for f in want if done.get(f, "missing") == "missing"]:
             bad.append(f"not in {dest.id}: {files_told(lost)}. To put it there: assetcraft export --again")
     if bad:
         sys.exit("\n".join(bad))

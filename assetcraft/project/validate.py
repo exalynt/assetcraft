@@ -73,11 +73,11 @@ def place_notes(root, docs, published):
     where = docs.project.path if docs.project else None
     others, found = destinations(docs)[1:], []
     for dest in others:
-        out = {r["name"]: exports_of(root, docs, r, dest) for r in published}
-        found += [(where, f"{name} can't go to {dest.id}: {e['wrong']}") for name, e in out.items() if e["wrong"]]
-        if late := [name for name, e in out.items() if set(e["to"].values()) & {"missing", "older"}]:
+        out = [(r["name"], exports_of(root, docs, r, dest)) for r in published]  # an animation and its sound can share a name
+        found += [(where, f"{name} can't go to {dest.id}: {e['wrong']}") for name, e in out if e["wrong"]]
+        if late := list(dict.fromkeys(name for name, e in out if set(e["to"].values()) & {"missing", "older"})):
             found.append((where, f"{files_told(late)} {'is' if len(late) == 1 else 'are'} published, and not yet in {dest.id}. Run: assetcraft export"))
-        if odd := [f for e in out.values() for f, how in e["to"].items() if how == "changed"]:
+        if odd := [f for _, e in out for f, how in e["to"].items() if how == "changed"]:
             found.append((where, f"{files_told(odd)} was changed since it was put there"))
     # Git keeps what's published, unless the project has it left out.
     folders, alone = [d.id for d in others if not d.bucket] + [LOCAL], {}

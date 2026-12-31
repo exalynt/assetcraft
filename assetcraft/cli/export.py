@@ -37,7 +37,8 @@ def export_command(
                                                         "with {move} in it")] = None,
     kind: Annotated[Literal[KINDS] | None, typer.Option("--kind", help="when two have the same name, such as an animation and its sound")] = None,
     yes: Annotated[bool, typer.Option("--yes", help="delete the copies that are still where they went before")] = False,
-    again: Annotated[bool, typer.Option("--again", help="also ask each bucket for what was put there before, and send what it has lost")] = False,
+    again: Annotated[bool, typer.Option("--again", help="also ask each bucket for what was put there before, and send what it has lost. It reads "
+                                                    "them all, to see that they're the same")] = False,
     replace: Annotated[bool, typer.Option("--replace", help="for one asset, also over a copy that was changed by hand, and there's no way back to that. "
                                                              "Only once the user has said yes to it")] = False,
 ):
