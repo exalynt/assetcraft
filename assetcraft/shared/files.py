@@ -1,7 +1,7 @@
 """Where files go: in the game's .assetcraft/, and what's kept on this computer.
 
 `drafts/<object>/` has every version that's being tried, with the log of how each was made, and git leaves it out. `published/<object>/` has
-the finished file of each asset that's published, and `sources/<object>/<kind>/<asset>/` what that's made from. Git keeps both.
+the finished file of each asset that's published, and `sources/<object>/` what those are made from, as kept.py has it. Git keeps both.
 
 Only Python's standard library, since installing uses it too.
 """
@@ -48,6 +48,8 @@ def repo():
     if not (root / ".assetcraft").is_dir() and (others := games_in(root)):
         sys.exit("This folder isn't in a project, and the repository has some, each in a folder of its own:\n  " + "\n  ".join(others) +
                  "\nRun it in one of those. To start another one in this folder: assetcraft init --here")
+    from .kept import refuse_old  # here, since it uses this file
+    refuse_old(root)
     return root
 
 
@@ -195,6 +197,15 @@ def digest(path):
     return hashlib.sha1(path.read_bytes()).hexdigest()
 
 
+def files_told(names, most=5):
+    """A few of them, and how many more."""
+    return ", ".join(names[:most]) + (f" and {len(names) - most} more" if len(names) > most else "")
+
+
 def size(paths):
-    n = sum(p.stat().st_size for p in paths)
+    return in_words(sum(p.stat().st_size for p in paths))
+
+
+def in_words(n):
+    """So many bytes."""
     return f"{n / 1e6:.1f} MB" if n >= 1e5 else f"{n / 1e3:.1f} KB"

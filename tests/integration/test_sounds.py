@@ -35,13 +35,13 @@ def test_without_it_nothing_is_asked_differently(step, speaker):
 def test_a_published_variation_can_be_made_again_from_what_git_has(step, speaker, tmp_path):
     step.run("sfx --like robot/step --name robot/step-2")
     step.run("publish robot/step-2")
-    record = json.loads(step.read(".assetcraft/sources/robot/sfx/step-2/source.json"))
+    record = step.record("robot/step-2", "sfx")
     assert record["recipe"][0]["from"] == ["step.mp3"] and "step.mp3" in record["files"]
     assert str(step.root) not in json.dumps(record)
     step.commit()
     there = step.elsewhere(tmp_path / "there")
     there.env["COMFYUI_URL"] = step.env["COMFYUI_URL"]
-    there.run("sfx --like .assetcraft/sources/robot/sfx/step-2/step.mp3 'a heavy iron foot comes down' --name robot/step-2")
+    there.run(f"sfx --like {there.source('robot/step-2', 'sfx', 'step.mp3')} 'a heavy iron foot comes down' --name robot/step-2")
     assert speaker.asked[-1] == speaker.asked[-2]
 
 
@@ -56,6 +56,6 @@ def test_a_sound_put_through_filters_is_another_version_of_it(game, speaker):
     game.run('sfx "a hiss" --name robot/hiss')
     made = game.run("filter .assetcraft/drafts/robot/hiss-s1.mp3 --filter reverse --filter 'reverb room=0.8'").split()[0]
     game.run("publish robot/hiss@B")
-    recipe = json.loads(game.read(".assetcraft/sources/robot/sfx/hiss/source.json"))["recipe"]
+    recipe = game.record("robot/hiss", "sfx")["recipe"]
     assert made.endswith("hiss-s1-filtered.mp3") and [list(f) for s in recipe for f in s.get("filters", [])] == [["reverse"], ["reverb"]]
     assert recipe[1]["text"] == "a hiss"

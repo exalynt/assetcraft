@@ -12,7 +12,7 @@ from pathlib import Path
 
 from ..shared.docs import read
 from ..shared.files import digest, git_top, published_in, repo
-from ..shared.kept import records, write_record
+from ..shared.kept import copies, records, with_copies, write_record
 
 MARK = re.compile(r"\{(\w*)\}")
 MARKS = ("object", "asset", "move")
@@ -45,7 +45,7 @@ def pattern_of(docs, record):
 def waiting(docs, record):
     """Why nothing can say yet where it goes: some collections have a place of their own, and its object's doc isn't written, so it may be in one."""
     doc = docs.object(record["name"].split("/")[0])
-    if record.get("to") or record.get("exported") or doc and any(doc.data.get(key) for key in ("description", "collections", "export")):
+    if record.get("to") or copies(record) or doc and any(doc.data.get(key) for key in ("description", "collections", "export")):
         return None
     if not (own := [c.ref for c in docs.of("collection") if c.data.get("export")]):
         return None
@@ -108,7 +108,7 @@ def exports_of(root, docs, record):
         to = places(root, record, pattern) if pattern else {}
     except Wrong as e:
         return {"to": {}, "left": [], "wrong": str(e)}
-    had, says = record.get("exported", {}), {}
+    had, says = copies(record), {}
     for name, finished in to.items():
         now = digest(root / name) if (root / name).is_file() else None
         want = digest(root / finished) if (root / finished).is_file() else None
@@ -124,10 +124,10 @@ def plan(root, docs, record, others, made=None, replace=False):
         return {}
     to = places(root, record, pattern)
     for other in others:
-        if taken := set(to) & set(other.get("exported", {})):
+        if taken := set(to) & set(copies(other)):
             raise Wrong(f"{taken.pop()} is {other['kind']} {other['name']}'s place already")
     for name, finished in to.items():
-        if not replace and not replaceable(root, name, (made or {}).get(finished) or root / finished, record.get("exported", {}).get(name)):
+        if not replace and not replaceable(root, name, (made or {}).get(finished) or root / finished, copies(record).get(name)):
             raise Taken(f"{name} is in the project already, and git doesn't have it as it is now, so replacing it would lose it. "
                         "Commit it first, or give another place with --to")
     return to
@@ -135,7 +135,7 @@ def plan(root, docs, record, others, made=None, replace=False):
 
 def copy_out(root, record, to):
     """Put the copies there, and write down in the record what went where. Returns those that changed anything."""
-    had, new = record.get("exported", {}), {}
+    had, new = copies(record), {}
     changed = []
     for name, finished in to.items():
         path, new[name] = root / name, digest(root / finished)
@@ -143,12 +143,12 @@ def copy_out(root, record, to):
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / finished, path)
             changed.append(name)
-    record["exported"] = new | {name: sha1 for name, sha1 in had.items() if name not in new and (root / name).is_file()}
+    with_copies(record, new | {name: sha1 for name, sha1 in had.items() if name not in new and (root / name).is_file()})
     return changed
 
 
 def left_over(root, record, to):
-    return [name for name in record.get("exported", {}) if name not in to]
+    return [name for name in copies(record) if name not in to]
 
 
 def with_place(root, docs, record, text):
@@ -225,12 +225,12 @@ def export(a):
             print("in the project:", name)
             n += 1
         for name in [p for p in old if (root / p).is_file()]:
-            if digest(root / name) != record["exported"][name]:
+            if digest(root / name) != copies(record)[name]:
                 print(f"still at {name}, which was changed since it was put there, so that's for you to delete")
-                del record["exported"][name]
+                del copies(record)[name]
             elif a.yes:
                 (root / name).unlink()
-                del record["exported"][name]
+                del copies(record)[name]
                 print("deleted:", name)
             else:
                 print(f"still at {name} too, from before. With --yes, that's deleted")

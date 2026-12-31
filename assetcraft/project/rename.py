@@ -11,7 +11,7 @@ from ..scenes.script import ASSET
 from ..scenes.states import states_of
 from ..shared.docs import ID, edited, files, read, value_of
 from ..shared.files import drafts_in, kept_here, published_in, repo, sources_in, voices_in
-from ..shared.kept import naming
+from ..shared.kept import named_again, naming
 
 
 def rename(a):
@@ -44,8 +44,7 @@ def rename(a):
     for place in places:
         move_assets(place, place.with_name(new), old, new)
     if kind == "object":
-        for path in names_in(root):
-            say_new(path, old, new)
+        named_again(root, [path for path in names_in(root) if say_new(path, old, new)])
     print("changed:", ", ".join(str(p.relative_to(root)) for p in changed) or "no docs", *(f"\nmoved: {p.with_name(new)}" for p in places))
 
 
@@ -157,10 +156,12 @@ def names_in(root):
 
 
 def say_new(path, old, new):
-    """<object>/<asset>, also with .js or @frame after it, and the paths of its folder. A path in the game that looks like it stays."""
+    """<object>/<asset>, also with .js or @frame after it, and the paths of its folder. A path in the game that looks like it stays.
+    Says whether there was any."""
     text = path.read_text(encoding="utf-8")
     now = re.sub(rf"(?<![\w./@-]){old}/(?=[a-z0-9-]+(?:\.js|@\d+)?(?![\w./-]))", f"{new}/", text)
     now = re.sub(rf"(\.assetcraft/(?:drafts|published|sources)/|/takes/[^/\"]+/|/overlays/[^/\"]+/){old}/", rf"\g<1>{new}/", now)
     now = re.sub(rf"(?<=effects/){old}/", f"{new}/", now)
     if now != text:
         path.write_text(now, encoding="utf-8")
+    return now != text

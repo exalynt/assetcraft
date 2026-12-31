@@ -1,9 +1,8 @@
 """What's published is copied to where the project loads it."""
-import json
 
 import pytest
 
-GROWL, SOURCE = "public/troll/growl.mp3", ".assetcraft/sources/troll/sfx/growl/source.json"
+GROWL = "public/troll/growl.mp3"
 SAID = "---\nassetcraft: {}\nname: It\ndescription: It is.\n{}---\n"
 
 
@@ -98,7 +97,7 @@ def test_a_place_of_its_own_is_remembered(troll):
     troll.run("publish troll/growl")
     assert troll.read("sounds/roar.mp3") == "growl 2" and not (troll.root / GROWL).exists()
     troll.run("export troll/growl --to public/troll/growl.mp3")
-    assert "to" not in json.loads(troll.read(SOURCE)), "that's where it goes anyway"
+    assert "to" not in troll.record("troll/growl", "sfx"), "that's where it goes anyway"
 
 
 def test_not_exported_the_project_keeps_the_one_it_has(troll):

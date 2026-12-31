@@ -11,7 +11,7 @@ from ..animation.takes import animations, takes
 from ..effects.own import CODES
 from ..shared.docs import LOGGED, TYPES_OF
 from ..shared.files import KINDS, NAME, digest, draft_folder_of, drafts_in, kept_here, log, repo
-from ..shared.kept import home_of, record_file
+from ..shared.kept import home_of, record_at
 from ..shared.sizes import SCENES
 
 SOUNDS = ("sfx", "music", "voice", "sound")
@@ -200,7 +200,7 @@ def find(root, text, kind=None):
     hits = [i for i in items(root, object) if i.what == what and kind in (None, i.kind)]
     kinds = sorted({i.kind for i in hits})
     if not hits:
-        if any(record_file(root, object, k, what).is_file() for k in KINDS if kind in (None, k)):
+        if any(record_at(root, object, k, what) for k in KINDS if kind in (None, k)):
             sys.exit(f"{text} is published, and nothing new has been made of it since.")
         sys.exit(f"There's no {text} here. `assetcraft list` has what there is.")
     if len(kinds) > 1:

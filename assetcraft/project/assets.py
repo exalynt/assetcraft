@@ -9,7 +9,7 @@ from ..game.sources import drafts_of, kept_code, originals
 from ..scenes.script import KINDS, spot
 from ..shared.docs import SOUNDS, TYPES_OF, Doc, read, related
 from ..shared.files import HOME, drafts_in, is_file, kept_here, sources_in
-from ..shared.kept import home_of, records, source_file
+from ..shared.kept import records, source_file, sources_of
 
 NOT_PUBLISHED = "not published"
 STATUSES = (NOT_PUBLISHED, "draft", "published")
@@ -133,10 +133,9 @@ def details(root, docs, asset):
     if asset.kind == "animation" and asset.drafts:
         out["takes"] = takes(asset.name)
     if asset.published:
-        folder = home_of(root, asset.object, asset.kind, asset.id)
         out["finished"] = asset.files
         out["exported"] = exports_of(root, docs, asset.published)["to"]
-        out["kept"] = str(folder.relative_to(root))
+        out["kept"] = str(sources_of(root, asset.published).relative_to(root))
         out["made"] = [made_with(root, asset, step) for step in asset.published.get("recipe", [])]
         if over := (asset.published.get("recipe") or [{}])[0].get("over") or asset.published.get("over"):
             out["over"] = f"{asset.object}/{over}"

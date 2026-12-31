@@ -11,7 +11,9 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   its file, and before that says when the skills installed are from another version. `root.py` is the help of them all.
 - `shared/` is what the others use: the ComfyUI API and the models' names, the palette code, the standard
   sizes, where files go in `files.py`, how `.assetcraft/sources/` is laid out in `kept.py`, and the game's docs in `docs.py`. It imports none of them.
-  Only `kept.py` knows what a record's file is called and where it is, so whatever reads or writes one goes through it.
+  Only `kept.py` knows that layout, so whatever reads or writes a record or a source goes through it: a line for each asset in its object's `sources.jsonl`, which
+  is split at `LIMIT`, and what pictures and sounds are made from in `files/`, by sha1, each once, under the names that the records have. Animations, overlays, sequences and effects have folders,
+  since those are read whole. It locks, writes a file whole or not at all, and stops at a conflict rather than guess. `exported` in a record is by place, and `local` is the project's own copies.
 - `pictures/` has FLUX in `image.py`, `cutout.py` and `pixelate.py`, and what's made from one picture. The same words, seed and references have to draw
   the same picture again, so whatever changes what's asked of the model breaks going on with what's published. `pixelate` logs where the sprite stands and how large its
   cells are, and `pixelate_onto` puts a changed one there, over the finished one's own pixels.
@@ -56,7 +58,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
     keeps the sha1 of each, to tell when it was published again, and names it by `<object>/<asset>`, so `rename.py` changes it in the project's voices too, and
     `delete.py` keeps what's layered. With several sounds, which one each place has goes by the line's words and seed, and never by chance.
 - `game/` settles on a draft in `publish.py`. The finished file goes in `.assetcraft/published/<object>/`, and what it's made from in
-  `.assetcraft/sources/<object>/<kind>/<asset>/`, which `sources.py` picks and `shared/kept.py` reads and writes. `made.py` tells what a draft is by
+  `.assetcraft/sources/<object>/`, which `sources.py` picks and `shared/kept.py` reads and writes. `made.py` tells what a draft is by
   `prompts.jsonl`, so whatever makes a file there logs it, with `log` or `log_made`. It says what each version is called too, by `labels`: a letter
   by when its file was first logged, or what `assetcraft label` called it since, in a line of its own. `find` takes one as `<object>/<asset>@<label>`. A new kind of asset, or a new
   setting that something is made from, has to survive being published, worked on from nothing but what git has, and published
@@ -68,7 +70,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   - `remake.py` goes on with a published picture: it does the steps in its recipe again, among the drafts and under the names they had, for `remake`, `--like` and
     `touchup.py`, which is for still pictures. What's brought back has `stays` in the log, so it's no draft of its own. A new step that makes a large picture goes in `replay`.
   - `export.py` copies what's published to where the game loads it, for `publish` too: `--to`, or the nearest `export` in the docs. The copy is the
-    same to the byte. Nothing of assetcraft's own reads it, and `source.json` has what went where, only to tell a copy from a file that's the user's.
+    same to the byte. Nothing of assetcraft's own reads it, and its record has what went where, only to tell a copy from a file that's the user's.
   - `clean.py` deletes drafts, for `publish` too, but for those that another draft is made from. It knows
     ComfyUI's files by the names `upload_hashed` gives them, and by `JOB`, so change those together.
 - `project/` is what a game has: `assets.py` puts the docs and the files together, for `show.py`, `validate.py` and
@@ -82,6 +84,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
     and a state's pieces have the two multiplied, so that the code never has to. At 1 it's left out everywhere.
   - `look.py` makes one picture for an agent to look at, of whatever it's given: each version of an asset, a state or a scene moment by moment, a whole object. Its numbers and places are those
     that the other commands take, so a new way to count frames or places goes there too. It draws what `game_of` and `preview.py` say, and works out nothing about how things play.
+  - `convert.py` lays out a project from before 0.4.0 as `kept.py` has it, once. It makes the new one beside the old, and only puts it there when every record and file is the same.
   - `find.py` finds assets by words, for `list --find`, and says how many of a long list `list` and `show` print, since an agent can't read thousands of lines.
     `--json` has everything, always. What a new kind of step is asked for in words goes in `SAID` there.
   - `left.py` says what's between now and a finished set, and how each thing is done, by asking the code that does it. It only reads, and nothing it says is kept.

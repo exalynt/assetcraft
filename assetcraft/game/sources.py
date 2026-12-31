@@ -1,4 +1,4 @@
-"""What published assets are made from, in the game's .assetcraft/sources/<object>/<kind>/<asset>/, for git to keep."""
+"""What published assets are made from, in the game's .assetcraft/sources/<object>/, for git to keep."""
 import copy
 import re
 import shutil
@@ -10,7 +10,7 @@ from ..animation.sequence import sequence_pictures
 from ..animation.takes import sprite_of
 from ..effects.own import code_of, is_own
 from ..shared.files import digest, is_file, kept_here, portable
-from ..shared.kept import codes_in, record_at
+from ..shared.kept import codes_in, name_of, record_at
 from .made import items, logged
 
 SMALL = 100_000  # bytes. A larger picture that something was drawn from isn't for git
@@ -56,9 +56,10 @@ class Keeper:
         path = path.resolve()
         if path in self.known:
             return self.known[path]
-        name, n, sha1 = path.name, 2, digest(path)
+        named = Path(name_of(self.root, path))  # for one of what something else is made from, which is there by its hash
+        name, n, sha1 = named.name, 2, digest(path)
         while name in self.files and self.files[name].get("sha1") != sha1:
-            name, n = f"{path.stem}-{n}{path.suffix}", n + 1
+            name, n = f"{named.stem}-{n}{named.suffix}", n + 1
         small = path.stat().st_size <= SMALL
         to = self.here if small else self.large
         to.mkdir(parents=True, exist_ok=True)

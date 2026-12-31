@@ -83,6 +83,13 @@ the asset on any computer.
 
 If an asset would add more than 1 MB, nothing is published until you confirm with `--big`.
 
+Each object has one file, `sources.jsonl`, with a line for each of its assets. If several pictures are made from the same drawing, it's stored
+once. A records file that would pass 5 MB is split in two.
+
+**If two people publish assets of the same object, git may report a conflict in `sources.jsonl`.** For different assets, keep the lines of both
+sides. For the same asset, keep the line that goes with the published file you keep. assetcraft stops until the conflict is resolved, so
+nothing is lost without you knowing.
+
 ## Share it, or use another computer
 
 Publishing doesn't commit anything. To share an asset, publish it, commit `.assetcraft/` and your project's copies, and push. It doesn't
@@ -135,7 +142,7 @@ a scene or a sequence still uses the asset, or a voice or a published sound has 
 | --- | --- | --- |
 | Project, collection, object and scene files | `.assetcraft/` | yes |
 | Published assets | `.assetcraft/published/<object>/` | yes |
-| What they were made from | `.assetcraft/sources/<object>/<kind>/<asset>/` | yes |
+| What they were made from | `.assetcraft/sources/<object>/` | yes |
 | Your project's copies, and the manifest | Wherever `export` and `manifest` in `project.md` say | yes |
 | Voices that published lines use | `.assetcraft/voices/` | yes |
 | Drafts | `.assetcraft/drafts/<object>/` | no |

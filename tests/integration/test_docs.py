@@ -3,6 +3,8 @@ import json
 
 import pytest
 
+from assetcraft.shared.kept import copies
+
 PROJECT = ".assetcraft/project.md"
 SWAMP = """---
 assetcraft: collection
@@ -100,7 +102,7 @@ def test_an_id_is_renamed_everywhere(bog):
     bog.run("validate")
     text = bog.read(".assetcraft/bog-toad.md")
     assert "See object:bog-toad#croak" in text and "with: 'object:bog-toad#idle'" in text and "[collection:the-swamp]" in text
-    source = json.loads(bog.read(".assetcraft/sources/bog-toad/sfx/croak/source.json"))
+    source = bog.record("bog-toad/croak", "sfx")
     assert list(source["finished"]) == [".assetcraft/published/bog-toad/croak.mp3"]
-    assert list(source["exported"]) == ["art/toad/croak.mp3"], "the game's own path is the game's to change"
+    assert list(copies(source)) == ["art/toad/croak.mp3"], "the game's own path is the game's to change"
     assert "a croak" in bog.run("show bog-toad/croak")

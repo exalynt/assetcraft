@@ -13,6 +13,10 @@ What's published is in three places, all for git to keep:
 - `.assetcraft/sources/<object>/` has what it's made from, so that it can be changed. Never open or change anything in there: `assetcraft show troll/club` says how one was made, and the commands under it bring back what it's made from.
 - **The project's copy** is what its code loads. It's made when the docs have an `export`, or with `--to`. Without either, there's none yet, and that's fine.
 
+**When any command says that this is kept as an older assetcraft did it**, run `assetcraft convert`, which only tries and checks it, and tell the user what it says. It's a change to the whole project, and everybody who works on it needs the new assetcraft from then on, so run it with `--yes` only once they agree. It needs the old files committed first.
+
+**When git has a conflict in a `sources.jsonl`**, each line is one asset. For different assets, keep the lines of both sides. For the same one, ask the user which version stays, and keep that line, with the published file that goes with it. That's the only time to change that file yourself. Then run `assetcraft validate`.
+
 ```bash
 # Run it in the project's repository.
 assetcraft list                                                           # what there is, and whether each is published. Some of it when there's a lot: --all is everything

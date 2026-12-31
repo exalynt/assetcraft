@@ -40,7 +40,7 @@ assetcraft delete toad/croaking          # what would go: a state, scene:pond-fi
 
 **In a large project, look for things with `--find`.** `list` and `show` print some of an object's assets when there are many, those with drafts or nothing published first, and say how many more there are. `--find`, `--type` and `--status` narrow that down, and `--all` prints everything, which can be thousands of lines. `--json` always has everything, so never run it for a whole project or a large object without a filter. Once you have the name, `assetcraft show toad/croak` says how it was made.
 
-**Never open, search or change what's in `.assetcraft/sources/` for that.** It's how assetcraft keeps what things are made from, and can be very large.
+**Never open, search or change what's in `.assetcraft/sources/` for that.** It's how assetcraft keeps what things are made from, in files that can be very large and are named by what's in them. When a command says that it's kept as an older assetcraft did it, `assetcraft-publish` says what to do.
 
 Write the Markdown yourself, then run `validate`. For a small change to a file that's there, `change` leaves everything else in it as it is, and refuses what would break a state or a scene. `assetcraft new` starts a doc or a state in the same way. The user can do all of that on the canvas too, so read a file again before you change it.
 

@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image
 
 from assetcraft.shared.files import NAME_FILE, keep_name, name_here
+from assetcraft.shared.kept import record_at, source_file
 
 OURS = ("COMFYUI_URL", "PIXELFX_DIR", "ASSETCRAFT_HOME", "CLAUDE_CONFIG_DIR", "BROWSER")  # what would change how the command behaves here
 
@@ -93,6 +94,15 @@ class Game:
     def drafts(self):
         """Every file that's being tried, of any object."""
         return self.files("drafts")
+
+    def record(self, name, kind):
+        """What's written down of a published asset."""
+        object, what = name.split("/")
+        return record_at(self.root, object, kind, what)
+
+    def source(self, name, kind, file):
+        """Where a file that it's made from is, from the game's folder."""
+        return source_file(self.root, self.record(name, kind), file).relative_to(self.root).as_posix()
 
     def files(self, place):
         """Everything in one of assetcraft's own folders: drafts, published or sources."""

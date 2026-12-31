@@ -11,7 +11,7 @@ from ..scenes.script import objects_in, shown_in
 from ..scenes.states import all_states, states_of
 from ..shared.docs import HEX, STYLE
 from ..shared.files import repo
-from ..shared.kept import home_of
+from ..shared.kept import FOLDERS, home_of
 from ..sound.voices import named, out_of_date, profiles, slug, spoken, through, voice_of
 from ..sound.voices import where as voice_is
 from .assets import NOT_PUBLISHED, STATUSES, all_of, details, versions
@@ -439,4 +439,5 @@ def show_asset(root, docs, x, files):
         else:
             if x.kind == "picture":
                 print("  to change it: " + how_to_change(x, d["made"]))
-            print("  what's kept of it:", home_of(root, x.object, x.kind, x.id).relative_to(root))
+            if x.kind in FOLDERS:
+                print("  what's kept of it:", home_of(root, x.object, x.kind, x.id).relative_to(root))

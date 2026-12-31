@@ -32,12 +32,15 @@ An asset is a **draft** while you try versions of it, and **published** once you
   published/toad/
     idle.webp                the finished file
   sources/toad/
-    animation/idle/          what it was made from, to change it later
+    sources.jsonl            how each asset was made, one line for each
+    files/                   what pictures and sounds were made from
+    animation/idle/          what an animation was made from
 public/assets/toad/
   idle.webp                  the project's own copy, which it loads
 ```
 
-`drafts/`, `published/` and `sources/` belong to assetcraft. Don't move or rename anything in them by hand.
+`drafts/`, `published/` and `sources/` belong to assetcraft. Don't change, move or rename anything in them by hand. To see how an
+asset was made, run `assetcraft show toad/idle`.
 
 `project.md`:
 

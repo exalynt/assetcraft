@@ -20,7 +20,7 @@ from ..effects.own import code_of, is_own
 from ..effects.pixelfx import uses_sprite
 from ..pictures.drawing import turned
 from ..shared.files import HOME, NAME, asset_folder, digest, drafts_in, log_made, repo
-from ..shared.kept import RECORD, home_of
+from ..shared.kept import home_of
 from ..shared.sizes import SIZES
 from .export import SHOWN
 from .takes import TICK, open_take, sprite_of
@@ -542,7 +542,7 @@ def back_to_drafts(name):
     if not (kept / f"{what}.yaml").is_file():
         sys.exit(f"There's no sequence {name}. `assetcraft list` has what there is.")
     folder = asset_folder(object)
-    files = [p.relative_to(kept) for p in kept.rglob("*") if p.is_file() and p.name != RECORD]
+    files = [p.relative_to(kept) for p in kept.rglob("*") if p.is_file()]
     if taken := [f for f in files if (folder / f).exists() and (folder / f).read_bytes() != (kept / f).read_bytes()]:
         sys.exit(f"{', '.join(str(folder / f) for f in taken)} would be written over. Move it away first.")
     for f in files:

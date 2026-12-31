@@ -19,8 +19,8 @@ from ..animation.takes import same_take, save_animation, sprite_of
 from ..effects.effect import write_sheet
 from ..effects.own import is_own
 from ..shared.docs import list_in_doc, read
-from ..shared.files import digest, drafts_in, kept_here, portable, size
-from ..shared.kept import home_of, put, record_at, record_file, records, write_in, write_record
+from ..shared.files import digest, drafts_in, in_words, kept_here, portable, size
+from ..shared.kept import added, copies, home_of, put, record_at, record_file, records, sources_of, write_record
 from ..sound.voices import keep_for, say_voice
 from .clean import files_of, remove, show
 from .export import Taken, Wrong, copy_out, exports_of, finished_name, plan, replaceable, waiting, with_place
@@ -119,7 +119,6 @@ def publish(root, a):
         sys.exit("--as is one short name, such as growl-low.")
     if a.name and item.kind in ("animation", "overlay", "sequence"):
         sys.exit(f"--as is for a picture, an effect or a sound. Make this {item.kind} under the other name.")
-    place = home_of(root, item.object, item.kind, name)
     before = record_at(root, item.object, item.kind, name) or {}
     if a.size and item.kind != "effect":
         sys.exit("--size is only for an effect.")
@@ -136,16 +135,15 @@ def publish(root, a):
             if not replaceable(root, path, finished[path], had.get(path)):
                 sys.exit(f"{path} was changed by hand, and git doesn't have it as it is now, so publishing would lose it. Commit it first.")
         # A sequence can only be made again with the animations it plays.
-        also = []
+        also, today = [], datetime.date.today().isoformat()
         for played in extra.get("animations", []):
             object, what = played.split("/")
             kept = home_of(root, object, "animation", what)
             if not kept.exists():
                 save_animation(root, played, Path(tmp) / f"also{len(also)}")
-                also.append((played, Path(tmp) / f"also{len(also)}", kept))
+                also.append(({"name": played, "kind": "animation", "published": today, "finished": {}}, Path(tmp) / f"also{len(also)}"))
             elif not same_take(clips.open_take(played)[0], kept):
                 sys.exit(f"The sequence plays {played} as it is now, which isn't the published version. Publish that first.")
-        today = datetime.date.today().isoformat()
         record = {"name": f"{item.object}/{name}", "kind": item.kind, "published": today, "from": item.what,
                   "finished": {path: digest(file) for path, file in finished.items()}, **{k: v for k, v in extra.items() if v},
                   **{k: before[k] for k in ("to", "exported") if k in before}}
@@ -159,15 +157,12 @@ def publish(root, a):
                 there = f" --to {shlex.quote(a.to)}" if a.to else ""
                 then = f". If the user would rather lose that file, then run: assetcraft export {record['name']}{there} --replace"
                 sys.exit(f"{e}.\nNothing was published. To publish it without that: --no-export{then if isinstance(e, Taken) else ''}")
-        write_in(here, record)
-        for played, folder, _ in also:
-            write_in(folder, {"name": played, "kind": "animation", "published": today, "finished": {}})
-        kept = [p for d in (here, *(f for _, f, _ in also)) for p in d.rglob("*") if p.is_file()]
-        if sum(p.stat().st_size for p in kept) > MOST and not a.big:
-            sys.exit(f"What it's made from is {size(kept)}, which git would keep for good:\n  " +
+        new_here = sum(added(root, r, folder) for r, folder in ((record, here), *also))
+        kept = [p for folder in (here, *(folder for _, folder in also)) for p in folder.rglob("*") if p.is_file()]
+        if new_here > MOST and not a.big:
+            sys.exit(f"What it's made from is {in_words(new_here)}, which git would keep for good:\n  " +
                      "\n  ".join(f"{p.name}, {size([p])}" for p in sorted(kept, key=lambda p: -p.stat().st_size)[:8]) +
                      "\nNothing was published. Ask the user, then add --big if that's fine.")
-        added = size(kept)
         for path, file in finished.items():
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(file, root / path)
@@ -175,23 +170,23 @@ def publish(root, a):
         for path in had:
             if path not in finished and (root / path).is_file() and digest(root / path) == had[path]:
                 (root / path).unlink()  # it had another ending, or an animation that's gone
-        put(here, place)
-        for played, folder, kept in also:
-            put(folder, kept)
-            print(f"{played}, which it plays, isn't published itself, so what it's made from is kept for the sequence")
+        put(root, (record, here), *also)
+        for played, _ in also:
+            print(f"{played['name']}, which it plays, isn't published itself, so what it's made from is kept for the sequence")
         mine = originals(root, item.object, name)
         shutil.rmtree(mine, ignore_errors=True)  # of the version published before
         if any(large.iterdir()):
-            put(large, mine)
+            mine.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(large, mine)
             print(f"too large for the repository, so kept on this computer only: {', '.join(p.name for p in mine.iterdir())}, {size(list(mine.iterdir()))}")
-    print(f"made from: {place.relative_to(root)}, {added}")
+    print(f"made from: {sources_of(root, record).relative_to(root)}, {in_words(new_here)}")
     say_exported(root, docs, record, to, a)
     if subprocess.run(["git", "-C", str(root), "check-ignore", "-q", str(record_file(root, item.object, item.kind, name))]).returncode == 0:
         print("WARNING: git ignores .assetcraft/, so this won't be committed. Take it out of the repository's .gitignore.")
     kind = type_of(root, item)
     going = [item.path] if name != item.what else [*files_of(root, item.object, item.kind, item.what), *drawn_for(root, item, record)]
     # Code that was changed since the picked one was made isn't a version of it, but the start of another.
-    going = [p for p in going if p.suffix != ".js" or any(digest(p) == digest(q) for q in place.rglob("*.js"))]
+    going = [p for p in going if p.suffix != ".js" or any(digest(p) == digest(q) for q in sources_of(root, record).rglob("*.js"))]
     gone, stay, room = remove(root, going)
     list_in_doc(root, item.object, name, kind)
     if item.kind == "voice":
@@ -212,7 +207,7 @@ def publish(root, a):
 def say_exported(root, docs, record, to, a):
     """Copy it to where the project loads it, unless that's not wanted or nothing says where."""
     if to:
-        old = [p for p in record.get("exported", {}) if p not in to and (root / p).is_file()]
+        old = [p for p in copies(record) if p not in to and (root / p).is_file()]
         copy_out(root, record, to)
         write_record(root, record)
         print("in the project:", ", ".join(to))

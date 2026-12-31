@@ -40,7 +40,7 @@ def elsewhere(published, painter, tmp_path):
     """Another computer, with none of the drafts and no large picture."""
     painter.off = 0
     game = published.elsewhere(tmp_path)
-    assert not game.drafts() and "idea-s2.png" not in game.files("sources")
+    assert not game.drafts() and game.files("sources") == ["robot/sources.jsonl"]
     return game
 
 
@@ -133,7 +133,7 @@ class TestAChange:
             assert not game.drafts()
             game.commit()
             game = game.elsewhere(tmp_path / str(n))
-        kinds = [s["kind"] for s in json.loads((game.sources("robot") / "picture/robot/source.json").read_text())["recipe"]]
+        kinds = [s["kind"] for s in game.record("robot/robot", "picture")["recipe"]]
         assert kinds == ["pixelate", "image", "image", "image", "image"], "every step is still known"
         large = re.search(r"\.assetcraft/drafts/robot/[\w-]+\.png", game.run("remake robot/robot"))[0]
         assert (game.root / large).read_bytes() == last, "a change of a change of a change is drawn again too"
@@ -141,12 +141,11 @@ class TestAChange:
 
 def test_one_from_before_its_place_was_kept_is_put_there_all_the_same(published, painter, tmp_path):
     game = published.elsewhere(tmp_path)
-    path = game.sources("robot") / "picture/robot/source.json"
-    record = json.loads(path.read_text())
+    record = game.record("robot/robot", "picture")
     for step in record["recipe"]:
         for key in ("cell", "at", "threshold"):
             step.pop(key, None)
-    path.write_text(json.dumps(record))
+    game.write(".assetcraft/sources/robot/sources.jsonl", json.dumps(record) + "\n")
     game.run("remake robot/robot")
     game.run(EDIT + BOX)
     game.run(LIKE)

@@ -17,7 +17,7 @@ from ..game.made import logged
 from ..install.pixelfx import PIXELFX_COMMIT
 from ..pictures.ui import stretched
 from ..shared.files import HOME, digest, drafts_in
-from ..shared.kept import home_by, record_at
+from ..shared.kept import record_at, sources_of
 
 MADE = HOME / "scenes"
 FILE = ".scene/"  # what their names start with where a file of the game's would be
@@ -64,7 +64,7 @@ def entry_of(root, asset, item):
         folder = drafts_in(root) / asset["object"]
         return folder, next((e for name, e in logged(folder).items() if e.get("what") == asset["name"] and name.rpartition(".")[0] == item["name"]), {})
     record = record_at(root, asset["object"], asset["kind"], asset["name"])
-    return home_by(root, record), (record.get("recipe") or [{}])[0]
+    return sources_of(root, record), (record.get("recipe") or [{}])[0]
 
 
 def origin_of(root, asset, item):

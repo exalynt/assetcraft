@@ -38,6 +38,6 @@ def test_what_git_has_makes_the_same_sheet_again(yard, tmp_path):
     yard.commit()
     there = yard.elsewhere(tmp_path / "elsewhere")
     (there.root / "crate.png").unlink()  # its sprite is kept with it
-    there.run("damage .assetcraft/sources/crate/picture/damaged/crate.png --name crate/damaged --cracks '#ffffff,#2f7fd0' --seed 2")
+    there.run(f"damage {there.source('crate/damaged', 'picture', 'crate.png')} --name crate/damaged --cracks '#ffffff,#2f7fd0' --seed 2")
     there.run("publish crate/damaged")
-    assert not there.changes("art", ".assetcraft/published")
+    assert not there.changes("art", ".assetcraft/published") and "crate.png" in there.record("crate/damaged", "picture")["files"], "under its own name"

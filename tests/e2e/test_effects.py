@@ -25,7 +25,7 @@ def test_the_sheet_that_the_canvas_plays_is_the_one_the_game_gets(game):
     sheet = pixels(game.root / "art/dust.webp")
     seen = draft[..., 3] > 0  # a clear pixel can have any color
     assert (draft[..., 3] == sheet[..., 3]).all() and (draft[seen] == sheet[seen]).all()
-    kept = json.loads(game.read(".assetcraft/sources/robot/effect/dust/source.json"))
+    kept = game.record("robot/dust", "effect")
     assert logged["ms"] == 83 and kept["recipe"][0]["sheet"] == logged
 
 

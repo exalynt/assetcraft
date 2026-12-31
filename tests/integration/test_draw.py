@@ -38,8 +38,8 @@ def test_what_it_draws_is_a_draft_cut_and_timed_with_its_code_kept(workshop):
     sheet = json.loads(workshop.run("show robot/spin --json --published"))[0]["files"][0]["sheet"]
     assert (sheet["width"], sheet["height"], sheet["columns"], sheet["loop"]) == (16, 16, 4, True)
     assert sheet["frames"] == [[n, 80] for n in range(4)]
-    kept = workshop.sources("robot") / "picture" / "spin"
-    assert sorted(p.name.split("-")[0] for p in kept.glob("*.py")) == ["rig", "timing"], "with what it imports"
+    kept = workshop.record("robot/spin", "picture")["files"]
+    assert sorted(name.split("-")[0] for name in kept if name.endswith(".py")) == ["rig", "timing"], "with what it imports"
     colors = {tuple(c) for c in pixels(workshop.root / "art/spin.png").reshape(-1, 4) if c[3]}
     assert colors == {(20, 24, 42, 255), (184, 194, 220, 255)}, "turning mixes no colors"
 
@@ -99,7 +99,7 @@ def test_a_recolor_is_a_step_its_made_again_from(game):
     blue = pixels(game.draft_folder("robot") / "blue.png")
     assert (blue[-1, ..., 3] > 0).any() and not (blue[..., :3] == (184, 194, 220)).all(-1).any()
     game.run("publish robot/blue")
-    recipe = json.loads(game.read(".assetcraft/sources/robot/picture/blue/source.json"))["recipe"]
+    recipe = game.record("robot/blue", "picture")["recipe"]
     assert [s["kind"] for s in recipe] == ["recolor", "drawn"], "and what it was made from"
     game.refuses('recolor .assetcraft/drafts/robot/rig.py --name robot/what --map "#000000=#ffffff"')
 

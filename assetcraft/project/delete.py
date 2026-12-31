@@ -1,17 +1,19 @@
 """Takes an asset out of the project for good: what's published of it, what it's made from, its drafts, the project's copy, and its entry in the doc.
 Or an object, which is its doc and all of that for each of its assets, or a state, or another doc, which have no files of their own."""
+import functools
 import shutil
 import subprocess
 import sys
 
 from ..canvas.game import assets_in
-from ..game.clean import files_in, files_of, remove, show
+from ..game.clean import files_of, remove, show
 from ..game.sources import originals
 from ..scenes.script import ADD, ASSET, as_list, shown_in
 from ..scenes.states import all_states, states_of
 from ..shared.docs import drop_entry, read, value_of, with_field, write
 from ..shared.files import NAME, digest, repo, size, voices_in
-from ..shared.kept import drop, home_of, records
+from ..shared.kept import copies, line_for, lines_in, own_files, record_file, records
+from ..shared.kept import remove as remove_sources
 from ..sound.layers import layered
 from ..sound.voices import saved_in
 from .assets import all_of
@@ -81,17 +83,37 @@ def git_lacks(root, paths):
     return [n for n in names if n not in kept or changed.returncode or n in changed.stdout.split("\0")]
 
 
+@functools.lru_cache(maxsize=4)  # for all of an object's assets, one after the other
+def lines_in_git(root, folder, commit):
+    """The records of an object as they're committed, by kind and name."""
+    git = ["git", "-C", str(root)]
+    names = subprocess.run([*git, "ls-tree", "--name-only", commit, "--", f"{folder}/"], capture_output=True, text=True).stdout.splitlines()
+    found = {}
+    for name in names:
+        if name.endswith(".jsonl"):
+            found |= lines_in(subprocess.run([*git, "show", f"{commit}:./{name}"], capture_output=True, encoding="utf-8").stdout, root / name)
+    return found
+
+
+def git_has(root, record):
+    """Whether git has what's written down of an asset as it is now. The file it's in has other assets' too, which can have changed."""
+    object, what = record["name"].split("/")
+    path = record_file(root, object, record["kind"], what)
+    commit = subprocess.run(["git", "-C", str(root), "rev-parse", "-q", "--verify", "HEAD"], capture_output=True, text=True).stdout.strip()
+    return bool(commit) and lines_in_git(root, path.parent.relative_to(root).as_posix(), commit).get((record["kind"], what)) == line_for(record)
+
+
 def plan(root, text, kind=None):
     """What would go with it, and what's in the way."""
     docs, objects = all_of(root)
     x = the_asset(objects, text, kind)
-    folder = home_of(root, x.object, x.kind, x.id) if x.published else None
-    exported = (x.published or {}).get("exported", {})
-    copies = [root / name for name in exported if (root / name).is_file()]
-    ours = [p for p in copies if digest(p) == exported[p.relative_to(root).as_posix()]]
-    kept = [p for p in (root / name for name in x.files) if p.is_file()] + (files_in([folder]) if folder else [])
-    return {"asset": x, "docs": docs, "uses": sorted(set(used_by(root, docs, objects, x))), "folder": folder,
-            "drafts": files_of(root, x.object, x.kind, x.id) if x.kind else [], "kept": kept, "copies": ours, "changed": [p for p in copies if p not in ours],
+    exported = copies(x.published or {})
+    there = [root / name for name in exported if (root / name).is_file()]
+    ours = [p for p in there if digest(p) == exported[p.relative_to(root).as_posix()]]
+    kept = [p for p in (root / name for name in x.files) if p.is_file()] + (own_files(root, x.published) if x.published else [])
+    return {"asset": x, "docs": docs, "uses": sorted(set(used_by(root, docs, objects, x))),
+            "drafts": files_of(root, x.object, x.kind, x.id) if x.kind else [], "kept": kept, "copies": ours, "changed": [p for p in there if p not in ours],
+            "record": [f"{x.kind} {x.name}, as it's written down"] if x.published and not git_has(root, x.published) else [],
             "lost": git_lacks(root, [*kept, *ours])}
 
 
@@ -108,7 +130,7 @@ def told(root, plan):
         yield f"not {', '.join(str(p.relative_to(root)) for p in plan['changed'])}, which was changed since it was put there, so that's for you to delete"
     if x.entry:
         yield f"its entry in {plan['docs'].object(x.object).path.relative_to(root)}"
-    if plan["lost"]:
+    if plan["lost"] or plan["record"]:
         yield "GIT DOESN'T HAVE all of what's published as it is now, so there would be no way back to it. Commit it first to keep one"
 
 
@@ -173,7 +195,7 @@ def plan_whole(root, ref):
         uses = [in_words(use) for use in seen_in(docs, id)] if own else []
         uses += sorted({u for one in each for u in one["uses"] if not u.startswith(("scene:", f"{ref}#"))})
     return {"ref": ref, "doc": doc, "docs": docs, "each": each, "uses": uses, "lost": git_lacks(root, [
-        *([doc.path] if doc else []), *(p for one in each for p in (*one["kept"], *one["copies"]))])}
+        *([doc.path] if doc else []), *(p for one in each for p in (*one["kept"], *one["copies"]))]) + [r for one in each for r in one["record"]]}
 
 
 def told_whole(root, plan):
@@ -241,8 +263,8 @@ def remove_kept(root, plan):
     x = plan["asset"]
     for path in [*(root / name for name in x.files), *plan["copies"]]:
         path.unlink(missing_ok=True)
-    if plan["folder"]:
-        drop(plan["folder"])
+    if x.published:
+        remove_sources(root, x.published)
         shutil.rmtree(originals(root, x.object, x.id), ignore_errors=True)
         for folder in {(root / name).parent for name in x.files}:
             if folder.is_dir() and not any(folder.iterdir()):

@@ -44,7 +44,7 @@ def test_git_leaves_the_drafts_out_and_keeps_what_a_published_one_is_made_from(g
     growls.run("ui button robot.png --name troll/button --whole")
     assert growls.changes(".assetcraft") == ["?? .assetcraft/.gitignore"]
     growls.run("publish .assetcraft/drafts/troll/growl-s2.mp3 --to art/growl.mp3")
-    assert growls.files("published") == ["troll/growl.mp3"] and growls.files("sources") == ["troll/sfx/growl/source.json"]
+    assert growls.files("published") == ["troll/growl.mp3"] and growls.files("sources") == ["troll/sources.jsonl"]
     assert len([line for line in growls.changes(".assetcraft") if "/published/" in line or "/sources/" in line]) == 2
 
 

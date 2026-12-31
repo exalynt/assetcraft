@@ -140,7 +140,7 @@ def drone(shop):
 
 
 def test_a_line_through_its_voices_filters_is_made_again_the_same_on_another_computer(drone, tmp_path):
-    published = drone.root / next(iter(json.loads(drone.read(".assetcraft/sources/wizard/voice/hello/source.json"))["finished"]))
+    published = drone.root / next(iter(drone.record("wizard/hello", "voice")["finished"]))
     drone.commit()
     there = drone.elsewhere(tmp_path / "there")
     there.env["COMFYUI_URL"] = drone.env["COMFYUI_URL"]
@@ -151,7 +151,7 @@ def test_a_line_through_its_voices_filters_is_made_again_the_same_on_another_com
 
 
 def test_a_voice_given_other_filters_says_how_to_make_its_published_lines_again(drone):
-    published = drone.root / next(iter(json.loads(drone.read(".assetcraft/sources/wizard/voice/hello/source.json"))["finished"]))
+    published = drone.root / next(iter(drone.record("wizard/hello", "voice")["finished"]))
     said = drone.run("voice-profile change drone --filter 'ring hz=35 mix=0.55'")
     assert json.loads(drone.read(".assetcraft/voices/drone.json"))["filters"] == [{"ring": {"hz": 35, "mix": 0.55}}]
     command = re.search(r"assetcraft (voice .+)", said)[1]
@@ -170,7 +170,7 @@ def test_a_part_of_a_line_is_another_version_of_it_and_is_published_with_how_it_
     assert made.endswith("hello-s1-cut.mp3") and second != made and line.read_bytes() == whole
     drone.refuses(f"{command} -o {made}")
     drone.run(f"publish {made}")
-    record = json.loads(drone.read(".assetcraft/sources/wizard/voice/hello/source.json"))
+    record = drone.record("wizard/hello", "voice")
     part, spoken = record["recipe"]
     assert part["cut"] == [500, 740] and part["fade"] == [10, 10] and part["from"] == ["hello-s1.mp3"] and "hello-s1.mp3" in record["files"]
     assert all(part[key] == spoken[key] for key in ("what", "kind", "text", "profile", "seed", "filters"))
@@ -180,7 +180,7 @@ def test_a_part_of_a_line_is_another_version_of_it_and_is_published_with_how_it_
     shorter = drone.run(f"cut {next(iter(record['finished']))} --to 100").split()[0]
     assert (drone.root / shorter).parent == drone.draft_folder("wizard")
     drone.run(f"publish {shorter}")
-    again = json.loads(drone.read(".assetcraft/sources/wizard/voice/hello/source.json"))["recipe"][0]
+    again = drone.record("wizard/hello", "voice")["recipe"][0]
     assert again["cut"] == [0, 100] and all(again[key] == spoken[key] for key in ("what", "kind", "text", "profile", "seed", "filters"))
     assert "and then" in re.search(r"assetcraft voice .+", drone.run("show wizard"))[0]
 

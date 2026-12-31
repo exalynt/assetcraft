@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 import typer
 
-from ..project import change, init, left, manifest, rename, show, validate
+from ..project import change, convert, init, left, manifest, rename, show, validate
 from ..project.assets import STATUSES
 from ..shared.docs import TYPES
 from . import command
@@ -57,6 +57,13 @@ def show_command(
 @app.command("validate", help="find what's wrong in the docs, and where the files don't agree with them. Exits 1 when something is")
 def validate_command(json: Json = False):
     command.run(validate.validate, locals())
+
+
+@app.command("convert", help="lay out what the assets are made from in far fewer files, once, for a project that an older assetcraft was used in")
+def convert_command(
+    yes: Annotated[bool, typer.Option("--yes", help="do it. Without it, it's only tried and checked, and nothing is changed")] = False,
+):
+    command.run(convert.convert, locals())
 
 
 @app.command("left", help="what's left to do until it's a finished set, and how: of the project, or an object, a state or a scene. It changes nothing")
