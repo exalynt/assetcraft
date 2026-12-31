@@ -15,6 +15,7 @@ MOST = 256  # colors in finished pixel art
 SHEETS = ("sheet", "slices", "damage")  # what an entry says of one that's cut up when it's shown
 
 
+# docqet:implements capability:touch-up-picture
 def touch_up(a):
     root = repo()
     path = picture_of(root, a.what)
@@ -39,6 +40,7 @@ def picture_of(root, what):
     return drafts[0] if drafts else reopened(root, what)
 
 
+# docqet:implements rule:finished-art-is-true-pixels
 def opened(path):
     """Its pixels, if it's finished: every one solid or empty, and few colors."""
     import numpy as np

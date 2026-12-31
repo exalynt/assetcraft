@@ -56,6 +56,7 @@ def flux_graph(prompt, w, h, seed, lora, ref_names):
     return g
 
 
+# docqet:implements capability:draw-picture rule:same-request-same-art
 def drawer(prompt, w, h, lora, refs, keep_box=None, keep_mask=None, threshold=THRESHOLD):
     """What draws it for each seed it's given, all queued at once. The same words, size, seed and references make the same picture again,
     which `assetcraft remake` counts on."""
@@ -113,6 +114,7 @@ def make_images(args):
         print(contact_sheet(paths, d, args.name))
 
 
+# docqet:implements capability:redraw-part-of-picture
 def keep_changes(edit, base, area, threshold):
     """Take the edit's pixels only inside the area, and only where they really changed.
 

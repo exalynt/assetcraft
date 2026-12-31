@@ -219,6 +219,7 @@ def page_of(frames):
     return ground.resize((page.width * k, page.height * k), Image.NEAREST)
 
 
+# docqet:implements capability:break-picture-in-stages rule:same-request-same-art
 def make(a):
     it = Damaged(sprite_from(a.sprite), Look(a.glow, a.cracks, a.marks), a.seed)
     frames = it.stages()

@@ -49,6 +49,7 @@ def in_order(picture, sheet):
     return laid_out(frames), {"w": w, "h": h, "frames": len(frames), "ms": [ms for _, ms in steps], "loop": bool(sheet.get("loop"))}
 
 
+# docqet:implements capability:recolor-picture rule:finished-art-is-true-pixels
 def run(a):
     if not a.picture.is_file():
         sys.exit(f"There's no {a.picture}.")

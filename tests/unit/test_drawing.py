@@ -22,6 +22,7 @@ def test_a_quarter_turn_is_the_picture_turned_to_the_pixel():
     assert d.box(frame) == (4, 2, 6, 6), "about the point of the piece at 5,4 on the frame"
 
 
+# docqet:verifies rule:finished-art-is-true-pixels
 def test_any_turn_has_only_the_colors_it_had():
     big = d.image(np.kron(d.pixels(PIECE), np.ones((4, 4, 1), "uint8")))
     for turn in (15, 22.5, 45, 200):

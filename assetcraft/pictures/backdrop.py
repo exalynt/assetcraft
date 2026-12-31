@@ -65,6 +65,7 @@ def same(path, picture):
         return False
 
 
+# docqet:implements capability:make-scrolling-background rule:changed-picture-is-another-version
 def repeat(a):
     for path in a.input:
         out, apart = repeating(path)
@@ -77,6 +78,7 @@ def repeat(a):
         print(to, f"{w}x{h}, its two sides are {apart:.3f} apart at the cut, which starts {w // 2} from the left")
 
 
+# docqet:implements capability:make-scrolling-background
 def scroll(a):
     d, a.name = out_dir(a.name, a.out)
     layers, files = [], []

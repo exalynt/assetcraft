@@ -2,6 +2,7 @@
 import sys
 
 # The only frame sizes a finished sprite or effect comes in. All are squares, and scenes are these.
+# docqet:implements rule:drawn-art-has-a-standard-size
 SIZES = (16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512)
 SCENES = ((320, 180), (427, 240), (640, 360))
 

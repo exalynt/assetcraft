@@ -88,7 +88,7 @@ class TestTheLargePicture:
         assert (elsewhere.draft_folder("robot") / "idea-s2.png").read_bytes() == before
 
 class TestAChange:
-    # docqet:verifies capability:change-published-asset rule:partial-change-keeps-the-rest
+    # docqet:verifies capability:change-published-asset capability:redraw-part-of-picture rule:partial-change-keeps-the-rest
     def test_only_what_changed_is_different(self, remade):
         remade.run(EDIT + BOX)
         remade.run(LIKE)
@@ -163,6 +163,7 @@ class TestTouchUp:
         picture.save(page)
         game.run(f"touchup {line} --done")
 
+    # docqet:verifies capability:touch-up-picture
     def test_a_draft_gets_a_version_beside_it(self, remade):
         remade.run(EDIT + BOX)
         remade.run(LIKE)

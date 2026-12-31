@@ -15,6 +15,7 @@ NEW = 3  # of those: a shade for the light, one for the dark and one between
 LARGE = ("image", "cutout", "repeat")  # what the log says made a large picture, which a small one is never written over
 
 
+# docqet:implements capability:turn-into-pixel-art rule:finished-art-is-true-pixels
 def pixelate_all(args):
     """Each grid cell takes the palette color most of it has, instead of a blend of them all, so edges stay crisp.
 
@@ -76,6 +77,7 @@ def versions_for(inputs, output):
     return [out.with_name(f"{out.stem}-s{n}{out.suffix}") for n in numbers]
 
 
+# docqet:implements rule:changed-picture-is-another-version
 def not_over(inputs, outs, output):
     """Refuse to write over what it reads, or over any large picture in the log, which whatever came next would be made from without a word."""
     from ..game.made import logged
@@ -242,6 +244,7 @@ def key_out(img, color, tolerance):
 
 # ---------------------------------------------------------------- a change to one that's finished
 
+# docqet:implements capability:redraw-part-of-picture
 def pixelate_onto(args, like):
     """Changed versions of a finished one's large picture, in its size, its place and its colors. A pixel whose part of the large picture is as
     it was stays as it is in the finished one, so nothing moves or shifts but what was changed, and what was touched up by hand is kept.

@@ -7,6 +7,7 @@ from PIL import Image
 from assetcraft.pictures import cutout, image, recolor
 
 
+# docqet:verifies capability:draw-picture
 @pytest.mark.parametrize("width, height, size", [
     pytest.param(None, None, (1024, 512), id="as the reference is"),
     pytest.param(1920, None, (1920, 960), id="only a width"),
@@ -22,6 +23,7 @@ def test_a_side_that_is_asked_for_is_kept_and_the_other_goes_by_the_reference(tm
     assert asked == [size]
 
 
+# docqet:verifies rule:changed-picture-is-another-version
 def test_a_cutout_never_goes_over_the_picture_it_is_from(tmp_path, monkeypatch):
     path = tmp_path / "toad.png"
     Image.new("RGB", (8, 8), "#5a9de0").save(path)

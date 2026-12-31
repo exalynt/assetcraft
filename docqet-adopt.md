@@ -356,41 +356,46 @@ Left out, and why:
 
 ## 9. Art, first half: pictures, interface art and code-drawn art
 
-The features are 6, 7 and 12 on the map. Proposed, and nothing of it is written yet. From the deep pass at 3645a9e.
+The features are 6, 7 and 12 on the map. Confirmed and written with the area, 1, and with alpha for 147 to 156. The docs in `docqet/` have the wording. From the deep pass at 3645a9e.
 
-Feature 6 would solve problem:generated-art-not-usable, problem:mismatched-set and problem:small-change-starts-over. 7 would solve problem:generated-art-not-usable. 12 would solve 157.
+Feature 6 solves problem:generated-art-not-usable, problem:mismatched-set, problem:small-change-starts-over and problem:tries-cost-money. 7 solves problem:generated-art-not-usable and 157. 12 solves 157.
 
-Capabilities, with alpha as the proposed level: the main ways through are tested and CI runs them, with a stand-in for the model.
+Capabilities, with alpha as their level: the main ways through are tested and CI runs them, with a stand-in for the model.
 
-147. proposed: capability:draw-picture, Draw a picture from a description. A character, an item or a background, with several to choose from, and other pictures to go by. In 6. Used by 29. Follows rule:made-on-own-computers, 160. From `assetcraft/pictures/image.py`, `kit/assetcraft-pixel-generation/SKILL.md`, under Versions to choose from.
-148. proposed: capability:turn-into-pixel-art, Turn a picture into true pixel art. A large picture loses its background and becomes a finished one in few colors, its own or another's. In 6. Used by 29. Follows 158, 159. From `assetcraft/pictures/pixelate.py`, `tests/integration/test_pictures.py:68,74`.
-149. proposed: capability:redraw-part-of-picture, Redraw a part of a picture. A hand, a color or something to add, with all the rest left as it is. In 6. Used by 29. Follows rule:partial-change-keeps-the-rest, 161. From `assetcraft/pictures/image.py`, `keep_changes`, `assetcraft/pictures/pixelate.py`, `pixelate_onto`, `tests/integration/test_remake.py`.
-150. proposed: capability:touch-up-picture, Fix a picture by hand. A few pixels, in a pixel art editor, and what's new in its colors is named. In 6. Used by 28 and 29. Follows 158, 161. From `assetcraft/game/touchup.py`, `docs/aseprite.md`, `tests/integration/test_remake.py`.
-151. proposed: capability:recolor-picture, Give a picture other colors. Each color for another, a range from dark to light, or an outline. In 6. Used by 29. Follows 158, 161. From `assetcraft/pictures/recolor.py`, `tests/integration/test_draw.py`.
-152. proposed: capability:make-scrolling-background, Make a background that scrolls without a seam. Each layer runs on into itself, and all of them can be watched going by at their own speeds. In 6. Used by 29. Follows 159, 161. From `assetcraft/pictures/backdrop.py`, `tests/integration/test_pictures.py`.
-153. proposed: capability:break-picture-in-stages, Show something breaking in stages. From whole to nearly gone, by what it's made of, with where it breaks told to the project's code. In 6. Used by 29. Follows 158, 160. From `assetcraft/pictures/damage.py`, `tests/integration/test_damage.py`.
-154. proposed: capability:make-button-states, Make all the states of a button. Normal, pointed at, pressed and disabled, from one drawing, so each is the same button. In 7. Used by 29. Follows 158. From `assetcraft/pictures/ui.py`, `button`, `tests/unit/test_ui.py`.
-155. proposed: capability:make-stretching-panel, Make a panel that fits any size. A panel, a frame or a bar whose corners stay as they were drawn. In 7. Used by 29. Follows 158. From `assetcraft/pictures/ui.py`, `panel`, `tests/unit/test_ui.py`.
-156. proposed: capability:draw-with-own-code, Draw with the project's own code. What has to be exact is drawn by code, which is kept with what it drew, to be changed and run again. In 12. Used by 29. Follows 158, 160, rule:published-asset-can-be-remade. Its body: code that stops halfway makes nothing, and what comes out as it's published isn't a draft again. From `assetcraft/game/drawn.py`, `tests/integration/test_draw.py`.
+147. confirmed: capability:draw-picture, Draw a picture from a description. A character, an item or a background, with several to choose from, and other pictures to go by. In 6. Used by 29. Follows rule:made-on-own-computers, 160. From `assetcraft/pictures/image.py`, `kit/assetcraft-pixel-generation/SKILL.md`, under Versions to choose from.
+148. confirmed: capability:turn-into-pixel-art, Turn a picture into true pixel art. A large picture loses its background and becomes a finished one in few colors, its own or another's. In 6. Used by 29. Follows 158, 159. From `assetcraft/pictures/pixelate.py`, `tests/integration/test_pictures.py:68,74`.
+149. confirmed: capability:redraw-part-of-picture, Redraw a part of a picture. A hand, a color or something to add, with all the rest left as it is. In 6. Used by 29. Follows rule:partial-change-keeps-the-rest, 161. From `assetcraft/pictures/image.py`, `keep_changes`, `assetcraft/pictures/pixelate.py`, `pixelate_onto`, `tests/integration/test_remake.py`.
+150. confirmed: capability:touch-up-picture, Fix a picture by hand. A few pixels, in a pixel art editor, and what's new in its colors is named. In 6. Used by 28 and 29. Follows 158, 161. From `assetcraft/game/touchup.py`, `docs/aseprite.md`, `tests/integration/test_remake.py`.
+151. confirmed: capability:recolor-picture, Give a picture other colors. Each color for another, a range from dark to light, or an outline. In 6. Used by 29. Follows 158, 161. From `assetcraft/pictures/recolor.py`, `tests/integration/test_draw.py`.
+152. confirmed: capability:make-scrolling-background, Make a background that scrolls without a seam. Each layer runs on into itself, and all of them can be watched going by at their own speeds. In 6. Used by 29. Follows 159, 161. From `assetcraft/pictures/backdrop.py`, `tests/integration/test_pictures.py`.
+153. confirmed: capability:break-picture-in-stages, Show something breaking in stages. From whole to nearly gone, by what it's made of, with where it breaks told to the project's code. In 6. Used by 29. Follows 158, 160. From `assetcraft/pictures/damage.py`, `tests/integration/test_damage.py`.
+154. confirmed: capability:make-button-states, Make all the states of a button. Normal, pointed at, pressed and disabled, from one drawing, so each is the same button. In 7. Used by 29. Follows 158. From `assetcraft/pictures/ui.py`, `button`, `tests/unit/test_ui.py`.
+155. confirmed: capability:make-stretching-panel, Make a panel that fits any size. A panel, a frame or a bar whose corners stay as they were drawn. In 7. Used by 29. Follows 158. From `assetcraft/pictures/ui.py`, `panel`, `tests/unit/test_ui.py`.
+156. confirmed: capability:draw-with-own-code, Draw with the project's own code. What has to be exact is drawn by code, which is kept with what it drew, to be changed and run again. In 12. Used by 29. Follows 158, 160, rule:published-asset-can-be-remade. Its body: code that stops halfway makes nothing, and what comes out as it's published isn't a draft again. From `assetcraft/game/drawn.py`, `tests/integration/test_draw.py`.
+
+Not needed yet, so draft, both in 6 and used by 29:
+
+164. confirmed: capability:make-tileset, Make a tileset. From `README.md`, under What it isn't.
+165. confirmed: capability:draw-eight-directions, Draw a character in eight directions. From the same.
 
 Problem, felt by 29:
 
-157. proposed: problem:model-draws-inexactly, "A model can't draw it exactly". I ask for the same thing with one part turned, or in an exact size, and a model draws something else each time. Inferred from `kit/assetcraft-pixel-code/SKILL.md:3`, `kit/assetcraft-pixel-ui/SKILL.md`, under The states.
+157. confirmed: problem:model-draws-inexactly, "A model can't draw it exactly". I ask for the same thing with one part turned, or in an exact size, and a model draws something else each time. Inferred from `kit/assetcraft-pixel-code/SKILL.md:3`, `kit/assetcraft-pixel-ui/SKILL.md`, under The states.
 
 Rules, all product:
 
-158. proposed: rule:finished-art-is-true-pixels, Every pixel of finished pixel art is solid or empty. Making it larger, turning it or recoloring it never blends two colors. From `docs/making.md`, under Art rules, `tests/unit/test_drawing.py`. An effect's soft glow is the exception.
-159. proposed: rule:drawn-art-has-a-standard-size, What a model draws is finished in a standard size, so everything in a project can be shown at one scale. Interface art, and what's drawn by code or made elsewhere, can be any size. From `assetcraft/shared/sizes.py`, `docs/making.md`, under Art rules.
-160. proposed: rule:same-request-same-art, The same request makes the same art again, down to the pixel, on the same computer. From `assetcraft/pictures/image.py`, `drawer`, `tests/unit/test_damage.py:54`, `tests/integration/test_damage.py`.
-161. proposed: rule:changed-picture-is-another-version, Changing a picture leaves the one it's from as it was. It's what rule:sound-edits-make-another-version is for sounds. Only true once the bugs from Art below are fixed. From `assetcraft/pictures/pixelate.py`, `not_over`, `tests/integration/test_pictures.py:74`.
+158. confirmed: rule:finished-art-is-true-pixels, Every pixel of finished pixel art is solid or empty. Making it larger, turning it or recoloring it never blends two colors. From `docs/making.md`, under Art rules, `tests/unit/test_drawing.py`. An effect's soft glow is the exception.
+159. confirmed: rule:drawn-art-has-a-standard-size, What a model draws is finished in a standard size, so everything in a project can be shown at one scale. Interface art, and what's drawn by code or made elsewhere, can be any size. From `assetcraft/shared/sizes.py`, `docs/making.md`, under Art rules.
+160. confirmed: rule:same-request-same-art, The same request makes the same art again, down to the pixel, on the same computer. From `assetcraft/pictures/image.py`, `drawer`, `tests/unit/test_damage.py:54`, `tests/integration/test_damage.py`.
+161. confirmed: rule:changed-picture-is-another-version, Changing a picture leaves the one it's from as it was. It's what rule:sound-edits-make-another-version is for sounds. The bugs that broke it were fixed first. From `assetcraft/pictures/pixelate.py`, `not_over`, `tests/integration/test_pictures.py:74`.
 
 Tradeoff:
 
-162. proposed: tradeoff:stretching-loses-the-middle, on 154 and 155. What stretches keeps only its corners. Benefit: it fits any size with no pixel scaled. Drawback: a crack or a nail in the middle of an edge is lost, unless the button keeps its size. From `docs/making.md`, under Backgrounds, menus and music.
+162. confirmed: tradeoff:stretching-loses-the-middle, on 154 and 155. What stretches keeps only its corners. Benefit: it fits any size with no pixel scaled. Drawback: a crack or a nail in the middle of an edge is lost, unless the button keeps its size. From `docs/making.md`, under Backgrounds, menus and music.
 
 Gap:
 
-163. proposed: gap:drawing-code-is-not-confined, on 156. A project's drawing code can read, change and run anything on the computer, also when it came with a project from someone else. An effect's code can't, for that very reason (`docs/animation.md:66`). Damaging, possible, few. From `assetcraft/game/drawn.py`, `run`. Run on a scratch copy: code that was published in one project read and wrote outside of it from a clone.
+163. confirmed: gap:drawing-code-is-not-confined, on 156. A project's drawing code can read, change and run anything on the computer, also when it came with a project from someone else. An effect's code can't, for that very reason (`docs/animation.md:66`). Damaging, possible, few. From `assetcraft/game/drawn.py`, `run`. It ran by itself when it was put back from what's published, and now it's only put there, to be read first. What it can do once it's run is the gap.
 
 Left out, and why:
 
@@ -398,13 +403,6 @@ Left out, and why:
 - A shine over a title or a button: a small one of its own. It would be part of 154, in its body.
 - Taking in art made elsewhere: 52, in Publishing.
 - Rigs, overlays, sequences and effects: the second half.
-
-Open questions:
-
-- J1. Is 163 to be fixed? Proposed: code that comes back from what's published is put among the drafts and doesn't run until it's been read and a yes is given. That's no wall around it, so what's left of the gap stays written.
-- J2, B3. Are the missing tilesets and characters in eight directions gaps, or left out by choice?
-- J3. Is 157 a real pain, in these words?
-- J4. Should the bugs "from Art" below be fixed now?
 
 ## Questions
 
@@ -457,23 +455,18 @@ Answered with batch 8:
 - I2. Answered: a gap, since colors at least could be checked.
 - I3. Answered: the three bugs found with Direction were fixed.
 
-Next: answers to batch 9, the first half of Art. The second half, what moves, is all that's left after it.
+Answered with batch 9:
+
+- J1. Answered: code that comes back is read before it's run. What it can do then is a gap, 163.
+- J2, B3. Answered: draft capabilities, 164 and 165, since nobody has needed them yet.
+- J3. Answered: yes, 157 is a real pain.
+- J4. Answered: the nine bugs found with the first half of Art were fixed.
+
+Next: batch 10, the second half of Art: animations, overlays, sequences and visual effects. It's the last.
 
 ## Suspected bugs
 
-From Art, all run at 3645a9e on a scratch copy:
-
-- Recoloring a published sheet loses how it's cut and timed, though the help says a sheet stays a sheet: only a draft's log is read (`assetcraft/pictures/recolor.py:31`).
-- Only a width, or only a height, is ignored without a word when there's a reference picture (`assetcraft/pictures/image.py`, `make_images`).
-- A repeating background is written over whatever is at the output that's named, even the picture it reads (`assetcraft/pictures/backdrop.py`, `repeat`).
-- Removing a background writes over the picture it reads when that's the output, as `pixelate` refuses to (`assetcraft/pictures/cutout.py`, `cut_out_all`).
-- A button, a panel or damage that's made again under one name, from another drawing or in another look, replaces the draft before it without a word (`assetcraft/pictures/ui.py`, `assetcraft/pictures/damage.py`, `make`).
-- A shine's own corners aren't kept with it, so it can't be made again from what's kept (`assetcraft/pictures/ui.py`, `shine`).
-- A button pressed down by more than its height crashes (`assetcraft/pictures/ui.py`, `pressed`).
-- Renaming an object breaks the code that reads one of its pictures: the record gets the new name, and the code goes on asking for the old one (`assetcraft/project/rename.py`, `names_in`).
-- An asset that published art is drawn from by code can be deleted, and then that can't be drawn again (`assetcraft/project/delete.py`, `used_by`).
-
-The rest were read in the code, and none was run.
+They were read in the code, and none was run.
 
 - Undo blames a restart of the canvas also when a change was only dropped after 200 newer ones (`assetcraft/canvas/undo.py:39`).
 - After several assets are made at once, the link is to the first board that has any one of them (`assetcraft/canvas/link.py:215-218`).

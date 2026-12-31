@@ -49,6 +49,7 @@ def place_for(d, stem, end, picture):
     return to
 
 
+# docqet:implements rule:changed-picture-is-another-version
 def places_for(d, stem, end, look, picture):
     """The same for one that's written with a second picture to look at, which ends in `look`: both places, by one number."""
     n, sha1 = 1, digest(picture)

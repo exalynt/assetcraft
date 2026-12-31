@@ -277,6 +277,8 @@ def bring_back(root, name):
     return folder / script, step.get("args", []), back
 
 
+# docqet:implements capability:draw-with-own-code
+# docqet:gap gap:drawing-code-is-not-confined
 def run(a):
     global NOW
     root = repo()

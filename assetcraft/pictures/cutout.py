@@ -16,6 +16,7 @@ def cut_out_all(args):
         print(dst)
 
 
+# docqet:implements rule:changed-picture-is-another-version
 def not_over(inputs, outs):
     """Refuse to write over a picture that it reads, or one that isn't a cutout and can't be had back from it."""
     from ..game.made import logged

@@ -19,6 +19,7 @@ class TestUi:
         button.save(game.root / "button.png")
         return game
 
+    # docqet:verifies capability:make-button-states
     def test_a_button_has_its_states_side_by_side(self, menu):
         facts = json.loads(re.search(r"button\.webp (\{.*\})", menu.run("ui button button.png --name menu/button"))[1])
         assert facts["drawn"] == [56, 26]
@@ -30,6 +31,7 @@ class TestUi:
         assert [f for f in menu.drafts() if f.endswith(".webp")] == ["menu/button-2.webp", "menu/button.webp"], "another one is beside it, and the same isn't"
         menu.refuses("ui button button.png --name menu/deep --press 26 --whole")
 
+    # docqet:verifies capability:make-stretching-panel
     @pytest.mark.parametrize("line", ["button button.png --name menu/it --whole", "panel button.png --name menu/it"])
     def test_the_others_are_made_too(self, menu, line):
         menu.run(f"ui {line}")
@@ -45,6 +47,7 @@ class TestUi:
         assert menu.states() == {"menu/shine": "draft"}
 
 
+# docqet:verifies capability:make-scrolling-background
 def test_hills_become_a_layer_that_repeats(game):
     """Drawn on magenta, as FLUX does it, with ends that don't meet."""
     y, x = np.mgrid[:544, :1152]
@@ -76,12 +79,14 @@ def bust(game):
     return game
 
 
+# docqet:verifies capability:turn-into-pixel-art
 def test_a_crop_through_the_subject_seats_it_on_the_bottom_edge(bust):
     bust.run("pixelate bust.png -o bust-64.png --size 64 --transparent auto --crop 0,0,512,420")
     solid = pixels(bust.root / "bust-64.png")[..., 3] > 0
     assert solid[-1].any() and solid.any(1).sum() == 60, "it fills the frame but for the margin at the top"
 
 
+# docqet:verifies rule:changed-picture-is-another-version
 def test_pixelate_writes_over_no_large_picture(bust):
     """Not the one it reads, nor another, which the steps after it would then be made from."""
     for n in (1, 2):

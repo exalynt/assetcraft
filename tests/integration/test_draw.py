@@ -30,6 +30,7 @@ def workshop(game):
     return game
 
 
+# docqet:verifies capability:draw-with-own-code
 def test_what_it_draws_is_a_draft_cut_and_timed_with_its_code_kept(workshop):
     workshop.run("draw robot/rig.py")
     assert workshop.states() == {"robot/spin": "draft", "robot/body": "draft"}
@@ -96,6 +97,7 @@ def test_a_layer_says_what_it_goes_over_for_code(workshop):
     assert said["robot/spin-hurt"]["over"] == "robot/spin"
 
 
+# docqet:verifies capability:recolor-picture
 def test_a_recolor_is_a_step_its_made_again_from(game):
     game.write(".assetcraft/drafts/robot/rig.py", RIG)
     game.write(".assetcraft/drafts/robot/timing.py", "MS = 80\n")
@@ -123,6 +125,7 @@ def test_what_its_drawn_from_isnt_what_it_draws(workshop):
     assert workshop.states() == {"robot/body": "published", "robot/spin": "draft"}, "and the code is never kept"
 
 
+# docqet:verifies rule:asset-in-use-not-deleted
 def test_what_code_reads_stays_and_is_read_by_its_new_name(workshop):
     workshop.run("draw robot/rig.py")
     workshop.run("publish robot/body")

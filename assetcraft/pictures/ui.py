@@ -76,6 +76,7 @@ def middle(piece):
     return c, left, right
 
 
+# docqet:tradeoff tradeoff:stretching-loses-the-middle
 def stretchable(piece, corners):
     """Only its corners, with one column and one row between them, and how big those corners are: left, right, top, bottom."""
     h, w = piece.shape[:2]
@@ -156,6 +157,7 @@ def made(a, d, sheet, look, facts, plays=None, **settings):
     print(look, "to look at")
 
 
+# docqet:implements capability:make-button-states
 def button(a):
     (d, a.name), piece = out_dir(a.name, a.out), piece_of(a.input)
     drop = a.press if a.press is not None else max(1, piece.shape[0] // 14)
@@ -183,6 +185,7 @@ def button(a):
                              "drawn": list(piece.shape[1::-1])}, whole=a.whole, press=drop, corners=a.corners)
 
 
+# docqet:implements capability:make-stretching-panel
 def panel(a):
     (d, a.name), piece = out_dir(a.name, a.out), piece_of(a.input)
     small, corners = stretchable(piece, a.corners)

@@ -11,6 +11,7 @@ def yard(game):
     return game
 
 
+# docqet:verifies capability:break-picture-in-stages rule:changed-picture-is-another-version
 def test_it_makes_a_sheet_to_choose_and_a_page_to_look_at(yard):
     yard.run("damage crate.png --name crate/damaged")
     assert yard.drafts() == ["crate/damaged-s1-sheet.webp", "crate/damaged-s1-stages.png", "crate/prompts.jsonl"]

@@ -51,6 +51,7 @@ def test_the_spots_are_on_the_sprite_and_apart(crate):
     assert min(np.hypot(*(a - b)) for n, a in enumerate(spots) for b in spots[:n]) > 4
 
 
+# docqet:verifies rule:same-request-same-art
 def test_a_seed_is_the_same_every_time_and_another_is_not(crate):
     first, again, other = (damaged(crate, seed=seed).stages()[-1] for seed in (1, 1, 2))
     assert (first == again).all()

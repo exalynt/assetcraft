@@ -112,7 +112,8 @@ turns, stretches, recolors and outlines pixel art without mixing colors, reads p
 and timed for your code. `assetcraft draw --help` lists all of it.
 
 The code is kept with what it drew when that's published. `assetcraft draw <object>/<asset>` brings it back. Read it before you run
-it, since it can do anything on your computer that you can. Only what comes out differently is a draft. Your agent uses the commands first, and writes code only for what they can't do.
+it, since it can do anything on your computer that you can. Only what comes out differently is a draft. Your agent uses the commands
+first, and writes code only for what they can't do.
 
 ## Damage on still sprites
 
