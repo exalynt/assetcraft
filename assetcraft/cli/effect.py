@@ -13,11 +13,12 @@ import typer
 
 from ..effects.effect import find, make_previews, new, where, write_sheet
 from ..shared.sizes import SIZES
+from ..shared.written import refuse_taken, remember
 from . import command
 
 app = command.app(__doc__)
 Opts = Annotated[str | None, typer.Option("--opts", help='the effect\'s options as JSON, e.g. {"palette": ["#102", "#43a", "#fff"], "seed": 4}')]
-Fps = Annotated[int, typer.Option("--fps")]
+Fps = Annotated[int, typer.Option("--fps", min=1)]
 Start = Annotated[float, typer.Option("--start", help="seconds to skip")]
 Seconds = Annotated[float | None, typer.Option("--seconds", help="how much of it to take (default: all)")]
 Fade = Annotated[float | None, typer.Option("--fade", help="after --seconds, hurry through the rest in this many more, thinning out, instead of stopping dead")]
@@ -65,11 +66,14 @@ def sheet(
     size: Annotated[int | None, typer.Option("--size", parser=command.one_of(SIZES), metavar="SIZE",
                                                 help="the square frame (default: the smallest standard one it fits)")] = None,
     max_width: Annotated[int, typer.Option("--max-width", help="the frames go on to another row past this")] = 2048,
+    replace: Annotated[bool, typer.Option("--replace", help="also over a file that isn't from here, or was changed since, and git doesn't have")] = False,
     opts: Opts = None, fps: Fps = 15, start: Start = 0, seconds: Seconds = None, fade: Fade = None, on: On = None,
 ):
     if output.suffix != ".webp":
         sys.exit("-o is a .webp file.")
+    refuse_taken([output], replace)
     write_sheet(effect, output, output, size=size, max_width=max_width, opts=opts, fps=fps, start=start, seconds=seconds, fade=fade, on=on)
+    remember([output])
     print("made with: assetcraft effect", shlex.join(sys.argv[1:]))
 
 

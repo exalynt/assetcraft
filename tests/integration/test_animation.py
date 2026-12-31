@@ -3,10 +3,23 @@ import json
 
 import numpy as np
 import pytest
-from games import blocks, pixels, slides
+from games import ROBOT, blocks, pixels, slides
 from PIL import Image
+from stand_ins import Animator
 
 SHEET = ".assetcraft/drafts/painted/wave-sheet.webp"
+
+
+def test_a_sprite_becomes_an_animation_in_its_own_colors(game):
+    ROBOT.save(game.root / "robot.png")
+    with Animator() as wan:
+        game.run("animate make robot.png --name robot/slide --kind loop --size 64 --character 'a robot' --does 'slides'", {"COMFYUI_URL": wan.address})
+    assert game.states() == {"robot/slide": "draft"}
+    sheet = pixels(game.draft_folder("robot") / "slide-sheet.webp")
+    first, last = sheet[:, :64], sheet[:, -64:]
+    assert {tuple(c) for c in sheet.reshape(-1, 4)} == {tuple(c) for c in np.asarray(ROBOT).reshape(-1, 4)}, "nothing mixed, and nothing half clear"
+    left = [int(f[..., 3].any(0).argmax()) for f in (first, last)]
+    assert left[0] < left[1] and (first[..., 3].any(1) == last[..., 3].any(1)).all(), "it goes along, on the same line"
 
 
 class TestOverlays:
@@ -28,6 +41,16 @@ class TestOverlays:
         sheet = pixels(robot.draft_folder("robot") / f"slide-{what}-sheet.webp")
         left = [int(sheet[:, i * 64:i * 64 + 64, 3].any(0).argmax()) for i in range(6)]
         assert left == pytest.approx([24 + 2 * i for i in range(6)], abs=1)
+
+    def test_art_that_was_refused_is_never_used(self, robot):
+        blocks(((200, 30, 30), (0, 0, 8, 6)), size=(8, 6)).save(robot.root / "hat.png")
+        robot.refuses("overlay robot/hat --attach hat.png --at 0,0")
+        robot.refuses("overlay robot/hat --attach cap.png --at 28,26")
+        robot.refuses("overlay robot/slide --attach hat.png --at 28,26")
+        assert not robot.drafts()
+        robot.run("overlay robot/hat --attach hat.png --at 28,26")
+        (robot.root / "hat.png").unlink()
+        robot.run("overlay robot/hat --at 30,26")
 
     def test_a_point_is_followed(self, robot):
         robot.run("overlay robot/spark --point 33,49")
@@ -63,9 +86,32 @@ class TestTouchUpWithoutAseprite:
         painted.run("animate touchup painted/wave --done")
         assert pixels(painted.root / SHEET)[40, 64 + 30].tolist() == [255, 0, 0, 255]
 
+    def test_what_was_not_taken_back_stays(self, painted):
+        painted.run("animate touchup painted/wave")
+        self.paint(painted, ((30, 40), (255, 0, 0, 255)))
+        painted.refuses("animate touchup painted/wave")
+        painted.run("animate touchup painted/wave --done")
+        assert pixels(painted.root / SHEET)[40, 30].tolist() == [255, 0, 0, 255]
+        painted.run("animate touchup painted/wave")
+
+    def test_a_sheet_is_never_written_over_a_file_of_the_users(self, painted):
+        mine = painted.write("wave.webp", "mine")
+        painted.refuses("animate sheet painted/wave -o wave.webp")
+        assert mine.read_text() == "mine"
+        painted.commit()
+        painted.run("animate sheet painted/wave -o wave.webp")
+        painted.run("animate retime painted/wave --drop 3")
+        painted.run("animate sheet painted/wave -o wave.webp")
+        assert pixels(mine).shape == (64, 128, 4), "its own is written again"
+
+
 def test_a_picture_is_made_of_its_parts(game):
     blocks(((190, 120, 60), (20, 24, 44, 60)), ((60, 90, 200), (44, 30, 54, 40))).save(game.root / "robot.png")
     game.write("robot.yaml", "{image: robot.png, parts: {arm: {shape: [44, 30, 54, 40]}}}\n")
     game.run("parts cut robot.yaml")
     robot, arm, rest = (pixels(game.root / name) for name in ("robot.png", "robot-arm.png", "robot-rest.png"))
     assert (arm + rest == robot).all() and np.count_nonzero(arm[..., 3]) == 100
+    game.run("parts cut robot.yaml")
+    blocks(((1, 2, 3), (0, 0, 4, 4))).save(game.root / "robot-arm.png")
+    game.refuses("parts cut robot.yaml")
+    assert pixels(game.root / "robot-arm.png")[0, 0].tolist() == [1, 2, 3, 255], "changed since, so it stays"

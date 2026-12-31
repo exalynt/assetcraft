@@ -147,6 +147,29 @@ class Painter(ComfyUI):
         return file.getvalue()
 
 
+class Animator(Painter):
+    """One that makes a clip, as Wan does: the picture it's sent, going right by one of the sprite's pixels in each frame."""
+
+    def draw(self, graph):
+        first = Image.open(io.BytesIO(self.sent[graph["first"]["inputs"]["image"].removesuffix(" [temp]")])).convert("RGB")
+        frames = []
+        for i in range(graph["cond"]["inputs"]["length"]):
+            file = io.BytesIO()
+            Image.fromarray(np.roll(np.asarray(first), i * 10, 1)).save(file, "png")
+            frames.append(file.getvalue())
+        return frames
+
+    def get(self, path, query):
+        if path.startswith("/history/"):
+            id = path.rpartition("/")[2]
+            images = [{"filename": f"{id}-{i}.png", "type": "temp"} for i in range(len(self.drawn[id]))]
+            return {id: {"status": {"completed": True}, "outputs": {"out": {"images": images}}}}
+        if path == "/view":
+            id, _, i = query["filename"].partition(".")[0].partition("-")
+            return self.drawn[id][int(i)]
+        return super().get(path, query)
+
+
 class Speaker(ComfyUI):
     """One that speaks, as Qwen3-TTS does, and makes sound effects: a tone of its own for each voice or sound that it's told of or given.
     It keeps what it was asked, how many jobs it had been sent each time it was asked whether one was done, and how often it loaded

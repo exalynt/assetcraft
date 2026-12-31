@@ -59,6 +59,15 @@ def one_of(values):
     return parse
 
 
+def numbers(count, example):
+    """That many whole numbers with commas between them, such as a place."""
+    def parse(text):
+        if not re.fullmatch(",".join([r"-?\d+"] * count), text):
+            raise argparse.ArgumentTypeError(f"{text} isn't {count} whole numbers, such as {example}")
+        return [int(v) for v in text.split(",")]
+    return parse
+
+
 def several(args, options):
     """Lets an option take several values after it, as `--paint a.png b.png` always has: each is given its own option."""
     out, taking = [], None

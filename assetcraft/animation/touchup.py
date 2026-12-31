@@ -5,17 +5,21 @@ import numpy as np
 from PIL import Image
 
 from ..shared import aseprite
+from ..shared.files import digest
 from .export import finish
 from .takes import TICK, keep_take, kept_order, open_take
 
 
 def touch_up(a):
     d, s = open_take(a.name)
-    return bring_back(d, s) if a.done else hand_out(d, s, None if a.png else aseprite.find(), a.png)
+    return bring_back(d, s) if a.done else hand_out(d, s, None if a.png else aseprite.find(), a.png, a.over)
 
 
-def hand_out(d, s, program, asked):
+def hand_out(d, s, program, asked, over):
     """One frame of Aseprite's for each drawing, or all of them side by side in a PNG."""
+    out = s.get("touching")
+    if not over and isinstance(out, dict) and "sha1" in out and (file := d / out["file"]).is_file() and digest(file) != out["sha1"]:
+        sys.exit(f"{file} has changes in it that weren't taken back. --done does that, and --over starts over without them.")
     frames, order, size = np.load(d / "drawings.npy"), kept_order(s), s["size"]
     page = Image.fromarray(np.concatenate([frames[f] for f in order], 1))
     if program:
@@ -33,7 +37,7 @@ def hand_out(d, s, program, asked):
         page.save(out)
         print(out)
         print(("" if asked else "Aseprite isn't here, so it's a PNG: ") + f"{len(order)} drawings of {size}x{size} side by side, at their real size")
-    s["touching"] = {"order": order, "file": out.name}
+    s["touching"] = {"order": order, "file": out.name, "sha1": digest(out)}
     keep_take(d, s)
     print("its frames are these of Wan's:", ", ".join(f"{i}={f}" for i, f in enumerate(order, 1)))
 
@@ -44,8 +48,10 @@ def bring_back(d, s):
         out = {"order": out, "file": "touchup.aseprite"}
     frames, order, size = np.load(d / "drawings.npy"), out["order"], s["size"]
     strip = file = d / out["file"]
+    if not file.is_file():
+        sys.exit(f"{file} is gone. Run it without --done to have it again.")
     if file.suffix == ".aseprite":
-        program = aseprite.find() or sys.exit("It went out to Aseprite, which isn't here now. To start over with a PNG: run it with --png")
+        program = aseprite.find() or sys.exit("It went out to Aseprite, which isn't here now. To start over with a PNG: run it with --png --over")
         strip = d / "strip.png"
         aseprite.read_frames(program, file, strip, size, size, len(order))
     page = np.asarray(Image.open(strip).convert("RGBA")).copy()
@@ -64,4 +70,5 @@ def bring_back(d, s):
             print(f"frame {f}: {int((new != frames[f]).any(-1).sum())} pixels touched up")
             frames[f] = new
     np.save(d / "drawings.npy", frames)
+    s["touching"] = {**out, "sha1": digest(file)}  # it has nothing more to take back
     finish(d, s, frames)

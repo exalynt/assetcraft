@@ -7,10 +7,10 @@ import pytest
 from games import blocks
 from PIL import Image
 
-from assetcraft.animation import touchup
-from assetcraft.cli import pictures, sounds
+from assetcraft.animation import sequence, touchup
+from assetcraft.cli import animate, command, pictures, sounds
 from assetcraft.cli.command import UsageError
-from assetcraft.pictures import add, damage, pixelate
+from assetcraft.pictures import add, damage, parts, pixelate
 from assetcraft.project.balance import volume_said
 from assetcraft.scenes.tune import read_settings
 from assetcraft.sound import like
@@ -33,6 +33,41 @@ def test_a_sound_and_its_volume():
     for wrong in ("pond/croak=1.5", "pond/croak"):
         with pytest.raises(ValueError):
             volume_said(wrong)
+
+
+def test_places_and_frames_are_whole_numbers():
+    assert command.numbers(2, "63,45")("-3,45") == [-3, 45] and animate.frame_numbers("14, 15") == {14, 15}
+    wrong = ((command.numbers(2, "63,45"), "63"), (command.numbers(4, "0,0,8,8"), "a,b,c,d"), (animate.frame_numbers, "x"), (animate.frame_numbers, ""))
+    for read, text in wrong:
+        with pytest.raises(argparse.ArgumentTypeError):
+            read(text)
+
+
+@pytest.fixture
+def crate(tmp_path):
+    """A sequence of one thing, with settings of its own and of the thing's."""
+    blocks(((120, 80, 40), (20, 40, 44, 60))).save(tmp_path / "crate.png")
+    return lambda thing, **spec: sequence.Sequence(tmp_path / "s.yaml", {"things": [{"sprite": "crate.png", "until": 4} | thing], **spec})
+
+
+def test_a_sequence_is_as_long_as_what_is_in_it(crate):
+    assert crate({"pos": [30, [40, 42]], "throw": {"to": [30, 50], "high": 8.5}}, ms=80, seed=3).length >= 4
+
+
+@pytest.mark.parametrize("thing, spec", [
+    ({}, {"ms": 0}), ({}, {"ms": "fast"}), ({}, {"seed": -1}), ({}, {"frames": 4.5}), ({"until": 4.5}, {}), ({"count": "many"}, {}), ({"pos": [3]}, {}),
+    ({"pos": 3}, {}), ({"throw": {"high": "up"}}, {}), ({"path": [[0, "a", 0]]}, {}), ({"drift": ["a", 0]}, {}),
+], ids=str)
+def test_a_sequence_with_a_setting_that_is_not_one_is_refused(crate, thing, spec):
+    with pytest.raises(SystemExit):
+        crate(thing, **spec)
+
+
+def test_the_shape_of_a_part():
+    assert parts.inside_of("lid", {"shape": [2, 2, 6, 6]}, 8, 8).sum() == 16
+    for spec in ({}, {"shape": [2, 2]}, {"shape": "all"}):
+        with pytest.raises(SystemExit):
+            parts.inside_of("lid", spec, 8, 8)
 
 
 # ---------------------------------------------------------------- pictures

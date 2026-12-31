@@ -14,6 +14,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   Only `kept.py` knows that layout, so whatever reads or writes a record or a source goes through it: a line for each asset in its object's `sources.jsonl`, which
   is split at `LIMIT`, and what pictures and sounds are made from in `files/`, by sha1, each once, under the names that the records have. Animations, overlays, sequences and effects have folders,
   since those are read whole. It locks, writes a file whole or not at all, and stops at a conflict rather than guess. `exported` in a record is by destination, and `local` is the project's own copies.
+  `written.py` is for what's written where the user said with `-o`, or beside their files: it stops before one that git doesn't have, unless it's what the same command wrote there before.
   `destinations.py` reads and checks the `destinations` in `project.md`, and `bucket.py` is the S3 client: a few signed requests, with nothing but Python's standard library, and none that deletes. `keys.py` has its keys: from the environment, or else as
   `game/login.py` saved them in `HOME`, by the bucket and not by its `id`, which another project can have for another bucket.
 - `pictures/` has FLUX in `image.py`, `cutout.py` and `pixelate.py`, and what's made from one picture. The same words, seed and references have to draw

@@ -246,6 +246,7 @@ a scene or a sequence still uses the asset, if anything takes its `colors` from 
 | Animation clips, for changing an animation later | `takes/<project>/` |
 | Overlays, for making them again | `overlays/<project>/` |
 | Still pictures being touched up | `touchups/<project>/` |
+| What was written where with `-o`, to tell it from a file of yours | `written/` |
 | Large pictures that sprites were made from | `originals/<project>/` |
 | Pictures that only scenes need. They're made again if they're missing | `scenes/` |
 | The canvas's boards and address | `canvas/` |

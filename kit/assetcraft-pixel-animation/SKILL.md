@@ -138,7 +138,7 @@ assetcraft overlay ship/flag --on hull --attach flag.png --at 40,12 # on a still
 
 ## Touching up
 
-`touchup` writes the kept drawings to a file to fix, and prints where it is and which of Wan's frames each drawing is. Then `touchup --done` takes it back. It stops if the size or the number of drawings changed, or if any pixel is half clear, and lists colors the sprite didn't have.
+`touchup` writes the kept drawings to a file to fix, and prints where it is and which of Wan's frames each drawing is. Then `touchup --done` takes it back. Until then it isn't handed out again, unless `--over` says to start over without the changes. It stops if the size or the number of drawings changed, or if any pixel is half clear, and lists colors the sprite didn't have.
 
 Aseprite is optional, and better when it's there. `touchup` finds it by itself, and `assetcraft status` says whether it did:
 
@@ -307,6 +307,7 @@ things:                                   # back to front: what's later is in fr
 
 - **Look at the page it prints**, with every frame numbered as `at` and `until` count them. Change one number, and run it again.
 - **In the project**, it says where the sprite's own frame is in the bigger one, so the sequence can take the sprite's place without a jump. It prints each drawing's duration, and the frames where things land, for sounds. Everything is in the one sheet, effects too.
+- **`sequence -o`, `parts cut` and `animate sheet` stop at a file they'd write over** that git doesn't have, or that was changed since they wrote it. Give another name or folder, and `--replace` only when the user would rather lose that file. A sequence never takes the name of another draft either.
 - **Keep the `.yaml` and its pictures** until the sequence is published. It makes the same one again every time. After that, `assetcraft sequence dwarf/drops-lantern` puts them back to change.
 - **To have an animation always come with its sound and its effects**, in every scene, write a state of the object, with `assetcraft-organize`. It has no file of its own, and the project's code can read it from the manifest.
 - **To only look at several things together**, such as two characters fighting, make a scene with `assetcraft-scenes`. A sequence is one animation that the project loads.

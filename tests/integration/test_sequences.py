@@ -55,3 +55,12 @@ def test_a_path_and_a_throw_are_one_too_many(game):
     game.replace(".assetcraft/drafts/crate/breaks.yaml", "turn: 25", "turn: 25, spin: 2")
     game.refuses("sequence .assetcraft/drafts/crate/breaks.yaml")
     assert not (game.draft_folder("crate") / "breaks-sheet.webp").exists()
+
+
+def test_it_never_takes_the_place_of_something_else(game):
+    made(game)
+    kept = game.write("art/breaks.webp", "mine")
+    game.refuses("sequence .assetcraft/drafts/crate/breaks.yaml -o art")
+    game.made("crate", "breaks.webp", b"an effect", kind="effect", what="breaks")
+    game.refuses("sequence .assetcraft/drafts/crate/breaks.yaml")
+    assert kept.read_text() == "mine" and (game.draft_folder("crate") / "breaks.webp").read_bytes() == b"an effect"

@@ -12,6 +12,7 @@ from ..effects.own import code_of, is_own, kept_in, named
 from ..pictures.pixelate import on_square
 from ..shared.comfyui import run
 from ..shared.files import kept_here, repo, sources_in
+from ..shared.written import refuse_taken, remember
 from .export import GREY, finish, game_sheet
 from .pixels import clean
 from .since import changed_since, look_in_doc
@@ -36,7 +37,7 @@ def make(a):
         for said in changed_since(a.name, {"character": a.character, "sprite": a.sprite, "look": look}, None if given else sprite):
             print("note:", said, flush=True)  # before the clip is made, since that takes a while
     else:
-        sprite, look = sprite_of(a.sprite, tuple(int(v) for v in a.crop.split(",")) if a.crop else None), look_in_doc(a.name.split("/")[0])
+        sprite, look = sprite_of(a.sprite, a.crop), look_in_doc(a.name.split("/")[0])
     if a.frames % 4 != 1:
         sys.exit("--frames is 25, 29 or 33 (Wan needs 4n+1).")
     if not 25 <= a.frames <= 33:
@@ -75,11 +76,10 @@ def retime(a):
     if a.auto or a.drawings:
         s["drawings"] = a.drawings or s["drawings"]
         s["plan"] = auto_plan(s, frames)
-    if a.keep:
+    if a.keep is not None:
         s["plan"] = parse_plan(a.keep, len(frames))
     if a.drop:
-        gone = {int(f) for f in a.drop.split(",")}
-        s["plan"] = [p for p in s["plan"] if p[0] not in gone]
+        s["plan"] = [p for p in s["plan"] if p[0] not in a.drop]
         if not s["plan"]:
             sys.exit("That drops every drawing.")
     if a.speed:
@@ -94,14 +94,13 @@ def fx(a):
     if a.effect:
         if a.at is None or not a.pos:
             sys.exit("An effect needs --at and --pos.")
-        x, y = (int(v) for v in a.pos.split(","))
         effect = named(a.effect)
         if is_own(effect):  # the take gets a copy of its code, and only once it has run
             code, kept = code_of(effect), d / "effects" / effect
             frames_of(effect, code=code, opts=a.opts, fps=a.fps, start=a.start, seconds=a.seconds, fade=a.fade)
             kept.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(code, kept)
-        s["effects"].append({"effect": effect, "at": a.at, "pos": [x, y], "behind": a.behind, "opts": a.opts, "fps": a.fps,
+        s["effects"].append({"effect": effect, "at": a.at, "pos": a.pos, "behind": a.behind, "opts": a.opts, "fps": a.fps,
                              "start": a.start, "seconds": a.seconds, "fade": a.fade})
     elif not a.clear:
         sys.exit("Name an effect, or --clear.")
@@ -116,8 +115,10 @@ def sheet(a):
     """The game's file. Effects stay out of it, since the game plays them as sheets of their own."""
     if a.output.suffix != ".webp":
         sys.exit("-o is a .webp file.")
+    refuse_taken([a.output], a.replace)
     a.output.parent.mkdir(parents=True, exist_ok=True)
     game_sheet(a.name, a.output, a.output)
+    remember([a.output])
 
 
 def show_all():

@@ -18,6 +18,7 @@ from scipy import ndimage
 
 from ..shared.files import HOME, draft_folder_of, log_made
 from ..shared.palette import nearest, pick_palette
+from ..shared.written import refuse_taken, remember
 from .drawing import AROUND, EMPTY, FINE, changed, mask, most, smooth_double
 
 SIDES = ("near", "far")
@@ -26,6 +27,14 @@ IN_A_KEY = ("ms", "tween", "ease", "blink", "show", "hide")
 
 
 # ---------------------------------------------------------------- the rig
+
+def inside_of(name, spec, w, h, unit=1):
+    """Where a part is."""
+    try:
+        return mask(spec["shape"], w, h, unit)
+    except (KeyError, IndexError, TypeError, ValueError):
+        sys.exit(f"The part {name} needs a `shape`: a box [left, top, right, bottom], three points or more, or a list of either.")
+
 
 class Part:
     def __init__(self, name, spec, pixels, looks):
@@ -141,7 +150,7 @@ class Rig:
         if own:
             self.owner = np.full(image.shape, EMPTY)
         for i, (name, spec) in enumerate(specs.items()):
-            inside = mask(spec["shape"], self.w, self.h, self.unit)
+            inside = inside_of(name, spec, self.w, self.h, self.unit)
             looks = {}
             for (part, look), other in self.part_looks.items():
                 if part == name:
@@ -656,7 +665,7 @@ def cut_off(args):
         sys.exit(f"There's no part called {', '.join(unknown)}. There are {', '.join(spec['parts'])}.")
     solid, owner, filled = a[..., 3] > 0, np.full((h, w), EMPTY), {}
     for i, (name, part) in enumerate(spec["parts"].items()):  # front to back, so a pixel is the first part's that has it
-        inside = mask(part["shape"], w, h) & solid
+        inside = inside_of(name, part, w, h) & solid
         if not (inside & (owner == EMPTY)).any():
             sys.exit(f"The part {name} has nothing in it that isn't in a part in front of it.")
         if "fill" in part:
@@ -671,6 +680,7 @@ def cut_off(args):
     out = args.out or args.rig.parent
     out.mkdir(parents=True, exist_ok=True)
     stem, made = spec.get("name", args.rig.stem), []
+    refuse_taken([out / f"{stem}-{name}.png" for name in (*names, "rest")], args.replace)
     for name, i in [*zip(names, kept), ("rest", EMPTY)]:
         own = solid & (owner == i)
         piece = np.where(own[..., None], a, 0).astype("uint8")
@@ -682,6 +692,7 @@ def cut_off(args):
             continue
         im = Image.fromarray(piece)
         im.save(out / f"{stem}-{name}.png")
+        remember([out / f"{stem}-{name}.png"])
         log_made(out / f"{stem}-{name}.png", {"kind": "cut", "from": [str(args.rig.parent / spec["image"])]})
         left, top, right, bottom = im.getbbox()
         bits = np.sort(np.bincount(ndimage.label(piece[..., 3], AROUND)[0].ravel())[1:])[::-1]

@@ -279,20 +279,29 @@ def grip_of(item, first, at):
 
 
 def pictures(work, o):
-    """The art where the user has it, so changes to it count, or our copy if it's gone."""
-    work.mkdir(parents=True, exist_ok=True)
+    """The art where the user has it, so changes to it count, or our copy if it's gone since it was made."""
+    file = work / "settings.json"
+    before = json.loads(file.read_text())["art"] if file.is_file() else []
     found = []
     for n, path in enumerate(map(Path, o["art"])):
         copy = work / f"art-{n}.png"
         if path.is_file():
-            picture(path)
-            Image.open(path).convert("RGBA").save(copy)
-        elif copy.is_file():
+            found.append(path)
+        elif copy.is_file() and before[n:n + 1] == [str(path)]:
             print(f"note: {path} is gone, so this is as it was last time")
+            found.append(copy)
         else:
             sys.exit(f"There's no {path}.")
-        found.append(copy if not path.is_file() else path)
     return found
+
+
+def keep(work, o):
+    """Its settings, and copies of its art, once it's sure that something can be made of them."""
+    work.mkdir(parents=True, exist_ok=True)
+    for n, path in enumerate(map(Path, o["art"])):
+        if path.is_file():
+            Image.open(path).convert("RGBA").save(work / f"art-{n}.png")
+    (work / "settings.json").write_text(json.dumps(o, indent=1))
 
 
 # ---------------------------------------------------------------- a character's animations
@@ -416,8 +425,7 @@ def make(character, what, o, moves, done):
         if o["kind"] == "attach":  # as much room in every animation, so the game has one size to deal with
             far = max(stuck_out(i, g, paths[name], s["size"]) for i, g in zip(items, grips) for name, s, *_ in moves)
             side_of = {name: fit_size(s["size"] + 2 * far) for name, s, *_ in moves}
-    work.mkdir(parents=True, exist_ok=True)
-    (work / "settings.json").write_text(json.dumps(o, indent=1))
+    keep(work, o)
     for name, s, frames, _ in moves:
         move, order, (came, known) = name.split("/")[1], kept_order(s), done[name]
         side = side_of.get(name, s["size"])

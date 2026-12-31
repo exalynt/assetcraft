@@ -11,7 +11,7 @@ from ..game.made import items, logged, to_look_at
 from ..shared.files import asset_folder, drafts_in, kept_here, repo
 from ..shared.kept import record_at
 from ..shared.sizes import SIZES, fit_size
-from .overlay import grip_of, marker, over, painted, picture, pictures, reach, stacked, stuck_out, turned
+from .overlay import grip_of, keep, marker, over, painted, picture, pictures, reach, stacked, stuck_out, turned
 from .takes import animations
 
 GONE = 0.25  # a spot with less than this of what was around it is gone
@@ -90,8 +90,7 @@ def make(object, what, o):
     side, tall = w + 2 * pad, h + 2 * pad
     # How its own sheet is cut and timed, since there's no animation to tell that from.
     o["sheet"] = None if o["kind"] == "point" else {"w": side, "h": tall, "frames": len(frames), "ms": facts["ms"], "loop": facts["loop"]}
-    work.mkdir(parents=True, exist_ok=True)
-    (work / "settings.json").write_text(json.dumps(o, indent=1))
+    keep(work, o)
     stem = f"{on}-{what}"
     if o["kind"] == "point":
         path = folder / f"{object}-{what}.json"

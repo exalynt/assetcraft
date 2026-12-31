@@ -21,6 +21,8 @@ def parts(
     rig: Annotated[Path, typer.Argument(help="the rig's YAML file. `cut` needs no joints in it", show_default=False)],
     only: Annotated[list[str] | None, typer.Option("--only", metavar="PART", help="cut: take only these off")] = None,
     out: Annotated[Path | None, typer.Option("-o", "--out", help="output folder (default: the rig's)")] = None,
+    replace: Annotated[bool, typer.Option("--replace",
+                                               help="cut: also over pictures that aren't from here, or were changed since, and git doesn't have")] = False,
     scale: Annotated[int, typer.Option("--scale", help="of the previews")] = 5,
 ):
     command.run(run, locals())

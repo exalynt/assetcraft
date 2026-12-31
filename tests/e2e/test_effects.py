@@ -29,6 +29,14 @@ def test_the_sheet_that_the_canvas_plays_is_the_one_the_game_gets(game):
     assert logged["ms"] == 83 and kept["recipe"][0]["sheet"] == logged
 
 
+def test_a_sheet_is_never_written_over_a_file_of_the_users(game):
+    mine = game.write("dust.webp", "mine")
+    game.refuses("effect sheet impacts/blunt-hit -o dust.webp")
+    assert mine.read_text() == "mine"
+    game.run("effect sheet impacts/blunt-hit -o dust.webp --replace")
+    game.run("effect sheet impacts/blunt-hit -o dust.webp --fps 12")
+
+
 class TestSequence:
     @pytest.fixture
     def sequence(self, robot):

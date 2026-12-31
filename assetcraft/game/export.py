@@ -8,7 +8,6 @@ That's the destination called `local`. The project can have others, by `destinat
 import os
 import re
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -16,6 +15,7 @@ from ..shared.destinations import Destination, destinations, wrong_destinations
 from ..shared.docs import read
 from ..shared.files import digest, git_top, published_in, repo
 from ..shared.kept import LOCAL, copies, records, with_copies, write_record
+from ..shared.written import git_has
 from .upload import pack, send
 
 MARK = re.compile(r"\{(\w*)\}")
@@ -114,9 +114,7 @@ def replaceable(root, name, new, before):
     path = root / name
     if not path.exists() or digest(path) in (digest(new), before):
         return True
-    git = ["git", "-C", str(root)]
-    return (subprocess.run([*git, "ls-files", "--error-unmatch", "--", name], capture_output=True).returncode == 0
-            and not subprocess.run([*git, "status", "--porcelain", "--", name], capture_output=True, text=True, check=True).stdout)
+    return git_has(path)
 
 
 def exports_of(root, docs, record, dest=OWN):

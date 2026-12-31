@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageColor
 
 from ..shared.files import HOME, NAME, asset_folder, draft_folder_of, free_name, log, out_dir
 from ..shared.sizes import SCENES, SIZES, fit_size
@@ -113,6 +113,11 @@ def make_previews(effects, name, *, out=None, bg="#16141f", scale=3, **how):
     """Each effect moving, and a page of stills. `how` is what `frames_of` takes."""
     if scale < 1:
         sys.exit("--scale is 1 or more.")
+    if not Path(bg).is_file():
+        try:
+            ImageColor.getrgb(bg)
+        except ValueError:
+            sys.exit(f"--bg {bg} is no picture that's there, and no color, such as #16141f.")
     d, name = out_dir(name, out)
     STILLS.mkdir(parents=True, exist_ok=True)
     for effect in map(named, effects):

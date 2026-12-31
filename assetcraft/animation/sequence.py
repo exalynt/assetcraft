@@ -22,6 +22,7 @@ from ..pictures.drawing import turned
 from ..shared.files import HOME, NAME, asset_folder, digest, drafts_in, log_made, repo
 from ..shared.kept import home_of
 from ..shared.sizes import SIZES
+from ..shared.written import refuse_taken, remember
 from .export import SHOWN
 from .takes import TICK, open_take, sprite_of
 
@@ -46,6 +47,40 @@ def only(what, given, known):
     return given
 
 
+def number(v, whole=False):
+    return isinstance(v, int if whole else (int, float)) and not isinstance(v, bool)
+
+
+def pair(v, whole=False):
+    return isinstance(v, list) and len(v) == 2 and all(number(n, whole) for n in v)
+
+
+def some(v, whole=False):
+    """A number, or one between two."""
+    return number(v, whole) or pair(v, whole)
+
+
+def check(what, settings, table):
+    """Stop at a setting that isn't what it has to be, by a table of what each has to be and how that's said. An empty one says nothing."""
+    for key, (right, said) in table.items():
+        if settings.get(key) is not None and not right(settings[key]):
+            sys.exit(f"{what} has `{key}: {settings[key]}`, and it has to be {said}.")
+
+
+SPEC = {"ms": (lambda v: number(v) and v > 0, "a time in ms, such as 62"), "frames": (lambda v: number(v, True) and v > 0, "a number of frames, such as 45"),
+        "seed": (lambda v: number(v, True) and v >= 0, "a whole number, from 0"), "ground": (number, "a row of pixels, such as 60")}
+FRAME = (lambda v: some(v, True), "a frame, such as 12, or one between two, such as [10, 14]")
+THING = {"at": (some, FRAME[1]), "until": FRAME, "fade": (lambda v: number(v, True) and v >= 0, "a number of frames, such as 6"),
+         "count": (lambda v: number(v, True) and v >= 0, "a whole number, such as 5"),
+         "pos": (lambda v: isinstance(v, list) and len(v) == 2 and all(some(n) for n in v), "a place, such as [30, 40], where each can be one between two"),
+         "chip": (lambda v: pair(v, True), "how small and how large, such as [2, 5]"),
+         "frame": (lambda v: (number(v, True) and v > 0) or (pair(v, True) and min(v) > 0), "how big one frame is, such as 64 or [64, 48]"),
+         "use": (lambda v: pair(v, True), "the first and the last frame, such as [0, 7]"), "origin": (pair, "a place in the frame, such as [32, 60]"),
+         "ms": (lambda v: number(v) and v > 0, "a time in ms, such as 80"), "start": (number, "a time in seconds"),
+         "seconds": (number, "a time in seconds"), "fade_out": (number, "a time in seconds")}
+THROWN = {key: (some, "a number, or one between two, such as [4, 20]") for key in sorted(THROW - {"flat"})}
+
+
 class Track:
     """What one thing shows: a picture and its left top corner for each frame since it came on, or nothing."""
 
@@ -56,7 +91,7 @@ class Track:
 
 class Sequence:
     def __init__(self, path, spec):
-        only("The sequence", spec, KNOWN)
+        check("The sequence", only("The sequence", spec, KNOWN), SPEC)
         self.folder, self.spec = path.parent, spec
         self.ms, self.seed = spec.get("ms", MS), spec.get("seed", 1)
         self.things = spec.get("things") or sys.exit("The sequence has no things.")
@@ -67,6 +102,7 @@ class Sequence:
             only(f"Thing {i}, {t[kind[0]]},", t, {kind[0]} | WHEN | WHERE | LOOK | OWN[kind[0]])
             if "path" in t and "throw" in t:
                 sys.exit(f"Thing {i}, {t[kind[0]]}, has a `path` and a `throw`. Give it one.")
+            check(f"Thing {i}, {t[kind[0]]},", t, THING)
         self.stills = [self.picture(t[k]) for t in self.things for k in ("sprite", "chips") if k in t]
         # Every position is in the pixels of the sprite's own frame, so that's what the sequence is built around.
         self.frame = self.stills[0].size if self.stills else next(
@@ -81,6 +117,8 @@ class Sequence:
         self.length = spec.get("frames") or max(ends, default=0) or sys.exit("Nothing in the sequence ends, so say how many `frames` it has.")
         if "frames" not in spec and not any(True for _ in self.drawn(self.length)):
             self.length += 1  # when everything's gone, it ends on an empty frame, since a game may hold the last one
+        if not isinstance(self.length, int):
+            sys.exit("The sequence ends partway through a frame. Give its things whole frames in `at` and `until`.")
         if self.length > LONGEST:
             sys.exit(f"The sequence is {self.length} frames long. {LONGEST} is the most.")
 
@@ -190,6 +228,7 @@ class Sequence:
             return v
 
         name = Path(str(next(t[k] for k in KINDS if k in t))).name
+        check(name, t, THING)  # also what comes of another thing, by `then` or `lands`
         at, until = pick(t.get("at", 0)), pick(t["until"]) if "until" in t else None
         if until is not None and until <= at:
             sys.exit(f"{name} is gone in frame {until}, before it comes on in frame {at}.")
@@ -197,7 +236,8 @@ class Sequence:
             sys.exit(f"{name} needs `until`: the frame it's gone, for `then` or `fade`.")
         pics, corner, loop, gone = self.source(t, [pick(v) for v in t["pos"]] if "pos" in t else None, rng)
         if "throw" in t:
-            how = {k: pick(v) for k, v in only(f"The throw of {name}", t["throw"], THROW).items()}
+            check(f"The throw of {name}", only(f"The throw of {name}", t["throw"], THROW), THROWN)
+            how = {k: pick(v) for k, v in t["throw"].items()}
             track = self.thrown(name, pics, corner, loop, how)
         else:
             def show(k):
@@ -208,7 +248,7 @@ class Sequence:
                 track.show = along(track.show, keys_of(name, t["path"]))
         drift = t.get("drift", self.spec.get("drift"))
         if drift:
-            vx, vy = (float(v) for v in drift) if isinstance(drift, list) and len(drift) == 2 else sys.exit(
+            vx, vy = (float(v) for v in drift) if pair(drift) else sys.exit(
                 f"`drift` is how far it moves in a second, such as [-46, 0], and {name} has {drift}.")
             track.show, track.hits = drifted(track.show, vx, vy, self.ms), [(k, x + round(vx * k * self.ms / 1000)) for k, x in track.hits]
         track.glow = bool(t.get("glow"))
@@ -339,7 +379,7 @@ class Sprite:
 
 def keys_of(name, path):
     """The keys of a path: [frame, x, y], or with how far it's turned, [frame, x, y, degrees], from where it'd be without one."""
-    if not isinstance(path, list) or not path or not all(isinstance(k, list) and len(k) in (3, 4) for k in path):
+    if not isinstance(path, list) or not path or not all(isinstance(k, list) and len(k) in (3, 4) and all(map(number, k)) for k in path):
         sys.exit(f"The path of {name} is keys, each [frame, x, y] or [frame, x, y, degrees], such as [[0, 0, 0], [12, 30, -8, 90]].")
     keys = sorted([float(v) for v in (*k, 0)[:4]] for k in path)
     return keys if keys[0][0] == 0 else [[0, 0, 0, 0], *keys]
@@ -410,13 +450,26 @@ def own_frame(path):
     return [-left, -top, *sequence.frame] if sequence.frame[0] else None
 
 
-def make(path, out=None):
+def refuse_other(object, what, targets):
+    """Stop when another asset among the drafts has one of these files, or is called the same and would lose its own."""
+    from ..game.made import items
+
+    for i in items(repo(), object):
+        if i.kind != "sequence" and (i.path in targets or (i.kind == "animation" and i.what == what)):
+            sys.exit(f"{object}/{i.what} is another asset among the drafts, {i.kind}, which the sequence would be written over. Give it another `name`.")
+
+
+def make(path, out=None, replace=False):
     try:
         spec = yaml.safe_load(path.read_text())
     except (OSError, yaml.YAMLError) as e:
         sys.exit(f"{path}: {e}")
     if not isinstance(spec, dict) or not NAME.fullmatch(str(spec.get("name"))):
         sys.exit("The sequence needs a `name`, <object>/<asset>, such as robot/smash.")
+    object, what = spec["name"].split("/")
+    folder = out or drafts_in(repo()) / object
+    targets = [folder / f"{what}{end}.webp" for end in ("", "-sheet", "-glow", "-glow-sheet")]
+    refuse_taken(targets, replace) if out else refuse_other(object, what, targets)
     sequence = Sequence(path, spec)
     shown, glows = ([list(sequence.drawn(t, glow)) for t in range(sequence.length)] for glow in (False, True))
     side, left, top, reach = room(sequence, shown + glows)
@@ -432,7 +485,6 @@ def make(path, out=None):
             lights.append(light)
             lengths.append(1)
 
-    object, what = spec["name"].split("/")
     folder = out or asset_folder(object)
     folder.mkdir(parents=True, exist_ok=True)
     times = [n * sequence.ms for n in lengths]
@@ -444,6 +496,8 @@ def make(path, out=None):
         saved(made, side, times, target, sheet, cols)
         log_made(target, {"kind": "sequence", "sequence": str(path.resolve()), "parts": parts_of(path, spec), "sheet": facts, **more})
     target, sheet = folder / f"{what}.webp", folder / f"{what}-sheet.webp"
+    if out:
+        remember(targets)
     look = HOME / "previews" / f"{object}-{what}-frames.png"
     look.parent.mkdir(parents=True, exist_ok=True)
     numbered(pages, reach, (left, top)).save(look)
@@ -548,10 +602,11 @@ def back_to_drafts(name):
     for f in files:
         (folder / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(kept / f, folder / f)
+        remember([folder / f])
     print("the sequence's file, to change:", path)
     return path
 
 
 def make_all(a):
     for path in a.sequence:
-        make(back_to_drafts(str(path)) if NAME.fullmatch(str(path)) and not path.is_file() else path, a.out)
+        make(back_to_drafts(str(path)) if NAME.fullmatch(str(path)) and not path.is_file() else path, a.out, a.replace)

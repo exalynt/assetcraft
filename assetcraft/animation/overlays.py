@@ -111,6 +111,8 @@ def overlay_all(a):
     if what:
         back_to_drafts(character, what)
         file = work / what / "settings.json"
+        if not file.exists() and what in animations(character):
+            sys.exit(f"{character}/{what} is an animation already. Call the overlay something else.")
         before = json.loads(file.read_text()).get("on") if file.exists() else a.on
         wanted = {what: settings(file, a)}
         if before != wanted[what].get("on"):  # nothing of it is on the one from before anymore

@@ -74,7 +74,8 @@ without any positions.
 
 - **An animation lines up with its picture.** `animate make` centers a sprite in its frame, and a sprite without an arm has a different
   center. If the take's first picture is in the sequence, the animation is moved to lie over it.
-- **Only quarter turns.** Any other angle would create new pixels at this size.
+- **Any angle, without new colors.** Each pixel of what's turned takes the color that most of it has, so nothing blurs. A throw can also turn
+  by quarters only, with `spin`, which changes no pixel.
 - **A throw is defined by where it lands and how high it goes**, not by its speed, because you can read those off a picture.
 - **Frames last 62 ms**, the same as Wan's. Things fall at the same speed if you use another length.
 
