@@ -126,6 +126,7 @@ def by_moment(kind, seconds):
     return kind == "sfx" or kind not in ("music", "voice") and seconds <= SHORT
 
 
+# docqet:implements rule:sounds-made-equally-loud
 def save(path, sound, rate, kind, to):
     """Writes what was made at this loudness, and returns what to say of it."""
     loud = loudness(sound, rate, by_moment(kind, len(sound) / rate))
@@ -138,6 +139,7 @@ def save(path, sound, rate, kind, to):
     return told
 
 
+# docqet:implements rule:sound-edits-make-another-version
 def measure(a):
     if a.output and (a.to is None or len(a.input) > 1):
         sys.exit("-o goes with --to and one input.")

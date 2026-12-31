@@ -404,6 +404,7 @@ def listed():
         print("  " + "  ".join([*words, *(f"{k}={d:g} ({lo:g} to {hi:g})" for k, (d, lo, hi) in f.settings.items())]))
 
 
+# docqet:implements capability:filter-sound rule:sound-edits-make-another-version
 def filter_files(a):
     from ..shared.files import free_name, generated_entry, log_made
     from . import level

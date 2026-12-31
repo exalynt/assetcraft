@@ -32,6 +32,7 @@ def test_it_says_how_loud_each_sound_is(pond):
         ["pond/croak", "sfx", "1"], ["pond/song", "music", "0.4"], ["reed/rustle", "sfx", "1"]]
 
 
+# docqet:verifies capability:balance-sounds
 def test_several_are_changed_and_the_rest_of_their_files_stays(pond):
     pond.run("balance pond/croak=0.55 reed/rustle=0.2 pond/song=1")
     assert pond.read(WHERE) == POND.replace("description: Low.", "description: Low., volume: 0.55").replace("    volume: 0.4\n", "")

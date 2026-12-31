@@ -8,6 +8,7 @@ from ..shared.files import free_name, generated_entry, log, log_made, out_dir
 from .audio import audio_out, audio_seconds, folder_for
 
 
+# docqet:implements rule:sounds-made-equally-loud
 def save_audio(args, d, kind, stem, files, entry):
     """Each file that a model made, through the entry's filters and at the loudness asked for."""
     from . import filters, level, samples  # here, since they load scipy and av, which --help and status do without
@@ -44,6 +45,8 @@ def through(args):
     return {"filters": chain} if chain else {}
 
 
+# docqet:implements capability:make-sound-effect
+# docqet:tradeoff tradeoff:sound-effects-license-has-a-limit
 def make_sfx(args):
     text, seconds, start, more = args.text, args.duration or 2.0, None, {}
     if args.like:
@@ -74,6 +77,8 @@ def make_sfx(args):
     saved(args, d, "sfx", made)
 
 
+# docqet:implements capability:make-music
+# docqet:gap gap:lyrics-always-english
 def make_music(args):
     d, args.name, how = *out_dir(args.name, args.out), through(args)
     lyrics = Path(args.lyrics).read_text() if args.lyrics and Path(args.lyrics).is_file() else args.lyrics
@@ -103,6 +108,7 @@ def make_music(args):
     saved(args, d, "music", made)
 
 
+# docqet:implements rule:sound-edits-make-another-version
 def encode_file(args):
     from ..game.made import what_of  # here, since publishing uses this folder
     from . import samples

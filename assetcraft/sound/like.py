@@ -77,6 +77,7 @@ def sent(path):
         return upload_hashed(Path(tmp) / "like.flac", "ref"), round(len(sound) / RATE, 2)
 
 
+# docqet:implements capability:vary-sound-effect
 def varied(graph, name, seed):
     """The same request, but from that sound instead of from nothing."""
     levels = ", ".join(f"{NOISE * (1 - i / STEPS):.4f}" for i in range(STEPS + 1))

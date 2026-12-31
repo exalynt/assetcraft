@@ -99,6 +99,7 @@ def test_a_layer_is_heard_where_it_is_put(place, starts, ends, seconds):
     assert heard_at(out) == pytest.approx((starts, ends), abs=0.02) and len(out) / RATE == pytest.approx(seconds, abs=0.01)
 
 
+# docqet:verifies capability:layer-sound
 def test_a_layer_that_ducks_is_quieter_while_the_sound_is_loud():
     out = filters.apply(line(), RATE, [filters.parse("layer tone place=under mix=1 duck=1")]) - line()
     under, between = (np.abs(out[round(t * RATE):round(t * RATE) + 240]).max() for t in (0.5, 1.05))

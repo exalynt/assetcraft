@@ -37,6 +37,7 @@ def part(sound, rate, start, end, fade):
     return out
 
 
+# docqet:implements capability:cut-sound rule:sound-edits-make-another-version
 def cut_file(a):
     if not a.input.is_file() or a.input.suffix.lower() not in SOUNDS:
         sys.exit(f"{a.input} isn't a sound here.")

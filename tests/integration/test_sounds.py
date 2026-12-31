@@ -20,6 +20,7 @@ def step(game, speaker):
     return game
 
 
+# docqet:verifies capability:vary-sound-effect
 def test_a_variation_starts_from_the_sound_and_has_its_words(step, speaker):
     step.run("sfx --like robot/step --name robot/step-2 -n 2")
     first, second = speaker.asked[-2:]
@@ -27,6 +28,7 @@ def test_a_variation_starts_from_the_sound_and_has_its_words(step, speaker):
     assert first["sound"] == second["sound"] and first["sample"]["inputs"]["noise_seed"] != second["sample"]["inputs"]["noise_seed"]
 
 
+# docqet:verifies capability:make-sound-effect
 def test_without_it_nothing_is_asked_differently(step, speaker):
     assert speaker.asked[0]["latent"] == {"class_type": "EmptyLatentAudio", "inputs": {"seconds": 2.0, "batch_size": 1}}
     assert speaker.asked[0]["sample"]["class_type"] == "KSampler" and len(speaker.asked[0]) == 8
@@ -51,6 +53,7 @@ def test_one_of_a_draft(step, speaker):
     assert speaker.asked[-1]["pos"]["inputs"]["text"] == "a hiss"
 
 
+# docqet:verifies capability:filter-sound
 def test_a_sound_put_through_filters_is_another_version_of_it(game, speaker):
     game.env["COMFYUI_URL"] = f"http://{speaker.address}"
     game.run('sfx "a hiss" --name robot/hiss')
@@ -61,6 +64,7 @@ def test_a_sound_put_through_filters_is_another_version_of_it(game, speaker):
     assert recipe[1]["text"] == "a hiss"
 
 
+# docqet:verifies rule:sound-edits-make-another-version
 def test_every_other_version_of_a_published_sound_is_a_draft_of_it(step):
     sound = ".assetcraft/published/robot/step.mp3"
     for line in (f"filter {sound} --filter reverse", f"level {sound} --to -30", f"encode {sound} --format opus"):
@@ -70,6 +74,7 @@ def test_every_other_version_of_a_published_sound_is_a_draft_of_it(step):
     assert (asset["type"], len(list(step.draft_folder("robot").glob("step*")))) == ("sfx", 3)
 
 
+# docqet:verifies rule:sound-edits-make-another-version
 def test_changing_a_sound_never_writes_over_a_file(step):
     (step.root / "mine.mp3").write_bytes((step.root / ".assetcraft/published/robot/step.mp3").read_bytes())
     step.run("encode mine.mp3 --format flac")

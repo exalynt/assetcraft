@@ -50,6 +50,7 @@ def place_for(d, stem, end, picture):
 
 
 # docqet:implements capability:add-outside-art
+# docqet:gap gap:outside-sound-not-taken-in
 def add(a):
     if a.picture.suffix.lower() not in ENDINGS:
         sys.exit(f"{a.picture} isn't a .png or a .webp.")

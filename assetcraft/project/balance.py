@@ -18,6 +18,7 @@ def volume_said(text):
     return f"{m[1]}/{m[2]}", float(m[3])
 
 
+# docqet:implements capability:balance-sounds
 def balance(a):
     root = repo()
     docs, objects = all_of(root)

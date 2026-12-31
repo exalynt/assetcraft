@@ -23,6 +23,7 @@ VOICES = HOME / "voices"
 MOST = 1_000_000  # bytes of a clip that publishing puts in git by itself
 
 
+# docqet:implements capability:speak-line rule:character-keeps-its-voice
 def make_voice(args):
     if args.voice and args.profile:
         sys.exit("Give either --voice DESCRIPTION (a new voice each time) or --profile NAME (a saved voice).")
@@ -201,6 +202,7 @@ def keep(root, prof):
     print(f"kept the voice {prof['name']!r}: {audio.relative_to(root)}, {size([audio])}, for git")
 
 
+# docqet:implements rule:character-keeps-its-voice rule:real-voice-only-with-agreement
 def keep_for(root, steps, line):
     """Have the project keep the voice that a line was made with, when it's published. What only the user can decide is said."""
     for step in {s["profile"]: s for s in steps if s.get("profile")}.values():
@@ -259,6 +261,7 @@ def steps_of(clip):
     return steps
 
 
+# docqet:implements rule:real-voice-only-with-agreement
 def of_a_person(steps, root):
     """Whether a line was spoken in a real person's voice, so that a voice saved from it is theirs too. None when nothing says."""
     if not any(s.get("text") for s in steps):
@@ -270,6 +273,7 @@ def of_a_person(steps, root):
     return any(p.get("consented") for p in those) if those else None
 
 
+# docqet:implements capability:give-character-voice rule:real-voice-only-with-agreement
 def create_profile(args):
     if not slug(args.name):
         sys.exit(f"{args.name!r} has no letter or number to call a voice by.")
@@ -321,6 +325,7 @@ def show_profiles():
         print(f"no voice profiles in {VOICES}")
 
 
+# docqet:implements capability:give-character-voice
 def change_profile(args):
     """Give a saved voice other filters: the project's copy, for git, and this computer's."""
     root = project_here()

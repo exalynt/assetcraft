@@ -36,6 +36,7 @@ def test_it_never_joins_in_the_silence_at_the_end(places):
     assert places[1] < 8 * BAR
 
 
+# docqet:verifies capability:loop-sound
 def test_the_join_has_no_click_and_is_as_loud_as_the_rest(tune, places):
     first, second = places
     out = loop.joined(tune[:, None], first, second, RATE // 4)[:, 0]

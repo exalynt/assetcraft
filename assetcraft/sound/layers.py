@@ -171,6 +171,7 @@ def as_loud(sound, x, rate, mix):
     return sound * 10 ** ((to + 20 * np.log10(mix) - own) / 20)
 
 
+# docqet:implements capability:layer-sound
 def layer(x, rate, key, sound, place, mix, gap, fade, duck, at=None, sha1=None, wave=None, hz=None, to=None, ms=None):
     """x with the layer on it, where it's put. `key` chooses which of several sounds is at each place, the same each time."""
     if not mix:

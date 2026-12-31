@@ -263,60 +263,54 @@ Tradeoffs:
 
 ## 7. Sound
 
-The features are 13 to 17 on the map. Proposed, and nothing of it is written yet. From the deep pass at a0358e3.
+The features are 13 to 17 on the map. Confirmed and written with the area, 2, and with alpha for all ten. The docs in `docqet/` have the wording. From the deep pass at a0358e3.
 
 Problems, felt by 28:
 
-107. proposed: problem:voice-changes-between-lines, A new voice in every line. Each line I have spoken comes out as a different person, so a character has no voice of its own. Inferred from `kit/assetcraft-sound-voices/SKILL.md:21`.
-108. proposed: problem:music-starts-over, Music that audibly starts over. When a track or the rain repeats, there's a gap or a jump that everyone hears. Inferred from `docs/making.md`, under Backgrounds, menus and music.
+107. confirmed: problem:voice-changes-between-lines, A new voice in every line. Each line I have spoken comes out as a different person, so a character has no voice of its own. Inferred from `kit/assetcraft-sound-voices/SKILL.md:21`.
+108. confirmed: problem:music-starts-over, Music that audibly starts over. When a track or the rain repeats, there's a gap or a jump that everyone hears. Inferred from `docs/making.md`, under Backgrounds, menus and music.
 
-Feature 13 would solve problem:tries-cost-money. 14 would solve that and 108. 15 would solve 107. 16 would solve problem:small-change-starts-over. 17 would solve problem:sounds-unevenly-loud.
+Feature 13 solves problem:tries-cost-money. 14 solves that and 108. 15 solves 107. 16 solves problem:small-change-starts-over. 17 solves problem:sounds-unevenly-loud.
 
-Capabilities, with alpha as the proposed level: the main ways through are tested and CI runs them, but with a stand-in for the models, and filters and layers are new. All used by 29, and 118 by 28 too:
+Capabilities, with alpha as their level: the main ways through are tested and CI runs them, but with a stand-in for the models, and filters and layers are new. All used by 29, and 118 by 28 too:
 
-109. proposed: capability:make-sound-effect, Make a sound effect. A noise is made from what makes it, what it does and how it ends, with several to choose from. In 13. Follows 119, 123. From `assetcraft/sound/generate.py:47`, `tests/integration/test_sounds.py`.
-110. proposed: capability:vary-sound-effect, Make variations of a sound effect. One that's heard often, such as a footstep, gets others a little different from it. In 13. Follows 119. From `assetcraft/sound/like.py`, `tests/integration/test_sounds.py:23`.
-111. proposed: capability:make-music, Make music. A piece is made from its style, instruments, mood, tempo and key, sung or not. In 14. Follows 119, 123. From `assetcraft/sound/generate.py:77`. No test runs it.
-112. proposed: capability:loop-sound, Make a sound repeat without a seam. Music, or a noise such as rain, is joined where two moments of it sound alike. In 14. Follows 122. From `assetcraft/sound/loop.py`, `tests/unit/test_loop.py`.
-113. proposed: capability:give-character-voice, Give a character a voice. A voice is designed from a description, picked by ear and saved, with filters when it's a robot's or a ghost's. In 15. Follows 120, 121. From `assetcraft/sound/voices.py:253`, `tests/integration/test_voices.py:44`.
-114. proposed: capability:speak-line, Have a character say a line. In 15. Follows 119, 120, 123. From `assetcraft/sound/voices.py:27`, `tests/integration/test_voices.py:49`.
-115. proposed: capability:cut-sound, Keep a part of a sound. One word of a line, or a hit without the silence before it. In 16. Follows 119, 122. From `assetcraft/sound/cut.py`, `tests/unit/test_cut.py`.
-116. proposed: capability:filter-sound, Change how a sound sounds. It's heard as over a radio, through a wall or in a cave. In 16. Follows 119, 122. From `assetcraft/sound/filters.py`, `tests/unit/test_filters.py`.
-117. proposed: capability:layer-sound, Put one sound on another. Beeps come between a droid's words, or a hum under them, as one sound. In 16. Follows 122. From `assetcraft/sound/layers.py`, `tests/unit/test_filters.py:97`.
-118. proposed: capability:balance-sounds, Balance the project's sounds. It's said how loud each sound is beside the others. In 17. Follows 119, rule:doc-change-keeps-the-rest. Its body: it goes for a sound wherever it plays, what a state or a scene says comes on top, and the code is told the result. From `assetcraft/project/balance.py`, `tests/integration/test_balance.py`.
+109. confirmed: capability:make-sound-effect, Make a sound effect. A noise is made from what makes it, what it does and how it ends, with several to choose from. In 13. Follows 119, 123. From `assetcraft/sound/generate.py:47`, `tests/integration/test_sounds.py`.
+110. confirmed: capability:vary-sound-effect, Make variations of a sound effect. One that's heard often, such as a footstep, gets others a little different from it. In 13. Follows 119. From `assetcraft/sound/like.py`, `tests/integration/test_sounds.py:23`.
+111. confirmed: capability:make-music, Make music. A piece is made from its style, instruments, mood, tempo and key, sung or not. In 14. Follows 119, 123. From `assetcraft/sound/generate.py:77`. No test runs it.
+112. confirmed: capability:loop-sound, Make a sound repeat without a seam. Music, or a noise such as rain, is joined where two moments of it sound alike. In 14. Follows 122. From `assetcraft/sound/loop.py`, `tests/unit/test_loop.py`.
+113. confirmed: capability:give-character-voice, Give a character a voice. A voice is designed from a description, picked by ear and saved, with filters when it's a robot's or a ghost's. In 15. Follows 120, 121. From `assetcraft/sound/voices.py:253`, `tests/integration/test_voices.py:44`.
+114. confirmed: capability:speak-line, Have a character say a line. In 15. Follows 119, 120, 123. From `assetcraft/sound/voices.py:27`, `tests/integration/test_voices.py:49`.
+115. confirmed: capability:cut-sound, Keep a part of a sound. One word of a line, or a hit without the silence before it. In 16. Follows 119, 122. From `assetcraft/sound/cut.py`, `tests/unit/test_cut.py`.
+116. confirmed: capability:filter-sound, Change how a sound sounds. It's heard as over a radio, through a wall or in a cave. In 16. Follows 119, 122. From `assetcraft/sound/filters.py`, `tests/unit/test_filters.py`.
+117. confirmed: capability:layer-sound, Put one sound on another. Beeps come between a droid's words, or a hum under them, as one sound. In 16. Follows 122. From `assetcraft/sound/layers.py`, `tests/unit/test_filters.py:97`.
+118. confirmed: capability:balance-sounds, Balance the project's sounds. It's said how loud each sound is beside the others. In 17. Follows 119, rule:doc-change-keeps-the-rest. Its body: it goes for a sound wherever it plays, what a state or a scene says comes on top, and the code is told the result. From `assetcraft/project/balance.py`, `tests/integration/test_balance.py`.
 
 Rules, all product:
 
-119. proposed: rule:sounds-made-equally-loud, Every sound is made equally loud, so the same volume means the same for all of them. A short, sharp one that would distort stays a little quieter, and that's said. From `CLAUDE.md`, under Rules, `assetcraft/sound/audio.py`, `tests/unit/test_level.py:36`.
-120. proposed: rule:character-keeps-its-voice, A character keeps its voice. Its lines are all in the one it was given, on any computer, until another is chosen. From `tests/integration/test_voices.py:49,73`.
-121. proposed: rule:real-voice-only-with-agreement, A real person's voice is only used with their written agreement, and is never shared with the project unless that's asked for. The agent's word is taken for the agreement. From `assetcraft/sound/voices.py:221,259`, `tests/integration/test_voices.py:103`. Not held everywhere: see the bugs below. Its source waits for H1.
-122. proposed: rule:sound-edits-make-another-version, Changing a sound makes another version, and the one it's from stays as it was. From `docs/making.md`, under Cut a sound, and Loudness. Not held everywhere: see the bugs below.
-123. proposed: rule:made-on-own-computers, Everything is made on the user's own computers, so no try costs anything, and nothing needs a paid service. Art will follow it too. From `CLAUDE.md`, under Rules, `README.md:92`.
+119. confirmed: rule:sounds-made-equally-loud, Every sound is made equally loud, so the same volume means the same for all of them. A short, sharp one that would distort stays a little quieter, and that's said. From `CLAUDE.md`, under Rules, `assetcraft/sound/audio.py`, `tests/unit/test_level.py:36`.
+120. confirmed: rule:character-keeps-its-voice, A character keeps its voice. Its lines are all in the one it was given, on any computer, until another is chosen. From `tests/integration/test_voices.py:49,73`.
+121. confirmed: rule:real-voice-only-with-agreement, A real person's voice is only used with their written agreement, and is never shared with the project unless that's asked for. The agent's word is taken for the agreement. From `assetcraft/sound/voices.py:221,259`, `tests/integration/test_voices.py:103`.
+122. confirmed: rule:sound-edits-make-another-version, Changing a sound makes another version, and the one it's from stays as it was. From `docs/making.md`, under Cut a sound, and Loudness.
+123. confirmed: rule:made-on-own-computers, Everything is made on the user's own computers, so no try costs anything, and nothing needs a paid service. Art will follow it too. From `CLAUDE.md`, under Rules, `README.md:92`.
 
 Concept:
 
-124. proposed: concept:saved-voice, Saved voice. A voice that lines are spoken in again and again, with any filters that make it a robot's or a giant's. Not a line, which is an asset.
+124. confirmed: concept:saved-voice, Saved voice. A voice that lines are spoken in again and again, with any filters that make it a robot's or a giant's. Not a line, which is an asset.
 
 Gaps:
 
-125. proposed: gap:lyrics-always-english, Lyrics are taken as English, on 111. Those in another language are sent as English too, though speech takes others. Inconvenient, possible, few. From `assetcraft/sound/generate.py:89`. It's question B6.
-126. proposed: gap:no-tune-in-two-versions, A tune can't come back in another piece, on 111. A calm and a tense version of one theme can't be made. Inconvenient, possible, some. From `kit/assetcraft-sound-music/SKILL.md:63`.
-127. proposed: gap:outside-sound-not-taken-in, A sound made elsewhere can't be taken in as it is, on capability:add-outside-art, which is only for pictures. A changed copy can be, as a sound effect, so bought music or a recorded line is taken for a noise. Inconvenient, possible, some. Seen by running it.
+125. confirmed: gap:lyrics-always-english, Lyrics are taken as English, on 111. Those in another language are sent as English too, though speech takes others. Inconvenient, possible, few. From `assetcraft/sound/generate.py:89`.
+126. confirmed: gap:no-tune-in-two-versions, A tune can't come back in another piece, on 111. A calm and a tense version of one theme can't be made. Inconvenient, possible, some. From `kit/assetcraft-sound-music/SKILL.md:63`.
+127. confirmed: gap:outside-sound-not-taken-in, A sound made elsewhere can't be taken in as it is, on capability:add-outside-art, which is only for pictures. A changed copy can be, as a sound effect, so bought music or a recorded line is taken for a noise. Inconvenient, possible, some. Seen by running it.
 
 Tradeoff:
 
-128. proposed: tradeoff:sound-effects-license-has-a-limit, Sound effects come with a revenue limit, on 109 and 110. Their model's free license ends at USD 1M a year, and may ask for registration. Benefit: good effects in about a second on one's own computer, which is a guess. Drawback: a project that earns more needs another license. From `README.md:135`, `docs/comfyui.md:58`. It waits for H2.
+128. confirmed: tradeoff:sound-effects-license-has-a-limit, Sound effects come with a revenue limit, on 109 and 110. Their model's free license ends at USD 1M a year, and may ask for registration. Benefit: good effects in about a second on one's own computer. Drawback: a project that earns more needs another license. From `README.md:135`, `docs/comfyui.md:58`.
 
 Left out, and why:
 
 - Making a quieter copy of a sound: it's in the body of 118, whose balance is the usual way.
 - Deleting a saved voice, and changing its filters: parts of 113.
-
-Open questions:
-
-- H1. Where does the written agreement in 121 come from (B1)? The team's own rule, or something from outside, such as a law?
-- H2. Is the revenue limit in 128 accepted on purpose (B4)? What's gained by this model?
-- H3. Should the five bugs "from Sound" below be fixed now?
 
 ## Questions
 
@@ -356,26 +350,22 @@ Answered with batch 6:
 - G1. Answered: so that there's one way to publish, with the agent's checks.
 - G2. Answered: the six bugs found with Canvas and close looks were fixed.
 
-Next: answers to batch 7. Delivery and Review are done. After Sound, Art and Direction are left.
+Answered with batch 7:
+
+- H1, B1. Answered: the written agreement is the team's own rule, as far as is known.
+- H2, B4. Answered: the revenue limit is accepted, for good effects in about a second.
+- H3. Answered: the five bugs found with Sound were fixed.
+- B6. Answered: lyrics always being English is a gap, 125.
+
+Next: batch 8. Delivery, Review and Sound are done. Art and Direction are left.
 
 For later batches:
 
-- B1. Is a real person's written agreement before their voice is cloned the team's own rule, or from a law or a model's terms? `assetcraft/sound/voices.py:259-261`, `kit/assetcraft-sound-voices/SKILL.md:89`.
 - B3. Are the missing tilesets and characters in eight directions gaps, or left out by choice? `README.md:88`.
-- B4. Does generated sound have to keep to Stability's revenue limit, and has registration been checked? `docs/comfyui.md:58`.
-- B6. Lyrics are always sent as English, while speech takes other languages. A gap, or a choice? `assetcraft/sound/generate.py:89`.
 
 ## Suspected bugs
 
-From Sound, all run at a0358e3 on a scratch copy:
-
-- A real person's voice can get into the project without being asked for: a voice saved from a line that was spoken in it counts as made here, so publishing a line in that one puts it in git (`assetcraft/sound/voices.py:253`).
-- Converting a sound writes over what's there: the file itself when it's that kind already, or any other of the same name. `loop -o` writes over a file too (`assetcraft/sound/generate.py`, `encode_file`, `assetcraft/sound/loop.py`).
-- Two voices whose names have no letter from a to z and no number are taken for each other, so a line comes out in the wrong one (`assetcraft/sound/voices.py`, `slug`).
-- A quieter, filtered or converted version of a published sound is written among the published files, where nothing lists it and git takes it. `cut` makes a draft (`assetcraft/sound/level.py`, `filters.py`, `loop.py`, `generate.py`).
-- A line that went through filters is refused for a saved voice, but not a quieter copy of it (`assetcraft/sound/voices.py:256`).
-
-The rest were read in the code, and none was run.
+They were read in the code, and none was run.
 
 - Recoloring a published sheet loses how it's cut and timed, though the help says a sheet stays a sheet: only a draft's log is read (`assetcraft/pictures/recolor.py:31,46`).
 - Only a width, or only a height, is ignored without a word when there's a reference picture (`assetcraft/pictures/image.py:88-90`).

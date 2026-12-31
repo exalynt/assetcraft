@@ -41,11 +41,13 @@ def names(game, voice):
     game.write(".assetcraft/objects/wizard.md", WIZARD.format(more=f"voice: {voice}\n"))
 
 
+# docqet:verifies capability:give-character-voice
 def test_saving_one_says_how_to_have_the_object_speak_in_it(shop):
     shop.run(re.search("assetcraft (change object:wizard .+)", shop.said)[1])
     assert "voice: Wizard voice\n" in shop.read(".assetcraft/objects/wizard.md")
 
 
+# docqet:verifies capability:speak-line rule:character-keeps-its-voice
 def test_a_line_is_in_the_voice_that_its_object_has(shop, speaker):
     shop.refuses('voice "Hello." --name wizard/hello')
     names(shop, "Wizard voice")
@@ -70,6 +72,7 @@ def test_publishing_a_line_keeps_its_voice_and_says_whose_it_is(shop):
     assert "sound: Dry and slow.\nvoice: Wizard voice\nassets:" in doc and "shop.  # and the cat" in doc
 
 
+# docqet:verifies rule:character-keeps-its-voice
 def test_another_computer_makes_the_next_line_in_the_same_voice(shop, speaker, tmp_path):
     speak(shop, more="--profile wizard-voice")
     shop.run("publish wizard/hello")
@@ -100,6 +103,7 @@ def test_one_that_was_replaced_since_is_not_kept_for_an_old_line(shop):
     assert not shop.files("voices")
 
 
+# docqet:verifies rule:real-voice-only-with-agreement
 def test_a_real_persons_voice_is_only_shared_when_that_is_asked_for(shop):
     shutil.copy(shop.draft_folder("wizard") / "audition-s1.mp3", shop.root / "me.mp3")
     shop.run('voice-profile create "Me" --from me.mp3 --transcript "Welcome." --consented')
@@ -110,6 +114,7 @@ def test_a_real_persons_voice_is_only_shared_when_that_is_asked_for(shop):
     assert shop.files("voices") == ["me.json", "me.mp3"]
 
 
+# docqet:verifies rule:real-voice-only-with-agreement
 def test_a_voice_saved_from_a_line_in_a_real_persons_is_theirs_too(shop):
     shutil.copy(shop.draft_folder("wizard") / "audition-s1.mp3", shop.root / "me.mp3")
     shop.run('voice-profile create "Me" --from me.mp3 --transcript "Welcome." --consented')
@@ -164,6 +169,7 @@ def drone(shop):
     return shop
 
 
+# docqet:verifies capability:give-character-voice
 def test_a_line_through_its_voices_filters_is_made_again_the_same_on_another_computer(drone, tmp_path):
     published = drone.root / next(iter(drone.record("wizard/hello", "voice")["finished"]))
     drone.commit()
@@ -187,6 +193,7 @@ def test_a_voice_given_other_filters_says_how_to_make_its_published_lines_again(
     assert again == (drone.draft_folder("wizard") / "new-s1.mp3").read_bytes() and again != published.read_bytes()
 
 
+# docqet:verifies capability:cut-sound rule:sound-edits-make-another-version
 def test_a_part_of_a_line_is_another_version_of_it_and_is_published_with_how_it_was_made(drone):
     speak(drone, more="--profile drone")
     line = drone.draft_folder("wizard") / "hello-s1.mp3"
