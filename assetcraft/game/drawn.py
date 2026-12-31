@@ -7,7 +7,6 @@ and `assetcraft draw <object>/<asset>` puts it back among the drafts, to change 
 """
 import ast
 import hashlib
-import json
 import os
 import re
 import runpy
@@ -24,7 +23,8 @@ from ..animation.takes import animations
 from ..effects.own import CODES
 from ..pictures.add import TYPES, place_for
 from ..pictures.drawing import image, pixels
-from ..shared.files import NAME, asset_folder, digest, draft_folder_of, drafts_in, log, repo, sources_in
+from ..shared.files import NAME, asset_folder, digest, draft_folder_of, drafts_in, log, repo
+from ..shared.kept import record_at, records, source_file
 
 CODE = (".py", ".yaml", ".yml")  # code that draws, or a rig of `assetcraft parts`
 WIDEST = 4096  # pixels across: any GPU takes a picture this wide, and a .webp can be no wider than 16383
@@ -192,10 +192,8 @@ def laid_out(pictures, columns=None):
 
 def same_as_published(root, object, what, picture, facts):
     """Whether the code drew it as it's published already: the same pixels, cut and timed the same way."""
-    path = sources_in(root) / object / "picture" / what / "source.json"
-    if not path.is_file():
+    if not (record := record_at(root, object, "picture", what)):
         return False
-    record = json.loads(path.read_text())
     step = (record.get("recipe") or [{}])[0]
     if step.get("kind") != "drawn" or step.get("sheet") != facts or not record["finished"]:
         return False
@@ -250,21 +248,19 @@ def bring_back(root, name):
     """The newest code that was published with what this was drawn by, among the drafts again, with the files it read. Returns the code and
     what it was run with."""
     object, what = name.split("/")
-    path = sources_in(root) / object / "picture" / what / "source.json"
-    step = (json.loads(path.read_text()).get("recipe") or [{}])[0] if path.is_file() else {}
+    step = ((record_at(root, object, "picture", what) or {}).get("recipe") or [{}])[0]
     if step.get("kind") != "drawn":
         sys.exit(f"{name} isn't published as drawn by code. `assetcraft show {name}` says how it was made.")
     script = original(step["code"][0])
     found = []  # every published one drawn by code of that name, the newest first
-    for p in (sources_in(root) / object / "picture").glob("*/source.json"):
-        record = json.loads(p.read_text())
+    for record in records(root, object, "picture"):
         s = (record.get("recipe") or [{}])[0]
         if s.get("kind") == "drawn" and original(s["code"][0]) == script:
-            found.append((record.get("published", ""), p.parent == path.parent, p.parent, s))
+            found.append((record.get("published", ""), record["name"] == name, record, s))
     _, _, kept, step = max(found, key=lambda f: f[:2])
     folder = asset_folder(object)
     for name_there in [*step["code"], *step.get("from", [])]:
-        source, to = kept / Path(name_there).name, folder / original(name_there)
+        source, to = source_file(root, kept, Path(name_there).name), folder / original(name_there)
         if not source.is_file():
             sys.exit(f"{source.relative_to(root)} isn't there, so the code can't be put back.")
         if to.is_file() and digest(to) != digest(source):

@@ -5,10 +5,11 @@ from pathlib import Path
 from ..animation.takes import takes
 from ..game.export import exports_of
 from ..game.made import Item, labels, logged, to_look_at, type_of
-from ..game.sources import drafts_of, home_of, kept_code, originals, records
+from ..game.sources import drafts_of, kept_code, originals
 from ..scenes.script import KINDS, spot
 from ..shared.docs import SOUNDS, TYPES_OF, Doc, read, related
 from ..shared.files import HOME, drafts_in, is_file, kept_here, sources_in
+from ..shared.kept import home_of, records, source_file
 
 NOT_PUBLISHED = "not published"
 STATUSES = (NOT_PUBLISHED, "draft", "published")
@@ -22,7 +23,7 @@ class Asset:
     kind: str | None = None  # what made it: there can be more of those than types. None when there's nothing of it yet
     entry: dict | None = None  # what its doc says
     drafts: list = field(default_factory=list)
-    published: dict | None = None  # its source.json
+    published: dict | None = None  # its record
 
     @property
     def name(self):
@@ -102,10 +103,10 @@ def assets_of(root, docs, id, codes=None):
         item = Item(id, kind, what, next((p for p in paths if p.suffix != ".js"), None))
         type = type_of(root, item) if item.path or kind != "picture" else "sprite"
         made[kind, what] = Asset(id, what, type, kind, drafts=paths)
-    for folder, record in records(root, id):
+    for record in records(root, id):
         if not record["finished"]:  # only kept for a sequence
             continue
-        kind, what = record["kind"], folder.name
+        kind, what = record["kind"], record["name"].split("/")[1]
         steps = record.get("recipe") or [{}]
         type = steps[0].get("type") or {"ui": "ui", "repeat": "backdrop"}.get(steps[0].get("kind")) if kind == "picture" else None
         made.setdefault((kind, what), Asset(id, what, type or TYPES_OF[kind][0], kind)).published = record
@@ -136,13 +137,13 @@ def details(root, docs, asset):
         out["finished"] = asset.files
         out["exported"] = exports_of(root, docs, asset.published)["to"]
         out["kept"] = str(folder.relative_to(root))
-        out["made"] = [made_with(root, asset, folder, step) for step in asset.published.get("recipe", [])]
+        out["made"] = [made_with(root, asset, step) for step in asset.published.get("recipe", [])]
         if over := (asset.published.get("recipe") or [{}])[0].get("over") or asset.published.get("over"):
             out["over"] = f"{asset.object}/{over}"
     return out
 
 
-def made_with(root, asset, folder, step):
+def made_with(root, asset, step):
     """One step of how it was made, with where the files it used are now."""
     def now(name):
         if not isinstance(name, str):
@@ -150,7 +151,7 @@ def made_with(root, asset, folder, step):
         if name == asset.published.get("file"):
             return asset.files[0]
         before = HOME / "originals" / root.name / asset.object / asset.id  # where they were kept before 0.4.0
-        place = next((p for p in (folder / name, originals(root, asset.object, asset.id) / name, before / name) if is_file(p)), None)
+        place = next((p for p in (source_file(root, asset.published, name), originals(root, asset.object, asset.id) / name, before / name) if is_file(p)), None)
         return (str(place.relative_to(root)) if place.is_relative_to(root) else str(place)) if place else name
     step = {k: v for k, v in step.items() if v not in (None, [], "") and k not in ("what", "kind")} | {"kind": step["kind"]}
     return {k: [now(x) for x in v] if isinstance(v, list) and k in ("from", "refs") else now(v) if k in ("from", "keep_mask", "palette", "on", "code") else v

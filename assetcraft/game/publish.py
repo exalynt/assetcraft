@@ -20,11 +20,12 @@ from ..effects.effect import write_sheet
 from ..effects.own import is_own
 from ..shared.docs import list_in_doc, read
 from ..shared.files import digest, drafts_in, kept_here, portable, size
+from ..shared.kept import home_of, put, record_at, record_file, records, write_in, write_record
 from ..sound.voices import keep_for, say_voice
 from .clean import files_of, remove, show
-from .export import Taken, Wrong, copy_out, exports_of, finished_name, plan, replaceable, waiting, with_place, write_record
+from .export import Taken, Wrong, copy_out, exports_of, finished_name, plan, replaceable, waiting, with_place
 from .made import SOUNDS, find, items, logged, type_of
-from .sources import Keeper, home_of, originals, records, save_sequence
+from .sources import Keeper, originals, save_sequence
 
 DRAWN = ("pixelate", "cutout", "touchup", "repeat", "ui", "cut", "recolor")  # the steps from one picture to the next
 MOST = 1_000_000  # bytes of sources for one asset, without --big
@@ -111,14 +112,6 @@ def picture_suffix(to, before, own):
     return next((s for s in asked if s in (".png", ".webp")), ".png")
 
 
-def put(new, place):
-    """A folder in the place of another, whole."""
-    place.parent.mkdir(parents=True, exist_ok=True)
-    if place.exists():
-        shutil.rmtree(place)
-    shutil.move(new, place)
-
-
 def publish(root, a):
     item = find(root, a.what, a.kind)
     name = a.name or item.what
@@ -127,7 +120,7 @@ def publish(root, a):
     if a.name and item.kind in ("animation", "overlay", "sequence"):
         sys.exit(f"--as is for a picture, an effect or a sound. Make this {item.kind} under the other name.")
     place = home_of(root, item.object, item.kind, name)
-    before = json.loads((place / "source.json").read_text()) if (place / "source.json").exists() else {}
+    before = record_at(root, item.object, item.kind, name) or {}
     if a.size and item.kind != "effect":
         sys.exit("--size is only for an effect.")
     with tempfile.TemporaryDirectory() as tmp:
@@ -136,7 +129,7 @@ def publish(root, a):
             d.mkdir()
         extra, new = stage(root, item, name, a, here, large, made, before)
         finished = {finished_name(root, item.object, file): path for file, path in new.items()}
-        had, others = before.get("finished", {}), [r for f, r in records(root) if f != place]
+        had, others = before.get("finished", {}), [r for r in records(root) if (r["kind"], r["name"]) != (item.kind, f"{item.object}/{name}")]
         for path in finished:
             if other := next((r for r in others if path in r["finished"]), None):
                 sys.exit(f"{path} is {other['kind']} {other['name']}. Give this one another name, or that one.")
@@ -166,9 +159,9 @@ def publish(root, a):
                 there = f" --to {shlex.quote(a.to)}" if a.to else ""
                 then = f". If the user would rather lose that file, then run: assetcraft export {record['name']}{there} --replace"
                 sys.exit(f"{e}.\nNothing was published. To publish it without that: --no-export{then if isinstance(e, Taken) else ''}")
-        write_record(here, record)
+        write_in(here, record)
         for played, folder, _ in also:
-            (folder / "source.json").write_text(json.dumps({"name": played, "kind": "animation", "published": today, "finished": {}}, indent=1) + "\n")
+            write_in(folder, {"name": played, "kind": "animation", "published": today, "finished": {}})
         kept = [p for d in (here, *(f for _, f, _ in also)) for p in d.rglob("*") if p.is_file()]
         if sum(p.stat().st_size for p in kept) > MOST and not a.big:
             sys.exit(f"What it's made from is {size(kept)}, which git would keep for good:\n  " +
@@ -192,8 +185,8 @@ def publish(root, a):
             put(large, mine)
             print(f"too large for the repository, so kept on this computer only: {', '.join(p.name for p in mine.iterdir())}, {size(list(mine.iterdir()))}")
     print(f"made from: {place.relative_to(root)}, {added}")
-    say_exported(root, docs, place, record, to, a)
-    if subprocess.run(["git", "-C", str(root), "check-ignore", "-q", str(place / "source.json")]).returncode == 0:
+    say_exported(root, docs, record, to, a)
+    if subprocess.run(["git", "-C", str(root), "check-ignore", "-q", str(record_file(root, item.object, item.kind, name))]).returncode == 0:
         print("WARNING: git ignores .assetcraft/, so this won't be committed. Take it out of the repository's .gitignore.")
     kind = type_of(root, item)
     going = [item.path] if name != item.what else [*files_of(root, item.object, item.kind, item.what), *drawn_for(root, item, record)]
@@ -216,12 +209,12 @@ def publish(root, a):
         print(f"still here, since this one has a name of its own: {show(root, left)}. `assetcraft clean {item.object}/{item.what} --yes` deletes them")
 
 
-def say_exported(root, docs, place, record, to, a):
+def say_exported(root, docs, record, to, a):
     """Copy it to where the project loads it, unless that's not wanted or nothing says where."""
     if to:
         old = [p for p in record.get("exported", {}) if p not in to and (root / p).is_file()]
         copy_out(root, record, to)
-        write_record(place, record)
+        write_record(root, record)
         print("in the project:", ", ".join(to))
         if old:
             print(f"still at {', '.join(old)} too, from before. `assetcraft export {record['name']} --yes` deletes that")

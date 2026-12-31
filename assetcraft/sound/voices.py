@@ -13,7 +13,8 @@ from pathlib import Path
 
 from ..shared.comfyui import CLONE_NODE, VOICE_NODE, upload_hashed
 from ..shared.docs import read
-from ..shared.files import HOME, digest, draft_folder_of, game_here, generated_entry, out_dir, size, sources_in, voices_in
+from ..shared.files import HOME, digest, draft_folder_of, game_here, generated_entry, out_dir, size, voices_in
+from ..shared.kept import records
 from ..shared.rewrite import write_data
 from . import filters, layers
 from .audio import LEVEL, audio_out, audio_seconds
@@ -151,8 +152,7 @@ def again(name, step, steps, prof):
 def out_of_date(root, prof):
     """The published lines in this voice that weren't made through the filters it has now, each with the command that makes it again."""
     now = filters_of(prof)
-    for path in sorted(sources_in(root).glob("*/voice/*/source.json")):
-        record = json.loads(path.read_text())
+    for record in records(root, kind="voice"):
         steps = record.get("recipe", [])
         step = next((s for s in reversed(steps) if s.get("profile") and slug(s["profile"]) == slug(prof["name"])), None)
         if step and stale(step, now):
@@ -175,9 +175,9 @@ def where(name, root):
 def spoken(root):
     """The saved voices that published lines are in, by object, each once."""
     out = {}
-    for path in sorted(sources_in(root).glob("*/voice/*/source.json")):
-        for step in json.loads(path.read_text()).get("recipe", []):
-            those = out.setdefault(path.parts[-4], [])
+    for record in records(root, kind="voice"):
+        for step in record.get("recipe", []):
+            those = out.setdefault(record["name"].split("/")[0], [])
             if step.get("profile") and not named(step["profile"], [{"name": n} for n in those]):
                 those.append(step["profile"])
     return {object: names for object, names in out.items() if names}

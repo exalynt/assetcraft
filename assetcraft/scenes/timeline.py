@@ -22,7 +22,7 @@ import copy
 import math
 
 from ..canvas.shown import REST, take_of
-from ..game.sources import home_of
+from ..shared.kept import home_of
 from .moving import reach, value_at
 from .pictures import at_size, effects_on, or_why, origin_of, own_of
 from .script import ADD, ASSET, EASES, VIEW, WAIT, as_list, id_of, named, waited_for, wrong_in

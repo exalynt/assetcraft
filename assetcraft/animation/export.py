@@ -8,7 +8,8 @@ from scipy import ndimage
 
 from ..effects.effect import frames_of
 from ..effects.own import found, kept_in
-from ..shared.files import asset_folder, kept_here, repo, sources_in
+from ..shared.files import asset_folder, kept_here, repo
+from ..shared.kept import homes
 from ..shared.sizes import fit_size
 from .pixels import AROUND, brightness
 from .takes import TICK, keep_take, kept_order, look_of, open_take
@@ -141,7 +142,7 @@ def finish(d, s, frames=None):
         if (now := found(name)) and now.read_bytes() != code.read_bytes():
             print(f"note: {name} has changed since it was put on this. To have it as it is now: assetcraft animate fx {s['name']} --clear, and add it again")
     character, move = s["name"].split("/")
-    places = [*(kept_here("overlays", repo()) / character).glob("*/made.json"), *(sources_in(repo()) / character / "overlay").glob("*/made.json")]
+    places = [*(kept_here("overlays", repo()) / character).glob("*/made.json"), *(d / "made.json" for d in homes(repo(), character, "overlay", "made.json"))]
     if any(json.loads(p.read_text()).get(move) != look_of(s, frames) for p in places):
         print(f"its overlays are for the animation as it was: run `assetcraft overlay {character}` again")
 

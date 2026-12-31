@@ -10,13 +10,13 @@ from PIL import Image
 from ..animation.sequence import sequence_pictures
 from ..game.export import pattern_of
 from ..game.made import labels, logged, made_from_version
-from ..game.sources import home_of
 from ..project.assets import all_of, versions
 from ..scenes.script import objects_in, wrong_in
 from ..scenes.states import all_states, states_of
 from ..scenes.timeline import alone, played
 from ..shared.docs import HEX
-from ..shared.files import drafts_in, kept_here, sources_in
+from ..shared.files import drafts_in, kept_here
+from ..shared.kept import home_of, homes
 from .shown import animation_facts, cues_of, guessed, numbers_of, shown, take_of, worn_facts
 
 BY_NAME = ("animation", "overlay", "sequence")  # these are published by their name, and the others by the version's file
@@ -38,7 +38,7 @@ def palette_of(root, over):
 
 def finished_moves(root, object):
     """What each of its published animations needs to be played: what a published overlay was made for, whatever is being tried now."""
-    return {p.parent.name: animation_facts(p.parent) for p in (sources_in(root) / object / "animation").glob("*/settings.json")}
+    return {d.name: animation_facts(d) for d in homes(root, object, "animation", "settings.json")}
 
 
 def moves_facts(root, object):

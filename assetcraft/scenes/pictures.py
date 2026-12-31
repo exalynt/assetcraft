@@ -14,10 +14,10 @@ from ..animation.timing import moment
 from ..effects.effect import cut_to, framed, sheet_of
 from ..effects.own import kept_in
 from ..game.made import logged
-from ..game.sources import home_of
 from ..install.pixelfx import PIXELFX_COMMIT
 from ..pictures.ui import stretched
 from ..shared.files import HOME, digest, drafts_in
+from ..shared.kept import home_by, record_at
 
 MADE = HOME / "scenes"
 FILE = ".scene/"  # what their names start with where a file of the game's would be
@@ -63,9 +63,8 @@ def entry_of(root, asset, item):
     if item["draft"]:
         folder = drafts_in(root) / asset["object"]
         return folder, next((e for name, e in logged(folder).items() if e.get("what") == asset["name"] and name.rpartition(".")[0] == item["name"]), {})
-    folder = home_of(root, asset["object"], asset["kind"], asset["name"])
-    record = json.loads((folder / "source.json").read_text())
-    return folder, (record.get("recipe") or [{}])[0]
+    record = record_at(root, asset["object"], asset["kind"], asset["name"])
+    return home_by(root, record), (record.get("recipe") or [{}])[0]
 
 
 def origin_of(root, asset, item):

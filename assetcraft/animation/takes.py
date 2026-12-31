@@ -13,7 +13,8 @@ import numpy as np
 from PIL import Image
 
 from ..effects.own import copy_codes, kept_in
-from ..shared.files import NAME, drafts_in, kept_here, portable, repo, sources_in
+from ..shared.files import NAME, drafts_in, kept_here, portable, repo
+from ..shared.kept import home_of, homes
 
 COLUMNS = 7  # of drawings, on the page that's kept
 TICK = 31  # ms: half of one of Wan's frames, and the unit of every length here
@@ -32,14 +33,14 @@ def takes(name):
 def kept_of(name):
     """The folder with what's kept of it, if it's published."""
     object, move = name.split("/")
-    folder = sources_in(repo()) / object / "animation" / move
+    folder = home_of(repo(), object, "animation", move)
     return folder if (folder / "settings.json").is_file() else None
 
 
 def animations(object):
     """The names of all its animations: those being tried, and those published."""
     places = [p.parent.parent for p in (kept_here("takes", repo()) / object).glob("*/*/settings.json") if p.parent.name.isdigit()]
-    places += [p.parent for p in (sources_in(repo()) / object / "animation").glob("*/settings.json")]
+    places += homes(repo(), object, "animation", "settings.json")
     return sorted({p.name for p in places if re.fullmatch(r"[a-z0-9-]+", p.name)})
 
 

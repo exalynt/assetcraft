@@ -3,7 +3,6 @@
 Git has how a picture was made and not the large one, which is too big for it. The same words, seed and size draw it again, to the byte on the same
 computer. What's brought back is put among the drafts under the name it had, without being a draft itself, so whatever is made from it is published
 with all of its steps."""
-import json
 import sys
 from types import SimpleNamespace
 
@@ -13,25 +12,25 @@ from ..pictures.image import THRESHOLD, drawer
 from ..pictures.pixelate import colors_of, cut, cut_off, gridded, pixelate_onto, placed, standing
 from ..shared.comfyui import FLUX_MODEL
 from ..shared.files import HOME, NAME, asset_folder, digest, free_name, is_file, log, repo
+from ..shared.kept import record_at, records, source_file
 from .made import logged
-from .sources import home_of, originals, records
+from .sources import originals
 
 FILES = ("from", "refs", "keep_mask", "palette", "code")  # what names other files in a step
 INSTEAD = {"animation": "assetcraft animate again, retime or touchup {}", "overlay": "assetcraft overlay {}", "sequence": "assetcraft sequence {}"}
 
 
 def record_of(root, name):
-    """What git has of a published picture: its source.json."""
+    """What git has of a published picture: its record."""
     if not NAME.fullmatch(name):
         sys.exit("It's a published picture's name, <object>/<asset>, such as robot/robot.")
     object, what = name.split("/")
-    path = home_of(root, object, "picture", what) / "source.json"
-    if not path.is_file():
-        if other := next((r["kind"] for _, r in records(root, object) if r["name"] == name and r["finished"]), None):
+    if not (record := record_at(root, object, "picture", what)):
+        if other := next((r["kind"] for r in records(root, object) if r["name"] == name and r["finished"]), None):
             how = INSTEAD.get(other, "make another under its name, from what `assetcraft show {}` says").format(name)
             sys.exit(f"{name} isn't a picture. To change it: {how}")
         sys.exit(f"{name} isn't published, so there's nothing to bring back. What its drafts were made from is beside them: assetcraft show {name}")
-    return json.loads(path.read_text())
+    return record
 
 
 class Back:
@@ -40,7 +39,7 @@ class Back:
     def __init__(self, root, name):
         self.root, self.name, self.record = root, name, record_of(root, name)
         self.object, self.what = name.split("/")
-        self.kept, self.folder = home_of(root, self.object, "picture", self.what), asset_folder(self.object)
+        self.folder = asset_folder(self.object)
         self.steps, self.files = {s["file"]: s for s in self.record.get("recipe", [])}, self.record.get("files", {})
         self.names = {}  # what each is called in the drafts, by its name in the recipe
         self.said = {}  # and how it got there
@@ -52,8 +51,8 @@ class Back:
         """Where it still is, but for the drafts: git has the small ones, and the computer they were made on can have the large."""
         if name == self.record.get("file"):
             return self.finished()
-        places = (self.kept, originals(self.root, self.object, self.what), HOME / "originals" / self.root.name / self.object / self.what)
-        return next((p for d in places if is_file(p := d / name)), None)
+        large = (originals(self.root, self.object, self.what), HOME / "originals" / self.root.name / self.object / self.what)
+        return next((p for p in (source_file(self.root, self.record, name), *(d / name for d in large)) if is_file(p)), None)
 
     def bring(self, name, make=True):
         """See that it's among the drafts, with what it was made from. Without `make`, one that's gone is only in the log, for what's published next."""

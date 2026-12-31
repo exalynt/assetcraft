@@ -1,9 +1,8 @@
 """Copies what's published to where the project loads it.
 
 Where that is, an asset's `--to` says, or else the nearest `export` in the docs: its object's, its collections', or the project's.
-With neither, it isn't exported. What went where is in its source.json, to tell a copy that can be replaced from a file that can't.
+With neither, it isn't exported. What went where is in its record, to tell a copy that can be replaced from a file that can't.
 """
-import json
 import os
 import re
 import shutil
@@ -12,8 +11,8 @@ import sys
 from pathlib import Path
 
 from ..shared.docs import read
-from ..shared.files import digest, published_in, repo
-from .sources import records
+from ..shared.files import digest, git_top, published_in, repo
+from ..shared.kept import records, write_record
 
 MARK = re.compile(r"\{(\w*)\}")
 MARKS = ("object", "asset", "move")
@@ -88,8 +87,7 @@ def places(root, record, pattern):
 
 
 def may_go(root, path):
-    top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
-    path = path.resolve()
+    top, path = git_top(root), path.resolve()
     return path.is_relative_to(top) and not {".git", ".assetcraft"} & set(path.relative_to(top).parts)
 
 
@@ -165,13 +163,14 @@ def with_place(root, docs, record, text):
         return own
 
 
-def write_record(folder, record):
-    (folder / "source.json").write_text(json.dumps(record, indent=1) + "\n")
+def key_of(record):
+    """What tells it from the others: an animation and its sound can share a name."""
+    return record["kind"], record["name"]
 
 
 def wanted(root, docs, texts, kind):
     """The published assets that are meant: all, one by its name, an object's, or a collection's."""
-    all = [(f, r) for f, r in records(root) if r["finished"]]
+    all = [r for r in records(root) if r["finished"]]
     if not texts:
         return all
     found = []
@@ -180,12 +179,12 @@ def wanted(root, docs, texts, kind):
             if text not in docs.all:
                 sys.exit(f"There's no {text}. There is: {', '.join(d.ref for d in docs.of('collection')) or 'none'}.")
             inside = {o.id for o in docs.of("object") if docs.all[text] in docs.collections_of(o)}
-            these = [(f, r) for f, r in all if r["name"].split("/")[0] in inside]
+            these = [r for r in all if r["name"].split("/")[0] in inside]
         else:
             name = text.removeprefix("object:").replace("#", "/")
-            these = [(f, r) for f, r in all if name in (r["name"], r["name"].split("/")[0]) and kind in (None, r["kind"])]
+            these = [r for r in all if name in (r["name"], r["name"].split("/")[0]) and kind in (None, r["kind"])]
         found += these or sys.exit(f"Nothing of {text} is published{f' as {kind}' if kind else ''}. `assetcraft list` has what there is.")
-    return list({f: (f, r) for f, r in found}.values())
+    return list({key_of(r): r for r in found}.values())
 
 
 def export(a):
@@ -195,9 +194,10 @@ def export(a):
         sys.exit(f"--to is for one asset, and that's {len(found)}. Say which, with --kind if two have one name.")
     if a.replace and len(found) != 1:
         sys.exit(f"--replace is for one asset, and that's {len(found)}. Say which, with --kind if two have one name.")
-    others = [r for f, r in records(root) if f not in {f for f, _ in found}]
+    mine = {key_of(r) for r in found}
+    others = [r for r in records(root) if key_of(r) not in mine]
     plans, wrong, nowhere, taken = [], [], [], {}
-    for folder, record in found:
+    for record in found:
         try:
             if gone := [f for f in record["finished"] if not (root / f).is_file()]:
                 raise Wrong(f"{', '.join(gone)} isn't there, so there's nothing to copy. Git has it, or publish it again")
@@ -208,7 +208,7 @@ def export(a):
                 if name in taken:
                     raise Wrong(f"{name} is where {taken[name]} goes too")
                 taken[name] = record["name"]
-            (plans if to else nowhere).append((folder, record, to))
+            (plans if to else nowhere).append((record, to))
         except Wrong as e:
             wrong.append(f"{record['kind']} {record['name']}: {e}." +
                          (f" If the user would rather lose it: assetcraft export {record['name']} --replace" if isinstance(e, Taken) else ""))
@@ -216,10 +216,10 @@ def export(a):
         sys.exit("\n".join(wrong) + "\nNothing was exported.")
     if not plans:
         sys.exit("Nothing is published yet." if not found else
-                 "\n".join(why) if (why := [w for _, r, _ in nowhere if (w := waiting(docs, r))]) else
+                 "\n".join(why) if (why := [w for r, _ in nowhere if (w := waiting(docs, r))]) else
                  f"Nothing says where to. Write `export: {EXAMPLE}` in .assetcraft/project.md, or give one asset its place with --to.")
     n = 0
-    for folder, record, to in plans:
+    for record, to in plans:
         old = left_over(root, record, to)
         for name in copy_out(root, record, to):
             print("in the project:", name)
@@ -234,11 +234,11 @@ def export(a):
                 print("deleted:", name)
             else:
                 print(f"still at {name} too, from before. With --yes, that's deleted")
-        write_record(folder, record)
-    same = sum(len(to) for _, _, to in plans) - n
+        write_record(root, record)
+    same = sum(len(to) for _, to in plans) - n
     if same:
         print(f"{same} {'is' if same == 1 else 'are'} there already, as {'it is' if same == 1 else 'they are'}")
-    for why in [w for _, r, _ in nowhere if (w := waiting(docs, r))]:
+    for why in [w for r, _ in nowhere if (w := waiting(docs, r))]:
         print("not exported:", why)
-    if unsaid := [r["name"] for _, r, _ in nowhere if not waiting(docs, r)]:
+    if unsaid := [r["name"] for r, _ in nowhere if not waiting(docs, r)]:
         print("not exported, since nothing says where to:", ", ".join(unsaid))

@@ -3,7 +3,6 @@
 It starts from the sound itself with some noise over it, and the model takes that away again. It's near that one sound, and not near whatever else
 belongs with it, so it's no way to have a new sound fit the others.
 """
-import json
 import math
 import sys
 import tempfile
@@ -12,7 +11,8 @@ from pathlib import Path
 import numpy as np
 
 from ..shared.comfyui import upload_hashed
-from ..shared.files import NAME, digest, generated_entry, portable, published_in, repo, sources_in
+from ..shared.files import NAME, digest, generated_entry, portable, published_in, repo
+from ..shared.kept import records
 from .audio import SOUNDS
 
 RATE = 44100  # what the model hears and makes
@@ -50,10 +50,9 @@ def how_made(path):
     if path.parents[1].name != "published":
         return {}
     root = path.parents[3]
-    for file in sources_in(root).glob(f"{path.parent.name}/*/*/source.json"):
-        record = json.loads(file.read_text())
+    for record in records(root, path.parent.name):
         if record["finished"].get(path.relative_to(root).as_posix()) == digest(path):
-            return {**next((s for s in record.get("recipe", []) if s.get("text")), {}), "kind": record["kind"], "what": file.parent.name}
+            return {**next((s for s in record.get("recipe", []) if s.get("text")), {}), "kind": record["kind"], "what": record["name"].split("/")[1]}
     return {}
 
 

@@ -15,7 +15,8 @@ from ..game.made import AUDIO
 from ..scenes.scene import all_worked_out
 from ..scenes.script import named
 from ..scenes.states import all_states
-from ..shared.files import repo, sources_in
+from ..shared.files import repo
+from ..shared.kept import homes
 from .assets import all_of
 from .show import built, how_it_goes, with_damage
 
@@ -55,7 +56,7 @@ def assets_told(root, docs, objects, folder, before):
     """Each asset that the project has a copy of, by its name, and the names of those whose copy is the version that's published."""
     out, newest = {}, set()
     for o in objects:
-        moves = {p.parent.name: animation_facts(p.parent) for p in sorted((sources_in(root) / o.id / "animation").glob("*/settings.json"))}
+        moves = {d.name: animation_facts(d) for d in homes(root, o.id, "animation", "settings.json")}
         for x in sorted((x for x in o.assets if x.published), key=lambda x: not x.entry):  # when two have one name, it's the one in the doc
             copies = exports_of(root, docs, x.published)["to"]
             if x.name in out or not copies:

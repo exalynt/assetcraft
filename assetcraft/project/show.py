@@ -6,12 +6,12 @@ from ..animation.since import said_of
 from ..canvas.game import assets_in
 from ..canvas.shown import REST
 from ..game.export import Wrong, exports_of, pattern_of, places
-from ..game.sources import home_of
 from ..scenes.scene import the_scene, worked_out
 from ..scenes.script import objects_in, shown_in
 from ..scenes.states import all_states, states_of
 from ..shared.docs import HEX, STYLE
 from ..shared.files import repo
+from ..shared.kept import home_of
 from ..sound.voices import named, out_of_date, profiles, slug, spoken, through, voice_of
 from ..sound.voices import where as voice_is
 from .assets import NOT_PUBLISHED, STATUSES, all_of, details, versions

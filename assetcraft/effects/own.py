@@ -11,7 +11,8 @@ import sys
 from pathlib import Path
 
 from ..install.pixelfx import PIXELFX
-from ..shared.files import draft_folder_of, drafts_in, game_here, repo, sources_in
+from ..shared.files import draft_folder_of, drafts_in, game_here, repo
+from ..shared.kept import codes_in, homes
 
 NAME = re.compile(r"[a-z0-9-]+/[a-z0-9-]+\.js")
 CODES = ".code"  # in the object's drafts. No sequence can have a folder called that
@@ -24,7 +25,7 @@ def is_own(effect):
 def found(name):
     """The file with the code of the game's own effect that's called this: the one being worked on, or the one that's published."""
     object, file = name.split("/")
-    kept = sorted((sources_in(repo()) / object / "effect").glob(f"*/{file}"))
+    kept = [d / file for d in homes(repo(), object, "effect", file)]
     return next((p for p in (drafts_in(repo()) / object / file, *kept) if p.is_file()), None)
 
 
@@ -74,6 +75,6 @@ def own_effects():
     if not (root := game_here()):
         return {}
     # The ones being worked on last, since those are used when there are both.
-    codes = [(f"{p.parents[2].name}/{p.name}", p) for p in sorted(sources_in(root).glob("*/effect/*/*.js"), reverse=True)]
+    codes = [(f"{p.parents[2].name}/{p.name}", p) for p in sorted(codes_in(root), reverse=True) if p.parents[1].name == "effect"]
     codes += [(f"{p.parent.name}/{p.name}", p) for p in drafts_in(root).glob("*/*.js")]
     return dict(sorted((name, p) for name, p in dict(codes).items() if NAME.fullmatch(name)))

@@ -19,7 +19,8 @@ from ..effects.effect import frames_of
 from ..effects.own import code_of, is_own
 from ..effects.pixelfx import uses_sprite
 from ..pictures.drawing import turned
-from ..shared.files import HOME, NAME, asset_folder, digest, drafts_in, log_made, repo, sources_in
+from ..shared.files import HOME, NAME, asset_folder, digest, drafts_in, log_made, repo
+from ..shared.kept import RECORD, home_of
 from ..shared.sizes import SIZES
 from .export import SHOWN
 from .takes import TICK, open_take, sprite_of
@@ -535,13 +536,13 @@ def parts_of(path, spec):
 def back_to_drafts(name):
     """The file of a sequence by its name: the one being worked on, or the published one, with its pictures beside it."""
     object, what = name.split("/")
-    path, kept = drafts_in(repo()) / object / f"{what}.yaml", sources_in(repo()) / object / "sequence" / what
+    path, kept = drafts_in(repo()) / object / f"{what}.yaml", home_of(repo(), object, "sequence", what)
     if path.is_file():
         return path
     if not (kept / f"{what}.yaml").is_file():
         sys.exit(f"There's no sequence {name}. `assetcraft list` has what there is.")
     folder = asset_folder(object)
-    files = [p.relative_to(kept) for p in kept.rglob("*") if p.is_file() and p.name != "source.json"]
+    files = [p.relative_to(kept) for p in kept.rglob("*") if p.is_file() and p.name != RECORD]
     if taken := [f for f in files if (folder / f).exists() and (folder / f).read_bytes() != (kept / f).read_bytes()]:
         sys.exit(f"{', '.join(str(folder / f) for f in taken)} would be written over. Move it away first.")
     for f in files:

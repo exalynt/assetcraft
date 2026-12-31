@@ -8,7 +8,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from ..shared.files import drafts_in, kept_here, repo, sources_in
+from ..shared.files import drafts_in, kept_here, repo
+from ..shared.kept import home_of, homes
 from . import still
 from .overlay import looks, make, moves_of, origins
 from .takes import animations
@@ -31,7 +32,7 @@ def files_of(character, what):
 
 def back_to_drafts(character, what):
     """The settings and the art of one that's published, to change it or make it again."""
-    work, kept = kept_here("overlays", repo()) / character / what, sources_in(repo()) / character / "overlay" / what
+    work, kept = kept_here("overlays", repo()) / character / what, home_of(repo(), character, "overlay", what)
     if (work / "settings.json").exists() or not (kept / "settings.json").is_file():
         return
     o = json.loads((kept / "settings.json").read_text())
@@ -45,15 +46,14 @@ def back_to_drafts(character, what):
 
 def on_another(character, id):
     """The overlays on a still picture, published or not, that were made for another version of it."""
-    places = [*(kept_here("overlays", repo()) / character).glob("*/made.json"), *(sources_in(repo()) / character / "overlay").glob("*/made.json")]
+    places = [*(kept_here("overlays", repo()) / character).glob("*/made.json"), *(d / "made.json" for d in homes(repo(), character, "overlay", "made.json"))]
     those = [p for p in places if json.loads(p.with_name("settings.json").read_text()).get("on") == id]
     return sorted({p.parent.name for p in those if json.loads(p.read_text()) != still.look(character, id)})
 
 
 def out_of_date(character, moves):
     """The published overlays that were made for other animations than there are now, or for another still picture."""
-    folder = sources_in(repo()) / character / "overlay"
-    return [p.parent.name for p in sorted(folder.glob("*/settings.json"))
+    return [p.parent.name for p in (d / "settings.json" for d in homes(repo(), character, "overlay", "settings.json"))
             if not (made := p.with_name("made.json")).is_file()
             or json.loads(made.read_text()) != (made_for(character, o) if (o := json.loads(p.read_text())).get("on") else looks(moves))]
 

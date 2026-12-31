@@ -11,6 +11,7 @@ from ..scenes.script import ASSET
 from ..scenes.states import states_of
 from ..shared.docs import ID, edited, files, read, value_of
 from ..shared.files import drafts_in, kept_here, published_in, repo, sources_in, voices_in
+from ..shared.kept import naming
 
 
 def rename(a):
@@ -150,7 +151,7 @@ def names_in(root):
     """The files that name other assets, which can be another object's."""
     home = [kept_here("takes", root), kept_here("overlays", root)]
     found = [p for place in home for p in place.rglob("settings.json")]
-    found += [p for name in (LOG, "settings.json", "source.json", "*.yaml", "*.yml") for d in (drafts_in(root), sources_in(root)) for p in d.rglob(name)]
+    found += [p for name in (LOG, "settings.json", "*.yaml", "*.yml") for p in drafts_in(root).rglob(name)] + naming(root)
     found += sorted(voices_in(root).glob("*.json"))  # a voice's filters can layer a sound
     return [p for p in found if p.is_file()]
 

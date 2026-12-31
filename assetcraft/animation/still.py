@@ -8,7 +8,8 @@ import numpy as np
 from PIL import Image
 
 from ..game.made import items, logged, to_look_at
-from ..shared.files import asset_folder, drafts_in, kept_here, repo, sources_in
+from ..shared.files import asset_folder, drafts_in, kept_here, repo
+from ..shared.kept import record_at
 from ..shared.sizes import SIZES, fit_size
 from .overlay import grip_of, marker, over, painted, picture, pictures, reach, stacked, stuck_out, turned
 from .takes import animations
@@ -22,8 +23,7 @@ def open_still(object, id):
     root = repo()
     log_of = logged(drafts_in(root) / object)
     drafts = [i.path for i in items(root, object) if (i.kind, i.what) == ("picture", id) and i.path and not to_look_at(i.path, log_of)]
-    record = sources_in(root) / object / "picture" / id / "source.json"
-    finished = json.loads(record.read_text()) if record.is_file() else {}
+    finished = record_at(root, object, "picture", id) or {}
     if len(drafts) == 1:
         path, facts = drafts[0], log_of.get(drafts[0].name, {}).get("sheet")
     elif finished.get("finished"):

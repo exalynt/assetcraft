@@ -6,11 +6,12 @@ import sys
 
 from ..canvas.game import assets_in
 from ..game.clean import files_in, files_of, remove, show
-from ..game.sources import home_of, originals, records
+from ..game.sources import originals
 from ..scenes.script import ADD, ASSET, as_list, shown_in
 from ..scenes.states import all_states, states_of
 from ..shared.docs import drop_entry, read, value_of, with_field, write
 from ..shared.files import NAME, digest, repo, size, voices_in
+from ..shared.kept import drop, home_of, records
 from ..sound.layers import layered
 from ..sound.voices import saved_in
 from .assets import all_of
@@ -39,7 +40,7 @@ def used_by(root, docs, objects, x):
     for doc in docs.of("scene"):
         if x.name in shown_in(doc) or worn_in(doc, x):
             yield doc.ref
-    for _, record in records(root):
+    for record in records(root):
         if x.kind == "animation" and x.name in record.get("animations", []):
             yield f"object:{record['name'].replace('/', '#')}, a sequence"
     for a in assets_in(root, objects, docs):
@@ -48,7 +49,7 @@ def used_by(root, docs, objects, x):
     for p in saved_in(voices_in(root)):
         if x.name in layered(p.get("filters", [])):
             yield f"the voice {p['name']}, which layers it"
-    for _, record in records(root):
+    for record in records(root):
         if any(x.name in layered(step.get("filters", [])) for step in record.get("recipe", [])):
             yield f"object:{record['name'].replace('/', '#')}, which was made with it layered on it"
 
@@ -241,9 +242,9 @@ def remove_kept(root, plan):
     for path in [*(root / name for name in x.files), *plan["copies"]]:
         path.unlink(missing_ok=True)
     if plan["folder"]:
-        shutil.rmtree(plan["folder"])
+        drop(plan["folder"])
         shutil.rmtree(originals(root, x.object, x.id), ignore_errors=True)
-        for folder in (plan["folder"].parent, plan["folder"].parent.parent, *((root / name).parent for name in x.files)):
+        for folder in {(root / name).parent for name in x.files}:
             if folder.is_dir() and not any(folder.iterdir()):
                 folder.rmdir()
 

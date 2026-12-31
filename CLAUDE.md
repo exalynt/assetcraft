@@ -10,7 +10,8 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   and nothing outside it imports it. A file's docstring is what `--help` says. `__init__.py` sends each command to
   its file, and before that says when the skills installed are from another version. `root.py` is the help of them all.
 - `shared/` is what the others use: the ComfyUI API and the models' names, the palette code, the standard
-  sizes, where files go in `files.py`, and the game's docs in `docs.py`. It imports none of them.
+  sizes, where files go in `files.py`, how `.assetcraft/sources/` is laid out in `kept.py`, and the game's docs in `docs.py`. It imports none of them.
+  Only `kept.py` knows what a record's file is called and where it is, so whatever reads or writes one goes through it.
 - `pictures/` has FLUX in `image.py`, `cutout.py` and `pixelate.py`, and what's made from one picture. The same words, seed and references have to draw
   the same picture again, so whatever changes what's asked of the model breaks going on with what's published. `pixelate` logs where the sprite stands and how large its
   cells are, and `pixelate_onto` puts a changed one there, over the finished one's own pixels.
@@ -55,7 +56,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
     keeps the sha1 of each, to tell when it was published again, and names it by `<object>/<asset>`, so `rename.py` changes it in the project's voices too, and
     `delete.py` keeps what's layered. With several sounds, which one each place has goes by the line's words and seed, and never by chance.
 - `game/` settles on a draft in `publish.py`. The finished file goes in `.assetcraft/published/<object>/`, and what it's made from in
-  `.assetcraft/sources/<object>/<kind>/<asset>/`, which `sources.py` reads and writes. `made.py` tells what a draft is by
+  `.assetcraft/sources/<object>/<kind>/<asset>/`, which `sources.py` picks and `shared/kept.py` reads and writes. `made.py` tells what a draft is by
   `prompts.jsonl`, so whatever makes a file there logs it, with `log` or `log_made`. It says what each version is called too, by `labels`: a letter
   by when its file was first logged, or what `assetcraft label` called it since, in a line of its own. `find` takes one as `<object>/<asset>@<label>`. A new kind of asset, or a new
   setting that something is made from, has to survive being published, worked on from nothing but what git has, and published

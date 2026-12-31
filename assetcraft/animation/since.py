@@ -5,7 +5,8 @@ import numpy as np
 from PIL import Image
 
 from ..shared.docs import read
-from ..shared.files import repo, sources_in
+from ..shared.files import repo
+from ..shared.kept import records
 from .takes import is_draft, kept_of, open_take
 
 
@@ -35,8 +36,8 @@ def newer_sprite(character, sprite):
     """The character's published sprite, if it has just one and this isn't it."""
     root, doc = repo(), read(repo()).object(character)
     sprites = {e["id"] for e in doc.assets if e.get("type") == "sprite"} if doc else set()
-    found = [f for p in (sources_in(root) / character / "picture").glob("*/source.json") if p.parent.name in sprites
-             for f in json.loads(p.read_text())["finished"] if (root / f).is_file()]
+    found = [f for r in records(root, character, "picture") if r["name"].split("/")[1] in sprites
+             for f in r["finished"] if (root / f).is_file()]
     return found[0] if len(found) == 1 and not same_picture(Image.open(root / found[0]), sprite) else None
 
 

@@ -1,6 +1,5 @@
 """What published assets are made from, in the game's .assetcraft/sources/<object>/<kind>/<asset>/, for git to keep."""
 import copy
-import json
 import re
 import shutil
 from pathlib import Path
@@ -10,25 +9,16 @@ import yaml
 from ..animation.sequence import sequence_pictures
 from ..animation.takes import sprite_of
 from ..effects.own import code_of, is_own
-from ..shared.files import digest, is_file, kept_here, portable, sources_in
+from ..shared.files import digest, is_file, kept_here, portable
+from ..shared.kept import codes_in, record_at
 from .made import items, logged
 
 SMALL = 100_000  # bytes. A larger picture that something was drawn from isn't for git
 
 
-def home_of(root, object, kind, what):
-    return sources_in(root) / object / kind / what
-
-
-def records(root, object=None):
-    """Each published asset's source.json, and the folder it's in."""
-    return [(p.parent, json.loads(p.read_text())) for p in sorted(sources_in(root).glob(f"{object or '*'}/*/*/source.json"))]
-
-
 def is_published(root, object, kind, what):
     """Whether it's published itself. One that's only kept for a sequence that plays it has no finished file."""
-    path = home_of(root, object, kind, what) / "source.json"
-    return path.is_file() and bool(json.loads(path.read_text())["finished"])
+    return bool((record_at(root, object, kind, what) or {}).get("finished"))
 
 
 def originals(root, object, what):
@@ -37,7 +27,7 @@ def originals(root, object, what):
 
 def kept_code(root):
     """The sha1 of each effect's code that's kept with whatever was published that uses it."""
-    return {digest(p) for record in sources_in(root).glob("*/*/*/source.json") for p in record.parent.rglob("*.js")}
+    return {digest(p) for p in codes_in(root)}
 
 
 def drafts_of(root, object, codes=None):

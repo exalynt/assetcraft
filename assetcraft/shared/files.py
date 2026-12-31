@@ -35,6 +35,13 @@ def game_here():
     return next((d for d in inside if (d / ".assetcraft").is_dir()), top)
 
 
+@functools.cache  # it's asked for each asset, and a project never moves to another repository
+def git_top(root):
+    """The top of the repository that a project is in."""
+    r = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    return Path(r.stdout.strip())
+
+
 @functools.cache  # it's asked for many times, and a command never leaves the folder it runs in
 def repo():
     root = game_here() or sys.exit("Run this in the project's repository.")

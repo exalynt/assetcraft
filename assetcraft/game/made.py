@@ -10,7 +10,8 @@ from PIL import Image
 from ..animation.takes import animations, takes
 from ..effects.own import CODES
 from ..shared.docs import LOGGED, TYPES_OF
-from ..shared.files import KINDS, NAME, digest, draft_folder_of, drafts_in, kept_here, log, repo, sources_in
+from ..shared.files import KINDS, NAME, digest, draft_folder_of, drafts_in, kept_here, log, repo
+from ..shared.kept import home_of, record_file
 from ..shared.sizes import SCENES
 
 SOUNDS = ("sfx", "music", "voice", "sound")
@@ -173,7 +174,7 @@ def items(root, object):
             continue
         found.append(Item(object, kind, what, path))
     # Its clip is enough, when its files are gone. A published one's was made again from what's kept of it.
-    found += [Item(object, "animation", m) for m in moves if takes(f"{object}/{m}") and not (sources_in(root) / object / "animation" / m).is_dir()
+    found += [Item(object, "animation", m) for m in moves if takes(f"{object}/{m}") and not home_of(root, object, "animation", m).is_dir()
               and not any(i.kind == "animation" and i.what == m for i in found)]
     return found
 
@@ -199,7 +200,7 @@ def find(root, text, kind=None):
     hits = [i for i in items(root, object) if i.what == what and kind in (None, i.kind)]
     kinds = sorted({i.kind for i in hits})
     if not hits:
-        if any((sources_in(root) / object / k / what / "source.json").is_file() for k in KINDS if kind in (None, k)):
+        if any(record_file(root, object, k, what).is_file() for k in KINDS if kind in (None, k)):
             sys.exit(f"{text} is published, and nothing new has been made of it since.")
         sys.exit(f"There's no {text} here. `assetcraft list` has what there is.")
     if len(kinds) > 1:

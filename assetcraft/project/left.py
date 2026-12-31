@@ -12,7 +12,8 @@ from ..game.export import exports_of
 from ..scenes.scene import the_scene
 from ..scenes.script import shown_in
 from ..scenes.states import all_states, states_of
-from ..shared.files import kept_here, repo, sources_in
+from ..shared.files import kept_here, repo
+from ..shared.kept import home_of
 from .assets import all_of, versions
 from .manifest import checked
 from .ready import BY_NAME, wanted_of
@@ -104,13 +105,13 @@ def outdated(root, objects, wanted):
 
 def made_of(root, x):
     """What the newest of it was made for, and nothing when that isn't known."""
-    places = ([kept_here("overlays", root) / x.object / x.id] if x.drafts else []) + [sources_in(root) / x.object / "overlay" / x.id]
+    places = ([kept_here("overlays", root) / x.object / x.id] if x.drafts else []) + [home_of(root, x.object, "overlay", x.id)]
     path = next((p for d in places if (p := d / "made.json").is_file()), None)
     return path and json.loads(path.read_text(encoding="utf-8"))
 
 
 def as_now(root, x):
-    places = (kept_here("overlays", root) / x.object / x.id, sources_in(root) / x.object / "overlay" / x.id)
+    places = (kept_here("overlays", root) / x.object / x.id, home_of(root, x.object, "overlay", x.id))
     settings = json.loads(next(p for d in places if (p := d / "settings.json").is_file()).read_text(encoding="utf-8"))
     with contextlib.redirect_stdout(io.StringIO()):  # taking up a published one says so, which is only for who asked for that
         try:
