@@ -8,6 +8,7 @@ description: >-
   and what needs it is named.
 ---
 
-What can need one: a state, a scene, a sequence, something worn over it, a
-voice, or a sound that has it layered in. The project's own code isn't looked
-at, and whoever deletes an asset is told so.
+What can need one: a state, a scene, a sequence, something worn over it,
+whatever takes its colors from it, a voice, or a sound that has it layered in.
+The project's own code isn't looked at, and whoever deletes an asset is told
+so.

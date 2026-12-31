@@ -2,6 +2,7 @@
 import json
 
 import pytest
+from games import ROBOT
 
 from assetcraft.shared.kept import copies
 
@@ -97,11 +98,16 @@ def test_an_asset_is_found_by_the_words_it_was_made_with(bog):
 def test_an_id_is_renamed_everywhere(bog):
     croaks(bog)
     bog.run("publish .assetcraft/drafts/toad/croak-s2.mp3 --to art/toad/croak.mp3")
+    ROBOT.save(bog.root / "skin.png")
+    bog.run("add skin.png --name toad/skin")
+    bog.run("publish toad/skin")
+    bog.run("change collection:swamp '{colors: .assetcraft/published/toad/skin.png}'")
     bog.run("rename object:toad object:bog-toad")
     bog.run("rename collection:swamp collection:the-swamp")
     bog.run("validate")
     text = bog.read(".assetcraft/bog-toad.md")
     assert "See object:bog-toad#croak" in text and "with: 'object:bog-toad#idle'" in text and "[collection:the-swamp]" in text
+    assert "colors: .assetcraft/published/bog-toad/skin.png" in bog.read(".assetcraft/any/where/1.md")
     source = bog.record("bog-toad/croak", "sfx")
     assert list(source["finished"]) == [".assetcraft/published/bog-toad/croak.mp3"]
     assert list(copies(source)) == ["art/toad/croak.mp3"], "the game's own path is the game's to change"

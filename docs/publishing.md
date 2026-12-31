@@ -217,7 +217,7 @@ assetcraft delete object:robot        # list what it would delete for the whole 
 
 This deletes the published file, what it was made from, its drafts, your project's copy and its entry in the docs. What's in a
 bucket stays there. It refuses if a state,
-a scene or a sequence still uses the asset, or a voice or a published sound has it [layered](making.md#layers) on it. It doesn't check your code, so do that first. Git still has everything you committed.
+a scene or a sequence still uses the asset, if anything takes its `colors` from it, or if a voice or a published sound has it [layered](making.md#layers) on it. It doesn't check your code, so do that first. Git still has everything you committed.
 
 ## Where files are stored
 

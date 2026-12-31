@@ -4,6 +4,7 @@ import functools
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 from ..canvas.game import assets_in
 from ..game.clean import files_of, remove, show
@@ -34,7 +35,8 @@ def the_asset(objects, text, kind):
 # docqet:implements rule:asset-in-use-not-deleted
 # docqet:gap gap:overlaid-asset-can-be-deleted
 def used_by(root, docs, objects, x):
-    """What would be broken without it: the states and scenes that show it, that something follows it in or wears it in, and the sequences that play it."""
+    """What would be broken without it: the states and scenes that show it, that something follows it in or wears it in, the sequences that play it,
+    and what takes its colors from it."""
     ref = f"object:{x.object}#{x.id}"
     for doc in docs.of("object"):
         for state in states_of(doc):
@@ -42,6 +44,9 @@ def used_by(root, docs, objects, x):
             leads = str(pieces[0].get("shows")).partition("#")[0] if pieces else ""
             if any(p.get("shows") == ref or p.get("follows") == x.id and leads == f"object:{x.object}" for p in pieces):
                 yield state.ref
+    for doc in docs.all.values():
+        if any(Path(colors).as_posix() in x.files for colors in doc.refs("colors")):
+            yield f"{doc.ref}, which takes its colors from it"
     for doc in docs.of("scene"):
         if x.name in shown_in(doc) or worn_in(doc, x):
             yield doc.ref
@@ -199,7 +204,7 @@ def plan_whole(root, ref):
         uses = [d.ref for d in docs.of("object") if ref in d.refs("collections")]
     else:
         uses = [in_words(use) for use in seen_in(docs, id)] if own else []
-        uses += sorted({u for one in each for u in one["uses"] if not u.startswith(("scene:", f"{ref}#"))})
+        uses += sorted({u for one in each for u in one["uses"] if not u.startswith(("scene:", f"{ref}#", f"{ref},"))})
     return {"ref": ref, "doc": doc, "docs": docs, "each": each, "uses": uses, "lost": git_lacks(root, [
         *([doc.path] if doc else []), *(p for one in each for p in (*one["kept"], *one["copies"]))]) + [r for one in each for r in one["record"]]}
 

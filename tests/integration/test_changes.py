@@ -50,6 +50,7 @@ def test_a_state_is_deleted_once_nothing_plays_it(game):
 
 def test_an_object_goes_with_its_assets(game):
     game.run("publish robot/slide")
+    game.run("change object:robot '{colors: .assetcraft/published/robot/slide.webp}'")
     game.commit()
     game.run("delete scene:street --yes")
     game.run("delete object:robot")

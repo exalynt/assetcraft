@@ -7,7 +7,7 @@ from ..canvas.shown import take_of
 from ..game.made import labels, logged
 from ..shared.files import drafts_in
 
-SAID = ("text", "prompt", "does", "profile", "voice", "effect")  # what a step was asked for in words
+SAID = ("text", "prompt", "lyrics", "does", "profile", "voice", "effect")  # what a step was asked for in words
 ROOM = 150  # assets that a list prints, about. With no more than that, it's all of them
 MOST, LEAST = 20, 3  # of one object, when it isn't
 WIDE = 100  # characters of what was found

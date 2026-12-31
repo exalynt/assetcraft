@@ -32,6 +32,8 @@ def rename(a):
         for doc in docs.of("scene"):
             say_in_script(doc, old, new)
     changed = say_new_ref(root, a.old, a.new)
+    if kind == "object":  # and where its files are, such as a picture that something takes its colors from
+        changed = sorted({*changed, *say_in_docs(root, rf"(?<![\w./-])(\.assetcraft/(?:drafts|published|sources)/){old}/", rf"\g<1>{new}/")})
     if doc := docs.all.get(a.old):
         def change(text, node):
             id = value_of(node, "id")[1]
@@ -49,11 +51,16 @@ def rename(a):
 
 
 def say_new_ref(root, old, new):
-    """In every doc, its body too, since a reference is the same wherever it's written. Returns those that had it."""
+    """A reference is the same wherever it's written. Returns the docs that had it."""
+    return say_in_docs(root, rf"(?<![\w-]){old}(?![\w-])", new)
+
+
+def say_in_docs(root, pattern, new):
+    """In every doc, its body too. Returns those that had it."""
     changed = []
     for path in files(root):
         text = path.read_bytes().decode("utf-8")
-        if (now := re.sub(rf"(?<![\w-]){old}(?![\w-])", new, text)) != text:
+        if (now := re.sub(pattern, new, text)) != text:
             path.write_bytes(now.encode("utf-8"))
             changed.append(path)
     return changed

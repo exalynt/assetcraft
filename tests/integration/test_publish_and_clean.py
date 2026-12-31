@@ -185,6 +185,10 @@ def test_one_that_is_used_is_not_deleted_and_neither_is_a_copy_that_was_changed(
     troll.write(".assetcraft/objects/troll.md", TROLL.split("states:")[0] + "---\n")
     troll.run("publish troll/club --to art/club.webp")
     troll.write("art/club.webp", "mine")
+    troll.run("change object:troll '{colors: .assetcraft/published/troll/club.webp}'")
+    troll.refuses("delete troll/club --yes")
+    assert "troll/club.webp" in troll.files("published"), "its colors are taken from it"
+    troll.run("change object:troll '{colors: null}'")
     troll.run("delete troll/club --yes")
     assert troll.read("art/club.webp") == "mine" and "troll/club" not in troll.states()
     assert "{id: thud, type: sfx}" in troll.read(".assetcraft/objects/troll.md"), "it doesn't go with what's gone anymore"

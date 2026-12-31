@@ -38,6 +38,11 @@ def test_every_word_has_to_be_there_in_any_order_and_a_whole_phrase_comes_first(
     assert not finder("line gold").found(assets) and len(finder("line gold").found(assets, "The gold troll")) == 3
 
 
+def test_a_song_is_found_by_its_lyrics(finder):
+    song = Asset("bog", "theme", "music", "music", published={"recipe": [{"prompt": "a slow waltz", "lyrics": "Down where the lanterns drown"}]})
+    assert [x.id for x, _ in finder("lanterns drown").found([*published(2), song])] == ["theme"]
+
+
 def test_a_long_text_is_cut_to_what_was_found(finder):
     assets = published(1)
     assets[0].published["recipe"][0]["text"] = "a " * 500 + "needle" + " b" * 500
