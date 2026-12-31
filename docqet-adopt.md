@@ -136,6 +136,10 @@ Rules, all product:
 64. confirmed: rule:one-place-holds-up-no-other, A place that can't be reached holds up no other. The asset is published all the same, and goes to the rest. From `docs/publishing.md`, `tests/integration/test_destinations.py:71`.
 65. confirmed: rule:restored-files-are-the-published-ones, A file that's brought back is the one that was published, and one that's here is never touched. From `assetcraft/game/pull.py`, `assetcraft/cli/pull.py`.
 
+Gap, found in the code after the batch:
+
+68. confirmed: gap:lost-pack-goes-unnoticed, A lost pack of sounds goes unnoticed, on 60. Checking storage and sending everything again both leave packs out. From `assetcraft/game/upload.py`, `to_pack`, and `assetcraft/game/pull.py`, `check`.
+
 Problems, both felt by 28:
 
 66. confirmed: problem:project-too-large-to-share, "Project too large to share". Every version of every picture and sound stays in the project's history, so it gets slow to copy. Solved by 58 and 59. From `docs/publishing.md:176`.

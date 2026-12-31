@@ -69,6 +69,7 @@ def send(root, dest, those, sure=False):
 
 # ---------------------------------------------------------------- packs
 
+# docqet:gap gap:lost-pack-goes-unnoticed
 def to_pack(root, dest, object):
     """The sounds of an object to put in new packs: those that are in none as they are now, and with them those of packs that are half empty."""
     loose, packs = [], {}
