@@ -1,0 +1,16 @@
+# forge v0.0.0-20261231162435-1df655314f45
+# targets claude
+# languages
+# stacks
+forge-code-implement
+forge-code-refactor
+forge-git-commit
+forge-git-pr
+forge-stability-promote
+forge-stability-review
+forge-test-qa
+forge-test-usability
+forge-test-ux
+forge-conventions-observability
+forge-conventions-standards
+forge-conventions-testing
