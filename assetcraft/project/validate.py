@@ -1,16 +1,19 @@
 """Finds what's wrong in the docs, and where they and the files don't agree."""
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
-from ..game.export import EXAMPLE, exports_of, wrong_pattern
+from ..game.export import EXAMPLE, exports_of, had_back, wrong_pattern
 from ..scenes.scene import all_worked_out
 from ..scenes.script import KINDS, spot
 from ..scenes.states import states_of, wrong_states
+from ..shared.destinations import destinations, listed, wrong_destinations
 from ..shared.docs import ENTRY, FIELDS, HEX, ID, SOUNDS, STYLE, TYPES, files
 from ..shared.docs import a as a_
-from ..shared.files import repo, voices_in
+from ..shared.files import files_told, repo, voices_in
+from ..shared.kept import LOCAL, copies
 from ..sound.voices import named, profiles, saved_in, slug, spoken, voice_of, where
 from .assets import all_of
 from .manifest import checked, without, wrong_place
@@ -26,7 +29,7 @@ def validate(a):
         for x in o.assets:
             path, name = o.doc.path if o.doc else None, f"object:{o.id}#{x.id}"
             if x.published and (gone := [f for f in x.files if not (root / f).exists()]):
-                wrong.append((path, f"{name} is published, and {', '.join(gone)} isn't there. Git has it, or publish it again"))
+                wrong.append((path, f"{name} is published, and {', '.join(gone)} isn't there. {had_back(x.published)}"))
             if x.published:
                 out = exports_of(root, docs, x.published)
                 if out["wrong"]:
@@ -44,9 +47,10 @@ def validate(a):
         if not o.doc:
             notes.append((None, f"object:{o.id} has assets and no doc"))
     notes += voice_notes(root, docs)
+    notes += place_notes(root, docs, [x.published for o in objects for x in o.assets if x.published])
     stale, late = checked(root, docs, objects)
-    if stale:
-        notes.append((stale[0], "the manifest isn't what's published anymore, or isn't there yet. Run: assetcraft export"))
+    for manifest, _ in stale:
+        notes.append((manifest, "the manifest isn't what's published anymore, or isn't there yet. Run: assetcraft export"))
     notes += [(docs.object(name.partition("/")[0]).path, said) for name, said in zip(late, without(late))]
     for path in files(root):
         if path not in {d.path for d in docs.all.values()} | {p for p, _ in docs.wrong}:
@@ -62,6 +66,38 @@ def validate(a):
         n = len(docs.all)
         print(f"{n} doc{'s' if n != 1 else ''}, " + (f"{len(wrong)} thing{'s' if len(wrong) != 1 else ''} wrong" if wrong else "nothing wrong"))
     sys.exit(bool(wrong))
+
+
+def place_notes(root, docs, published):
+    """What isn't at the destinations beside the project's own, and the published files that could be lost with this computer or one bucket."""
+    where = docs.project.path if docs.project else None
+    others, found = destinations(docs)[1:], []
+    for dest in others:
+        out = {r["name"]: exports_of(root, docs, r, dest) for r in published}
+        found += [(where, f"{name} can't go to {dest.id}: {e['wrong']}") for name, e in out.items() if e["wrong"]]
+        if late := [name for name, e in out.items() if set(e["to"].values()) & {"missing", "older"}]:
+            found.append((where, f"{files_told(late)} {'is' if len(late) == 1 else 'are'} published, and not yet in {dest.id}. Run: assetcraft export"))
+        if odd := [f for e in out.values() for f, how in e["to"].items() if how == "changed"]:
+            found.append((where, f"{files_told(odd)} was changed since it was put there"))
+    # Git keeps what's published, unless the project has it left out.
+    folders, alone = [d.id for d in others if not d.bucket] + [LOCAL], {}
+    copied = {f: [name for id in folders for name, sha1 in copies(r, id).items() if sha1 == its] for r in published for f, its in r["finished"].items()}
+    out = ignored(root, [name for f, names in copied.items() for name in (f, *names)])
+    for record in published:
+        for f, sha1 in record["finished"].items():
+            if f in out and all(name in out for name in copied[f]):
+                there = [d.id for d in others if d.bucket and sha1 in copies(record, d.id).values()]
+                if len(there) < 2:
+                    alone.setdefault(there[0] if there else None, []).append(f)
+    for id, files_ in alone.items():
+        found.append((None, f"git leaves out {files_told(files_)}, so there's no other copy than " + (f"the one in {id}" if id else "on this computer")))
+    return found
+
+
+def ignored(root, names):
+    """Those that git leaves out. One that it has already isn't, whatever .gitignore says."""
+    r = subprocess.run(["git", "-C", str(root), "check-ignore", "-z", "--stdin"], input="\0".join(names), capture_output=True, text=True)
+    return {name for name in r.stdout.split("\0") if name}
 
 
 def voice_notes(root, docs):
@@ -112,6 +148,10 @@ def wrong_in(root, docs, doc):
             yield f"`export` {said}"
     if "manifest" in data and "manifest" in known and (said := wrong_place(root, data["manifest"])):
         yield f"`manifest` {said}"
+    if "destinations" in data and "destinations" in known:
+        yield from wrong_destinations(docs)
+        yield from (f"destination {e['id']}: `manifest` {said}" for e in listed(docs)
+                    if isinstance(e, dict) and "id" in e and isinstance(e.get("manifest"), str) and (said := wrong_place(root, e["manifest"])))
     if doc.type == "object":
         inside = data.get("collections")
         if inside is not None and not isinstance(inside, list):

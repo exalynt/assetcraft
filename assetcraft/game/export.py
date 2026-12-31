@@ -2,6 +2,8 @@
 
 Where that is, an asset's `--to` says, or else the nearest `export` in the docs: its object's, its collections', or the project's.
 With neither, it isn't exported. What went where is in its record, to tell a copy that can be replaced from a file that can't.
+
+That's the destination called `local`. The project can have others, by `destinations`: more folders, and buckets, which upload.py sends things to.
 """
 import os
 import re
@@ -10,13 +12,16 @@ import subprocess
 import sys
 from pathlib import Path
 
+from ..shared.destinations import Destination, destinations, wrong_destinations
 from ..shared.docs import read
 from ..shared.files import digest, git_top, published_in, repo
-from ..shared.kept import copies, records, with_copies, write_record
+from ..shared.kept import LOCAL, copies, records, with_copies, write_record
+from .upload import pack, send
 
 MARK = re.compile(r"\{(\w*)\}")
 MARKS = ("object", "asset", "move")
 EXAMPLE = "public/assets/{object}/{asset}"
+OWN = Destination(LOCAL)
 
 
 class Wrong(ValueError):
@@ -32,14 +37,16 @@ def finished_name(root, object, name):
     return (published_in(root) / object / name).relative_to(root).as_posix()
 
 
-def pattern_of(docs, record):
+def pattern_of(docs, record, dest=OWN):
     """What says where it goes, and whether that's its own."""
+    if dest.id != LOCAL:
+        return dest.path, False
     if record.get("to"):
         return record["to"], True
     if waiting(docs, record):
         return None, False
     over = docs.over(docs.object(record["name"].split("/")[0]))
-    return next((d.data["export"] for d in reversed(over) if isinstance(d.data.get("export"), str)), None), False
+    return next((d.data["export"] for d in reversed(over) if isinstance(d.data.get("export"), str)), destinations(docs)[0].path), False
 
 
 def waiting(docs, record):
@@ -86,6 +93,15 @@ def places(root, record, pattern):
     return out
 
 
+def keys_in(dest, record):
+    """What each of its finished files is called in a bucket: with what's in it, so that another version is another file."""
+    object, out = record["name"].split("/")[0], {}
+    for finished, sha1 in record["finished"].items():
+        said = {"object": object, "asset": Path(finished).stem}
+        out[f"{MARK.sub(lambda m, said=said: said[m[1]], dest.path)}-{sha1[:10]}{Path(finished).suffix}"] = finished
+    return out
+
+
 def may_go(root, path):
     top, path = git_top(root), path.resolve()
     return path.is_relative_to(top) and not {".git", ".assetcraft"} & set(path.relative_to(top).parts)
@@ -101,14 +117,19 @@ def replaceable(root, name, new, before):
             and not subprocess.run([*git, "status", "--porcelain", "--", name], capture_output=True, text=True, check=True).stdout)
 
 
-def exports_of(root, docs, record):
-    """How each of its copies is: `same`, `missing`, `older`, or `changed` in the project itself. And those left where it went before."""
-    pattern, _ = pattern_of(docs, record)
+def exports_of(root, docs, record, dest=OWN):
+    """How each of its copies is: `same`, `missing`, `older`, or `changed` in the project itself. And those left where it went before. A bucket isn't
+    asked: what went there is written down, and only assetcraft puts things there."""
+    if dest.bucket:
+        had = copies(record, dest.id)
+        return {"to": {key: "same" if had.get(key) == record["finished"][finished] else "older" if had else "missing"
+                       for key, finished in keys_in(dest, record).items()}, "left": [], "wrong": None}
+    pattern, _ = pattern_of(docs, record, dest)
     try:
         to = places(root, record, pattern) if pattern else {}
     except Wrong as e:
         return {"to": {}, "left": [], "wrong": str(e)}
-    had, says = copies(record), {}
+    had, says = copies(record, dest.id), {}
     for name, finished in to.items():
         now = digest(root / name) if (root / name).is_file() else None
         want = digest(root / finished) if (root / finished).is_file() else None
@@ -116,26 +137,26 @@ def exports_of(root, docs, record):
     return {"to": says, "left": [p for p in had if p not in to and (root / p).is_file()], "wrong": None}
 
 
-def plan(root, docs, record, others, made=None, replace=False):
+def plan(root, docs, record, others, made=None, replace=False, dest=OWN):
     """Where its files go, checked, with nothing written yet. `made` has the finished files that aren't in their place yet. With `replace`, it can be
     over a file that can't be had back."""
-    pattern, _ = pattern_of(docs, record)
+    pattern, _ = pattern_of(docs, record, dest)
     if not pattern:
         return {}
     to = places(root, record, pattern)
     for other in others:
-        if taken := set(to) & set(copies(other)):
+        if taken := set(to) & {name for those in other.get("exported", {}).values() for name in those}:
             raise Wrong(f"{taken.pop()} is {other['kind']} {other['name']}'s place already")
     for name, finished in to.items():
-        if not replace and not replaceable(root, name, (made or {}).get(finished) or root / finished, copies(record).get(name)):
+        if not replace and not replaceable(root, name, (made or {}).get(finished) or root / finished, copies(record, dest.id).get(name)):
             raise Taken(f"{name} is in the project already, and git doesn't have it as it is now, so replacing it would lose it. "
                         "Commit it first, or give another place with --to")
     return to
 
 
-def copy_out(root, record, to):
+def copy_out(root, record, to, where=LOCAL):
     """Put the copies there, and write down in the record what went where. Returns those that changed anything."""
-    had, new = copies(record), {}
+    had, new = copies(record, where), {}
     changed = []
     for name, finished in to.items():
         path, new[name] = root / name, digest(root / finished)
@@ -143,12 +164,12 @@ def copy_out(root, record, to):
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / finished, path)
             changed.append(name)
-    with_copies(record, new | {name: sha1 for name, sha1 in had.items() if name not in new and (root / name).is_file()})
+    with_copies(record, new | {name: sha1 for name, sha1 in had.items() if name not in new and (root / name).is_file()}, where)
     return changed
 
 
-def left_over(root, record, to):
-    return [name for name in copies(record) if name not in to]
+def left_over(root, record, to, where=LOCAL):
+    return [name for name in copies(record, where) if name not in to]
 
 
 def with_place(root, docs, record, text):
@@ -188,22 +209,54 @@ def wanted(root, docs, texts, kind):
 
 
 def export(a):
+    """To each destination by itself, so that what's wrong with one keeps nothing from the others."""
     root = repo()
     docs, found = read(root), wanted(root, read(root), a.what, a.kind)
     if a.to and len(found) != 1:
         sys.exit(f"--to is for one asset, and that's {len(found)}. Say which, with --kind if two have one name.")
     if a.replace and len(found) != 1:
         sys.exit(f"--replace is for one asset, and that's {len(found)}. Say which, with --kind if two have one name.")
+    if not found:
+        sys.exit("Nothing is published yet.")
+    local, *others = destinations(docs)
+    wrong = []
+    for dest in (local, *(d for d in others if not d.bucket)):
+        try:
+            to_folder(root, docs, dest, found, a, alone=not others)
+        except Wrong as e:
+            wrong.append(str(e))
+    for dest in (d for d in others if d.bucket):
+        n, said = send(root, dest, [(r, keys_in(dest, r)) for r in found], sure=a.again)
+        packs, unpacked = pack(root, dest, sorted({r["name"].split("/")[0] for r in found})) if dest.packs and not said else (0, None)
+        print(f"{dest.id}: {n or 'no'} new file{'s' if n != 1 else ''}" + (f", and {packs} new pack{'s' if packs != 1 else ''} of sounds" if packs else ""))
+        if said := said or unpacked:
+            wrong.append(f"Not all of it is in {dest.id}: {said}. What's there stays there. To go on: assetcraft export")
+    if said := left_out(docs):
+        wrong.append(said)
+    if wrong:
+        sys.exit("\n".join(wrong))
+
+
+def left_out(docs):
+    """What to say of the destinations that nothing goes to, since they aren't right."""
+    if docs.project and "destinations" in docs.project.data and list(wrong_destinations(docs)):
+        return "Nothing goes to a destination that isn't right in .assetcraft/project.md. `assetcraft validate` says what's wrong"
+    return None
+
+
+def to_folder(root, docs, dest, found, a, alone):
+    """Copy them to one of the project's folders. With several destinations, it's no mistake when nothing goes to `local`."""
+    own = dest.id == LOCAL  # the only one in which an asset can have a place of its own
     mine = {key_of(r) for r in found}
     others = [r for r in records(root) if key_of(r) not in mine]
     plans, wrong, nowhere, taken = [], [], [], {}
-    for record in found:
+    for n, record in enumerate(found):
         try:
             if gone := [f for f in record["finished"] if not (root / f).is_file()]:
-                raise Wrong(f"{', '.join(gone)} isn't there, so there's nothing to copy. Git has it, or publish it again")
-            if a.to:
-                record = with_place(root, docs, record, a.to)
-            to = plan(root, docs, record, others, replace=a.replace)
+                raise Wrong(f"{', '.join(gone)} isn't there, so there's nothing to copy. {had_back(record)}")
+            if a.to and own:
+                record = found[n] = with_place(root, docs, record, a.to)
+            to = plan(root, docs, record, others, replace=a.replace, dest=dest)
             for name in to:
                 if name in taken:
                     raise Wrong(f"{name} is where {taken[name]} goes too")
@@ -213,24 +266,24 @@ def export(a):
             wrong.append(f"{record['kind']} {record['name']}: {e}." +
                          (f" If the user would rather lose it: assetcraft export {record['name']} --replace" if isinstance(e, Taken) else ""))
     if wrong:
-        sys.exit("\n".join(wrong) + "\nNothing was exported.")
-    if not plans:
-        sys.exit("Nothing is published yet." if not found else
-                 "\n".join(why) if (why := [w for r, _ in nowhere if (w := waiting(docs, r))]) else
-                 f"Nothing says where to. Write `export: {EXAMPLE}` in .assetcraft/project.md, or give one asset its place with --to.")
+        raise Wrong("\n".join(wrong) + f"\nNothing was exported{'' if alone else f' to {dest.id}'}.")
+    if not plans and alone:
+        raise Wrong("\n".join(why) if (why := [w for r, _ in nowhere if (w := waiting(docs, r))]) else
+                    f"Nothing says where to. Write `export: {EXAMPLE}` in .assetcraft/project.md, or give one asset its place with --to.")
     n = 0
     for record, to in plans:
-        old = left_over(root, record, to)
-        for name in copy_out(root, record, to):
+        old = left_over(root, record, to, dest.id)
+        for name in copy_out(root, record, to, dest.id):
             print("in the project:", name)
             n += 1
+        had = copies(record, dest.id)
         for name in [p for p in old if (root / p).is_file()]:
-            if digest(root / name) != copies(record)[name]:
+            if digest(root / name) != had[name]:
                 print(f"still at {name}, which was changed since it was put there, so that's for you to delete")
-                del copies(record)[name]
+                del had[name]
             elif a.yes:
                 (root / name).unlink()
-                del copies(record)[name]
+                del had[name]
                 print("deleted:", name)
             else:
                 print(f"still at {name} too, from before. With --yes, that's deleted")
@@ -240,5 +293,28 @@ def export(a):
         print(f"{same} {'is' if same == 1 else 'are'} there already, as {'it is' if same == 1 else 'they are'}")
     for why in [w for r, _ in nowhere if (w := waiting(docs, r))]:
         print("not exported:", why)
-    if unsaid := [r["name"] for r, _ in nowhere if not waiting(docs, r)]:
+    if alone and (unsaid := [r["name"] for r, _ in nowhere if not waiting(docs, r)]):
         print("not exported, since nothing says where to:", ", ".join(unsaid))
+
+
+def to_others(root, docs, record):
+    """Send one that was just published to the destinations beside the project's own. It's published whatever comes of that."""
+    for dest in destinations(docs)[1:]:
+        if dest.bucket:
+            _, said = send(root, dest, [(record, keys_in(dest, record))])
+        else:
+            try:
+                copy_out(root, record, plan(root, docs, record, [r for r in records(root) if key_of(r) != key_of(record)], dest=dest), dest.id)
+                write_record(root, record)
+                said = None
+            except Wrong as e:
+                said = str(e)
+        print(f"NOT in {dest.id}: {said}. To send it: assetcraft export {record['name']}" if said else f"in {dest.id}")
+    if said := left_out(docs):
+        print(said)
+
+
+def had_back(record):
+    """Where a finished file that isn't here can be had."""
+    elsewhere = any(where != LOCAL and those for where, those in record.get("exported", {}).items())
+    return "Get it with `assetcraft pull`" if elsewhere else "Git has it, or publish it again"

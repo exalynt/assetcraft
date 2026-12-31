@@ -10,6 +10,7 @@ from ..game.clean import files_of, remove, show
 from ..game.sources import originals
 from ..scenes.script import ADD, ASSET, as_list, shown_in
 from ..scenes.states import all_states, states_of
+from ..shared.destinations import destinations
 from ..shared.docs import drop_entry, read, value_of, with_field, write
 from ..shared.files import NAME, digest, repo, size, voices_in
 from ..shared.kept import copies, line_for, lines_in, own_files, record_file, records
@@ -107,14 +108,15 @@ def plan(root, text, kind=None):
     """What would go with it, and what's in the way."""
     docs, objects = all_of(root)
     x = the_asset(objects, text, kind)
-    exported = copies(x.published or {})
+    dests = destinations(docs)
+    exported = {name: sha1 for d in dests if not d.bucket for name, sha1 in copies(x.published or {}, d.id).items()}
     there = [root / name for name in exported if (root / name).is_file()]
     ours = [p for p in there if digest(p) == exported[p.relative_to(root).as_posix()]]
     kept = [p for p in (root / name for name in x.files) if p.is_file()] + (own_files(root, x.published) if x.published else [])
     return {"asset": x, "docs": docs, "uses": sorted(set(used_by(root, docs, objects, x))),
             "drafts": files_of(root, x.object, x.kind, x.id) if x.kind else [], "kept": kept, "copies": ours, "changed": [p for p in there if p not in ours],
             "record": [f"{x.kind} {x.name}, as it's written down"] if x.published and not git_has(root, x.published) else [],
-            "lost": git_lacks(root, [*kept, *ours])}
+            "stays": [d.id for d in dests if d.bucket and copies(x.published or {}, d.id)], "lost": git_lacks(root, [*kept, *ours])}
 
 
 def told(root, plan):
@@ -128,6 +130,8 @@ def told(root, plan):
         yield f"the project's copy: {', '.join(str(p.relative_to(root)) for p in plan['copies'])}"
     if plan["changed"]:
         yield f"not {', '.join(str(p.relative_to(root)) for p in plan['changed'])}, which was changed since it was put there, so that's for you to delete"
+    if plan["stays"]:
+        yield f"not what's in {' and '.join(plan['stays'])}: assetcraft deletes nothing in a bucket"
     if x.entry:
         yield f"its entry in {plan['docs'].object(x.object).path.relative_to(root)}"
     if plan["lost"] or plan["record"]:
@@ -208,6 +212,8 @@ def told_whole(root, plan):
         yield f"the project's copies: {', '.join(str(p.relative_to(root)) for p in copies)}"
     if changed := [p for one in each for p in one["changed"]]:
         yield f"not {', '.join(str(p.relative_to(root)) for p in changed)}, changed since it was put there, so that's for you to delete"
+    if stays := sorted({id for one in each for id in one["stays"]}):
+        yield f"not what's in {' and '.join(stays)}: assetcraft deletes nothing in a bucket"
     if plan["doc"]:
         yield f"its doc, {plan['doc'].path.relative_to(root)}"
     if plan["lost"]:

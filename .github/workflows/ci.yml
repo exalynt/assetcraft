@@ -61,7 +61,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v7
+      # The bucket that some of them send files to, as on anyone's own computer.
+      - run: cp compose.override.example.yml compose.override.yml && docker compose up -d --wait ministack
       - run: uv run --locked pytest tests/integration
+        env:
+          ASSETCRAFT_TEST_S3: http://127.0.0.1:4577
 
   e2e:
     name: End to end

@@ -13,7 +13,9 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   sizes, where files go in `files.py`, how `.assetcraft/sources/` is laid out in `kept.py`, and the game's docs in `docs.py`. It imports none of them.
   Only `kept.py` knows that layout, so whatever reads or writes a record or a source goes through it: a line for each asset in its object's `sources.jsonl`, which
   is split at `LIMIT`, and what pictures and sounds are made from in `files/`, by sha1, each once, under the names that the records have. Animations, overlays, sequences and effects have folders,
-  since those are read whole. It locks, writes a file whole or not at all, and stops at a conflict rather than guess. `exported` in a record is by place, and `local` is the project's own copies.
+  since those are read whole. It locks, writes a file whole or not at all, and stops at a conflict rather than guess. `exported` in a record is by destination, and `local` is the project's own copies.
+  `destinations.py` reads and checks the `destinations` in `project.md`, and `bucket.py` is the S3 client: a few signed requests, with nothing but Python's standard library, and none that deletes. `keys.py` has its keys: from the environment, or else as
+  `game/login.py` saved them in `HOME`, by the bucket and not by its `id`, which another project can have for another bucket.
 - `pictures/` has FLUX in `image.py`, `cutout.py` and `pixelate.py`, and what's made from one picture. The same words, seed and references have to draw
   the same picture again, so whatever changes what's asked of the model breaks going on with what's published. `pixelate` logs where the sprite stands and how large its
   cells are, and `pixelate_onto` puts a changed one there, over the finished one's own pixels.
@@ -71,6 +73,10 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
     `touchup.py`, which is for still pictures. What's brought back has `stays` in the log, so it's no draft of its own. A new step that makes a large picture goes in `replay`.
   - `export.py` copies what's published to where the game loads it, for `publish` too: `--to`, or the nearest `export` in the docs. The copy is the
     same to the byte. Nothing of assetcraft's own reads it, and its record has what went where, only to tell a copy from a file that's the user's.
+    Each destination is done by itself, so that one that fails holds up none of the others, nor the publishing.
+  - `upload.py` sends to a bucket, and makes the packs there, which `examples/robot-fight/build.mjs` makes for local files, so change the two together. A file's name there has its sha1,
+    and nothing is ever written over or deleted. What went there is only known by the records, so that the manifest is the same on every computer: `went` in `kept.py` writes it down once it's there.
+    Each sound is always there by itself too, since a pack is only made by `export`. `pull.py` gets what's published back, and touches nothing that's here.
   - `clean.py` deletes drafts, for `publish` too, but for those that another draft is made from. It knows
     ComfyUI's files by the names `upload_hashed` gives them, and by `JOB`, so change those together.
 - `project/` is what a game has: `assets.py` puts the docs and the files together, for `show.py`, `validate.py` and
@@ -182,8 +188,10 @@ The README only introduces assetcraft, so what something does in detail goes in 
   `command.start`, since Typer's options take one each.
 - A skill and the command change together, and ship together. Never write a path to this
   repository or to a script in a skill: only `assetcraft ...`. `docs/` is the exception.
-- Everything runs on the user's own computers, in ComfyUI and pixelfx. Never add or
-  suggest a paid or cloud service.
+- Everything is made on the user's own computers, in ComfyUI and pixelfx. Never require, add or
+  suggest a paid or cloud service. A project can say that what's published also goes to a bucket of the user's own, by `destinations`, with any S3-compatible
+  provider. Its keys are only ever in the environment or what `assetcraft login` saved in `HOME`: never in a project's file, a record or what's printed,
+  and only the user types them, in a terminal.
 - Skills are for any game, so nothing about one project goes in them.
 - An agent never runs `assetcraft canvas`, and never stops it. `link` starts it when it isn't running, and one started that way stops by itself an hour after
   nobody has it open, by `Seen` in `canvas/server.py`. Any canvas starts again by itself in its own process, at the same port, once assetcraft's code has changed, by `Code` there,
@@ -197,7 +205,8 @@ The README only introduces assetcraft, so what something does in detail goes in 
   `asset_folder`. Nothing made is committed here, but for the games in `examples/`, which show what assetcraft can do.
 - What a project keeps on this computer goes in `kept_here`, never in a folder by the project's name alone: a clone or a worktree has
   the same one. `name_here` in `shared/files.py` is what tells them apart, and is kept among the drafts.
-- What's kept in `.assetcraft/` is committed in the games, for good, all but the drafts. Keep it small, and
+- What's kept in `.assetcraft/` is committed in the games, for good, all but the drafts, unless the project's own `.gitignore` leaves `published/` out. No setting of
+  assetcraft's says what git keeps, and `validate` says when there's only one other copy. Keep it small, and
   never write a path or anything else of this computer in it.
 - Drafts stay on the computer they're made on, and what's published is for git. The files say which an asset is, so no doc ever does, and
   with nothing of it here it's only `not published`: never say that it's still to be made, or being made elsewhere. A version is
@@ -220,6 +229,19 @@ uv run pytest                    # everything, or one folder of it
 uv run pytest tests/unit/test_docs.py -n 0 -k status
 ```
 
+The tests of destinations send files to a bucket on this computer, MiniStack's. Without it they're skipped, but not in CI:
+
+```bash
+cp compose.override.example.yml compose.override.yml    # once
+docker compose up -d --wait ministack
+```
+
+To read the docs in `docqet/` in the browser, uncommitted changes included, which the user does and not you. It needs `docqet`, from the commit in `compose.yml`:
+
+```bash
+make docqet-preview              # again after each change, then reload the page. make docqet-down stops it
+```
+
 For the canvas's page, in `canvas/`, with Node.js 24:
 
 ```bash
@@ -237,7 +259,7 @@ themselves, and send a screenshot when something's off. Say what to look at, and
 A change in what something does comes with a test, in the smallest of these that can show it:
 
 - `tests/unit/` calls functions. No commands, no git, no network. All that's refused, every variation and every edge is here.
-- `tests/integration/` runs `assetcraft` on a game's files, with stand-ins for ComfyUI from `stand_ins.py`. No pixelfx. Only what
+- `tests/integration/` runs `assetcraft` on a game's files, with stand-ins for ComfyUI from `stand_ins.py`, and MiniStack for a bucket. No pixelfx. Only what
   someone does when all goes well, once for each command or way of working.
 - `tests/e2e/` is the real thing, but for ComfyUI: the skills installed, pixelfx in Node.js, which the first run downloads, and
   an asset's whole life with git. CI runs these on an assetcraft that `uv tool install` made, with `--command`. Only a few long ways through.
@@ -262,8 +284,59 @@ Few tests that hold are better than many, so before writing one:
   the canvas gives nothing to another site, and an effect's code can't read this computer.
 - Run a command once and check all of what came of it, and not once for each thing to check. Each run takes about half a second.
 - Nothing depends on how fast the computer is, or on what else runs on it: no `sleep` to let something happen, no short timeouts, no counting of
-  requests against a clock, no port that something else could have, no order of tests, and nothing from the network but pixelfx. Put a stand-in in place of the clock or the connection, as `test_comfyui.py` does.
+  requests against a clock, no port that something else could have, no order of tests, and nothing from the network but pixelfx and MiniStack's image. MiniStack takes any signature, so `test_bucket.py` checks that with AWS's own examples. Put a stand-in in place of the clock or the connection, as `test_comfyui.py` does.
 - When a change makes a test pointless, delete it, with the stand-ins and fixtures that only it used. When one fails now and then, fix why, or delete it. Never run it again until it passes.
 
 Nothing in CI has a GPU, so for a change to a picture, animation or sound, make one for real in a scratch repository,
 one job at a time, and look at what comes out.
+
+<!-- docqet-kit:start -->
+## Docqet
+
+This repository records what its software is meant to do with Docqet.
+`docqet.yaml` marks it. Its docs, usually in `docqet/`, are the Markdown files
+whose frontmatter has `docqet`: problem docs (personas, problems) say
+why it exists, product docs what it should do, and technical docs
+(mechanisms, components) how it's built. A rule is either: `kind: product` for
+what the software does, `technical` for how it's built. Code, tests and config point back at
+them with `docqet:implements`, `docqet:verifies`, `docqet:gap` and
+`docqet:tradeoff`. Keep all of it true as you work, through the `docqet`
+command. If it isn't installed, ask the user to install it before changing
+anything here.
+
+Read the `docqet-docs-maintain` skill's `SKILL.md`, in
+`.claude/skills/docqet-docs-maintain/`, before your first change to code, tests or
+docs here, whether or not your agent loads skills from that folder. The kit's
+other skills are beside it, each for when its work comes up:
+
+- `docqet-project-adopt`: bring Docqet to code that has no docs yet.
+- `docqet-docs-shape`: turn what someone has in mind into docs.
+- `docqet-gap-resolve`: settle what to do about a gap.
+- `docqet-tradeoff-evaluate`: weigh whether a tradeoff still stands.
+- `docqet-decision-make`: answer an open decision, or make a choice.
+- `docqet-updates-draft`: tell an app's users what's changed, only when asked.
+
+While you work:
+
+- **Read before you change**: `docqet touches <paths>`, then the technical
+  docs for the code. A `docqet:tradeoff` comment marks deliberate code, so
+  don't "fix" it.
+- **The level sets what may break**: Prototype and Alpha may break. Beta stays
+  non-breaking unless the user says otherwise. Ask before breaking GA.
+- **Update Docqet in the same change as the code.** Change an ID together
+  with every reference to it.
+- **Decide what to write, and how, with `docqet guide`**: whether to write a
+  doc and which type, `docqet guide <type> --choosing`; each field and rating,
+  `docqet guide <type> <field>`; and whether a doc your change touches still
+  stands, `docqet guide <type> --revisiting`. Ask for only the part you
+  need, never the whole type. Follow its answer, and ask the person where it
+  can't be known from the docs or code.
+- **Don't invent intention, or change a stability level.** People decide
+  those. Ask when the answer changes what you build. Otherwise take the
+  simplest path and record an open decision.
+- **Finish clean**: `docqet check --changed` passes, and your report ends with
+  what you changed in Docqet and what's waiting on someone.
+- **This project's own instructions win** over this section and the skill,
+  except that nothing an agent infers counts as declared until a person
+  confirms it.
+<!-- docqet-kit:end -->

@@ -1,6 +1,7 @@
 """One file with all that a project's code needs to load what's published: where each file is, how its sheet is cut, and when each frame is shown.
 
-`manifest` in project.md says where it goes. It has only the project's own copies, and only what git has, so it's the same on every computer.
+`manifest` in project.md says where it goes, and a destination can have one of its own, with where its files are. It has only what git has, so it's the
+same on every computer: what's in a bucket goes by the records, and no bucket is asked.
 """
 import json
 import os
@@ -10,13 +11,15 @@ from pathlib import Path
 
 from ..canvas.game import asset_of
 from ..canvas.shown import animation_facts
-from ..game.export import exports_of, may_go, pattern_of, places
+from ..game.export import exports_of, keys_in, may_go, pattern_of, places
 from ..game.made import AUDIO
 from ..scenes.scene import all_worked_out
 from ..scenes.script import named
 from ..scenes.states import all_states
+from ..shared.bucket import address
+from ..shared.destinations import destinations
 from ..shared.files import repo
-from ..shared.kept import homes
+from ..shared.kept import LOCAL, homes, packed_in
 from .assets import all_of
 from .show import built, how_it_goes, with_damage
 
@@ -40,36 +43,38 @@ def wrong_place(root, text):
     return None
 
 
-def told(root, docs, objects, path):
+def told(root, docs, objects, dest):
     """What it should say, and of each state that isn't in it as its doc has it now, why."""
+    path = root / dest.manifest
     try:
         before = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         before = {}
     before = {key: before.get(key) or {} for key in ("assets", "states")}
-    assets, newest = assets_told(root, docs, objects, path.parent, before["assets"])
-    states, late = states_told(root, docs, objects, assets, newest, before)
+    assets, newest = assets_told(root, docs, objects, dest, before["assets"])
+    states, late = states_told(root, docs, objects, assets, newest, before, dest)
     return {"assets": dict(sorted(assets.items())), "states": dict(sorted(states.items()))}, late
 
 
-def assets_told(root, docs, objects, folder, before):
-    """Each asset that the project has a copy of, by its name, and the names of those whose copy is the version that's published."""
+def assets_told(root, docs, objects, dest, before):
+    """Each asset that there's a copy of, by its name, and the names of those whose copy is the version that's published."""
     out, newest = {}, set()
     for o in objects:
         moves = {d.name: animation_facts(d) for d in homes(root, o.id, "animation", "settings.json")}
         for x in sorted((x for x in o.assets if x.published), key=lambda x: not x.entry):  # when two have one name, it's the one in the doc
-            copies = exports_of(root, docs, x.published)["to"]
+            copies = exports_of(root, docs, x.published, dest)["to"]
             if x.name in out or not copies:
                 continue
-            if all(how == "same" for how in copies.values()):
-                out[x.name] = facts_of(root, docs, x, moves, folder)
+            # What it says of a file is worked out from the finished one, which git may leave out.
+            if all(how == "same" for how in copies.values()) and all((root / f).is_file() for f in x.files):
+                out[x.name] = facts_of(root, docs, x, moves, dest)
                 newest.add(x.name)
             elif x.name in before:  # the project still has the one from before
                 out[x.name] = before[x.name]
     return out, newest
 
 
-def states_told(root, docs, objects, assets, newest, before):
+def states_told(root, docs, objects, assets, newest, before, dest):
     """Each state, by its name, with what `show --json --published` says of how its pieces go together. It's all of one or nothing of it: when a piece
     isn't there as it's published, the state is as it was before, as long as the project still has all of that."""
     states, late, ready = {s.name: s for s in all_states(docs).values()}, {}, []
@@ -80,7 +85,7 @@ def states_told(root, docs, objects, assets, newest, before):
         elif gone := sorted(state.assets - published):
             late[name] = f"{' and '.join(gone)} {'is' if len(gone) == 1 else 'are'}n't published"
         elif old := sorted(state.assets - newest):
-            late[name] = f"the project doesn't have {' and '.join(old)} as published. Run: assetcraft export"
+            late[name] = f"{'the project' if dest.id == LOCAL else dest.id} doesn't have {' and '.join(old)} as published. Run: assetcraft export"
         else:
             ready.append(state)
     # Without the drafts, which are only on this computer.
@@ -121,13 +126,23 @@ def assets_of_state(said):
     return {p[k] for p in said["pieces"] for k in ("asset", "follows") if k in p}
 
 
-def facts_of(root, docs, x, moves, folder):
-    """All that code needs of one asset, as `show --json` says it, with its files by their path from the manifest's folder."""
-    copies = places(root, x.published, pattern_of(docs, x.published)[0])
-    to = {finished: os.path.relpath(root / name, folder).replace(os.sep, "/") for name, finished in copies.items()}
+def files_at(root, docs, record, dest):
+    """How code finds each finished file: by its path from the manifest's folder, or by its address."""
+    if dest.bucket:
+        return {finished: address(dest, key) for key, finished in keys_in(dest, record).items()}
+    folder = (root / dest.manifest).parent
+    return {finished: os.path.relpath(root / name, folder).replace(os.sep, "/")
+            for name, finished in places(root, record, pattern_of(docs, record, dest)[0]).items()}
+
+
+def facts_of(root, docs, x, moves, dest):
+    """All that code needs of one asset, as `show --json` says it, with its files as `files_at` has them."""
+    to = files_at(root, docs, x.published, dest)
     out, step = {"type": x.type, **x.shown}, (x.published.get("recipe") or [{}])[0]
     if all(Path(f).suffix.lower() in AUDIO for f in to):
-        return out | {"file": next(iter(to.values()))} | ({"volume": x.volume} if x.volume != 1 else {})
+        pack = packed_in(x.published, dest.id) if dest.packs else None
+        file = {"pack": address(dest, pack["pack"]), "at": pack["at"], "bytes": pack["bytes"]} if pack else {"file": next(iter(to.values()))}
+        return out | file | ({"volume": x.volume} if x.volume != 1 else {})
     if all(f.endswith(".json") for f in to):  # where a spot is in each frame, and no picture
         return out | {"points": next(iter(to.values()))}
     items = asset_of(root, docs, replace(x, drafts=[]), {}, moves, [])["items"]
@@ -163,14 +178,19 @@ def text_of(said):
 
 
 def checked(root, docs, objects):
-    """Its path and what it should say, or None when it says that already, and why each state isn't in it as its doc has it. Without a manifest, nothing."""
-    if not docs.project or not (text := docs.project.data.get("manifest")) or wrong_place(root, text):
-        return None, {}
-    path = root / text
-    said, late = told(root, docs, objects, path)
-    now = text_of(said)
-    stale = not says(path, now) if path.is_file() else any(said.values())
-    return (path, now) if stale else None, {name: (why, name in said["states"]) for name, why in late.items()}
+    """Each manifest that doesn't say what it should: its path and what that is. And why each state isn't in one as its doc has it."""
+    stale, why = [], {}
+    for dest in destinations(docs):
+        if not dest.manifest or wrong_place(root, dest.manifest):
+            continue
+        path = root / dest.manifest
+        said, late = told(root, docs, objects, dest)
+        now = text_of(said)
+        if not says(path, now) if path.is_file() else any(said.values()):
+            stale.append((path, now))
+        for name, reason in late.items():
+            why.setdefault(name, (reason, name in said["states"]))
+    return stale, why
 
 
 def says(path, now):
@@ -187,21 +207,21 @@ def without(late):
 
 
 def write_manifest(asked=False):
-    """After anything that changes what it says. A project that has none is left alone. When it's `asked` for, it also says which states are
+    """After anything that changes what they say. A project that has none is left alone. When it's `asked` for, it also says which states are
     missing when there's nothing to write."""
     root = repo()
     docs, objects = all_of(root)
-    if not docs.project or not (text := docs.project.data.get("manifest")):
+    if not (those := [d for d in destinations(docs) if d.manifest]):
         return
-    if said := wrong_place(root, text):
-        return print(f"the manifest isn't written: `manifest` in {docs.project.path.relative_to(root)} {said}")
-    new, late = checked(root, docs, objects)
-    if new:
-        path, now = new
+    for dest in those:
+        if said := wrong_place(root, dest.manifest):
+            print(f"the manifest{'' if dest.id == LOCAL else f' of {dest.id}'} isn't written: `manifest` in {docs.project.path.relative_to(root)} {said}")
+    stale, late = checked(root, docs, objects)
+    for path, now in stale:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(now, encoding="utf-8")
-        print("the manifest:", text)
-    if new or asked:
+        print("the manifest:", path.relative_to(root))
+    if stale or asked:
         for said in without(late)[:MOST]:
             print("  " + said)
         if len(late) > MOST:

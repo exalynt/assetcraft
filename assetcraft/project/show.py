@@ -9,9 +9,11 @@ from ..game.export import Wrong, exports_of, pattern_of, places
 from ..scenes.scene import the_scene, worked_out
 from ..scenes.script import objects_in, shown_in
 from ..scenes.states import all_states, states_of
+from ..shared.bucket import address
+from ..shared.destinations import destinations
 from ..shared.docs import HEX, STYLE
 from ..shared.files import repo
-from ..shared.kept import FOLDERS, home_of
+from ..shared.kept import FOLDERS, LOCAL, home_of
 from ..sound.voices import named, out_of_date, profiles, slug, spoken, through, voice_of
 from ..sound.voices import where as voice_is
 from .assets import NOT_PUBLISHED, STATUSES, all_of, details, versions
@@ -35,15 +37,17 @@ def line_of(root, docs, asset):
     return f"  {asset.id:<18} {asset.type:<10} {asset.status:<13} {', '.join(said)}".rstrip()
 
 
+SAID = {"missing": "not there yet", "older": "not this version yet", "changed": "changed there since"}
+
+
 def where(root, docs, asset):
     """Where the project has a copy of what's published, or the finished file when it has none."""
     out = exports_of(root, docs, asset.published)
     if out["wrong"]:
         return f"can't be exported: {out['wrong']}"
-    said = {"missing": "not there yet", "older": "not this version yet", "changed": "changed there since"}
     if not out["to"]:
         return ", ".join(asset.files)
-    return ", ".join(name + (f" ({said[how]})" if how in said else "") for name, how in out["to"].items())
+    return ", ".join(name + (f" ({SAID[how]})" if how in SAID else "") for name, how in out["to"].items())
 
 
 def list_all(a):
@@ -237,6 +241,10 @@ def show_shared(docs, objects, doc, as_json):
         print(f"exported to {doc.data['export']}")
     if doc.data.get("manifest"):
         print(f"its manifest, for the project's code: {doc.data['manifest']}")
+    for dest in destinations(docs) if doc is docs.project else ():
+        if dest.id != LOCAL or not doc.data.get("export") and dest.path:
+            print(f"its destination {dest.id}: {f'{dest.path} in the bucket {dest.bucket}' if dest.bucket else dest.path}" +
+                  (f", with the manifest {dest.manifest}" if dest.manifest else ""))
     for o in inside:
         count = {s: n for s in STATUSES if (n := sum(x.status == s for x in o.assets))}
         print(f"  object:{o.id:<18} {', '.join(f'{n} {s}' for s, n in count.items())}".rstrip())
@@ -424,6 +432,9 @@ def show_asset(root, docs, x, files):
         print("  published:", ", ".join(d["finished"]))
         if d["exported"]:
             print("  in the project:", where(root, docs, x))
+        for dest in destinations(docs)[1:]:
+            print(f"  in {dest.id}:", ", ".join((address(dest, to) if dest.url else to) + ("" if how == "same" else f" ({SAID.get(how, how)})")
+                                               for to, how in exports_of(root, docs, x.published, dest)["to"].items()))
         for f in [f for f in files if not f["draft"] and "sheet" in f]:
             s = f["sheet"]
             print(f"  its sheet: {s['width']}x{s['height']} a frame, {s['columns']} across, {'over and over' if s['loop'] else 'once'}, "

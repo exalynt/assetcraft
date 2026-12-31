@@ -1,0 +1,51 @@
+# What working on assetcraft needs beside assetcraft itself: a bucket for the
+# tests, and Docqet for reading its docs. Using assetcraft needs none of it.
+services:
+  # Object storage: MiniStack's S3 API, standing in for any S3-compatible
+  # bucket. It accepts any access key, so the tests' are placeholders.
+  # .docker/ministack/buckets.sh creates the tests' bucket once it's up, and it
+  # only reports healthy after that. It keeps nothing when it's stopped.
+  ministack:
+    image: ministackorg/ministack:1.5.28
+    configs:
+      - source: ministack-buckets
+        target: /etc/localstack/init/ready.d/buckets.sh
+    expose:
+      - "4566"
+    healthcheck:
+      # /_ministack/ready answers 503 until the ready.d scripts have run.
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request as r; r.urlopen('http://127.0.0.1:4566/_ministack/ready')",
+        ]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # The Docqet server `make docqet-preview` shows this repository's docs on. It
+  # has no volume: every preview sends everything again.
+  docqet:
+    # The docqet commit to preview with. Install the same one.
+    image: ghcr.io/docqet/docqet:f4072c23ade6cffc41683a20ba7d088ac6b703cf
+    environment:
+      MIGRATE: "true"
+      # Beside the ports that our other repositories publish: 8080 to 8081 and
+      # 8090 to 8092.
+      PORT: "8093"
+    expose:
+      - "8093"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8093/api/v1/readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+# Each service's config files and scripts live in .docker/<service>.
+configs:
+  ministack-buckets:
+    file: ./.docker/ministack/buckets.sh

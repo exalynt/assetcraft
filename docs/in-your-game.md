@@ -21,7 +21,8 @@ manifest: src/assets.json
 From then on, `publish` copies each asset there and updates the manifest. Volt's kick goes to `public/assets/volt/heavy.webp`, for example.
 If you've already published assets, run `assetcraft export` once to copy them.
 
-Without `export`, published files are only in `.assetcraft/published/`, which your code shouldn't load from.
+Without `export`, published files are only in `.assetcraft/published/`, which your code shouldn't load from. Your game can also load them from
+[a bucket](publishing.md#publish-to-a-bucket-or-to-several-places), which has a manifest of its own.
 
 ```bash
 assetcraft export                                            # copy everything that's published
@@ -154,8 +155,11 @@ as they are, and makes a copy of the manifest for the build, in which a packed s
 "volt/heavy-sound": {"type": "sfx", "pack": "packs/volt-3f9c2a71d0.bin", "at": 89732, "bytes": 32296}
 ```
 
-- `pack` is the file it's in, relative to the manifest.
+- `pack` is the file it's in, relative to the manifest, or its full address in a bucket's manifest.
 - `at` is where the sound starts in it, in bytes, and `bytes` is how long it is.
+
+If your game loads its files from [a bucket](publishing.md#publish-to-a-bucket-or-to-several-places), you don't need the script: with
+`packs: true`, `assetcraft export` makes the same packs there, and the bucket's manifest already describes them.
 
 Load a pack once, and take each sound out of it with the browser's Web Audio:
 

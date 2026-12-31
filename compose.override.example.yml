@@ -1,0 +1,16 @@
+# Copy to compose.override.yml for local development. `make docqet-preview`
+# does it for you if you haven't.
+#
+# Publishes MiniStack's port 4566 on this computer's 4577, where the tests look
+# for it, so that it can run beside another project's on 4566. To use another
+# port, change the left-hand number and set ASSETCRAFT_TEST_S3 to its address.
+#
+# Publishes the Docqet server on 8093, to this computer only, as it has no
+# sign-in. To use another port, change the left-hand number.
+services:
+  ministack:
+    ports:
+      - "127.0.0.1:4577:4566"
+  docqet:
+    ports:
+      - "127.0.0.1:8093:8093"

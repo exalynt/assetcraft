@@ -22,7 +22,7 @@ NOWHERE = "http://255.255.255.255:9"
 class Game:
     def __init__(self, root, home, command, **env):
         self.root, self.home, self.command, self.more = root, home, command, env
-        self.env = {k: v for k, v in os.environ.items() if k not in OURS} | {
+        self.env = {k: v for k, v in os.environ.items() if k not in OURS and not k.endswith(("_ACCESS_KEY_ID", "_SECRET_ACCESS_KEY", "_SESSION_TOKEN"))} | {
             "HOME": str(home), "ASEPRITE_PATH": "/not/here", "COMFYUI_URL": NOWHERE, "ASSETCRAFT_CANVAS": "off",  # a test that wants it starts it
             **{f"GIT_{who}_{what}": value for who in ("AUTHOR", "COMMITTER") for what, value in (("NAME", "test"), ("EMAIL", "test@example.com"))},
             **{k: str(v) for k, v in env.items()}}

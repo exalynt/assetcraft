@@ -44,6 +44,43 @@ def test_one_thing_that_is_wrong_is_found(data, change):
     assert len(wrong(data | change)) == 1
 
 
+SITE = {"id": "site", "path": "site/{object}/{asset}"}
+CDN = {"id": "cdn", "bucket": "art", "endpoint": "https://s3.example.com", "url": "https://art.example.com", "path": "bog/{object}/{asset}",
+       "manifest": "src/cdn.json", "public": True, "packs": True}
+PLACES = {
+    "no path": [CDN | {"path": None}],
+    "no place for each asset": [CDN | {"path": "bog/{object}"}],
+    "starts with a slash": [CDN | {"path": "/bog/{object}/{asset}"}],
+    "an ending": [CDN | {"path": "bog/{object}/{asset}.png"}],
+    "no such setting": [CDN | {"key": "secret"}],
+    "the same ID twice": [CDN, SITE | {"id": "cdn"}],
+    "the same folder twice": [SITE, SITE | {"id": "other"}],
+    "the project's own folder": [SITE | {"path": "art/{object}/{asset}"}],
+    "said twice": [SITE | {"id": "local"}],
+    "a manifest that isn't JSON": [CDN | {"manifest": "src/cdn.txt"}],
+    "a folder with an address": [SITE | {"url": "https://art.example.com"}],
+    "an endpoint that's no address": [CDN | {"endpoint": "s3.example.com"}],
+    "a manifest without an address": [{k: v for k, v in CDN.items() if k != "url"}],
+    "no endpoint and no region": [{k: v for k, v in CDN.items() if k != "endpoint"}],
+}
+
+
+@pytest.fixture
+def anywhere(monkeypatch):
+    """A project whose manifest can go anywhere in it, with no repository to ask."""
+    monkeypatch.setattr("assetcraft.project.manifest.may_go", lambda root, path: True)
+
+
+def test_a_project_can_have_several_destinations(anywhere, tmp_path):
+    data = BOG | {"export": "art/{object}/{asset}", "destinations": [SITE, CDN]}
+    assert not wrong(data, tmp_path)
+
+
+@pytest.mark.parametrize("those", PLACES.values(), ids=PLACES)
+def test_one_thing_that_is_wrong_in_a_destination_is_found(anywhere, those, tmp_path):
+    assert len(wrong(BOG | {"export": "art/{object}/{asset}", "destinations": those}, tmp_path)) == 1
+
+
 ENTRIES = {
     "no such type": (0, {"type": "cartoon"}),
     "the same ID twice": (1, {"id": "hop", "with": "object:toad#hop"}),

@@ -33,6 +33,7 @@ assetcraft publish scene:pond-fight --ready                               # what
 assetcraft publish troll/club --to art/troll-club.webp                    # with a place of its own for the project's copy, which is remembered
 assetcraft publish troll/club --no-export                                 # and leave the project's copy as it is
 assetcraft export                                                         # copy all that's published to the project. Also troll/club, troll or collection:swamp
+assetcraft pull                                                           # get published files that git leaves out from where they went. --check only looks
 assetcraft show troll/club                                                # how the published one was made, and how to change it
 assetcraft remake troll/troll                                             # the large picture that a published one was made from, to change a part of it
 assetcraft clean troll/tongue --yes                                       # throw its drafts away. If it was published, it's that one again
@@ -60,6 +61,7 @@ assetcraft clean --comfyui --yes                                          # the 
 | "I like this one", "use the second", "good enough for now" | **Publish it** |
 | "It's done, but don't put it in the game yet" | Publish it with `--no-export`, and `assetcraft export <object>/<asset>` when it may go in |
 | "Put them all in `public/`", "the files have moved" | Change `export` in the docs, and run `assetcraft export` |
+| "Put them in our bucket", "the game loads them from a CDN" | Set up a destination, as below |
 | "Make the club faster", "try another roar", about one in the project | **Change it**: make a new version, which is a draft until they like it |
 | "No, the old one was better" | `assetcraft clean <object>/<asset> --yes`, and it's the published one again |
 | "They're all good" | `assetcraft publish <object> --ready`, `<object>/<state> --ready` for what one state plays, or `scene:<id> --ready` for all that's in a scene |
@@ -107,6 +109,31 @@ The canvas has the project's assets in the user's browser: sprites, animations w
 3. **Say what it cleared away**, in a few words. It deletes the other versions at once, with an animation's clips, and there's no way back to those. So if they seem torn between two, ask before publishing one.
 4. **Tell the user that it's shared once it's committed and pushed**, `.assetcraft/` with the project's copy.
 5. If it started a doc for the object, write its description, as `assetcraft-organize` says.
+
+### More places, such as a bucket
+
+Only when the user asks for it: a project needs none, and which provider they use is theirs to say. Write it in `.assetcraft/project.md`, beside `export`:
+
+```yaml
+destinations:
+  - id: cdn
+    bucket: my-assets
+    endpoint: https://nyc3.digitaloceanspaces.com   # the provider's, without the bucket. For AWS, give its region instead
+    url: https://assets.example.com                 # where everyone loads the files from
+    path: bog-and-ember/{object}/{asset}            # starting with the project's name, since several can share a bucket
+    manifest: src/cdn-assets.json                   # for the code that loads from there, with each file's address
+```
+
+1. **Ask the user to run `assetcraft login cdn` themselves**, in a terminal of their own: it asks for the keys, and saves them on this computer, outside of the project. In CI they're in the environment, as `ASSETCRAFT_CDN_ACCESS_KEY_ID` and `ASSETCRAFT_CDN_SECRET_ACCESS_KEY`. Never ask for a key in the conversation, never read or print one, and never write one in a file. Suggest a key that can only read and write files in that one bucket, since that's all it needs.
+2. Run `assetcraft validate`, and then `assetcraft export`, which sends all that's published. From then on `publish` sends each to every place.
+3. **When it says `NOT in cdn`, the asset is published all the same**, and the other places have it. Tell the user why, and run `assetcraft export` once that's put right.
+
+- **Nothing in a bucket is ever written over or deleted by assetcraft**, so what's there of older versions is the user's to delete, once no release of theirs loads it. Each file's name has a code for what's in it: take it from the manifest, and never write one in code.
+- When the files are sent and can't be loaded, the bucket keeps them private. The user allows reading in its settings, or `public: true` does it for each new file, with a provider that has ACLs. `assetcraft export` doesn't change those that are there already. When only Web Audio or WebGL can't have them, it's the bucket's CORS settings.
+- `packs: true` has `assetcraft export` join each object's small sounds into packs, for a game with hundreds of them. In the manifest, those have `pack`, `at` and `bytes` instead of `file`, so change the code that loads sounds first.
+- **Before git leaves `.assetcraft/published/` out**, which is only ever the user's to decide, run `assetcraft pull --check`, and go on only if it says that every file is there. Never leave out `.assetcraft/sources/`. On another computer, `assetcraft pull` and then `assetcraft export` put it all back.
+
+### What else to know
 
 - **`--to` is for one asset that has to be somewhere else.** Its folder and its name are up to the project, but no version number in it, since a newer one takes its place. A `.png` can go in as `.webp`, without loss. Sounds keep their type. For an overlay on several animations, put `{move}` in it: `--to 'art/troll-{move}-hat.webp'`.
 - **`--ready` publishes several at once**, and it's a yes from the user for all of those, so name them first, with the link to them on the canvas: `assetcraft link troll`. An object's has what its states use of other objects too, such as a spark that several share, and a scene's has all that's seen or heard in it. With both come the spots that something follows. It leaves what has several versions, and lists them: ask which one of each. It doesn't take the settings below.

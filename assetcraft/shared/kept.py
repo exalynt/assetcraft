@@ -144,14 +144,20 @@ def record_file(root, object, kind, what):
     return found[kind, what][0] if (kind, what) in found else place / RECORDS
 
 
-def copies(record):
-    """What went where in the project itself, by its path, and the sha1 of what was put there."""
-    return record.get("exported", {}).get(LOCAL, {})
+def copies(record, where=LOCAL):
+    """What went where in one destination, by its path or its key there, and the sha1 of what was put there."""
+    return record.get("exported", {}).get(where, {})
 
 
-def with_copies(record, those):
+def with_copies(record, those, where=LOCAL):
     """Write that down in the record, beside whatever is known of other places."""
-    record["exported"] = {**record.get("exported", {}), LOCAL: those}
+    record["exported"] = {**record.get("exported", {}), where: those}
+
+
+def packed_in(record, where):
+    """The pack that a sound is in at a destination, with where in it, or None when it isn't in one as it is now."""
+    said = record.get("packed", {}).get(where)
+    return said if said and said["sha1"] in record["finished"].values() else None
 
 
 # ---------------------------------------------------------------- writing them
@@ -252,6 +258,26 @@ def write_record(root, record):
     """Change what's written down of an asset that's kept already."""
     with locked(root):
         save(sources_in(root) / record["name"].split("/")[0], {key_of(record): line_for(record)})
+
+
+def went(root, where, those):
+    """Write down what of these assets went to a destination: each its record, with its new `exported` or `packed` there. Sending takes a while, so
+    one that was published again meanwhile, or is gone, is left as it is."""
+    by_place = {}
+    for record, new in those:
+        by_place.setdefault(sources_in(root) / record["name"].split("/")[0], []).append((record, new))
+    with locked(root):
+        for place, some in by_place.items():
+            found, changes = lines_of(place), {}
+            for record, new in some:
+                now = json.loads(found.get(key_of(record), (None, "null"))[1])
+                if not now or now["finished"] != record["finished"]:
+                    continue
+                for key, said in new.items():
+                    now[key] = {**now.get(key, {}), where: said}
+                    record[key] = {**record.get(key, {}), where: said}  # for whoever goes on with it
+                changes[key_of(record)] = line_for(now)
+            save(place, changes)
 
 
 def remove(root, record):

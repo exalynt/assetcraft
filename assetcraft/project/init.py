@@ -20,6 +20,13 @@ MORE = f"""# Any of these that say something, without the #:
 # export: {EXAMPLE}
 # One file with the frames, times and spots of all of it, for the project's code:
 # manifest: {MANIFEST}
+# More places for it, such as a bucket of your own at any S3-compatible provider:
+# destinations:
+#   - id: cdn
+#     bucket: my-assets
+#     endpoint: https://nyc3.digitaloceanspaces.com
+#     url: https://assets.example.com
+#     path: MINE/{{object}}/{{asset}}
 """
 
 
@@ -33,7 +40,8 @@ def init(a):
         print("its project file:", docs.project.path.relative_to(root))
     else:
         name = a.name or re.sub(r"[-_]+", " ", root.name).strip().capitalize()
-        print("its project file:", new_doc(root, "project", None, name, MORE).relative_to(root))
+        more = MORE.replace("MINE", re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "my-project")
+        print("its project file:", new_doc(root, "project", None, name, more).relative_to(root))
         print("  Say in it what the project is, and how everything in it should look and sound. An agent can draft it, with assetcraft-organize")
     docs = read(root)
     if plain := [p for p in files(root) if p not in {d.path for d in docs.all.values()} | {p for p, _ in docs.wrong}]:

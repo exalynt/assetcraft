@@ -37,6 +37,7 @@ OWN = {
     "label": "call a version of an asset by what makes it different",
     "publish": "settle on a version of an asset, and clear the others away",
     "export": "copy what's published to where the project loads it",
+    "pull": "get published files that aren't on this computer from where they went",
     "clean": "throw drafts away, and clear what ComfyUI keeps",
     "delete": "take an asset, a state, a scene or a whole object out of the project for good",
 }

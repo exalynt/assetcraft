@@ -18,12 +18,13 @@ from ..animation.export import game_sheet
 from ..animation.takes import same_take, save_animation, sprite_of
 from ..effects.effect import write_sheet
 from ..effects.own import is_own
+from ..shared.destinations import destinations
 from ..shared.docs import list_in_doc, read
 from ..shared.files import digest, drafts_in, in_words, kept_here, portable, size
 from ..shared.kept import added, copies, home_of, put, record_at, record_file, records, sources_of, write_record
 from ..sound.voices import keep_for, say_voice
 from .clean import files_of, remove, show
-from .export import Taken, Wrong, copy_out, exports_of, finished_name, plan, replaceable, waiting, with_place
+from .export import Taken, Wrong, copy_out, exports_of, finished_name, plan, replaceable, to_others, waiting, with_place
 from .made import SOUNDS, find, items, logged, type_of
 from .sources import Keeper, originals, save_sequence
 
@@ -217,9 +218,11 @@ def say_exported(root, docs, record, to, a):
         print(f"not exported, so the project doesn't have this one. `assetcraft export {record['name']}` copies it there")
     elif not a.no_export and (why := waiting(docs, record)):
         print(f"not in the project yet: {why}")
-    elif not a.no_export:
+    elif not a.no_export and len(destinations(docs)) == 1:
         print(f"the project has no copy, since nothing says where it loads it from. `assetcraft export {record['name']} --to <file>` makes one, "
               "and `export` in .assetcraft/project.md says it for all")
+    if not a.no_export:
+        to_others(root, docs, record)
 
 
 def drawn_for(root, item, record):

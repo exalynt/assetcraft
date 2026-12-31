@@ -107,6 +107,89 @@ keeps it for good. If they agree to that, run `assetcraft voice-profile keep <na
 Drafts and large pictures stay on the computer that made them, and so do saved voices that no published line uses. An asset that's in the
 docs but has no files on this computer is listed as `not published`. Someone else may have drafts of it.
 
+## Publish to a bucket, or to several places
+
+Published assets go to your project's folder, and that's enough for most projects. They can go to more places too, such as a bucket that your
+game loads them from. assetcraft works with any S3-compatible provider: AWS, Cloudflare R2, DigitalOcean Spaces, MinIO and others. You need
+your own bucket, and assetcraft never requires one.
+
+List the places in `.assetcraft/project.md`:
+
+```yaml
+export: public/assets/{object}/{asset}       # your project's folder, as before
+manifest: src/assets.json
+destinations:
+  - id: cdn
+    bucket: my-assets
+    endpoint: https://nyc3.digitaloceanspaces.com
+    url: https://assets.example.com
+    path: bog-and-ember/{object}/{asset}
+    manifest: src/cdn-assets.json
+```
+
+Then save the bucket's keys on your computer, and send everything that's published already:
+
+```bash
+assetcraft login cdn                 # asks for the keys, and checks that the bucket accepts them
+assetcraft export
+```
+
+From then on, `publish` sends each asset to every place. [The file format](format.md#destinations) has all the settings.
+
+- **If one place can't be reached, the others still get the asset**, and it's still published. Run `assetcraft export` to send the rest.
+- **A file in a bucket is never overwritten.** Its name has a code for its contents, such as `heavy-3f9c2a71d0.webp`, so a new version is a new
+  file. A game that's already released keeps loading the version it was built with, and browsers can cache each file for good.
+- **assetcraft never deletes anything in a bucket.** Files you no longer need are yours to delete.
+- **Your code finds the files through the manifest**, which has each one's full address. Commit it like the other one.
+- **Players have to be able to read the files.** With most providers, you allow that for the whole bucket. If yours keeps each new file
+  private, as DigitalOcean Spaces does, add `public: true`.
+- **To play sounds from a bucket with Web Audio, or draw its pictures in WebGL**, allow your site's address in the bucket's CORS settings.
+
+### Keys
+
+`assetcraft login cdn` saves the keys in `~/.local/share/assetcraft/keys.json`, which only your user can read. It's plain text, like the files of
+other command-line tools. The keys are saved for the bucket, so every project on this computer that uses it has them.
+`assetcraft logout cdn` deletes them. Run `login` yourself, in a terminal: an agent can't, so that your keys never end up in its conversation.
+
+In CI, or anywhere without a terminal, set environment variables instead. They're named after the bucket's `id`, and are used before any saved keys:
+
+```bash
+ASSETCRAFT_CDN_ACCESS_KEY_ID=...
+ASSETCRAFT_CDN_SECRET_ACCESS_KEY=...
+ASSETCRAFT_CDN_SESSION_TOKEN=...     # only for temporary keys, such as those from AWS SSO
+```
+
+- **Never write keys in `project.md`, or in any file that git has.**
+- **Create a key for this project alone**, which can only read and write files in this one bucket. assetcraft never lists or deletes files,
+  so the key doesn't need to either. If it leaks, nobody can delete your files with it, but they could overwrite them. If your provider has
+  versioning, turn it on.
+- **Someone who only needs `assetcraft pull` needs no keys**, if the bucket has a `url`.
+
+### Many small sounds
+
+With `packs: true`, `assetcraft export` also joins each object's small sounds into packs of up to 1 MB, and the manifest says where in a pack
+each sound is. [In your game](in-your-game.md#many-small-sounds) shows how to load one. Until you run `export`, a sound you just published is
+loaded as a file of its own.
+
+### Keep published files out of git
+
+Git keeps everything you publish, unless you tell it not to. If your repository gets too large, you can leave the finished files to your
+buckets:
+
+1. Send everything to a bucket with `assetcraft export`. Two buckets are safer, since git won't have a copy anymore.
+2. Run `assetcraft pull --check`. It downloads every published file from each bucket, and checks that it's identical.
+3. Add `.assetcraft/published/` to `.gitignore`, and your project's copies too if you like. Run `git rm -r --cached` on those folders, and commit.
+
+On another computer, get them back with:
+
+```bash
+assetcraft pull       # the published files. It needs the bucket's keys, or its url
+assetcraft export     # your project's own copies
+```
+
+Keep `.assetcraft/sources/` in git, since only that knows how each asset was made and where its files are. `assetcraft validate` tells you when
+a published file has only one other copy. Earlier commits still have the old files, so the repository doesn't get smaller, but it stops growing.
+
 ## Throw drafts away
 
 `clean` only lists what it would delete, until you add `--yes`:
@@ -131,7 +214,8 @@ assetcraft delete robot/boing --yes   # delete it
 assetcraft delete object:robot        # list what it would delete for the whole robot
 ```
 
-This deletes the published file, what it was made from, its drafts, your project's copy and its entry in the docs. It refuses if a state,
+This deletes the published file, what it was made from, its drafts, your project's copy and its entry in the docs. What's in a
+bucket stays there. It refuses if a state,
 a scene or a sequence still uses the asset, or a voice or a published sound has it [layered](making.md#layers) on it. It doesn't check your code, so do that first. Git still has everything you committed.
 
 ## Where files are stored
@@ -144,6 +228,7 @@ a scene or a sequence still uses the asset, or a voice or a published sound has 
 | Published assets | `.assetcraft/published/<object>/` | yes |
 | What they were made from | `.assetcraft/sources/<object>/` | yes |
 | Your project's copies, and the manifest | Wherever `export` and `manifest` in `project.md` say | yes |
+| Copies in other places | Wherever `destinations` in `project.md` says | |
 | Voices that published lines use | `.assetcraft/voices/` | yes |
 | Drafts | `.assetcraft/drafts/<object>/` | no |
 
@@ -159,6 +244,7 @@ a scene or a sequence still uses the asset, or a voice or a published sound has 
 | Pictures that only scenes need. They're made again if they're missing | `scenes/` |
 | The canvas's boards and address | `canvas/` |
 | ComfyUI's address, if it's on another computer | `settings.json` |
+| [The keys of buckets](#keys) | `keys.json` |
 | What was installed where | `install.json` |
 
 `<project>` is a unique name for each copy of a project, so clones and worktrees never share clips. It's saved in
@@ -172,5 +258,6 @@ These environment variables change the defaults:
 | --- | --- |
 | `ASSETCRAFT_HOME` | The folder for assetcraft's own files |
 | `COMFYUI_URL` | ComfyUI's address |
+| `ASSETCRAFT_<ID>_ACCESS_KEY_ID`, `ASSETCRAFT_<ID>_SECRET_ACCESS_KEY`, `ASSETCRAFT_<ID>_SESSION_TOKEN` | [The keys of a bucket](#keys), by its `id` |
 | `PIXELFX_DIR` | The pixelfx folder |
 | `ASEPRITE_PATH` | The Aseprite program |

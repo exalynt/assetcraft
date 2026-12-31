@@ -68,6 +68,18 @@ def test_several_that_are_published_at_once_are_all_kept(root, keep):
     assert len(names(root)) == 24 and len(there(root)) == 26
 
 
+def test_one_that_was_published_again_while_it_was_sent_is_left_as_it_is(root, keep):
+    keep(asset("croak") | {"finished": {"croak.mp3": "1"}})
+    [sent] = kept.records(root)
+    kept.went(root, "cdn", [(sent, {"exported": {"croak-1.mp3": "1"}})])
+    [now] = kept.records(root)
+    assert kept.copies(now, "cdn") == {"croak-1.mp3": "1"}
+    keep(asset("croak") | {"finished": {"croak.mp3": "2"}})
+    [new] = kept.records(root)
+    kept.went(root, "cdn", [(sent, {"exported": {"croak-1.mp3": "1"}})])
+    assert kept.records(root) == [new]
+
+
 def test_a_file_that_a_rename_changed_is_found_again(root, keep):
     keep(asset("spin"), rig_yaml="image: troll/face")
     path = kept.source_file(root, kept.records(root)[0], "rig.yaml")

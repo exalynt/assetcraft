@@ -162,6 +162,7 @@ A project, a collection or an object can also have these. They apply to everythi
 | `never` | What to avoid |
 | `export` | Where your project loads its files from. See [Where the project loads it from](#where-the-project-loads-it-from) |
 | `manifest` | Only for the project: the file that describes the published assets to your code. See [What the project's code needs to know](#what-the-projects-code-needs-to-know) |
+| `destinations` | Only for the project: more places that published assets go to, such as a bucket. See [Destinations](#destinations) |
 
 These rules add up. The toad follows the project, then its collections in the order it lists them, then its own file. If two rules
 conflict, the later one wins. `colors` and `export` don't add up: only the last one counts.
@@ -453,6 +454,40 @@ With this, the toad's croak is copied to `public/assets/toad/croak.mp3` each tim
   `assetcraft export toad/croak`.
 - **Files you changed by hand are never overwritten**, unless git has the changes.
 
+### Destinations
+
+`destinations` in `project.md` lists more places for published assets: folders, and buckets of your own at any S3-compatible provider.
+[Publish to a bucket](publishing.md#publish-to-a-bucket-or-to-several-places) explains how to use one.
+
+```yaml
+destinations:
+  - id: cdn
+    bucket: my-assets
+    endpoint: https://nyc3.digitaloceanspaces.com
+    url: https://assets.example.com
+    path: bog-and-ember/{object}/{asset}
+    manifest: src/cdn-assets.json
+  - id: site
+    path: ../website/art/{object}/{asset}
+```
+
+| Field | Is |
+| --- | --- |
+| `id` | Its name, such as `cdn`, for `assetcraft login cdn` and the environment variables with [its keys](publishing.md#keys) |
+| `path` | Required. Where each asset goes, with `{object}` and `{asset}`: from the project's folder, or in the bucket. Start a bucket's with your project's name, so that several projects can share it. If it's missing, `validate` gives you the line to add |
+| `manifest` | A [manifest](#what-the-projects-code-needs-to-know) for the code that loads from there. A bucket needs its `url` too |
+| `bucket` | The bucket's name. Without it, the destination is a folder in the repository. The fields below are only for buckets |
+| `endpoint` | The provider's address, without the bucket's name. Leave it out for AWS |
+| `region` | The bucket's region. AWS needs it, and most others don't |
+| `url` | The address that everyone loads the bucket's files from |
+| `public` | `true` to make each file readable by everyone as it's sent, for providers that keep new files private. AWS refuses this unless the bucket allows ACLs |
+| `packs` | `true` to have `assetcraft export` also join small sounds into [packs](in-your-game.md#many-small-sounds) |
+
+- **`export` and `manifest` are the short way to write a destination called `local`**, your project's own folder. You can list it here
+  instead, but not both. Only `local` follows the `export` of a collection or an object, and `--to`.
+- **In a bucket, each file's name ends with a code for its contents**, such as `croak-3f9c2a71d0.mp3`. A new version is a new file.
+- **A destination that `validate` finds something wrong with gets nothing** until you fix it. The others still do.
+
 ### What the project's code needs to know
 
 `manifest` in `project.md` names a file that describes everything you've published: frame sizes, durations, cues and states. Your code
@@ -480,7 +515,8 @@ manifest: src/assets.json
 | Field | Is |
 | --- | --- |
 | `type` | Its type, as in the docs |
-| `file` | Your project's copy, relative to the manifest's own folder |
+| `file` | Your project's copy, relative to the manifest's own folder. In a bucket's manifest, the file's full address |
+| `pack`, `at`, `bytes` | Instead of `file`, for a sound in a [pack](in-your-game.md#many-small-sounds): the pack, where the sound starts in it, and its length |
 | `sheet` | The frame's width and height, the number of columns, whether it loops, and `frames`: each step's frame, counted from 0, and its duration in ms. Effects also have an `origin` |
 | `cues` | The frame and time in ms of each cue |
 | `volume` | For a sound: its volume in the sound balance, from 0 to 1. Without it, 1 |
@@ -551,7 +587,9 @@ Every command has `--help`. None of these needs a GPU.
 | --- | --- |
 | `assetcraft add sign.png --name shop/sign` | Imports a finished picture as a draft. For a sheet, add `--frame 48x32 --ms 90` |
 | `assetcraft publish toad --ready` | Publishes every asset that has exactly one draft, for an object and the assets its states use, a state, or a scene |
-| `assetcraft export` | Copies published assets to your project. Also takes an asset, an object or a collection. For one asset, `--replace` overwrites a copy that was changed by hand |
+| `assetcraft export` | Copies published assets to your project. Also takes an asset, an object or a collection. For one asset, `--replace` overwrites a copy that was changed by hand. `--again` also sends what a bucket has lost |
+| `assetcraft login cdn` | Saves the keys of a bucket on your computer. `assetcraft logout cdn` deletes them |
+| `assetcraft pull` | Gets published files that aren't on this computer from your project's copies or a bucket. `--check` only checks that every bucket has all of them |
 | `assetcraft clean <file> --yes` | Deletes one draft in `.assetcraft/drafts/`. With an asset or an object, deletes all its drafts |
 | `assetcraft delete toad/croak` | Lists what would be deleted with an asset, a state, a scene or `object:toad`. `--yes` deletes it |
 

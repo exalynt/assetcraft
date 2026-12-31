@@ -12,6 +12,7 @@ from ..game.export import exports_of
 from ..scenes.scene import the_scene
 from ..scenes.script import shown_in
 from ..scenes.states import all_states, states_of
+from ..shared.destinations import destinations
 from ..shared.files import kept_here, repo
 from ..shared.kept import home_of
 from .assets import all_of, versions
@@ -37,7 +38,7 @@ def left(a):
 
 
 def exported(root, docs, objects):
-    return any(exports_of(root, docs, x.published)["to"] for o in objects for x in o.assets if x.published)
+    return any(exports_of(root, docs, x.published, d)["to"] for o in objects for x in o.assets if x.published for d in destinations(docs))
 
 
 def left_of(root, docs, objects, what):
@@ -55,11 +56,12 @@ def left_of(root, docs, objects, what):
             pick.append({"name": x.name, "versions": found, "newer": bool(x.published)})
     out = {"wrong": wrong(root, docs, objects, files), "nothing": nothing, "pick": pick, "outdated": outdated(root, objects, wanted), "ready": ready}
     out["loose"] = [x.name for x in loose]
-    copies = [(x.name, exports_of(root, docs, x.published)) for x in assets if x.published]
-    out["copies"] = [{"name": name, "file": file, "how": how} for name, e in copies for file, how in e["to"].items() if how != "same"]
+    local, *others = destinations(docs)
+    out["copies"] = [{"name": x.name, "file": f"{dest.id}: {file}" if dest.bucket else file, "how": how} for dest in (local, *others)
+                     for x in assets if x.published for file, how in exports_of(root, docs, x.published, dest)["to"].items() if how != "same"]
     stale, late = checked(root, docs, objects)
     out["states"] = [{"name": name, "why": why} for name, (why, _) in late.items() if name in those]
-    out["manifest"] = str(stale[0].relative_to(root)) if stale and what == "project" else None
+    out["manifest"] = str(stale[0][0].relative_to(root)) if stale and what == "project" else None
     return out
 
 
