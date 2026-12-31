@@ -117,6 +117,7 @@ def page_of(pictures, times):
     return page
 
 
+# docqet:implements capability:play-scene
 def preview(a):
     root = repo()
     one = the_state(read(root), a.scene) if is_state(a.scene) else the_scene(read(root), a.scene)

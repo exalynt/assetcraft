@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Edit, Edited } from "./api.ts";
-import { asset, CROAK, game, state, thingsOf, TOAD } from "./bog.ts";
+import { asset, CROAK, game, showing, state, thingsOf, TOAD } from "./bog.ts";
 import { isEntry, isScene } from "./layout.ts";
 import type { Entry, Game, Piece, State } from "./types.ts";
 
@@ -141,6 +141,8 @@ describe("what's deleted on the canvas", () => {
     const draft = now().entries.find((e) => e.asset === CROAK && e.item.draft)!;
     deleteIt(draft);
     expect(now().asking).toEqual({ what: "delete", asset: CROAK, item: draft.item });
+    deleteIt(thingsOf(game([TOAD], { scenes: [showing("pond", TOAD)] })).find(isScene)!);
+    expect(now().asking).toMatchObject({ what: "delete-scene", scene: { ref: "scene:pond" } });
     expect(api.edit).not.toHaveBeenCalled();
   });
 });

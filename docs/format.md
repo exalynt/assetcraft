@@ -245,7 +245,7 @@ turned and mirrored with it:
 | `sways` | How it keeps moving back and forth. See [Things that sway](#things-that-sway) |
 | `flip`, `size`, `volume` | The same as in a [scene](#scenes). A `volume` here comes on top of the sound's own |
 
-- **If the first piece plays once**, so do the others. A longer one still plays to its end.
+- **If the first piece plays once**, so do the others. A longer one still plays to its end, and one that starts after the first is over still plays.
 - **If the first piece loops**, a piece with `after` or `ms` plays once in each round, such as a footstep. Any other piece loops by itself,
   such as rain or a crackle.
 
@@ -347,7 +347,7 @@ script:
 | `id`, `name`, `description` (required) | The same as in every file. The canvas searches them, along with the objects in the scene |
 | `size` (required) | Its width and height, in your project's pixels |
 | `objects` (required) | What's in it at the start, from back to front. Use `[]` for a scene you've just started |
-| `script` | What happens, as a list of steps. Without it, everything stands in place and plays by itself |
+| `script` | What happens, as a list of steps. Without it, everything stands in place and plays by itself, over and over |
 | `repeat` | `true` starts the script again when it ends. Otherwise it stops on the last moment |
 
 Each of the **`objects`** has:

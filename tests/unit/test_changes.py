@@ -100,6 +100,7 @@ REFUSED = {
 }
 
 
+# docqet:verifies rule:breaking-change-refused
 @pytest.mark.parametrize("does, args", REFUSED.values(), ids=REFUSED)
 def test_what_breaks_something_is_refused_and_nothing_is_written(street, does, args):
     before = {p: p.read_text() for p in street.rglob("*.md")}

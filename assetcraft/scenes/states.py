@@ -148,6 +148,7 @@ def wrong_state(state):
                 yield f"{where}: `offset` is how far it is from the spot it `follows`, and it follows none. Give it an `at`"
 
 
+# docqet:implements capability:put-together-state
 def wrong_states(doc):
     """What's wrong in the shape of an object's states."""
     listed, seen = doc.data.get("states"), set()

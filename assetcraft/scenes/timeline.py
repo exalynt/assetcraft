@@ -41,6 +41,7 @@ class Wrong(Exception):
     """Something a script asks for that can't be."""
 
 
+# docqet:implements capability:play-scene capability:stage-scene
 def played(root, doc, stock, states, mode="newest", over=None, draws=True):
     """A scene as it stands, and as it plays. `stock` is every asset it could use, as the page has them, and `states` every state, by its name.
     `over` is what's tried in place of what its doc says of an object: {"toad": {"at": [140, 226], "shows": "hop", "wears": {"mud": 1}, "flip": True}}.
@@ -52,10 +53,13 @@ def played(root, doc, stock, states, mode="newest", over=None, draws=True):
     out["still"] = play.still()
     if doc.data.get("script") and len(play.placed) == len(doc.data["objects"]):  # or it would name what isn't there
         out["script"] = play.script()
+    elif any(a.plays[0][1].sound and a.plays[0][1].item for a in play.placed.values()):  # a sound among them goes on and on, so there's something to play
+        out |= {"script": play.script(), "repeat": True}
     out["notes"], out["spots"] = list(dict.fromkeys(play.notes)), sorted(play.followed)
     return out
 
 
+# docqet:implements capability:line-up-state
 def alone(root, state, stock, states, mode="newest", draws=True, over=None):
     """One state by itself, as if it were a scene: as large as all of it takes, and over and over. `over` is what's tried in place of what
     its doc says of a piece, by its key: {"spark": {"at": [96, 93], "after": "kick.hit - 40"}, "kick": {"cues": {"hit": 9}}}."""
@@ -306,6 +310,7 @@ class Play:
         """An asset or a state, by its name."""
         return self.put_together(self.states[name], size) if name in self.states and name not in self.stock else self.shown(self.asset(name), size)
 
+    # docqet:implements capability:put-together-state
     def put_together(self, state, size=None):
         """A state: its first piece, which knows the others."""
         key = state.ref, tuple(size or ())
@@ -323,6 +328,7 @@ class Play:
             self.seen[key] = lead
         return self.seen[key]
 
+    # docqet:implements rule:waiting-moves-with-its-moment rule:unmade-asset-is-no-mistake
     def comes(self, state, piece, pieces, going):
         """When a piece comes on, in ms from the state's start: `after` so many, or at a cue of another, or so long from that. Never before the start."""
         after = piece.get("after", 0)
@@ -401,7 +407,7 @@ class Play:
     def script(self):
         """The script from start to end: its tracks, its sounds, when each step starts, and what happens when."""
         by_id, t, starts, says, adds, parts, end = {a.id: a for a in reversed(self.placed.values())}, 0, [], [], [], [], 0
-        for n, step in enumerate(self.data["script"], 1):
+        for n, step in enumerate(self.data.get("script") or [], 1):
             starts.append(round(t))
             try:
                 lasts, tail, acts, on = self.step(step, t, by_id, adds, says)
@@ -413,6 +419,8 @@ class Play:
             parts.append({"at": round(t), "ends": round(lasts), "acts": acts,
                           "adds": [{"at": round(a["at"]), "ms": None if a["until"] is None else round(a["ms"])} for a in on]})
             t, end = lasts, max(end, lasts, tail)
+        if not starts:  # nothing happens, so it's until every sound that's there was heard once
+            end = max([LEAST, *(shown.length for a in self.placed.values() if (shown := a.plays[0][1]).sound)])
         length = max(1, round(end))
         tracks, sounds = {}, [s for a in self.placed.values() if (s := self.ambience(a, length))]
         for key, a in self.placed.items():
@@ -461,6 +469,7 @@ class Play:
                 begun[who, k] = waits(queues[who][k].get("after", 0), before)
             return begun[who, k]
 
+        # docqet:implements rule:waiting-moves-with-its-moment rule:unmade-asset-is-no-mistake
         def waits(after, before):
             if not isinstance(after, str):
                 return before + after
@@ -496,7 +505,7 @@ class Play:
                 over = max(over, at + ms)
                 says.append([round(at), ("the view " if who == VIEW else f"{who} ") + ", ".join(self.told(act))])
                 for spec, piece, comes in shown.pieces if shown and not shown.goes_on else ():
-                    if comes < ms:
+                    if comes < ms or ms >= shown.length and not (piece.goes_on and "ms" not in spec):
                         says.append([round(at + comes), f"{spec['shows']} on {who}"])
                         tail = max(tail, at + comes + spec.get("ms", 0 if piece.goes_on else piece.length))
         tail = max(tail, over)
@@ -568,13 +577,13 @@ class Play:
     def times_of(shown, how, spec, piece, begun, comes, ends):
         """When a piece is there, while the first one is from `begun` until it `ends`. With no end, that's over and over.
 
-        When the first piece plays once, so do the others. When it goes on and on, one with an `after` or an `ms` comes in each of its rounds,
-        and any other goes on and on by itself."""
+        When the first piece plays once, so do the others, also one that comes after it's over, unless it's cut short before that. When it goes on
+        and on, one with an `after` or an `ms` comes in each of its rounds, and any other goes on and on by itself."""
         at, own = begun + comes, sum(ms for _, ms in piece.steps)
         total = sum(ms for _, ms in shown.steps)
         if not shown.goes_on and how == "once":
-            if at < ends:
-                ms = spec.get("ms", ends - at if piece.goes_on else piece.length)
+            ms = spec.get("ms", ends - at if piece.goes_on else piece.length)
+            if ms > 0 and (at < ends or ends >= begun + shown.length):
                 yield {"at": at, "until": at + ms, "ms": ms}
             return
         every = total + (0 if shown.loop else REST)

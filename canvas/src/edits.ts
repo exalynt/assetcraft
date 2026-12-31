@@ -219,13 +219,14 @@ export function copyName(name: string, taken: string[]): string {
   return `${name} ${n}`;
 }
 
-const deleteScene = (scene: Scene) => changed({ do: "delete", what: scene.ref }, scene.ref);
+export const deleteScene = (scene: Scene) => changed({ do: "delete", what: scene.ref }, scene.ref);
 
-/* Whatever it is, take it out of the project. What has files is asked first, and Undo has the rest back. */
+/* Whatever it is, take it out of the project. What has files is asked first, a scene too, and Undo has the rest back. */
 export function deleteIt(thing: Thing) {
   if (isEntry(thing)) return set({ asking: { what: "delete", asset: thing.asset, item: thing.item } });
   if (isWhole(thing)) return set({ asking: { what: "delete-object", object: thing.object } });
-  void (isState(thing.scene) ? deleteState(thing.scene) : deleteScene(thing.scene));
+  if (!isState(thing.scene)) return set({ asking: { what: "delete-scene", scene: thing.scene } });
+  void deleteState(thing.scene);
 }
 
 // ---------------------------------------------------------------- an object, and what its doc says of its assets

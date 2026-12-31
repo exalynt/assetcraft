@@ -70,6 +70,14 @@ def test_without_a_script_everything_stands_and_goes_on():
     assert "script" not in found and [(t["every"], t["until"]) for t in found["still"]] == [(400, None)] * 2
 
 
+def test_a_sound_among_the_objects_is_heard_without_a_script_too():
+    found = scene(None, [TOAD, {"shows": "object:toad#croak", "id": "pond", "volume": 0.4}])
+    [croak] = found["script"]["sounds"]
+    assert found["repeat"] and croak["loop"] and (croak["at"], croak["until"], croak["volume"]) == (0, found["script"]["length"], 0.4)
+    assert not found["script"]["steps"] and len(tracks(found, "idle")) == 1
+
+
+# docqet:verifies capability:stage-scene
 def test_steps_are_one_after_another_and_what_is_in_one_starts_together():
     found = scene([{"toad": {"play": "hop"}, "frog": {"play": "hop"}}, {"wait": 250}, {"toad": {"play": "hop"}}])
     assert starts(found, "toad") == [("hop", 0), ("idle", 400), ("hop", 650)]
@@ -181,6 +189,7 @@ def test_sounds_come_in_time_and_one_of_its_objects_is_there_all_along():
 
 # ---------------------------------------------------------------- what there isn't, and what's tried
 
+# docqet:verifies rule:unmade-asset-is-no-mistake
 def test_what_is_not_published_is_an_outline_that_takes_as_long():
     found = scene([{"toad": {"play": "hop"}}], mode="published")
     [hop] = tracks(found, "hop")
@@ -199,6 +208,7 @@ def test_nothing_follows_a_spot_that_there_is_nothing_of_here():
     assert not told["wrong"] and not starts(told) and told["notes"]
 
 
+# docqet:verifies rule:unmade-asset-is-no-mistake
 def test_what_is_not_here_is_no_mistake_but_a_cue_that_its_doc_does_not_name_is():
     unmade = [{**asset("toad", name), "items": [], "cues": cues} for name, cues in (("punch", []), ("kick", ["hit"]), ("nose", []))]
     added = {"shows": "object:toad#splash", "follows": "toad.nose", "after": "toad.hit"}
@@ -212,6 +222,7 @@ def test_what_is_not_here_is_no_mistake_but_a_cue_that_its_doc_does_not_name_is(
     assert typo["wrong"]
 
 
+# docqet:verifies capability:play-scene
 def test_something_can_be_tried_in_place_of_what_is_written():
     found = scene([{"toad": {"to": [60, 80], "ms": 100}}], over={"toad": {"at": [60, 90], "shows": "walk", "wears": {"mud": 1}, "flip": True}})
     [toad] = [o for o in found["objects"] if o["key"] == "toad"]

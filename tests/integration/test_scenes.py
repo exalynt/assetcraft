@@ -65,6 +65,7 @@ def stated(duel):
     return duel
 
 
+# docqet:verifies capability:put-together-state
 def test_show_says_what_a_state_is_put_together_from(stated):
     assert "scene:duel" in stated.run("show robot/sliding")
     assert "scene:duel" in stated.run("show object:robot#waiting"), "as what the robot is in when nothing else is said"
@@ -76,6 +77,7 @@ def test_an_objects_states_are_listed_with_it(stated):
     assert "It slides and beeps." in stated.run("show robot") and "robot/waiting" in stated.run("show scene:duel")
 
 
+# docqet:verifies capability:line-up-state rule:doc-change-keeps-the-rest rule:breaking-change-refused
 def test_a_states_pieces_are_moved_and_the_rest_of_the_file_stays(stated):
     path = ".assetcraft/objects/robot.md"
     before = stated.read(path)
@@ -83,6 +85,9 @@ def test_a_states_pieces_are_moved_and_the_rest_of_the_file_stays(stated):
     assert stated.read(path) == before.replace("after: slide.there, volume: 0.5", "after: slide.there - 40, volume: 0.25").replace("{there: 2}", "{there: 3}")
     assert json.loads(stated.run("show robot/sliding --json"))["pieces"][1]["starts"] == 239
     stated.run("validate")
+    tuned = stated.read(path)
+    stated.refuses("scene tune robot/sliding slide.cues.there=99")
+    assert stated.read(path) == tuned, "there's no such frame, so what waits for it would never come"
     stated.run("scene tune robot/sliding beep.after= beep.volume= slide.cues.there=2 slide.cues.gone=1")
     assert stated.read(path) == before.replace(", after: slide.there, volume: 0.5", "").replace("{there: 2}", "{there: 2, gone: 1}")
 
@@ -125,6 +130,7 @@ def test_it_is_in_the_list_and_its_objects_say_so(duel):
     assert "scene:duel" in duel.run("show robot")
 
 
+# docqet:verifies rule:unmade-asset-is-no-mistake
 def test_in_a_clone_a_draft_is_only_not_published_and_nothing_is_wrong(duel, tmp_path):
     duel.commit()
     clone = duel.elsewhere(tmp_path / "clone")
@@ -134,11 +140,13 @@ def test_in_a_clone_a_draft_is_only_not_published_and_nothing_is_wrong(duel, tmp
     clone.refuses("validate")
 
 
+# docqet:verifies capability:stage-scene rule:doc-change-keeps-the-rest
 def test_place_writes_only_where_it_stands(duel):
     duel.run("scene place duel robot=50,82 other=-4,80")
     assert duel.read(".assetcraft/scenes/duel.md") == DUEL.replace("[40, 80]", "[50, 82]").replace("[120, 80]", "[-4, 80]")
 
 
+# docqet:verifies capability:play-scene
 def test_preview_draws_it_at_its_size_and_its_moments(duel, tmp_path):
     duel.run(f"scene preview duel -o {tmp_path}")
     with Image.open(next(tmp_path.glob("*-duel.webp"))) as moving:

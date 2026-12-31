@@ -51,7 +51,7 @@ The canvas starts empty. Add things to it from the sidebar.
 - **Rename a version** with *Rename* at the bottom, for what makes it different. Your agent calls it that too. The details say whether what you
   selected is a draft, which is only on your computer, or what your project has.
 - **Delete** an asset, a state, a scene, or an object with all its assets. If you picked a draft, it asks whether to delete only that
-  version, all the drafts, or the whole asset. If that deletes files, it lists them and asks first. Undo restores the docs, but not deleted files.
+  version, all the drafts, or the whole asset. If that deletes files, it lists them and asks first. Undo restores the docs, and a scene, until the canvas starts again, but no other deleted files.
 
 A blue dot marks everything that has a draft, or contains something that does. New drafts from your agent appear in the sidebar, and
 beside the other versions if those are on the canvas.

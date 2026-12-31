@@ -55,6 +55,7 @@ def wrong_with(*states):
     return list(wrong_states(Doc(Path("toad.md"), "object", {"id": "toad", "assets": [{"id": "idle"}], "states": list(states)})))
 
 
+# docqet:verifies capability:put-together-state
 @pytest.mark.parametrize("state", WRONG.values(), ids=WRONG)
 def test_what_is_not_right_is_told(state):
     assert not wrong_with(SITTING)
@@ -204,6 +205,14 @@ def test_a_scene_uses_the_objects_that_its_states_have_pieces_of():
     assert objects_in(doc, {"toad/riding": riding}) == {"toad", "horse"} and objects_in(doc, {}) == {"toad"}
 
 
+def test_a_piece_that_comes_once_the_first_is_over_is_in_a_scene_too_unless_that_is_cut_short():
+    late = states(hopping=[HOP, {**CROAK, "after": 500}])
+    whole = scene([{"toad": {"play": "hopping"}}], states=late)
+    assert comes(whole, "croak") == [500] and whole["script"]["length"] == 1000
+    assert comes(by_itself(HOP, {**CROAK, "after": 2000}), "croak") == [2000]
+    assert comes(scene([{"toad": {"play": "hopping", "ms": 200}}], states=late), "croak") == []
+
+
 # ---------------------------------------------------------------- moving its pieces
 
 def test_a_piece_can_come_so_long_before_a_cue_or_after_it_and_never_before_the_start():
@@ -216,6 +225,7 @@ def tried(over, *pieces, stock=STOCK):
     return alone(Path("/not/here"), states(it=list(pieces))["toad/it"], stock, states(it=list(pieces)), over=over)
 
 
+# docqet:verifies capability:line-up-state
 def test_what_is_tried_of_a_piece_is_shown_and_none_is_as_if_it_was_not_said():
     pieces = HOP, {**CROAK, "after": 100, "volume": 0.5}, {**CROAK, "after": "hop.land"}, {**SPLASH, "at": [32, 64]}
     found = tried({"croak": {"after": None, "volume": 0.2}, "croak:2": {"after": "hop.land - 100"}, "splash": {"at": [10, 20], "behind": True}}, *pieces)
@@ -224,6 +234,7 @@ def test_what_is_tried_of_a_piece_is_shown_and_none_is_as_if_it_was_not_said():
     assert found["pieces"][3]["place"] == [10, 20] and [t["asset"].split("/")[1] for t in found["script"]["tracks"]] == ["splash", "hop"]
 
 
+# docqet:verifies rule:waiting-moves-with-its-moment
 def test_moving_a_cue_moves_all_that_waits_for_it():
     hop = asset("toad", "jump", [100] * 4, cues={"land": 300}, numbers=[0, 2, 5, 9])
     pieces = {"shows": "object:toad#jump"}, {**CROAK, "after": "jump.land"}, {**SPLASH, "after": "jump.land - 50"}

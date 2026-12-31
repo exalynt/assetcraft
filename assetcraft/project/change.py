@@ -131,7 +131,12 @@ def put(root, docs, doc, data):
 def refuse_wrong(root, docs, ref, data, path):
     """Stop when anything in the project would be wrong with this that isn't already. With no data, it's for taking the doc out."""
     all = {k: d for k, d in docs.all.items() if k != ref} | ({ref: Doc(path, ref.partition(":")[0], data)} if data else {})
-    then = Docs(root, {k: all[k] for k in [*docs.all, ref] if k in all}, docs.wrong)
+    refuse_broken(root, docs, Docs(root, {k: all[k] for k in [*docs.all, ref] if k in all}, docs.wrong), path)
+
+
+# docqet:implements rule:breaking-change-refused
+def refuse_broken(root, docs, then, path=None):
+    """The same for any number of docs, with what they'd all say `then`. What's wrong in the one at `path` is said without its name."""
     before = wrong_said(root, docs, objects_of(root, docs))
     if wrong := [one for one in wrong_said(root, then, objects_of(root, then)) if one not in before]:
         where, says = wrong[0]

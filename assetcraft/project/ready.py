@@ -57,7 +57,7 @@ def seen_in(root, scene, states):
     script = found.get("script", {})
     shown = [t["asset"] for t in (*found["still"], *script.get("tracks", []), *script.get("sounds", []))]
     names = {id.rpartition("/")[0] for id in (*shown, *found["spots"])}  # without its type
-    # Without a script nothing is heard, so its doc says which sounds are in it.
+    # Without a script, only a sound among its objects is heard, so its doc says which others are in it.
     for name in shown_in(scene):
         names |= states[name].assets if name in states else {name}
     return names

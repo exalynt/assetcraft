@@ -58,6 +58,7 @@ export type Asking =
   /* `item` is the version that was picked, when it was one. */
   | { what: "delete"; asset: Asset; item: Item | null }
   | { what: "delete-object"; object: GameObject }
+  | { what: "delete-scene"; scene: Scene }
   /* A state that these scenes still show. */
   | { what: "used"; state: Scene; scenes: Use[] }
   | { what: "new-object" }

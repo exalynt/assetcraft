@@ -52,10 +52,10 @@ export function SceneEditor({ scene }: { scene: Scene }) {
         {doing && stepsOf(doing.doc).length > 0 && <Steps {...doing} open={step} />}
         {doing && step !== null ? (
           <StepLines key={step} {...doing} step={step} />
-        ) : played.script ? (
-          <Lanes doing={doing} played={played} script={played.script} />
+        ) : doing && !stepsOf(doing.doc).length ? (
+          <NoScript doing={doing} />
         ) : (
-          doing && !stepsOf(doing.doc).length && <NoScript doing={doing} />
+          played.script && <Lanes doing={doing} played={played} script={played.script} />
         )}
       </div>
       <aside aria-label="What's picked" className="panel">

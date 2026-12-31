@@ -269,7 +269,7 @@ def show_scene(root, doc, as_json):
             said.append(f"scrolls {o['scroll']:g} as far as the view" if o["scroll"] else "stays in the picture")
         shows = f"{o['object']}/{o['state']}" if o["state"] else o["shows"].rpartition("/")[0]
         print(f"  {o['key']:<18} {shows:<28} {', '.join(said) or 'a sound, all the time'}")
-    if script:
+    if script.get("steps"):
         print(f"its script, {script['length']} ms, " + ("over and over:" if scene["repeat"] else "once:"))
         for n, (start, end) in enumerate(zip(script["steps"], [*script["steps"][1:], float("inf")]), 1):
             print(f"  step {n}, at {start}")

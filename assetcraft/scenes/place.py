@@ -39,6 +39,7 @@ def place(a):
     print(f"{doc.path.relative_to(root)}:", ", ".join(f"{keys[n]} at {x},{y}" for n, (x, y) in to.items()))
 
 
+# docqet:implements capability:stage-scene rule:doc-change-keeps-the-rest
 def placed(text, item, at):
     """One object's settings with another `at`, in the way they're written."""
     return with_field(text, item, "at", f"[{at[0]}, {at[1]}]")

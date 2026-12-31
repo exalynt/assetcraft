@@ -5,7 +5,7 @@ import { Ask, Lines, useAnswer } from "./Ask.tsx";
 import { AssetList, useShown } from "./AssetList.tsx";
 import { canLead, idFrom, refOf, wrongId, wrongName } from "./changing.ts";
 import { editObject, editScene, toStart } from "./editor.ts";
-import { describeAsset, newObject, newScene, newState } from "./edits.ts";
+import { deleteScene, describeAsset, newObject, newScene, newState } from "./edits.ts";
 import { Field, Num } from "./Fields.tsx";
 import { Icon, KINDS, Line } from "./kinds.tsx";
 import { Look } from "./Look.tsx";
@@ -15,12 +15,13 @@ import type { Asset, AssetType } from "./types.ts";
 
 type Of<What extends Asking["what"]> = Extract<Asking, { what: What }>;
 
-export function Making({ asking }: { asking: Of<"new-state" | "new-asset" | "new-object" | "new-scene" | "delete-object" | "used"> }) {
+export function Making({ asking }: { asking: Of<"new-state" | "new-asset" | "new-object" | "new-scene" | "delete-object" | "delete-scene" | "used"> }) {
   if (asking.what === "new-state") return <NewState {...asking} />;
   if (asking.what === "new-asset") return <NewAsset {...asking} />;
   if (asking.what === "new-object") return <NewObject />;
   if (asking.what === "new-scene") return <NewScene />;
   if (asking.what === "used") return <Used {...asking} />;
+  if (asking.what === "delete-scene") return <DeleteScene {...asking} />;
   return <DeleteObject {...asking} />;
 }
 
@@ -293,6 +294,15 @@ function Used({ state, scenes }: Of<"used">) {
         );
       })}
       <p className="soft">Deleting a state never deletes its animations, effects or sounds.</p>
+    </Ask>
+  );
+}
+
+function DeleteScene({ scene }: Of<"delete-scene">) {
+  return (
+    <Ask title={`Delete ${scene.name} from the project?`} yes={`Delete ${scene.name}`} busy="Deleting…" harm go={() => here(deleteScene(scene))}>
+      <p>This deletes its file, with where everything stands in it and all its steps. What it shows stays in the project.</p>
+      <p>Undo can bring it back until the canvas starts again.</p>
     </Ask>
   );
 }

@@ -105,6 +105,7 @@ def worn_facts(facts, width):
     return facts | {"w": side, "h": side} if side else None
 
 
+# docqet:gap gap:cue-fits-one-version
 def cues_of(cues, facts, steps):
     """When each moment that the doc names comes, in ms: the frame's number is the one in an animation's frames.png, or counted from 0."""
     found = {}
