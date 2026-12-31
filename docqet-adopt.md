@@ -2,7 +2,7 @@
 
 - Scope: the whole repository
 - Started: 2026-12-31
-- Reviewed at: a0358e3
+- Reviewed at: d7b87af
 
 Proposals made by an agent from the code, tests and docs. Nothing here is
 declared until it's written as a Docqet doc. Edit freely: change an item's
@@ -312,6 +312,54 @@ Left out, and why:
 - Making a quieter copy of a sound: it's in the body of 118, whose balance is the usual way.
 - Deleting a saved voice, and changing its filters: parts of 113.
 
+## 8. Direction
+
+The features are 18 to 20 on the map. Proposed, and nothing of it is written yet. From the deep pass at d7b87af.
+
+Feature 18 would solve problem:mismatched-set. 19 would solve problem:too-much-to-read. 20 would solve problem:unsure-what-is-needed.
+
+Capabilities, with alpha as the proposed level but for 135: the main ways through are tested and CI runs them.
+
+129. proposed: capability:describe-project, Say what everything has to fit. The theme, look, colors, movement and sound are written down, and what to avoid, for the whole project, a part of it, or one character. In 18. Used by 28 and 29. Follows rule:doc-change-keeps-the-rest, rule:breaking-change-refused, 137. From `docs/workflow.md`, under Describe your project, `tests/integration/test_changes.py:20`.
+130. proposed: capability:learn-what-fits, Learn what an asset has to fit. All that's written for the project, its parts and the character itself comes together before anything is made. In 18. Used by 29. Follows 136, 137. From `assetcraft/project/show.py`, `tests/integration/test_docs.py:56`.
+131. proposed: capability:check-descriptions, Check what's written about the project. Mistakes in it are found, and where it and the files don't agree. In 18. Used by 28 and 29. Follows none. From `assetcraft/project/validate.py:23`, `tests/unit/test_validate.py`.
+132. proposed: capability:rename-in-project, Rename something in the project. A character, a group, a scene or a state gets another name everywhere it's written. In 18. Used by 28 and 29. Follows rule:doc-change-keeps-the-rest. From `assetcraft/project/rename.py`, `tests/integration/test_docs.py:97`.
+133. proposed: capability:find-asset, Find an asset. By any words in its name, its description or what it was made from, with how it was made and what the project has. In 19. Used by 29. Follows 138, 139. From `assetcraft/project/find.py`, `tests/integration/test_docs.py:86`.
+134. proposed: capability:see-what-is-left, See what's left to do. What's between now and a finished set, for the project, a character, a state or a scene, and how each thing is done. In 19. Used by 28 and 29. Follows 138. From `assetcraft/project/left.py`, `tests/integration/test_left.py`.
+135. proposed: capability:recommend-assets, Get ideas for what something needs. A numbered list of described assets, to pick from. In 20. Used by 28. Follows 137, 140. Prototype as the proposed level: it's all instructions for the agent, and nothing checks it. From `kit/assetcraft-recommend/SKILL.md`, `docs/workflow.md`, under When you don't know what it needs.
+
+Rules, all product:
+
+136. proposed: rule:nearer-adds-to-wider, What's said of a part adds to what's said of the whole. A character has to fit the project, each group it's in, and its own description. Colors are the exception: only the nearest are used. From `assetcraft/project/show.py`, `show_style`, `tests/unit/test_docs.py:72`.
+137. proposed: rule:user-word-wins, What the user says wins over what's written, and over how the project works now. From `kit/assetcraft-recommend/SKILL.md`, under What counts most. It's only told to agents, and no code holds it.
+138. proposed: rule:status-told-by-files, Whether an asset is published is told by its files, and is never written down, so it can't be wrong. One with nothing on this computer is only said to be not published, since someone else may have drafts of it. From `CLAUDE.md`, under Rules, `tests/integration/test_docs.py:65`.
+139. proposed: rule:short-list-says-so, A list that leaves something out says so, with how much and how to find it. What still needs doing comes first. From `assetcraft/project/find.py:75-94`, `tests/unit/test_find.py`.
+140. proposed: rule:nothing-made-before-picked, Nothing that's only suggested is made before the user has picked it. From `kit/assetcraft-recommend/SKILL.md`. It's only told to agents, and no code holds it.
+
+Concepts:
+
+141. proposed: concept:asset, Asset. One thing that the project loads: a picture, an animation, an effect, a sound or a line. It can have many versions, and is still one asset.
+142. proposed: concept:object, Object. One character, place, thing or screen, with all of its assets. Not a thing in the project's code.
+143. proposed: concept:collection, Collection. Any group of objects that the user divides the project up by, such as a level or the enemies. An object can be in several, or in none.
+
+Gaps:
+
+144. proposed: gap:fit-is-not-checked, Nothing checks that what's made fits what's written, on 130. A sprite in other colors or a sound that was ruled out is only noticed by whoever looks or listens. Inconvenient, possible, some. From `assetcraft/project/show.py`, which only says it.
+145. proposed: gap:asset-cannot-be-renamed, An asset can't be renamed, on 132. A name that was picked too early stays, or the asset is made or taken in again. Inconvenient, possible, some. From `assetcraft/project/rename.py`, `rename_state`.
+146. proposed: gap:no-left-for-a-group, What's left can't be asked of one group, on 134, such as a level. It's asked of the whole project, or of each character in it. Inconvenient, possible, few. Seen by running it.
+
+Left out, and why:
+
+- Setting a project up: a step toward 129.
+- Several projects in one repository: how 129 is delivered.
+- Adding, changing and deleting states and scenes: 81 to 83.
+
+Open questions:
+
+- I1. Is prototype right for 135?
+- I2. Is 144 a gap, or left to the eye and the ear on purpose?
+- I3. Should the three bugs "from Direction" below be fixed now?
+
 ## Questions
 
 Answered with the map and batch 1:
@@ -357,7 +405,7 @@ Answered with batch 7:
 - H3. Answered: the five bugs found with Sound were fixed.
 - B6. Answered: lyrics always being English is a gap, 125.
 
-Next: batch 8. Delivery, Review and Sound are done. Art and Direction are left.
+Next: answers to batch 8. Delivery, Review and Sound are done. After Direction, only Art is left.
 
 For later batches:
 
@@ -365,7 +413,13 @@ For later batches:
 
 ## Suspected bugs
 
-They were read in the code, and none was run.
+From Direction, all run at d7b87af on a scratch copy:
+
+- Renaming an object breaks the colors that anything takes from one of its published pictures, though the skill says to write them so: `colors` goes on naming the old folder (`assetcraft/project/rename.py`).
+- A picture that the project, a collection or an object takes its colors from can be deleted, with no word of it (`assetcraft/project/delete.py`).
+- A song isn't found by its lyrics, though what an asset was made with is searched (`assetcraft/project/find.py`, `SAID`).
+
+The rest were read in the code, and none was run.
 
 - Recoloring a published sheet loses how it's cut and timed, though the help says a sheet stays a sheet: only a draft's log is read (`assetcraft/pictures/recolor.py:31,46`).
 - Only a width, or only a height, is ignored without a word when there's a reference picture (`assetcraft/pictures/image.py:88-90`).
