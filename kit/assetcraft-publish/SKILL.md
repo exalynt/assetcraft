@@ -10,12 +10,13 @@ Versions are tried in `.assetcraft/drafts/<object>/`, which git ignores: those a
 What's published is in three places, all for git to keep:
 
 - `.assetcraft/published/<object>/` has the finished file.
-- `.assetcraft/sources/<object>/` has what it's made from, so that it can be changed.
+- `.assetcraft/sources/<object>/` has what it's made from, so that it can be changed. Never open or change anything in there: `assetcraft show troll/club` says how one was made, and the commands under it bring back what it's made from.
 - **The project's copy** is what its code loads. It's made when the docs have an `export`, or with `--to`. Without either, there's none yet, and that's fine.
 
 ```bash
 # Run it in the project's repository.
-assetcraft list                                                           # what there is, and whether each is published
+assetcraft list                                                           # what there is, and whether each is published. Some of it when there's a lot: --all is everything
+assetcraft list troll --find "low growl"                                  # one by any words in its name, its description or what it was made with. Also without troll, and with --type or --status
 assetcraft left                                                           # what's left until it's all published and in place, and how to do each. Also troll or scene:pond-fight
 assetcraft look troll/club                                                # for you: one picture of its versions and their frames. Also troll/clubbing or scene:pond-fight
 assetcraft link troll/club --board "Club swing"                          # for the user: on that board of the canvas, started if it isn't running. Also a version's file, troll/clubbing, troll or scene:pond-fight

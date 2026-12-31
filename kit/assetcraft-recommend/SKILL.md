@@ -48,14 +48,14 @@ Asked about a collection or the project rather than one object, run `assetcraft 
 
 ## The steps
 
-1. **Run `assetcraft show <object>`.** It says what the project, its collections and its own doc say it has to fit, and which of its assets are published, are drafts, or are neither. What's written there still holds. If the user wants to go on with what's written down and not published yet, go to "Making them".
+1. **Run `assetcraft show <object>`.** It says what the project, its collections and its own doc say it has to fit, and which of its assets are published, are drafts, or are neither. When it has many, only some are printed, with how many there are of each type: `assetcraft list toad --type voice --all` has all of one type. What's written there still holds. If the user wants to go on with what's written down and not published yet, go to "Making them".
 2. **Look at the sprite**: `assetcraft look <object>` has one frame of each of its assets, enlarged, and `assetcraft look <object>/<asset>` every frame. Open a picture that isn't one of them as it is. Get its real size from the file. Note the parts it really has, and which side each is on, so that no movement uses a head or a hand it doesn't have. If it's a sheet, work out the size of a frame from the project's code, and say what each row shows. Choose the frame to start animations from: standing, whole, nothing in front of it, and not in the middle of a movement the user doesn't want. Write it down as `--crop x,y,w,h`. With no sprite yet, drawing one is item 1, and there's no crop. Take its frame size, pixel size and the way it faces from the things most like it in the project, and say which.
 3. **Look at the project**, as far as it helps:
    - its README and design notes, for what the project is, who it's for and what it has to feel like
    - where the code uses this object, and the list of moments that play an animation or a sound
    - one or two things like it, for what they have and how big they are
    - the effects and sounds it already has, which may only need using. `assetcraft effect list <word>` makes nothing, so run it now and name real ones
-   - `assetcraft list`, for what's been made and the names to use. Say in one short line above the list what's made already, as theirs to keep or make again. None of it goes in the list, so the numbers are all for something new
+   - `assetcraft list`, or `assetcraft list toad` for one object, with `--all` when it says that more aren't shown, for what's been made and the names to use. Say in one short line above the list what's made already, as theirs to keep or make again. None of it goes in the list, so the numbers are all for something new
 4. **Recommend**, as below. Ask a question first only if the answer would change most of the list. Otherwise choose, and say what you took for granted.
 5. **Stop, and let the user pick.**
 6. **Write down what they picked**, then make them.

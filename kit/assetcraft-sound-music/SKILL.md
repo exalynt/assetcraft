@@ -62,7 +62,7 @@ Start from the `music` that `assetcraft show` says, and keep some of its instrum
 
 The model can't play a tune again that it made before, so tracks share a sound, and not a melody. Say so if they ask for one theme in several versions.
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Its `music` has the instruments, the style and the tempo that its tracks share. Keep the instruments from one track to the next, and change the tempo, the key and the mood. A track for a whole place or the whole project is its own object's, as in `--name swamp/title-music`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. When it has many assets, only some are printed, and `assetcraft list toad --find "<words>"` finds any other. Its `music` has the instruments, the style and the tempo that its tracks share. Keep the instruments from one track to the next, and change the tempo, the key and the mood. A track for a whole place or the whole project is its own object's, as in `--name swamp/title-music`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## How loud it is
 

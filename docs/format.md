@@ -520,8 +520,9 @@ Every command has `--help`. None of these needs a GPU.
 
 | Command | Does |
 | --- | --- |
-| `assetcraft list` | Lists every object with its assets and states, and the scenes. Filter with `--collection`, `--type` and `--status`. `--type scene` lists only scenes |
-| `assetcraft show object:toad` | Shows the toad, with everything that applies to it from the project and its collections. Also takes `project`, a collection, an asset, a state, a scene, or a short name such as `toad` or `toad/croak`. `--published` leaves drafts out |
+| `assetcraft list` | Lists every object with its assets and states, and the scenes. Filter with `--collection`, `--type` and `--status`. `--type scene` lists only scenes. For a project with over 150 assets, it lists some of each object's and counts the rest. `--all` lists everything, and `--json` always does |
+| `assetcraft list toad --find "deep croak"` | Lists only the toad's assets that have all of these words in their name, their description, or what they were made with, such as a spoken line or a prompt. Without `toad`, it searches the whole project |
+| `assetcraft show object:toad` | Shows the toad, with everything that applies to it from the project and its collections. Also takes `project`, a collection, an asset, a state, a scene, or a short name such as `toad` or `toad/croak`. `--published` leaves drafts out. An object with over 150 assets shows some of them, unless you add `--all` |
 | `assetcraft validate` | Finds mistakes in the docs, such as a broken reference, a duplicate ID or an unknown field. Exits 1 if there are any |
 | `assetcraft left` | Lists [what's still to do](checking.md#assetcraft-left) for the project, or for an object, a state or a scene |
 | `assetcraft look toad/croak` | Makes [one enlarged picture](checking.md#assetcraft-look) of every version, for an agent to look at. Also takes a state, `scene:pond-fight`, `toad`, a collection or `project` |

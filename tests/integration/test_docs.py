@@ -81,6 +81,17 @@ def test_one_that_is_published_stays_so_while_newer_versions_are_tried(bog):
     assert "croak" not in bog.run('list --status "not published"')
 
 
+def test_an_asset_is_found_by_the_words_it_was_made_with(bog):
+    croaks(bog)
+    bog.made("newt", "hiss.mp3", b"hiss", kind="sfx", what="hiss", text="a wet hiss, close and dry")
+    bog.run("publish newt/hiss")
+    assert "hiss" in (said := bog.run("list --find 'dry hiss'")) and "croak" not in said
+    [toad] = json.loads(bog.run("list toad --find 'a croak' --json"))["objects"]
+    assert toad["id"] == "toad" and [x["name"] for x in toad["assets"]] == ["toad/croak"]
+    assert "hiss" not in bog.run("list toad --find hiss")
+    bog.refuses("list frog")
+
+
 def test_an_id_is_renamed_everywhere(bog):
     croaks(bog)
     bog.run("publish .assetcraft/drafts/toad/croak-s2.mp3 --to art/toad/croak.mp3")

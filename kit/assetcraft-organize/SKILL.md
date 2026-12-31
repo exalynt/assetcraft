@@ -23,6 +23,7 @@ An asset has drafts while versions of it are being tried, only on the computer t
 assetcraft init "Bog and Ember"          # starts .assetcraft/ and its project.md, to fill in
 assetcraft list                          # every object with its states and its assets, and whether each is published. And the scenes
 assetcraft list --collection swamp --status draft     # also --type. --type scene is only the scenes
+assetcraft list toad --find "deep croak"     # one object's, or without toad everybody's, with all of these words in their name, their description, or what they were made with, such as a spoken line or a prompt
 assetcraft show toad                     # one object, with all it has to fit from the project and its collections. Also project, collection:swamp, scene:pond-fight, toad/croak, or a state, toad/croaking
 assetcraft look toad/croaking            # a state for you to look at: its moments, enlarged, and when each of its sounds is really heard. Also toad or toad/croak
 assetcraft scene preview toad/croaking   # a state by itself as a moving .webp, with a page of its moments
@@ -36,6 +37,10 @@ assetcraft rename object:toad object:bog-toad    # an ID, everywhere it's writte
 assetcraft change object:toad#croaking '{description: It croaks at the moon.}'     # some fields of a doc or a state. null takes one out
 assetcraft delete toad/croaking          # what would go: a state, scene:pond-fight, or object:toad with all its assets. --yes does it
 ```
+
+**In a large project, look for things with `--find`.** `list` and `show` print some of an object's assets when there are many, those with drafts or nothing published first, and say how many more there are. `--find`, `--type` and `--status` narrow that down, and `--all` prints everything, which can be thousands of lines. `--json` always has everything, so never run it for a whole project or a large object without a filter. Once you have the name, `assetcraft show toad/croak` says how it was made.
+
+**Never open, search or change what's in `.assetcraft/sources/` for that.** It's how assetcraft keeps what things are made from, and can be very large.
 
 Write the Markdown yourself, then run `validate`. For a small change to a file that's there, `change` leaves everything else in it as it is, and refuses what would break a state or a scene. `assetcraft new` starts a doc or a state in the same way. The user can do all of that on the canvas too, so read a file again before you change it.
 

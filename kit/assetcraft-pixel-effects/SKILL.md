@@ -18,7 +18,7 @@ assetcraft effect list --on                                                     
 assetcraft effect preview status/frozen --on .assetcraft/drafts/robot/robot.png --name robot/frozen # played on the project's own sprite
 ```
 
-**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. Choose effects that suit its `theme` and `never`, and take their `palette` from its `colors`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
+**Run `assetcraft show <object>` first**, such as `assetcraft show toad`. It says what there is of it already, and everything it has to fit: what the whole project, its level or other collections, and the object itself say about how things look, move and sound. When it has many assets, only some are printed, and `assetcraft list toad --find "<words>"` finds any other. Choose effects that suit its `theme` and `never`, and take their `palette` from its `colors`. What the user says wins. With nothing written down, go on without: `assetcraft-organize` writes it.
 
 ## Showing the user: always on the canvas
 

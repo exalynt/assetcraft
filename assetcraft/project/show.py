@@ -15,8 +15,10 @@ from ..shared.kept import home_of
 from ..sound.voices import named, out_of_date, profiles, slug, spoken, through, voice_of
 from ..sound.voices import where as voice_is
 from .assets import NOT_PUBLISHED, STATUSES, all_of, details, versions
+from .find import Finder, counted, few, room_for
 
 NOWHERE = "not on this computer or in the project"
+LINES = 5  # to make again that `show` names, without --all
 
 
 def line_of(root, docs, asset):
@@ -50,16 +52,25 @@ def list_all(a):
     wanted = a.collection and docs.all.get(f"collection:{a.collection.removeprefix('collection:')}")
     if a.collection and not wanted:
         sys.exit(f"There's no collection:{a.collection.removeprefix('collection:')}. There is: {', '.join(d.id for d in docs.of('collection')) or 'none'}.")
-    found = []
+    one = a.object and a.object.removeprefix("object:")
+    if one and one not in {o.id for o in objects}:
+        sys.exit(f"There's no object:{one}. `assetcraft list` has what there is, and `assetcraft list --find` looks for an asset by any words.")
+    finder, found, parts = Finder(root, a.find) if a.find else None, [], {}
     for o in objects:
         inside = docs.collections_of(o.doc)
-        if wanted and wanted not in inside:
+        if wanted and wanted not in inside or one not in (None, o.id):
             continue
         assets = [x for x in o.assets if a.type in (None, x.type) and x.has(a.status)]
-        if assets or not (a.type or a.status):
+        name = o.doc.name if o.doc else ""
+        if finder:
+            hits = finder.found(assets, name)
+            assets, parts = [x for x, _ in hits], parts | {x.name + x.type: part for x, part in hits}
+        if assets or not (a.type or a.status) and (not finder or finder.has(o.id, name, o.doc and text(o.doc.data.get("description") or ""))):
             found.append((o, inside, assets))
-    states, those = all_states(docs), {o.id for o in objects if wanted in docs.collections_of(o.doc)}
-    scenes = [d for d in docs.of("scene") if not a.status and a.type in (None, "scene") and (not wanted or those & set(objects_in(d, states)))]
+    states = all_states(docs)
+    those = {o.id for o in objects if one in (None, o.id) and (not wanted or wanted in docs.collections_of(o.doc))}
+    scenes = [d for d in docs.of("scene") if not a.status and a.type in (None, "scene") and (not (wanted or one) or those & set(objects_in(d, states)))
+              and (not finder or finder.has(d.id, d.name, text(d.data.get("description") or "")))]
     if a.json:
         return print(json.dumps({
             "project": about(docs.project) if docs.project else None, "collections": [about(d) for d in docs.of("collection")],
@@ -67,21 +78,36 @@ def list_all(a):
                          "assets": [details(root, docs, x) for x in assets]} for o, inside, assets in found],
             "scenes": [about(d) for d in scenes],
         }, indent=1, default=str))
+    most, left = room_for([assets for _, _, assets in found if assets], a.all), 0
     for o, inside, assets in found:
         names = [d.name for d in inside]
         print(f"object:{o.id}" + (f", {o.doc.name}" if o.doc else ", with no doc") + (f" ({', '.join(names)})" if names else ""))
-        for x in assets:
+        shown = few(assets, most)
+        for x in shown:
             print(line_of(root, docs, x))
-        if o.doc and not a.type and not a.status and (states := states_of(o.doc)):
+            if part := parts.get(x.name + x.type):
+                print(f"    {part}")
+        if len(shown) < len(assets):
+            left += len(assets) - len(shown)
+            print(f"  and {len(assets) - len(shown)} more, of {counted(assets)}")
+        if o.doc and not (a.type or a.status or a.find) and (states := states_of(o.doc)):
             print(f"  its states: {', '.join(s.id for s in states)}")
     for d in scenes:
         shows = d.data.get("objects")
         print(f"{d.ref}, {d.name}: {len(shows) if isinstance(shows, list) else 0} in it" + (", with a script" if d.data.get("script") else ""))
     if not found and not scenes:
         name = docs.project.name if docs.project else root.name
-        print("There's nothing like that here." if a.collection or a.type or a.status else f"{name} has no objects yet.")
+        print("There's nothing like that here." if a.object or a.collection or a.type or a.status or a.find else f"{name} has no objects yet.")
+    if left:
+        print(f"\n{left} more aren't shown. {how_to_find(one)}")
     if docs.wrong:
         print(f"\n{len(docs.wrong)} of its docs can't be read. Run: assetcraft validate")
+
+
+def how_to_find(object=None):
+    """What to run when a list was too long to print."""
+    of = f" {object}" if object else ""
+    return f'To find one: assetcraft list{of} --find "<words>". It also takes {"" if of else "an object, "}--type and --status. All of them: --all'
 
 
 def about(doc):
@@ -116,7 +142,7 @@ def show_style(over):
             print(f"{key + ':':<7} {value}" + (f"  ({d.ref})" if len(over) > 1 else ""))
 
 
-def show_voices(root, object, doc):
+def show_voices(root, object, doc, everything=False):
     """The saved voice that it speaks in, and any other that a published line of it is in."""
     own, others = voice_of(doc), spoken(root).get(object, [])
     if own:
@@ -128,9 +154,12 @@ def show_voices(root, object, doc):
             print(f"voice:  {name}, {voice_is(name, root) or NOWHERE}. Published lines are in it, and {why}")
     for name in {slug(n): n for n in [*([own] if own else []), *others]}.values():
         prof = named(name, profiles(root))
-        for line, command in out_of_date(root, prof) if prof else ():
-            if line.startswith(f"{object}/"):
-                print(f"  {line} was made through other filters than {name} has now, or what they layer was published again. To make it again: {command}")
+        old = [(line, command) for line, command in (out_of_date(root, prof) if prof else ()) if line.startswith(f"{object}/")]
+        for n, (line, command) in enumerate(old):
+            if n == LINES and not everything:
+                print(f"  and {len(old) - n} more like that. `assetcraft show {object} --all` has them all")
+                break
+            print(f"  {line} was made through other filters than {name} has now, or what they layer was published again. To make it again: {command}")
 
 
 def show(a):
@@ -176,13 +205,16 @@ def show(a):
         if d is not doc:
             print(f"in {d.ref}, {d.name}: {text(d.data.get('description') or 'no description yet')}")
     show_style(over)
-    show_voices(root, id, doc)
+    show_voices(root, id, doc, a.all)
     if o and o.assets:
         print("assets:")
-        for x in o.assets:
+        shown = few(o.assets, room_for([o.assets], a.all))
+        for x in shown:
             print(line_of(root, docs, x))
             if x.entry and x.entry.get("description"):
                 print(f"    {text(x.entry['description'])}")
+        if len(shown) < len(o.assets):
+            print(f"  and {len(o.assets) - len(shown)} more, of {counted(o.assets)}. {how_to_find(id)}")
     if states:
         print("states:")
         for s in states:

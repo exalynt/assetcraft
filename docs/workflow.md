@@ -51,6 +51,7 @@ Tell your agent "the swamp should all be murky", and it adds that in the right p
 ```bash
 assetcraft init "Bog and Ember"                     # start project.md
 assetcraft list                                     # list every object with its assets and states
+assetcraft list toad --find "deep croak"            # find an asset by any words
 assetcraft show toad                                # the toad, with everything that applies to it
 assetcraft validate                                 # check the files for mistakes
 assetcraft rename object:toad object:bog-toad       # change an ID everywhere

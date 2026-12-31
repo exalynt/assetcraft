@@ -82,6 +82,8 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
     and a state's pieces have the two multiplied, so that the code never has to. At 1 it's left out everywhere.
   - `look.py` makes one picture for an agent to look at, of whatever it's given: each version of an asset, a state or a scene moment by moment, a whole object. Its numbers and places are those
     that the other commands take, so a new way to count frames or places goes there too. It draws what `game_of` and `preview.py` say, and works out nothing about how things play.
+  - `find.py` finds assets by words, for `list --find`, and says how many of a long list `list` and `show` print, since an agent can't read thousands of lines.
+    `--json` has everything, always. What a new kind of step is asked for in words goes in `SAID` there.
   - `left.py` says what's between now and a finished set, and how each thing is done, by asking the code that does it. It only reads, and nothing it says is kept.
 - `scenes/` plays a scene, which is a preview of a part of the game with several objects in it. `script.py` says what its doc can say.
   `timeline.py` works out what's where at each moment, as tracks that the page and `preview.py` only draw, so nothing about timing goes in those

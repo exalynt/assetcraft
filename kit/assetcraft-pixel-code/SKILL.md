@@ -7,7 +7,7 @@ description: Draw, recolor, pose and change pixel art in code with assetcraft, w
 
 **Look here before writing code that draws.** Nearly everything a script would do, an assetcraft command does already, and it keeps how the picture was made, so it can be changed later from what git has. A script of the project's own is the last thing to reach for, and even that runs through `assetcraft draw`, which keeps it with what it made.
 
-Run `assetcraft show <object>` first, for what the object has and what it has to look like.
+Run `assetcraft show <object>` first, for what the object has and what it has to look like. When it has many assets, only some are printed, and `assetcraft list toad --find "<words>"` finds any other.
 
 ## Showing the user: always on the canvas
 

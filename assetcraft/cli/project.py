@@ -14,6 +14,7 @@ Says = typer.Argument(parser=command.parser(change.fields), metavar="FIELDS", sh
 At = Annotated[int | None, typer.Option("--at", metavar="N", show_default=False,
                                         help="a state's place among its object's, from 1. The first is how the object is when nothing else is said")]
 Json = Annotated[bool, typer.Option("--json", help="for a program to read")]
+All = Annotated[bool, typer.Option("--all", help="every asset, however many there are. Without it, a long list has some of each object's, and counts the rest")]
 
 
 @app.command("init", help="set up .assetcraft/ in a project, with its project.md to fill in")
@@ -26,11 +27,18 @@ def init_command(
 
 @app.command("list", help="every object with its assets, whether each is published, a draft or neither, and its states. And the scenes")
 def list_command(
+    object: Annotated[str | None, typer.Argument(help="only this one's, such as toad (default: every object's)", show_default=False)] = None,
+    find: Annotated[str | None, typer.Option("--find", metavar="WORDS", show_default=False,
+                                             help="those with all of these words in their name, their description, or the words they were made with, "
+                                                  "such as what a line says or a picture's prompt")] = None,
     collection: Annotated[str | None, typer.Option("--collection", metavar="ID")] = None,
     type: Annotated[Literal[(*TYPES, "scene")] | None, typer.Option("--type", help="of an asset, or scene for only the scenes")] = None,
     status: Annotated[Literal[STATUSES] | None, typer.Option("--status", help="draft has those with newer drafts than what's published too")] = None,
     json: Json = False,
+    all: All = False,
 ):
+    if find is not None and not find.strip():
+        command.wrong("--find needs a word to look for")
     command.run(show.list_all, locals())
 
 
@@ -41,6 +49,7 @@ def show_command(
     json: Json = False,
     published: Annotated[bool, typer.Option("--published", help="a state as it is with only what's published, which the project has "
                                                                 "(default: with the newest drafts)")] = False,
+    all: All = False,
 ):
     command.run(show.show, locals())
 
