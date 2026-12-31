@@ -1,8 +1,9 @@
 """Takes an asset, a state, a scene or a whole object out of the project for good. It only says what would go, until it's run again with --yes.
 
 What's published of it goes, with what it's made from, its drafts, the project's copy and its entry in its object's doc. It's refused while a
-state, a scene or a sequence still uses it, or anything takes its colors from it. An object goes with all of its assets. A state or a scene has
-only what's written of it, so nothing else goes. Git has what was committed. To throw away only an asset's drafts, `assetcraft clean`.
+state, a scene or a sequence still uses it, anything takes its colors from it, or code drew something published from it. An object goes with
+all of its assets. A state or a scene has only what's written of it, so nothing else goes. Git has what was committed. To throw away only an
+asset's drafts, `assetcraft clean`.
 """
 from typing import Annotated, Literal
 

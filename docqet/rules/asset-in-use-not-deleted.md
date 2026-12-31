@@ -9,6 +9,6 @@ description: >-
 ---
 
 What can need one: a state, a scene, a sequence, something worn over it,
-whatever takes its colors from it, a voice, or a sound that has it layered in.
-The project's own code isn't looked at, and whoever deletes an asset is told
-so.
+whatever takes its colors from it or is drawn from it, a voice, or a sound that
+has it layered in. The code that loads assets isn't looked at, and whoever
+deletes an asset is told so.

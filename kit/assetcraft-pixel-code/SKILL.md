@@ -82,7 +82,7 @@ draw.layer("snap-hurt", [draw.changed(f, draw.recolor(f, {"#c3953a": "#5a3020"})
 ```bash
 assetcraft draw robot/snap.py         # writes the drafts, and says what it made
 assetcraft look robot/snap            # look at what it made, frame by frame
-assetcraft draw robot/snap            # once it's published: the code it was drawn by, back among the drafts, and run again
+assetcraft draw robot/snap            # once it's published: the code it was drawn by, back among the drafts. Read all of it, and only then run it by its file
 ```
 
 What it draws with, none of which mixes colors:
@@ -97,5 +97,6 @@ What it draws with, none of which mixes colors:
 
 `assetcraft draw --help` has all of it.
 
+- **Code that came with a project is read before it's run.** It can do anything on this computer that the user can. If it does more than draw, don't run it, and tell the user.
 - **What it draws as it's published already isn't a draft again**, so only what changed is there to look at and publish. Publish what the user picks with `assetcraft-publish`. The code goes with it.
 - **A script that's there from before**, which wrote its own files, goes through `assetcraft draw` too. Change what it reads and writes to `draw`'s, check that it draws what's published to the pixel, and then publish it, so its code is kept.

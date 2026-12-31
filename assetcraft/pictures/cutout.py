@@ -8,10 +8,22 @@ from ..shared.files import log_made
 
 
 def cut_out_all(args):
-    for src, dst, img in zip(args.input, outputs_for(args.input, args.output, "-cut"), cut_out_each(args.input)):
+    outs = outputs_for(args.input, args.output, "-cut")
+    not_over(args.input, outs)
+    for src, dst, img in zip(args.input, outs, cut_out_each(args.input)):
         img.save(dst)
         log_made(dst, {"kind": "cutout", "from": [str(src)]})
         print(dst)
+
+
+def not_over(inputs, outs):
+    """Refuse to write over a picture that it reads, or one that isn't a cutout and can't be had back from it."""
+    from ..game.made import logged
+
+    read = {Path(i).resolve() for i in inputs}
+    for out in outs:
+        if out.resolve() in read or out.exists() and logged(out.parent).get(out.name, {}).get("kind") in ("image", "repeat"):
+            sys.exit(f"{out} is a picture that cutout would write over. Give -o another name, such as {out.with_stem(out.stem + '-cut')}.")
 
 
 def cut_out(path):

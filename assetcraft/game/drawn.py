@@ -3,13 +3,15 @@
 What the code makes goes through `assetcraft.draw`, which keeps it until the code is done, and only then writes it, with a line in the log that says
 which code made it, what it read and what it was run with. A copy of the code, and of the files beside it that it imports, is kept in `.code/`
 among the drafts, so changing the code later changes nothing that was made. Once something is published, that copy is kept with it for git,
-and `assetcraft draw <object>/<asset>` puts it back among the drafts, to change and to run again.
+and `assetcraft draw <object>/<asset>` puts it back among the drafts, to change and to run again. Code that was put back only runs once it's asked for by
+its own name, since it can come from anybody's repository, and it can do all that the user can.
 """
 import ast
 import hashlib
 import os
 import re
 import runpy
+import shlex
 import shutil
 import sys
 import tempfile
@@ -246,7 +248,7 @@ def script_of(root, text):
 
 def bring_back(root, name):
     """The newest code that was published with what this was drawn by, among the drafts again, with the files it read. Returns the code and
-    what it was run with."""
+    what it was run with, and whether any code was put back."""
     object, what = name.split("/")
     step = ((record_at(root, object, "picture", what) or {}).get("recipe") or [{}])[0]
     if step.get("kind") != "drawn":
@@ -258,7 +260,7 @@ def bring_back(root, name):
         if s.get("kind") == "drawn" and original(s["code"][0]) == script:
             found.append((record.get("published", ""), record["name"] == name, record, s))
     _, _, kept, step = max(found, key=lambda f: f[:2])
-    folder = asset_folder(object)
+    folder, back = asset_folder(object), False
     for name_there in [*step["code"], *step.get("from", [])]:
         source, to = source_file(root, kept, Path(name_there).name), folder / original(name_there)
         if not source.is_file():
@@ -269,9 +271,10 @@ def bring_back(root, name):
         if not to.is_file():
             shutil.copyfile(source, to)
             print("put back:", to.relative_to(root))
+            back = back or to.suffix == ".py"
             if to.suffix not in CODE:  # only there for the code to read, and no draft of its own
                 log(folder, {"kind": "added", "what": to.stem, "file": to.name, "stays": digest(to)})
-    return folder / script, step.get("args", [])
+    return folder / script, step.get("args", []), back
 
 
 def run(a):
@@ -282,8 +285,11 @@ def run(a):
     if not script:
         if not NAME.fullmatch(a.code):
             sys.exit(f"{a.code} is code that draws, <object>/<name>.py among the drafts, or the name of something it drew, such as robot/fly.")
-        script, said = bring_back(root, a.code)
+        script, said, back = bring_back(root, a.code)
         args = args or said
+        if back:
+            return print("It wasn't run: this code came with the project, and it can do anything on this computer that you can. Read it, and then run it:\n"
+                         f"  assetcraft draw {shlex.join([f'{script.parent.name}/{script.name}', *args])}")
     if script.suffix != ".py":
         from types import SimpleNamespace
 

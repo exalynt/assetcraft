@@ -67,7 +67,7 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   again without the finished file changing.
   - `drawn.py` runs a project's own code that draws, `<object>/<name>.py` among the drafts, and a rig, for `assetcraft draw`. It keeps a copy of the code as it was when it ran,
     and of the files beside it that it imports, in `.code/`, and logs what it made with the code's name, as `drawn`, so that publishing keeps the code in `from` with it.
-    `bring_back` puts that code back from what git has. Whatever draws in code makes its drafts through `make` and `write` there, and never saves a file itself.
+    `bring_back` puts that code back from what git has, and never runs it: it can be anybody's, and nothing confines it, so whoever asked reads it first. Whatever draws in code makes its drafts through `make` and `write` there, and never saves a file itself.
     What it makes can be any size: the standard sizes are for what's drawn by a model.
   - `remake.py` goes on with a published picture: it does the steps in its recipe again, among the drafts and under the names they had, for `remake`, `--like` and
     `touchup.py`, which is for still pictures. What's brought back has `stays` in the log, so it's no draft of its own. A new step that makes a large picture goes in `replay`.

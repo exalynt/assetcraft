@@ -62,7 +62,8 @@ assetcraft pixelate .assetcraft/drafts/robot/robot-edit-s*.png -o .assetcraft/dr
 changes, however often you edit it. Pixels you fixed by hand with `assetcraft touchup` stay too.
 
 What code drew, or a rig made, changes with its code: `assetcraft draw robot/spin` puts the code back among the drafts, with the pictures
-it reads, and draws it again. Change it, and run `assetcraft draw robot/spin.py`.
+it reads. Read it, change it, and run `assetcraft draw robot/spin.py`. Code that was just put back never runs by itself: it can come from
+anyone who works on the project, and it can do anything on your computer that you can. A rig is only poses, so it's drawn at once.
 
 `remake` uses the original picture if it's still on your computer. Otherwise it draws it again. The result is identical on the computer
 that made it, but can differ slightly with another GPU or version of ComfyUI. `remake` tells you if it does.
@@ -221,7 +222,7 @@ assetcraft delete object:robot        # list what it would delete for the whole 
 
 This deletes the published file, what it was made from, its drafts, your project's copy and its entry in the docs. What's in a
 bucket stays there. It refuses if a state,
-a scene or a sequence still uses the asset, if anything takes its `colors` from it, or if a voice or a published sound has it [layered](making.md#layers) on it. It doesn't check your code, so do that first. Git still has everything you committed.
+a scene or a sequence still uses the asset, if anything takes its `colors` from it, if [code](making.md#drawing-in-code) drew something published from it, or if a voice or a published sound has it [layered](making.md#layers) on it. It doesn't check your code, so do that first. Git still has everything you committed.
 
 ## Where files are stored
 

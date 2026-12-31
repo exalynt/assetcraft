@@ -2,7 +2,7 @@
 
   assetcraft draw robot/spin.py                 .assetcraft/drafts/robot/spin.py: what it makes are the robot's drafts
   assetcraft draw robot/spin.py fast            with `draw.args` ["fast"]
-  assetcraft draw robot/fly                    the code that drew a published one, back among the drafts, and run again
+  assetcraft draw robot/fly                    the code that drew a published one, back among the drafts, to read and to run
 
 The code is Python that imports `from assetcraft import draw`, and it runs in the object's drafts folder, with numpy, scipy and PIL. It reads
 pictures beside it with draw.draft and published ones with draw.picture, and what it makes goes through draw.sprite, draw.animation, draw.effect

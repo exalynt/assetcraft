@@ -3,14 +3,18 @@
 It's all drawn by code from the sprite's own pixels, so every stage is the same thing, a little worse. Unlike an overlay it can take pixels
 away too, so each stage is the whole sprite.
 """
+import shutil
 import sys
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 
 from ..shared.files import log, out_dir, portable, repo
+from .add import places_for
 
 SPOTS = 7
 # How damaged it is when each spot breaks. Every break is a new stage, and so is the last stretch before it breaks up.
@@ -220,8 +224,11 @@ def make(a):
     frames = it.stages()
     d, what = out_dir(a.name, a.out)
     stem = f"{what}-s{a.seed}"
-    sheet, look = d / f"{stem}-sheet.webp", d / f"{stem}-stages.png"
-    Image.fromarray(rows_of(frames, ACROSS)).save(sheet, lossless=True, method=6)
+    with tempfile.TemporaryDirectory() as tmp:
+        made = Path(tmp) / "made.webp"
+        Image.fromarray(rows_of(frames, ACROSS)).save(made, lossless=True, method=6)
+        sheet, look = places_for(d, stem, "-sheet.webp", "-stages.png", made)
+        shutil.copyfile(made, sheet)
     page_of(frames).save(look)
     facts = {"stages": [round(s, 2) for s in STAGES], "radius": round(it.radius, 2),
              "spots": [{"x": int(x), "y": int(y), "at": round(at, 2)} for (x, y), at in zip(it.spots, BREAKS)]}

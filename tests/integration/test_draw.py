@@ -45,14 +45,19 @@ def test_what_it_draws_is_a_draft_cut_and_timed_with_its_code_kept(workshop):
 
 
 def test_what_git_has_draws_it_again_and_only_whats_new_is_a_draft(workshop, tmp_path):
+    code = RIG + "open('ran.txt', 'w').close()\n"
+    workshop.write(".assetcraft/drafts/robot/rig.py", code)
     workshop.run("draw robot/rig.py")
     workshop.run("publish robot/spin")
     workshop.run("publish robot/body")
     workshop.commit()
     there = workshop.elsewhere(tmp_path / "elsewhere")
     there.run("draw robot/spin")
+    assert (there.draft_folder("robot") / "rig.py").read_text() == code
+    assert not (there.draft_folder("robot") / "ran.txt").exists(), "someone else's code is only put there, to be read first"
+    there.run("draw robot/rig.py")
+    assert (there.draft_folder("robot") / "ran.txt").exists()
     assert there.states() == {"robot/spin": "published", "robot/body": "published"}, "it's drawn as it was"
-    assert (there.draft_folder("robot") / "rig.py").read_text() == RIG
     there.write(".assetcraft/drafts/robot/timing.py", "MS = 60\n")
     there.run("draw robot/rig.py")
     assert there.states() == {"robot/spin": "published", "robot/body": "published"}
@@ -101,6 +106,11 @@ def test_a_recolor_is_a_step_its_made_again_from(game):
     game.run("publish robot/blue")
     recipe = game.record("robot/blue", "picture")["recipe"]
     assert [s["kind"] for s in recipe] == ["recolor", "drawn"], "and what it was made from"
+    game.run("publish robot/spin")
+    game.run('recolor .assetcraft/published/robot/spin.png --name robot/spin-blue --map "#b8c2dc=#5a9de0"')
+    game.run("publish robot/spin-blue")
+    was, now = (game.record(f"robot/{name}", "picture")["recipe"][0] for name in ("spin", "spin-blue"))
+    assert now["sheet"] == was["sheet"] and now["type"] == "animation"
     game.refuses('recolor .assetcraft/drafts/robot/rig.py --name robot/what --map "#000000=#ffffff"')
 
 
@@ -111,6 +121,21 @@ def test_what_its_drawn_from_isnt_what_it_draws(workshop):
                    'from assetcraft import draw\ndraw.sprite("body", draw.stretch(draw.picture("robot/body"), cols=(2, 4), by=2))\n')
     workshop.refuses("draw robot/wider.py")
     assert workshop.states() == {"robot/body": "published", "robot/spin": "draft"}, "and the code is never kept"
+
+
+def test_what_code_reads_stays_and_is_read_by_its_new_name(workshop):
+    workshop.run("draw robot/rig.py")
+    workshop.run("publish robot/body")
+    workshop.write(".assetcraft/drafts/toad/hat.py", 'from assetcraft import draw\ndraw.sprite("hat", draw.flip(draw.picture("robot/body")))\n')
+    workshop.run("draw toad/hat.py")
+    workshop.run("publish toad/hat")
+    workshop.refuses("delete robot/body --yes")
+    assert "robot/body.png" in workshop.files("published")
+    workshop.run("rename object:robot object:droid")
+    (workshop.draft_folder("toad") / "hat.py").unlink()
+    workshop.run("draw toad/hat")
+    workshop.run("draw toad/hat.py")
+    assert workshop.states()["toad/hat"] == "published", "drawn from what git has, it's the same"
 
 
 def test_it_reads_a_sheet_timed_as_its_published(workshop):

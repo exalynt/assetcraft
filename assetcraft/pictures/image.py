@@ -92,7 +92,9 @@ def make_images(args):
         scale = min(1.0, (1024 * 1024 * 1.5 / (rw * rh)) ** 0.5) if rw * rh > 1024 * 1024 * 1.5 else 1.0
         if rw * rh < 512 * 512:
             scale = (1024 * 1024 / (rw * rh)) ** 0.5
-        w, h = round16(rw * scale), round16(rh * scale)
+        if args.width or args.height:  # the other side goes by the reference's shape
+            scale = args.width / rw if args.width else args.height / rh
+        w, h = args.width or round16(rw * scale), args.height or round16(rh * scale)
     else:
         w, h = args.width or 1024, args.height or 1024
     w, h = round16(w), round16(h)

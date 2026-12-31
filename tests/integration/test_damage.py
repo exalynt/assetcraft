@@ -17,6 +17,10 @@ def test_it_makes_a_sheet_to_choose_and_a_page_to_look_at(yard):
     assert pixels(yard.draft_folder("crate") / "damaged-s1-sheet.webp").shape == (64, 9 * 64, 4)
     assert yard.states() == {"crate/damaged": "draft"}
     yard.refuses("publish .assetcraft/drafts/crate/damaged-s1-stages.png")
+    first = (yard.draft_folder("crate") / "damaged-s1-sheet.webp").read_bytes()
+    yard.run("damage crate.png --name crate/damaged --marks")
+    assert (yard.draft_folder("crate") / "damaged-s1-sheet.webp").read_bytes() == first
+    assert "crate/damaged-s1-2-sheet.webp" in yard.drafts(), "broken in another way, it's another version"
 
 
 def test_once_published_code_gets_its_stages_and_spots(yard):

@@ -38,7 +38,7 @@ def the_asset(objects, text, kind):
 # docqet:gap gap:overlaid-asset-can-be-deleted
 def used_by(root, docs, objects, x):
     """What would be broken without it: the states and scenes that show it, that something follows it in or wears it in, the sequences that play it,
-    and what takes its colors from it."""
+    what takes its colors from it, and what code draws from it."""
     ref = f"object:{x.object}#{x.id}"
     for doc in docs.of("object"):
         for state in states_of(doc):
@@ -64,6 +64,8 @@ def used_by(root, docs, objects, x):
     for record in records(root):
         if any(x.name in layered(step.get("filters", [])) for step in record.get("recipe", [])):
             yield f"object:{record['name'].replace('/', '#')}, which was made with it layered on it"
+        if any(x.name in step.get("uses", []) for step in record.get("recipe", []) if step.get("kind") == "drawn"):
+            yield f"object:{record['name'].replace('/', '#')}, which code draws from it"
 
 
 def worn_in(doc, x):

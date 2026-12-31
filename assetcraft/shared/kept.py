@@ -335,7 +335,7 @@ def added(root, record, new):
 
 def naming(root):
     """The files that can name other assets."""
-    return [p for name in ("settings.json", "sources*.jsonl", "*.yaml", "*.yml") for p in sources_in(root).rglob(name)]
+    return [p for name in ("settings.json", "sources*.jsonl", "*.yaml", "*.yml", "*.py") for p in sources_in(root).rglob(name)]
 
 
 def named_again(root, changed):

@@ -160,7 +160,7 @@ def names_in(root):
     """The files that name other assets, which can be another object's."""
     home = [kept_here("takes", root), kept_here("overlays", root)]
     found = [p for place in home for p in place.rglob("settings.json")]
-    found += [p for name in (LOG, "settings.json", "*.yaml", "*.yml") for p in drafts_in(root).rglob(name)] + naming(root)
+    found += [p for name in (LOG, "settings.json", "*.yaml", "*.yml", "*.py") for p in drafts_in(root).rglob(name)] + naming(root)
     found += sorted(voices_in(root).glob("*.json"))  # a voice's filters can layer a sound
     return [p for p in found if p.is_file()]
 
@@ -169,6 +169,11 @@ def say_new(path, old, new):
     """<object>/<asset>, also with .js or @frame after it, and the paths of its folder. A path in the game that looks like it stays.
     Says whether there was any."""
     text = path.read_text(encoding="utf-8")
+    if path.suffix == ".py":  # code that draws, where only a name in quotes is one, and toad/size can be a sum
+        now = re.sub(rf"""(?<=["']){old}/(?=[a-z0-9-]+["'])""", f"{new}/", text)
+        if now != text:
+            path.write_text(now, encoding="utf-8")
+        return now != text
     now = re.sub(rf"(?<![\w./@-]){old}/(?=[a-z0-9-]+(?:\.js|@\d+)?(?![\w./-]))", f"{new}/", text)
     now = re.sub(rf"(\.assetcraft/(?:drafts|published|sources)/|/takes/[^/\"]+/|/overlays/[^/\"]+/){old}/", rf"\g<1>{new}/", now)
     now = re.sub(rf"(?<=effects/){old}/", f"{new}/", now)

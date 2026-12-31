@@ -23,6 +23,12 @@ class TestUi:
         facts = json.loads(re.search(r"button\.webp (\{.*\})", menu.run("ui button button.png --name menu/button"))[1])
         assert facts["drawn"] == [56, 26]
         assert pixels(menu.draft_folder("menu") / "button.webp").shape == (facts["h"], facts["w"] * 4, 4)
+        first = (menu.draft_folder("menu") / "button.webp").read_bytes()
+        menu.run("ui button button.png --name menu/button --press 5")
+        menu.run("ui button button.png --name menu/button")
+        assert (menu.draft_folder("menu") / "button.webp").read_bytes() == first
+        assert [f for f in menu.drafts() if f.endswith(".webp")] == ["menu/button-2.webp", "menu/button.webp"], "another one is beside it, and the same isn't"
+        menu.refuses("ui button button.png --name menu/deep --press 26 --whole")
 
     @pytest.mark.parametrize("line", ["button button.png --name menu/it --whole", "panel button.png --name menu/it"])
     def test_the_others_are_made_too(self, menu, line):
@@ -31,7 +37,8 @@ class TestUi:
 
     def test_a_preview_is_only_to_look_at(self, menu):
         """Publishing a shine's moving preview would delete its sheet."""
-        menu.run("ui shine button.png --name menu/shine --size 90x30")
+        menu.run("ui shine button.png --name menu/shine --size 90x30 --corners 9,9,5,5")
+        assert json.loads(menu.read(".assetcraft/drafts/menu/prompts.jsonl").splitlines()[0])["corners"] == [9, 9, 5, 5]
         before = menu.drafts()
         menu.refuses("publish .assetcraft/drafts/menu/shine.webp --to art/shine.webp")
         assert menu.drafts() == before
@@ -43,6 +50,10 @@ def test_hills_become_a_layer_that_repeats(game):
     y, x = np.mgrid[:544, :1152]
     hills = np.where((y > 300 + 60 * np.sin(x / 130) + x / 40)[..., None], [30, 90, 40], [220, 20, 160])
     Image.fromarray(hills.astype("uint8")).save(game.root / "hills.png")
+    drawn = (game.root / "hills.png").read_bytes()
+    game.refuses("backdrop repeat hills.png -o hills.png")
+    assert (game.root / "hills.png").read_bytes() == drawn
+    game.run("backdrop repeat hills.png -o repeat.png")
     game.run("backdrop repeat hills.png -o repeat.png")
     game.run("pixelate repeat.png -o far.png -w 320")
     game.run("pixelate repeat.png -o near.png -w 320 --transparent auto")

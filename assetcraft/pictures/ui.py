@@ -3,13 +3,17 @@
 What stretches has corners that never change, and one column and one row between them that repeat, so no pixel is ever scaled.
 """
 import json
+import shutil
 import sys
+import tempfile
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
 
 from ..shared.files import log, out_dir
 from ..shared.palette import oklab
+from .add import places_for
 
 STATES = ("normal", "hover", "pressed", "disabled")
 DIFFERENT = 0.07  # between two colors that are clearly not the same, in Oklab
@@ -108,8 +112,14 @@ def states(piece, row, drop):
             recolored(piece, faded)]
 
 
-def save_sheet(path, frames):
-    Image.fromarray(np.concatenate(frames, 1), "RGBA").save(path, lossless=True, method=6, exact=True)
+def save_sheet(d, name, frames, end=".webp", look="-preview.png"):
+    """Beside any other version of it. Returns where it is, and where the picture of it to look at goes."""
+    with tempfile.TemporaryDirectory() as tmp:
+        made = Path(tmp) / "made.webp"
+        Image.fromarray(np.concatenate(frames, 1), "RGBA").save(made, lossless=True, method=6, exact=True)
+        sheet, page = places_for(d, name, end, look, made)
+        shutil.copyfile(made, sheet)
+    return sheet, page
 
 
 def preview(path, rows, names):
@@ -149,11 +159,12 @@ def made(a, d, sheet, look, facts, plays=None, **settings):
 def button(a):
     (d, a.name), piece = out_dir(a.name, a.out), piece_of(a.input)
     drop = a.press if a.press is not None else max(1, piece.shape[0] // 14)
-    sheet, look = d / f"{a.name}.webp", d / f"{a.name}-preview.png"
+    if not 0 <= drop < piece.shape[0]:
+        sys.exit(f"--press {drop} is more than there is of it: it's {piece.shape[0]} tall.")
     if a.whole:
         row = middle(piece.transpose(1, 0, 2))[0]
         frames = states(piece, min(row, piece.shape[0] - drop), drop)
-        save_sheet(sheet, frames)
+        sheet, look = save_sheet(d, a.name, frames)
         preview(look, [frames], STATES)
         corners = None
     else:
@@ -162,7 +173,7 @@ def button(a):
         small = np.concatenate([small[:top], np.repeat(small[top:top + 1], drop, 0), small[top:]])
         corners = (left, right, top + drop, bottom)
         frames = states(small, top, drop)
-        save_sheet(sheet, frames)
+        sheet, look = save_sheet(d, a.name, frames)
         h, w = piece.shape[:2]
         h = max(h, small.shape[0])
         widths = sorted({max(small.shape[1], round(w * f)) for f in (0.5, 1, 1.6)})
@@ -175,8 +186,7 @@ def button(a):
 def panel(a):
     (d, a.name), piece = out_dir(a.name, a.out), piece_of(a.input)
     small, corners = stretchable(piece, a.corners)
-    sheet, look = d / f"{a.name}.webp", d / f"{a.name}-preview.png"
-    save_sheet(sheet, [small])
+    sheet, look = save_sheet(d, a.name, [small])
     h, w = piece.shape[:2]
     least_h, least_w = small.shape[:2]
     sizes = [(max(least_w, round(w * x)), max(least_h, round(h * y))) for x, y in ((1, 1), (1.8, 0.7), (0.6, 1.2))]
@@ -203,10 +213,9 @@ def shine(a):
             if use.any():
                 out[use, :3] = rgb_of(lighter(oklab(piece[use, :3]), by))
         frames.append(out)
-    sheet, look = d / f"{a.name}-sheet.webp", d / f"{a.name}.webp"
-    save_sheet(sheet, frames)
+    sheet, look = save_sheet(d, a.name, frames, "-sheet.webp", ".webp")
     big = [Image.fromarray(f, "RGBA").resize((w * 3, h * 3), Image.NEAREST) for f in frames]
     durations = [a.rest, *[60] * (len(big) - 1)]
     big[0].save(look, save_all=True, append_images=big[1:], duration=durations, loop=0, lossless=True)
     made(a, d, sheet, look, {"w": w, "h": h, "frames": len(frames), "durations": durations},
-         plays={"w": w, "h": h, "frames": len(frames), "ms": durations, "loop": True}, frames=a.frames, band=band, rest=a.rest, size=a.size)
+         plays={"w": w, "h": h, "frames": len(frames), "ms": durations, "loop": True}, frames=a.frames, band=band, rest=a.rest, size=a.size, corners=a.corners)

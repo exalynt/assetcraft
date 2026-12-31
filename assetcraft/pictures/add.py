@@ -49,6 +49,16 @@ def place_for(d, stem, end, picture):
     return to
 
 
+def places_for(d, stem, end, look, picture):
+    """The same for one that's written with a second picture to look at, which ends in `look`: both places, by one number."""
+    n, sha1 = 1, digest(picture)
+    while True:
+        sheet, page = (d / f"{stem if n == 1 else f'{stem}-{n}'}{e}" for e in (end, look))
+        if digest(sheet) == sha1 if sheet.exists() else not page.exists():
+            return sheet, page
+        n += 1
+
+
 # docqet:implements capability:add-outside-art
 # docqet:gap gap:outside-sound-not-taken-in
 def add(a):

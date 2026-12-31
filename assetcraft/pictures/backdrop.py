@@ -56,11 +56,22 @@ def repeating(path):
     return Image.fromarray(np.roll(out, out.shape[1] // 2, 1)), apart
 
 
+def same(path, picture):
+    """Whether that file has this very picture, from the last time it was made."""
+    try:
+        with Image.open(path) as there:
+            return there.size == picture.size and there.convert("RGBA").tobytes() == picture.convert("RGBA").tobytes()
+    except OSError:
+        return False
+
+
 def repeat(a):
     for path in a.input:
         out, apart = repeating(path)
         to = a.output or free_name(path.parent, f"{path.stem}-repeat", ".png")
         w, h = out.size
+        if to.exists() and not same(to, out):
+            sys.exit(f"{to} is there already, and it's another picture. Give -o another name.")
         out.save(to)
         log_made(to, {"kind": "repeat", "from": [str(path)]})
         print(to, f"{w}x{h}, its two sides are {apart:.3f} apart at the cut, which starts {w // 2} from the left")
