@@ -49,7 +49,8 @@ python3 -m http.server -d build 8000
 ```
 
 [build.mjs](build.mjs) makes `build/`, a copy of `web/` with each object's small sounds joined into packs. The page plays the same from either.
-[Many small sounds](../../docs/in-your-game.md#many-small-sounds) explains when that's worth it.
+It takes other paths too, and `--packs-only` for builds such as Vite's, so you can copy it into your project.
+[Many small sounds](../../docs/in-your-game.md#many-small-sounds) explains when that's worth it, and how.
 
 ## Files
 

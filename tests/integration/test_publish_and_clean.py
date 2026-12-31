@@ -171,11 +171,13 @@ def test_a_spot_that_something_follows_is_published_with_it(troll):
 def test_an_asset_is_deleted_with_all_there_is_of_it(troll):
     troll.replace(".assetcraft/objects/troll.md", "      - {shows: object:troll#thud}\n", "")
     troll.run("publish troll/thud --to art/thud.mp3")
+    troll.run("change object:troll '{packs: [{id: first, sounds: [thud]}]}'")
     troll.run("delete troll/thud")
     assert troll.files("published") == ["troll/thud.mp3"], "nothing goes without --yes"
     troll.run("delete troll/thud --yes")
     assert not troll.files("published") and not troll.files("sources") and not (troll.root / "art/thud.mp3").exists()
     assert "thud" not in troll.states() and "id: thud" not in troll.read(".assetcraft/objects/troll.md")
+    assert "packs: false" in troll.read(".assetcraft/objects/troll.md"), "it's still so that nothing else is packed"
     troll.run("validate")
 
 

@@ -171,6 +171,10 @@ With `packs: true`, `assetcraft export` also joins each object's small sounds in
 each sound is. [In your game](in-your-game.md#many-small-sounds) shows how to load one. Until you run `export`, a sound you just published is
 loaded as a file of its own.
 
+To choose which of an object's sounds load together, or to leave some out, write [`packs`](format.md#packs) in its file. When you change that, a
+sound that moved is loaded as a file of its own until the next `export`, which makes the packs it left again without it. The old packs stay in
+the bucket, for the releases that load them.
+
 ### Keep published files out of git
 
 Git keeps everything you publish, unless you tell it not to. If your repository gets too large, you can leave the finished files to your

@@ -148,3 +148,38 @@ def test_small_sounds_are_in_packs_once_they_are_exported(bog):
     before = bog.read("src/cdn.json")
     bog.run("export")
     assert bog.read("src/cdn.json") == before
+
+
+# docqet:verifies capability:pack-small-sounds
+def test_a_sound_leaves_its_pack_when_its_doc_has_it_in_another_or_in_none(bog):
+    def packs():
+        """Which sounds are in each pack, and whether all that's in it is theirs."""
+        found = {}
+        for name in names:
+            if "pack" in (its := said(bog, name)):
+                assert loaded(its["pack"])[its["at"]:its["at"] + its["bytes"]] == f"a {name}"
+                found.setdefault(its["pack"], []).append(name)
+        assert all(len(loaded(pack)) == sum(len(f"a {name}") for name in those) for pack, those in found.items()), "nothing that left is still in it"
+        return sorted(found.values())
+    names = ["burp", "croak", "gulp", "splash"]
+    goes_to(bog, bog.cdn | {"packs": True})
+    for name in names:
+        croaks(bog, f"a {name}", name)
+    bog.run("export")
+    assert packs() == [names]
+    bog.run("change object:toad '{packs: [{id: first, sounds: [croak, gulp, burp]}]}'")
+    assert packs() == [], "until it's exported, each is by itself"
+    bog.run("export")
+    assert packs() == [["burp", "croak", "gulp"]] and said(bog, "croak")["group"] == "first" and said(bog, "splash")["group"] is False
+    bog.run("change object:toad '{packs: [{id: first, sounds: [croak, gulp]}, {id: later, sounds: [spl*]}]}'")
+    bog.run("export")
+    assert packs() == [["croak", "gulp"], ["splash"]]
+    before = bog.read("src/cdn.json")
+    bog.run("export")
+    assert bog.read("src/cdn.json") == before
+    bog.run("change object:toad '{packs: false}'")
+    bog.run("export")
+    assert packs() == [] and loaded(said(bog)["file"]) == "a croak"
+    bog.run("change object:toad '{packs: null}'")
+    bog.run("export")
+    assert packs() == [names] and "group" not in said(bog)

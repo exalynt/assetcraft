@@ -235,7 +235,7 @@ def export(a):
             wrong.append(str(e))
     for dest in (d for d in others if d.bucket):
         n, said = send(root, dest, [(r, keys_in(dest, r)) for r in found], sure=a.again)
-        packs, unpacked = pack(root, dest, sorted({r["name"].split("/")[0] for r in found})) if dest.packs and not said else (0, None)
+        packs, unpacked = pack(root, dest, docs, sorted({r["name"].split("/")[0] for r in found})) if dest.packs and not said else (0, None)
         print(f"{dest.id}: {n or 'no'} new file{'s' if n != 1 else ''}" + (f", and {packs} new pack{'s' if packs != 1 else ''} of sounds" if packs else ""))
         if said := said or unpacked:
             wrong.append(f"Not all of it is in {dest.id}: {said}. What's there stays there. To go on: assetcraft export")

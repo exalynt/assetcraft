@@ -103,6 +103,31 @@ def test_one_thing_that_is_wrong_in_an_entry_is_found(n, change):
     assert len(wrong(toad)) == 1
 
 
+SOUNDS = [{"id": id, "type": type} for id, type in (("good-1", "voice"), ("good-2", "voice"), ("hello", "voice"), ("theme", "music"))]
+PACKS = {
+    "true": True,
+    "none in the list": [],
+    "no ID": [{"sounds": ["hello"]}],
+    "the same ID twice": [{"id": "a", "sounds": ["hello"]}, {"id": "a", "sounds": ["good-*"]}],
+    "no sounds": [{"id": "a", "sounds": []}],
+    "no such setting": [{"id": "a", "sounds": ["hello"], "size": 5}],
+    "no such sound": [{"id": "a", "sounds": ["hello", "goodbye"]}],
+    "a pattern for nothing": [{"id": "a", "sounds": ["hello", "bad-*"]}],
+    "music": [{"id": "a", "sounds": ["theme"]}],
+    "a sound in two": [{"id": "a", "sounds": ["good-*"]}, {"id": "b", "sounds": ["hello", "good-2"]}],
+}
+
+
+@pytest.mark.parametrize("packs", [False, [{"id": "a", "sounds": ["good-*", "good-1"]}, {"id": "b", "sounds": ["hello"]}]], ids=["none", "two"])
+def test_an_object_can_say_which_sounds_load_together(packs):
+    assert not wrong(TOAD | {"assets": SOUNDS, "packs": packs})
+
+
+@pytest.mark.parametrize("packs", PACKS.values(), ids=PACKS)
+def test_one_thing_that_is_wrong_in_the_packs_is_found(packs):
+    assert len(wrong(TOAD | {"assets": SOUNDS, "packs": packs})) == 1
+
+
 @pytest.mark.parametrize("place", ["src/art", "src/art.txt", "package.json"])
 def test_a_manifest_cannot_go_everywhere(tmp_path, monkeypatch, place):
     monkeypatch.setattr("assetcraft.project.manifest.may_go", lambda root, path: True)

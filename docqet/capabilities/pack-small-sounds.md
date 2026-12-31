@@ -15,3 +15,6 @@ uses: [concept:published-asset]
 
 Music isn't joined, since it plays while it loads. Each sound is still there by
 itself too.
+
+An object's sounds go together, unless its description says which ones do, or
+that none do. A sound that's moved to another pack leaves the one it was in.

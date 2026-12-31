@@ -74,7 +74,8 @@ command, whose code is in `assetcraft/`, and `pyproject.toml` puts them in the p
   - `export.py` copies what's published to where the game loads it, for `publish` too: `--to`, or the nearest `export` in the docs. The copy is the
     same to the byte. Nothing of assetcraft's own reads it, and its record has what went where, only to tell a copy from a file that's the user's.
     Each destination is done by itself, so that one that fails holds up none of the others, nor the publishing.
-  - `upload.py` sends to a bucket, and makes the packs there, which `examples/robot-fight/build.mjs` makes for local files, so change the two together. A file's name there has its sha1,
+  - `upload.py` sends to a bucket, and makes the packs there, which `examples/robot-fight/build.mjs` makes for local files, so change the two together. Which sounds go together
+    is only worked out in `shared/packs.py`, from `packs` in an object's doc: the manifest has it as `group`, for the script, and a sound's record has the one it was packed with, to tell when that's another. A file's name there has its sha1,
     and nothing is ever written over or deleted. What went there is only known by the records, so that the manifest is the same on every computer: `went` in `kept.py` writes it down once it's there.
     Each sound is always there by itself too, since a pack is only made by `export`. `pull.py` gets what's published back, and touches nothing that's here.
   - `clean.py` deletes drafts, for `publish` too, but for those that another draft is made from. It knows

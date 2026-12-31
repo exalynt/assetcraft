@@ -14,6 +14,7 @@ from ..shared.docs import ENTRY, FIELDS, HEX, ID, SOUNDS, STYLE, TYPES, files
 from ..shared.docs import a as a_
 from ..shared.files import files_told, repo, voices_in
 from ..shared.kept import LOCAL, copies
+from ..shared.packs import wrong_packs
 from ..sound.voices import named, profiles, saved_in, slug, spoken, voice_of, where
 from .assets import all_of
 from .manifest import checked, without, wrong_place
@@ -162,6 +163,8 @@ def wrong_in(root, docs, doc):
         if "voice" in data and not voice_of(doc):
             yield f"`voice` is the name of the saved voice it speaks in, as `assetcraft voice-profile list` has it, and it's {data['voice']!r}"
         yield from wrong_assets(root, docs, doc)
+        if "packs" in data:
+            yield from wrong_packs(doc)
         yield from wrong_states(doc)
 
 

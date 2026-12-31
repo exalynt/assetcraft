@@ -98,6 +98,15 @@ def test_it_says_what_the_project_has_and_not_what_is_newer(pond):
     assert said(pond)["crate/damaged"] != before
 
 
+def test_it_says_which_sounds_go_in_a_pack_together_once_a_doc_does(pond):
+    pond.run("change object:toad '{packs: [{id: first, sounds: [cro*]}]}'")
+    assert said(pond)["toad/croak"] == {"type": "sfx", "file": "toad/croak.mp3", "group": "first"} and "group" not in said(pond)["toad/hop"]
+    pond.run("change object:toad '{packs: false}'")
+    assert said(pond)["toad/croak"]["group"] is False
+    pond.run("change object:toad '{packs: null}'")
+    assert "group" not in said(pond)["toad/croak"]
+
+
 def test_validate_says_when_it_is_out_of_date(pond):
     pond.replace(".assetcraft/objects/toad.md", "land: 2", "land: 1")
     assert "manifest" in pond.run("validate")

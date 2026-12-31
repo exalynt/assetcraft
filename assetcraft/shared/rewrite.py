@@ -9,7 +9,7 @@ import yaml
 
 from .docs import line_end, true_end, value_of, with_field, write
 
-LINES = ("assets", "states", "script")  # lists whose things have a line for each setting, when there's none in it yet to go by
+LINES = ("packs", "assets", "states", "script")  # lists whose things have a line for each setting, when there's none in it yet to go by
 WIDE = 110  # letters in a line of text, from which on it's folded
 
 

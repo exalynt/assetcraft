@@ -176,6 +176,7 @@ An **object** also has:
 | --- | --- |
 | `collections` | The collections it's in, as a list |
 | `voice` | The name of the saved voice it speaks in, as `assetcraft voice-profile list` shows it. `assetcraft voice` uses it for the object's lines, through the voice's own [filters](making.md#filters), if it has any. An object has one voice, so give a second speaker an object of its own |
+| `packs` | Which of its small sounds load together, for a project that joins them into packs. See [Packs](#packs) |
 | `assets` | Its assets, as a list |
 | `states` | The ways its assets are combined, as a list. See [States](#states) |
 
@@ -194,6 +195,30 @@ Each **asset** has:
 
 Leave out anything assetcraft can read from the files: an asset's size, frames, length, versions, status, and where your project loads it
 from.
+
+### Packs
+
+A project with hundreds of small sounds can [join them into packs](in-your-game.md#many-small-sounds), so that it loads a few files. An object's
+sounds all go together, unless its file says which ones do:
+
+```yaml
+packs:
+  - id: up-front
+    sounds: [hello, "good-*"]
+  - id: boss
+    sounds: ["boss-*"]
+```
+
+| Field | Is |
+| --- | --- |
+| `id` (required) | Its ID, unique within the object |
+| `sounds` (required) | The IDs of the object's sound effects and voices that are in it. `*` stands for any letters, so `good-*` is all that start with `good-`. Put those in quotes |
+
+- **Only the sounds you list are packed.** The object's others stay files of their own.
+- **`packs: false` packs none of them.** Without `packs`, all of them are packed together.
+- **A sound can only be in one pack**, and each name has to match one. `validate` finds what's wrong.
+- **Music and sounds over 200 KB are never packed**, and a pack over 1 MB is split into several files.
+- **It packs nothing by itself.** The build script or a bucket's `packs: true` does, and both go by this.
 
 ## States
 
@@ -482,7 +507,7 @@ destinations:
 | `region` | The bucket's region. AWS needs it, and most others don't |
 | `url` | The address that everyone loads the bucket's files from |
 | `public` | `true` to make each file readable by everyone as it's sent, for providers that keep new files private. AWS refuses this unless the bucket allows ACLs |
-| `packs` | `true` to have `assetcraft export` also join small sounds into [packs](in-your-game.md#many-small-sounds) |
+| `packs` | `true` to have `assetcraft export` also join small sounds into [packs](in-your-game.md#many-small-sounds), those that load together by each object's own [`packs`](#packs) |
 
 - **`export` and `manifest` are the short way to write a destination called `local`**, your project's own folder. You can list it here
   instead, but not both. Only `local` follows the `export` of a collection or an object, and `--to`.
@@ -518,6 +543,7 @@ manifest: src/assets.json
 | `type` | Its type, as in the docs |
 | `file` | Your project's copy, relative to the manifest's own folder. In a bucket's manifest, the file's full address |
 | `pack`, `at`, `bytes` | Instead of `file`, for a sound in a [pack](in-your-game.md#many-small-sounds): the pack, where the sound starts in it, and its length |
+| `group` | For a sound effect or a voice of an object with [`packs`](#packs): the ID of the pack it's meant for, or `false` if it stays a file. It's there whether the sound is packed yet or not |
 | `sheet` | The frame's width and height, the number of columns, whether it loops, and `frames`: each step's frame, counted from 0, and its duration in ms. Effects also have an `origin` |
 | `cues` | The frame and time in ms of each cue |
 | `volume` | For a sound: its volume in the sound balance, from 0 to 1. Without it, 1 |

@@ -154,10 +154,11 @@ def with_copies(record, those, where=LOCAL):
     record["exported"] = {**record.get("exported", {}), where: those}
 
 
-def packed_in(record, where):
-    """The pack that a sound is in at a destination, with where in it, or None when it isn't in one as it is now."""
+def packed_in(record, where, group=None):
+    """The pack that a sound is in at a destination, with where in it, or None when it isn't in one as it is now, or was put there with another
+    `group` than its doc has it in now, as packs.py says it."""
     said = record.get("packed", {}).get(where)
-    return said if said and said["sha1"] in record["finished"].values() else None
+    return said if said and said["sha1"] in record["finished"].values() and said.get("group") == group else None
 
 
 # ---------------------------------------------------------------- writing them
@@ -261,8 +262,8 @@ def write_record(root, record):
 
 
 def went(root, where, those):
-    """Write down what of these assets went to a destination: each its record, with its new `exported` or `packed` there. Sending takes a while, so
-    one that was published again meanwhile, or is gone, is left as it is."""
+    """Write down what of these assets went to a destination: each its record, with its new `exported` or `packed` there, or None for one that's in no pack
+    anymore. Sending takes a while, so one that was published again meanwhile, or is gone, is left as it is."""
     by_place = {}
     for record, new in those:
         by_place.setdefault(sources_in(root) / record["name"].split("/")[0], []).append((record, new))
@@ -274,8 +275,8 @@ def went(root, where, those):
                 if not now or now["finished"] != record["finished"]:
                     continue
                 for key, said in new.items():
-                    now[key] = {**now.get(key, {}), where: said}
-                    record[key] = {**record.get(key, {}), where: said}  # for whoever goes on with it
+                    for one in (now, record):  # and the one given, for whoever goes on with it
+                        one[key] = {k: v for k, v in {**one.get(key, {}), where: said}.items() if v is not None}
                 changes[key_of(record)] = line_for(now)
             save(place, changes)
 

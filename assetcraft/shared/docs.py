@@ -15,7 +15,8 @@ import yaml
 TYPES = ("sprite", "animation", "effect", "backdrop", "ui", "sfx", "music", "voice")
 SOUNDS = ("sfx", "music", "voice")  # the types that have a volume in the sound balance
 STYLE = ("theme", "look", "colors", "move", "sound", "music", "never")  # what any doc can say of all that belongs to it
-FIELDS = {"project": ("export", "manifest", "destinations"), "collection": ("export",), "object": ("collections", "export", "voice", "assets", "states"),
+FIELDS = {"project": ("export", "manifest", "destinations"), "collection": ("export",),
+          "object": ("collections", "export", "voice", "packs", "assets", "states"),
           "scene": ("size", "repeat", "objects", "script")}
 ENTRY = ("id", "type", "description", "with", "cues", "volume", "light", "pivot")
 NOT_DOCS = ("drafts", "published", "sources")  # the folders in .assetcraft/ that are assetcraft's own

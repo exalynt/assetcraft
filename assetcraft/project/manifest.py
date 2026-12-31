@@ -20,6 +20,7 @@ from ..shared.bucket import address
 from ..shared.destinations import destinations
 from ..shared.files import repo
 from ..shared.kept import LOCAL, homes, packed_in
+from ..shared.packs import PACKED, group_of
 from .assets import all_of
 from .show import built, how_it_goes, with_damage
 
@@ -76,7 +77,7 @@ def assets_told(root, docs, objects, dest, before):
                 out[x.name] = facts_of(root, docs, x, moves, dest)
                 newest.add(x.name)
             elif x.name in before:  # the project still has the one from before
-                out[x.name] = with_volume(before[x.name], x.volume)
+                out[x.name] = with_group(with_volume(before[x.name], x.volume), docs, x)
     return out, newest, hidden
 
 
@@ -115,6 +116,12 @@ def with_volume(said, volume):
     return {k: v for k, v in said.items() if k != "volume"} | ({"volume": volume} if volume != 1 else {})
 
 
+def with_group(said, docs, x):
+    """With the pack that a sound is meant for, or false when it's meant for none. Without `packs` in its doc, nothing is said of it."""
+    group = group_of(docs.object(x.object), x.id, x.type)
+    return {k: v for k, v in said.items() if k != "group"} | ({"group": group} if x.type in PACKED and group is not None else {})
+
+
 def as_loud(piece, before, now):
     """A piece of a state that's as it was before, with its sound as loud as the balance has it now. At 0, what the state said of it is lost."""
     was, volume = before.get("volume", 1), now.get("volume", 1)
@@ -136,7 +143,7 @@ def state_facts(state, told, assets):
 
 def but_said(facts):
     """All of an asset but what its doc alone says, such as how loud it is, which says nothing of whether the project still has the same file."""
-    return facts and {k: v for k, v in facts.items() if k not in ("volume", "light", "pivot")}
+    return facts and {k: v for k, v in facts.items() if k not in ("volume", "group", "light", "pivot")}
 
 
 def assets_of_state(said):
@@ -158,9 +165,9 @@ def facts_of(root, docs, x, moves, dest):
     to = files_at(root, docs, x.published, dest)
     out, step = {"type": x.type, **x.shown}, (x.published.get("recipe") or [{}])[0]
     if all(Path(f).suffix.lower() in AUDIO for f in to):
-        pack = packed_in(x.published, dest.id) if dest.packs else None
+        pack = packed_in(x.published, dest.id, group_of(docs.object(x.object), x.id, x.type)) if dest.packs else None
         file = {"pack": address(dest, pack["pack"]), "at": pack["at"], "bytes": pack["bytes"]} if pack else {"file": next(iter(to.values()))}
-        return out | file | ({"volume": x.volume} if x.volume != 1 else {})
+        return with_group(with_volume(out | file, x.volume), docs, x)
     if all(f.endswith(".json") for f in to):  # where a spot is in each frame, and no picture
         return out | {"points": next(iter(to.values()))}
     items = asset_of(root, docs, replace(x, drafts=[]), {}, moves, [])["items"]

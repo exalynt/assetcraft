@@ -16,6 +16,8 @@ from ..shared.docs import drop_entry, read, value_of, with_field, write
 from ..shared.files import NAME, digest, repo, size, voices_in
 from ..shared.kept import copies, line_for, lines_in, own_files, record_file, records
 from ..shared.kept import remove as remove_sources
+from ..shared.packs import packs_without
+from ..shared.rewrite import write_data
 from ..sound.layers import layered
 from ..sound.voices import saved_in
 from .assets import all_of
@@ -267,7 +269,10 @@ def delete_asset(root, a):
     _, stay, _ = remove(root, found["drafts"])
     remove_kept(root, found)
     if x.entry:
-        drop_entry(found["docs"].object(x.object), x.id)
+        doc = found["docs"].object(x.object)
+        if (packs := packs_without(doc, x.id)) is not None:
+            write_data(doc, doc.data | {"packs": packs})
+        drop_entry(doc, x.id)
         for doc in read(root).of("object"):
             forget(doc, f"object:{x.object}#{x.id}")
     print("deleted it" + (f", but for {show(root, stay)}, which another draft is made from" if stay else ""))

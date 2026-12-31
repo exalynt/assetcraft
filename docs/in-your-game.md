@@ -148,8 +148,19 @@ A piece of a state has its own `volume`, with the balance already in it, so use 
 A game with hundreds of spoken lines has hundreds of small files to upload and load. Your build can join them into a few packs. A pack is
 only the sound files one after another, unchanged. With under a hundred sounds, you don't need this.
 
-[The example's build.mjs](../examples/robot-fight/build.mjs) does it, and you can copy it into your own build. It leaves your project's files
-as they are, and makes a copy of the manifest for the build, in which a packed sound has these instead of `file`:
+[The example's build.mjs](../examples/robot-fight/build.mjs) does it. It's one file with no dependencies, for Node.js 20.11 or newer. Copy it
+into your project, and run it before each build:
+
+```bash
+node build.mjs public/assets.json dist                       # copies the manifest's folder to dist/, with its sounds in packs
+node build.mjs src/art/assets.json src/packed --packs-only   # writes only src/packed/assets.json and src/packed/packs/
+```
+
+Use `--packs-only` when a bundler such as Vite copies your files itself. Have your release build read the manifest in `src/packed/` instead of
+your own, and have git ignore that folder. In it, `pack` is relative to the new manifest, and each `file` is as it was, still relative to your own
+manifest's folder. Have the bundler leave out the sounds that are packed, or your players' build has them twice.
+
+The script changes none of your project's files. In the manifest it writes, a packed sound has these instead of `file`:
 
 ```json
 "volt/heavy-sound": {"type": "sfx", "pack": "packs/volt-3f9c2a71d0.bin", "at": 89732, "bytes": 32296}
@@ -179,6 +190,8 @@ source.start();
 
 - **Each object has its own packs, of up to 1 MB.** Players only load those of the characters they meet, and a new line for one changes no
   other's.
+- **If an object has far more sounds than you need at the start**, say which load together with [`packs`](format.md#packs) in its file. The
+  manifest then has a `group` for each of its sounds, such as `"group": "up-front"`, so your code can load all of a group early.
 - **Decode a sound shortly before you need it, not all of them at once.** Decoded, a sound takes many times the memory of its MP3.
 - **Leave music and long sounds as files**, and play them with `new Audio(file)`, which starts before all of it is loaded. The script packs
   only sound effects and voices of up to 200 KB.
