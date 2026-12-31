@@ -230,20 +230,41 @@ A change to what's declared:
 
 ## 6. Canvas and close looks
 
-The features are 21 and 24 on the map. From the deep pass at 89e12ce, and not shown to the user yet.
+The features are 21 and 24 on the map. Proposed, and nothing of it is written yet. From the deep pass at 89e12ce.
 
-95. to show: capability:compare-assets-on-boards, used by 28, in 21. From `docs/canvas.md:20-62`.
-96. to show: capability:show-work-on-board, used by 29, in 21. From `docs/canvas.md:71-95`.
-97. to show: capability:look-closely, used by 29, in 24. From `docs/checking.md:12-40`.
-98. to show: capability:check-sound-timing, used by 29, in 24. From `docs/checking.md`, under Is the sound on time.
-99. to show: rule:only-this-computer-uses-the-canvas. From `assetcraft/canvas/server.py:148`, `tests/integration/test_canvas.py:84,92`.
-100. to show: rule:agent-leaves-own-boards-alone. From `docs/canvas.md:74`. Not held everywhere: see the bugs below.
-101. to show: rule:board-links-keep-working. From `docs/canvas.md:87`, `tests/unit/test_canvas.py:22,82`.
-102. to show: rule:close-look-numbers-can-be-used, the numbers and places in a close look are those that a change takes. From `docs/checking.md`, `tests/integration/test_look.py:59`.
-103. to show: concept:board.
-104. to show: a gap on 97: once a scene's view has moved, places read off a close look are off by as much. From `kit/assetcraft-scenes/SKILL.md:160`.
-105. to show: tradeoff, nothing is published on the canvas, on 95. From `docs/canvas.md:13`. Its benefit isn't said anywhere.
-106. to show: tradeoff, a close look has only some frames of a long animation, on 97. From `assetcraft/project/look.py:28,44`.
+Feature 21 would solve 30 and 31, and 24 would solve 40 and 35.
+
+Capabilities, with alpha as the proposed level: the main ways through are tested and CI runs them, but boards are new.
+
+95. proposed: capability:compare-assets-on-boards, Compare assets side by side. Used by 28, in 21. Follows 49, 99. From `docs/canvas.md:20-62`, `tests/integration/test_canvas.py`.
+96. proposed: capability:show-work-on-board, Show work on a board. The agent puts what it's asking about on a board, and gives the game maker the link to it. Used by 29, in 21. Follows 99 to 101. From `docs/canvas.md:71-95`.
+97. proposed: capability:look-closely, Look closely at what was made. One enlarged picture of an asset, a state, a scene or an object, with its frames numbered. Used by 29, in 24. Follows 102. From `docs/checking.md:12-40`, `tests/integration/test_look.py`.
+98. proposed: capability:check-sound-timing, Check when a sound is heard. When each sound of a state is first heard and loudest, and how far that is from the cue. Used by 29, in 24. From `docs/checking.md`, under Is the sound on time, `tests/unit/test_heard.py`.
+
+Rules, all product:
+
+99. proposed: rule:only-this-computer-uses-the-canvas, Only this computer can use the canvas. No other computer and no website can see or change the project through it. From `assetcraft/canvas/server.py:148`, `tests/integration/test_canvas.py:84,92`.
+100. proposed: rule:agent-leaves-own-boards-alone, An agent leaves the user's own boards alone, but for one that it names. From `docs/canvas.md:74`. Not held everywhere: see the bugs below.
+101. proposed: rule:board-links-keep-working, A link to a board goes on working, after it's renamed and after the canvas starts again. From `docs/canvas.md:87`, `tests/unit/test_canvas.py:22,82`.
+102. proposed: rule:close-look-numbers-can-be-used, A number read off a close look is the one to give back. Frames and places are counted as a change takes them. From `docs/checking.md`, `tests/integration/test_look.py:59`.
+
+Concept:
+
+103. proposed: concept:board, Board. A named arrangement of things on the canvas, which a link can lead to. Kept on one computer, and never in the project. Not a scene, which plays.
+
+Gap:
+
+104. proposed: gap:moved-view-shifts-places, Places are off once a scene's view has moved, on 97. Inconvenient, possible, few, and it affects 102. From `kit/assetcraft-scenes/SKILL.md:160`.
+
+Tradeoffs:
+
+105. proposed: tradeoff:nothing-published-on-canvas, Nothing is published on the canvas, on 95. Benefit: one way to publish, with the agent's checks, which is a guess. Drawback: the versions to keep have to be said to the agent. From `docs/canvas.md:13`.
+106. proposed: tradeoff:close-look-skips-frames, A close look leaves out frames of a long animation, on 97. Benefit: each one is large enough to read. Drawback: a fault in one that's left out isn't seen. From `assetcraft/project/look.py:28,44`.
+
+Open questions:
+
+- G1. Why is nothing published on the canvas (105)?
+- G2. Should the bugs "from Canvas and close looks" below be fixed now?
 
 ## Questions
 
@@ -278,7 +299,7 @@ Answered with batch 5:
 - F1. Answered: a piece that starts after the first one is over is heard in a scene too.
 - F2. Answered: the four bugs found with States and scenes were fixed.
 
-Next: show batch 6. Delivery is done. After Review, Art, Sound and Direction are left.
+Next: answers to batch 6. Delivery is done. After Review, Art, Sound and Direction are left.
 
 For later batches:
 
