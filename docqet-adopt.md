@@ -2,7 +2,7 @@
 
 - Scope: the whole repository
 - Started: 2026-12-31
-- Reviewed at: 3645a9e
+- Reviewed at: 9244af7
 
 Proposals made by an agent from the code, tests and docs. Nothing here is
 declared until it's written as a Docqet doc. Edit freely: change an item's
@@ -404,6 +404,52 @@ Left out, and why:
 - Taking in art made elsewhere: 52, in Publishing.
 - Rigs, overlays, sequences and effects: the second half.
 
+## 10. Art, second half: animations, overlays, sequences and visual effects
+
+The features are 8 to 11 on the map, with the wording there. From the deep pass at 9244af7.
+
+Feature 8 solves problem:characters-change-shape and problem:small-change-starts-over. 9 solves problem:small-change-starts-over: another outfit is drawn once, and no movement is made again. 10 solves problem:model-draws-inexactly: what comes off and falls is the character's own pixels. 11 solves problem:tries-cost-money, and 181 if that's confirmed.
+
+Capabilities, all used by 29, with alpha proposed as their level:
+
+166. proposed: capability:animate-sprite, Animate a sprite. One picture becomes an attack, a walk or a wave from a description, with few drawings and holds where they count, or another try with one thing changed. In 8. Follows rule:made-on-own-computers, rule:drawn-art-has-a-standard-size, 175. From `assetcraft/animation/animate.py`, `make`, `assetcraft/animation/pixels.py`, `tests/unit/test_timing.py`. No test makes a clip, not even with a stand-in for the model.
+167. proposed: capability:retime-animation, Change an animation's timing. Which drawings are kept and how long each is shown, in a second or two and without making it again. In 8. Follows rule:partial-change-keeps-the-rest. From `assetcraft/animation/animate.py`, `retime`, `assetcraft/animation/timing.py`, `tests/unit/test_timing.py`.
+168. proposed: capability:touch-up-animation, Fix an animation by hand. A few wrong pixels in its drawings, in a pixel art editor, and what's new in its colors is named. In 8. Follows rule:finished-art-is-true-pixels, rule:partial-change-keeps-the-rest. From `assetcraft/animation/touchup.py`, `tests/integration/test_animation.py:60`.
+169. proposed: capability:move-parts-of-picture, Move the parts of one picture. A machine, an animal or a person standing moves by poses that are written down, in the picture's own pixels. Its body: a person's walk made this way is stiff. In 8. Follows rule:finished-art-is-true-pixels, rule:same-request-same-art, rule:published-asset-can-be-remade. From `assetcraft/pictures/parts.py`, `tests/integration/test_rigs.py:54,67`.
+170. proposed: capability:put-art-on-character, Put art on something that moves. Clothes, gear or dirt drawn once goes along with the body through all of its animations, or sits on a still picture. In 9. Follows rule:finished-art-is-true-pixels, 176. From `assetcraft/animation/overlay.py`, `assetcraft/animation/still.py`, `tests/integration/test_animation.py:25`, `tests/integration/test_still_overlay.py`.
+171. proposed: capability:follow-spot, Know where a spot is in every frame. A hand or a muzzle is followed through the animations, so the project's code can put a light or an item there. In 9. Follows 176. From `assetcraft/animation/overlay.py`, `tests/integration/test_animation.py:32`, `tests/integration/test_still_overlay.py:138`.
+172. proposed: capability:put-on-one-timeline, Make one animation of several things. A character falls apart or a chest spills its coins: pictures, animations and effects are thrown, moved and played together. What glows can be on a layer of its own. In 10. Follows rule:finished-art-is-true-pixels, rule:same-request-same-art, rule:published-asset-can-be-remade. From `assetcraft/animation/sequence.py`, `tests/integration/test_sequences.py:28`, `tests/e2e/test_effects.py:49`.
+173. proposed: capability:use-ready-made-effect, Use a ready-made effect. An explosion, magic or weather is found by words, tried over the project's own art, recolored or cut short, and kept. In 11. Follows rule:made-on-own-computers. From `assetcraft/effects/effect.py`, `tests/e2e/test_effects.py:14,20`.
+174. proposed: capability:write-own-effect, Write an effect of the project's own. When none fits, in code, and used like a ready-made one. What was made with it stays as it was when the code changes. In 11. Follows 177, rule:published-asset-can-be-remade. From `assetcraft/effects/own.py`, `tests/e2e/test_own_effect.py:56,66,85`.
+
+Rules:
+
+175. proposed: rule:animation-keeps-its-sprite, An animation keeps to the sprite it's made from. Every drawing is in the sprite's own colors, 40 at most, at its size, and it stands on the same line in each. Only a fix by hand can add a color, and that's said. Product. From `assetcraft/animation/pixels.py`, `to_pixels`, `docs/animation.md:12-13`.
+176. proposed: rule:outdated-art-is-told, Art made to go with something is said to be out of date once that changes. It's never quietly shown as fitting. Product. From `assetcraft/animation/overlays.py`, `out_of_date`, `tests/integration/test_still_overlay.py:92`, `tests/e2e/test_life_of_an_asset.py:99`.
+177. proposed: rule:effect-code-is-confined, An effect's code can't read the user's files or settings, or start a program, since it can come with somebody else's project. Technical. From `assetcraft/effects/pixelfx.py`, `node`, `tests/e2e/test_own_effect.py:16`.
+
+Tradeoffs:
+
+178. proposed: tradeoff:overlay-only-adds, on 170. Art that goes along is laid over the finished drawings. Benefit: it's drawn once, and is on every movement in seconds, without a model. Drawback: it can't take a part away, it stays stiff, and it tears where the body twists. From `kit/assetcraft-pixel-animation/SKILL.md`, under What it can't do, `docs/animation.md:40`.
+179. proposed: tradeoff:effects-not-in-the-sheet, on 166 and 173. An effect that's tried on an animation isn't in the animation's own file. Benefit: it can be changed, moved or left out without touching the character. Drawback: the project's code has to play two things, lined up. From `assetcraft/animation/animate.py`, `sheet`.
+
+Gaps:
+
+180. proposed: gap:effect-code-can-use-network, on 174. An effect's code can reach the network, and so what else runs on this computer. Run: it got an answer from a server here. Damaging, unlikely, few. Node 25 is said to block it, which is untested. From `docs/animation.md:66`.
+182. proposed: gap:slipped-art-not-always-told, on 170. Art can slip to another part of the body where it twists, and only some of that is warned about. Inconvenient, possible, some. From `kit/assetcraft-pixel-animation/SKILL.md`, under What it can't do.
+183. proposed: gap:overlay-needs-animation-made-here, on 170 and 171. Art doesn't go along with movements made from parts, drawn by code or made elsewhere. On those it can only stay at one place. Inconvenient, possible, few. From the same.
+
+Problem, felt by 28:
+
+181. proposed: problem:hits-feel-weak, "Hits that feel like nothing". A hit, a pickup or a win happens, and nothing on the screen makes it feel like it did. Inferred from `kit/assetcraft-pixel-effects/SKILL.md:3`.
+
+Left out, and why:
+
+- Putting an effect on an animation: another way to what capability:line-up-state does, and it's in 173.
+- Taking parts off a picture: a step to 172.
+- Starting from another animation's last pose, and making an earlier try the current one again: parts of 166 and 167.
+- One way only, with the code mirroring it: advice for the agent. capability:draw-eight-directions has the rest.
+
 ## Questions
 
 Answered with the map and batch 1:
@@ -462,11 +508,26 @@ Answered with batch 9:
 - J3. Answered: yes, 157 is a real pain.
 - J4. Answered: the nine bugs found with the first half of Art were fixed.
 
-Next: batch 10, the second half of Art: animations, overlays, sequences and visual effects. It's the last.
+Next: answers to batch 10, the second half of Art. It's the last. Open:
+
+- K1. Is alpha right for all nine, also for 166, which no test runs up to the clip?
+- K2. Is 181 a real pain?
+- K3. Do the new bugs below get fixed first?
+- K4. Two files that animating needs have no confirmed license (`docs/comfyui.md:54-55`), though `README.md:135` says that all allow commercial use. Should the README say so until it's looked up?
 
 ## Suspected bugs
 
-They were read in the code, and none was run.
+From the second half of Art, all run at 9244af7 on a scratch copy:
+
+- Files are written over without a word, against rule:hand-changes-not-lost: by `effect sheet -o`, `animate sheet -o` and `sequence -o` (`assetcraft/effects/effect.py`, `write_sheet`, `assetcraft/animation/animate.py`, `sheet`, `assetcraft/animation/sequence.py`, `make`), and by `parts cut`, which replaces a picture beside the rig that has a part's name (`assetcraft/pictures/parts.py`, `cut_off`).
+- A sequence named as another asset's draft, such as an effect or an animation, replaces that draft (`assetcraft/animation/sequence.py`, `make`).
+- `animate touchup` run again before `--done` writes a fresh page over the fixes (`assetcraft/animation/touchup.py`, `hand_out`).
+- An overlay can be called what one of the character's animations is, and then neither is published without `--kind` (`assetcraft/animation/overlay.py`, `make`).
+- An overlay's art that was refused stays, so with a wrong path the next try goes on with it, as if it were from last time (`assetcraft/animation/overlay.py`, `pictures`).
+- Nonsense is taken: `retime --speed -1` makes every drawing one tick long, `retime --drawings -3` leaves one, `fx --at -4` starts at the beginning, and a sequence with `ms: 0` lasts no time.
+- It crashes instead of saying what's wrong: `retime --drop x`, `fx --pos x`, `--fps 0`, `make --crop 1,2`, `touchup --done` once its file is gone, `effect preview --bg` with a picture that isn't there, a rig's part with half a box, and a sequence with words or half a place where numbers go.
+
+These were read in the code, and none was run.
 
 - Undo blames a restart of the canvas also when a change was only dropped after 200 newer ones (`assetcraft/canvas/undo.py:39`).
 - After several assets are made at once, the link is to the first board that has any one of them (`assetcraft/canvas/link.py:215-218`).
