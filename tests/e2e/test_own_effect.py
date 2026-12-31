@@ -13,6 +13,7 @@ class TestWritingOne:
         game.refuses("effect new slime/burst")
         assert "slime/burst.js" in game.run("effect list burst")
 
+    # docqet:verifies rule:effect-code-is-confined
     def test_it_cannot_see_the_users_variables_or_files(self, game):
         game.run("effect new slime/spy")
         code = ".assetcraft/drafts/slime/spy.js"
@@ -53,6 +54,7 @@ def published(made, tmp_path_factory):
     return game
 
 
+# docqet:verifies capability:write-own-effect
 def test_the_one_that_was_picked_is_published_and_not_the_changed_one(made, tmp_path):
     game = made.copy(tmp_path)
     game.run("publish .assetcraft/drafts/slime/burst.webp --to art/burst.webp")

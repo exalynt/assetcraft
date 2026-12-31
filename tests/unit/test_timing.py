@@ -13,6 +13,7 @@ def clip(*places):
     return frames
 
 
+# docqet:verifies capability:retime-animation
 def test_a_plan_as_the_user_writes_it():
     assert timing.parse_plan("0:2, 3,9:9", 10) == [[0, 2], [3, 3], [9, 9]]
 

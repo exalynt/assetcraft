@@ -590,6 +590,7 @@ def previews(rig, stem, pictures, times, scale):
     return f"{stem}-frames.png"
 
 
+# docqet:implements capability:move-parts-of-picture
 def make(rig, out, args):
     """Each movement, and each look over it. Among an object's drafts, they're drafts of its, drawn by the rig."""
     from ..game import drawn

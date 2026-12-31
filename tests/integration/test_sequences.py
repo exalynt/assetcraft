@@ -25,6 +25,7 @@ def made(game):
     return game
 
 
+# docqet:verifies capability:put-on-one-timeline
 def test_it_turns_drifts_and_glows_on_a_sheet_of_its_own(game):
     made(game)
     said = game.run("sequence .assetcraft/drafts/crate/breaks.yaml")
@@ -57,6 +58,7 @@ def test_a_path_and_a_throw_are_one_too_many(game):
     assert not (game.draft_folder("crate") / "breaks-sheet.webp").exists()
 
 
+# docqet:verifies rule:hand-changes-not-lost
 def test_it_never_takes_the_place_of_something_else(game):
     made(game)
     kept = game.write("art/breaks.webp", "mine")

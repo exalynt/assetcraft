@@ -73,6 +73,7 @@ def cut_to(effect, *, code=None, opts=None, fps=15, start=0, seconds=None, fade=
     return [f.crop(box) for f in frames], (pivot[0] - box[0], pivot[1] - box[1]), loop, (-box[0], -box[1], *frames[0].size)
 
 
+# docqet:implements capability:use-ready-made-effect
 def find(words, on=False):
     found = node("list.mjs", *words)
     if on:
@@ -93,6 +94,7 @@ def where(effect=None):
     print(code if code.is_file() else sys.exit(f"There's no effect {effect}. `assetcraft effect list` has them."))
 
 
+# docqet:implements capability:write-own-effect
 def new(name, loop=False):
     """Start an effect of the game's own, from pixelfx's template, or from the one that's published under that name."""
     if not NAME.fullmatch(name):
@@ -109,6 +111,7 @@ def new(name, loop=False):
     print(f"to see it: assetcraft effect preview {name}.js --name {name}")
 
 
+# docqet:implements capability:use-ready-made-effect
 def make_previews(effects, name, *, out=None, bg="#16141f", scale=3, **how):
     """Each effect moving, and a page of stills. `how` is what `frames_of` takes."""
     if scale < 1:

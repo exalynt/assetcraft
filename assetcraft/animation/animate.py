@@ -21,6 +21,7 @@ from .timing import auto_plan, parse_plan
 from .wan import DRAWINGS, KEEP, KINDS, LOOK, graph, video_pixels
 
 
+# docqet:implements capability:animate-sprite
 def make(a):
     again = a.cmd == "again"
     if again:
@@ -70,6 +71,7 @@ def make(a):
     print(f"Wan took {made - start:.0f} s at {side}x{side}, the rest {time.time() - made:.0f} s")
 
 
+# docqet:implements capability:retime-animation
 def retime(a):
     d, s = open_take(a.name, a.take)
     frames = np.load(d / "drawings.npy")
@@ -111,6 +113,7 @@ def fx(a):
             code.unlink()
 
 
+# docqet:tradeoff tradeoff:effects-not-in-the-sheet
 def sheet(a):
     """The game's file. Effects stay out of it, since the game plays them as sheets of their own."""
     if a.output.suffix != ".webp":

@@ -35,6 +35,7 @@ def test_a_picture_of_a_standard_size_keeps_to_those(dock):
     assert pixels(dock.draft_folder("crate") / "crate-flag-sheet.webp").shape == (96, 96, 4)
 
 
+# docqet:verifies capability:put-art-on-character
 def test_what_is_painted_stays_inside_and_has_versions(dock):
     for n, color in enumerate(((0, 200, 120), (200, 0, 120)), 1):
         blocks((color, (20, 20, 30, 30)), size=(100, 50)).save(dock.root / f"mark{n}.png")
@@ -89,6 +90,7 @@ def test_what_git_has_makes_the_same_again(dock, tmp_path):
     assert not there.changes(".assetcraft/published")
 
 
+# docqet:verifies rule:outdated-art-is-told
 def test_when_the_picture_changes_it_has_to_be_made_again(dock):
     dock.run("overlay ship/flag --on hull --attach flag.png --at 20,12")
     dock.run("publish ship/hull")

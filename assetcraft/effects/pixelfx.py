@@ -27,6 +27,8 @@ def there():
     return PIXELFX
 
 
+# docqet:implements rule:effect-code-is-confined
+# docqet:gap gap:effect-code-can-use-network
 def node(tool, *args, write=None, read=(), pixelfx=None, code=None):
     """Run one of pixelfx's tools, or a script of ours by its whole path. `code` is an effect of the game's own that it runs."""
     pixelfx = pixelfx or there()

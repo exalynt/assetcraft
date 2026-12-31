@@ -459,6 +459,7 @@ def refuse_other(object, what, targets):
             sys.exit(f"{object}/{i.what} is another asset among the drafts, {i.kind}, which the sequence would be written over. Give it another `name`.")
 
 
+# docqet:implements capability:put-on-one-timeline rule:same-request-same-art
 def make(path, out=None, replace=False):
     try:
         spec = yaml.safe_load(path.read_text())

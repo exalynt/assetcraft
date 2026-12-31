@@ -10,11 +10,13 @@ from .export import finish
 from .takes import TICK, keep_take, kept_order, open_take
 
 
+# docqet:implements capability:touch-up-animation
 def touch_up(a):
     d, s = open_take(a.name)
     return bring_back(d, s) if a.done else hand_out(d, s, None if a.png else aseprite.find(), a.png, a.over)
 
 
+# docqet:implements rule:hand-changes-not-lost
 def hand_out(d, s, program, asked, over):
     """One frame of Aseprite's for each drawing, or all of them side by side in a PNG."""
     out = s.get("touching")

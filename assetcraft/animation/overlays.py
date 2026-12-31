@@ -44,6 +44,7 @@ def back_to_drafts(character, what):
         print(f"{character}/{what} is being worked on again. Its art, to change:", ", ".join(str(work / art) for art in o["art"]))
 
 
+# docqet:implements rule:outdated-art-is-told
 def on_another(character, id):
     """The overlays on a still picture, published or not, that were made for another version of it."""
     places = [*(kept_here("overlays", repo()) / character).glob("*/made.json"), *(d / "made.json" for d in homes(repo(), character, "overlay", "made.json"))]
@@ -51,6 +52,7 @@ def on_another(character, id):
     return sorted({p.parent.name for p in those if json.loads(p.read_text()) != still.look(character, id)})
 
 
+# docqet:implements rule:outdated-art-is-told
 def out_of_date(character, moves):
     """The published overlays that were made for other animations than there are now, or for another still picture."""
     return [p.parent.name for p in (d / "settings.json" for d in homes(repo(), character, "overlay", "settings.json"))
@@ -92,6 +94,7 @@ def settings(path, a):
     return o
 
 
+# docqet:implements capability:put-art-on-character capability:follow-spot
 def overlay_all(a):
     if not (m := re.fullmatch(r"([a-z0-9-]+)(?:/([a-z0-9-]+))?", a.what)):
         sys.exit("It's <character>/<overlay>, such as wrecker/hat, or only <character>.")

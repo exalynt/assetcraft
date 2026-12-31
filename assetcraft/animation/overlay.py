@@ -312,6 +312,7 @@ def in_place(size, to):
     return np.array([y + (to - to // 16) - (size - size // 16), x + (to - size) // 2])
 
 
+# docqet:gap gap:overlay-needs-animation-made-here
 def moves_of(character):
     """Each animation as it is now, those made from the character's own picture first."""
     found = []
@@ -399,6 +400,8 @@ def show(s, frames, tops, moving, page):
     still.save(page)
 
 
+# docqet:tradeoff tradeoff:overlay-only-adds
+# docqet:gap gap:slipped-art-not-always-told
 def make(character, what, o, moves, done):
     """One overlay, for every animation."""
     first, names = moves[0][3], [name.split("/")[1] for name, *_ in moves]

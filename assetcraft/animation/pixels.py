@@ -17,6 +17,7 @@ def rim_of(solid):
     return solid & ~ndimage.binary_erosion(solid)
 
 
+# docqet:implements rule:animation-keeps-its-sprite rule:finished-art-is-true-pixels
 def to_pixels(picture, pal, accents, outlined, whole, fine):
     """One of Wan's frames as a sprite: true pixels, only the sprite's own colors, and nothing half clear."""
     a = np.asarray(picture).astype(int)

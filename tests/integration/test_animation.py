@@ -10,6 +10,7 @@ from stand_ins import Animator
 SHEET = ".assetcraft/drafts/painted/wave-sheet.webp"
 
 
+# docqet:verifies capability:animate-sprite rule:animation-keeps-its-sprite
 def test_a_sprite_becomes_an_animation_in_its_own_colors(game):
     ROBOT.save(game.root / "robot.png")
     with Animator() as wan:
@@ -31,6 +32,7 @@ class TestOverlays:
         game.take("robot/slide", slides(body, 6, right=2))
         return game
 
+    # docqet:verifies capability:put-art-on-character
     @pytest.mark.parametrize("what, art, line", [
         ("badge", blocks(((0, 200, 120), (24, 38, 29, 43))), "--paint art.png"),
         ("hat", blocks(((200, 30, 30), (0, 0, 8, 6)), size=(8, 6)), "--attach art.png --at 28,26"),
@@ -52,6 +54,7 @@ class TestOverlays:
         (robot.root / "hat.png").unlink()
         robot.run("overlay robot/hat --at 30,26")
 
+    # docqet:verifies capability:follow-spot
     def test_a_point_is_followed(self, robot):
         robot.run("overlay robot/spark --point 33,49")
         path = json.loads((robot.draft_folder("robot") / "robot-spark.json").read_text())["slide"]
@@ -80,12 +83,14 @@ class TestTouchUpWithoutAseprite:
             page.putpixel(at, color)
         page.save(game.page)
 
+    # docqet:verifies capability:touch-up-animation
     def test_what_is_painted_goes_in_the_animation(self, painted):
         painted.run("animate touchup painted/wave")
         self.paint(painted, ((64 + 30, 40), (255, 0, 0, 255)))
         painted.run("animate touchup painted/wave --done")
         assert pixels(painted.root / SHEET)[40, 64 + 30].tolist() == [255, 0, 0, 255]
 
+    # docqet:verifies rule:hand-changes-not-lost
     def test_what_was_not_taken_back_stays(self, painted):
         painted.run("animate touchup painted/wave")
         self.paint(painted, ((30, 40), (255, 0, 0, 255)))
@@ -94,6 +99,7 @@ class TestTouchUpWithoutAseprite:
         assert pixels(painted.root / SHEET)[40, 30].tolist() == [255, 0, 0, 255]
         painted.run("animate touchup painted/wave")
 
+    # docqet:verifies rule:hand-changes-not-lost
     def test_a_sheet_is_never_written_over_a_file_of_the_users(self, painted):
         mine = painted.write("wave.webp", "mine")
         painted.refuses("animate sheet painted/wave -o wave.webp")

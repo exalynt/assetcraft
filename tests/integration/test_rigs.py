@@ -51,6 +51,7 @@ def claw(game):
     return game
 
 
+# docqet:verifies capability:move-parts-of-picture
 def test_its_movements_and_looks_are_drafts_timed_by_their_keys(claw):
     claw.run("draw claw/rig.yaml")
     assert claw.states() == {"claw/reach": "draft", "claw/reach-hurt": "draft", "claw/claw": "draft", "claw/claw-hurt": "draft"}

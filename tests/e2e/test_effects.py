@@ -17,6 +17,7 @@ def test_a_preview_is_a_draft_that_git_leaves_out(game):
     assert game.states() == {"robot/dust": "draft"} and game.changes() == ["?? .assetcraft/.gitignore"]
 
 
+# docqet:verifies capability:use-ready-made-effect
 def test_the_sheet_that_the_canvas_plays_is_the_one_the_game_gets(game):
     game.run("effect preview impacts/blunt-hit --name robot/dust --fps 12")
     draft = pixels(game.draft_folder("robot") / "dust-sheet.webp")
@@ -29,6 +30,7 @@ def test_the_sheet_that_the_canvas_plays_is_the_one_the_game_gets(game):
     assert logged["ms"] == 83 and kept["recipe"][0]["sheet"] == logged
 
 
+# docqet:verifies rule:hand-changes-not-lost
 def test_a_sheet_is_never_written_over_a_file_of_the_users(game):
     mine = game.write("dust.webp", "mine")
     game.refuses("effect sheet impacts/blunt-hit -o dust.webp")
@@ -54,6 +56,7 @@ things:
         robot.sheet = robot.draft_folder("robot") / "drops-arm-sheet.webp"
         return robot
 
+    # docqet:verifies rule:same-request-same-art
     def test_made_again_it_is_the_same(self, sequence):
         before = sequence.sheet.rename(sequence.root / "before.webp")
         sequence.run("sequence drops.yaml")
